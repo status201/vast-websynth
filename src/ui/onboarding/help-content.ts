@@ -608,8 +608,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>KEYTRK</strong> — how much the note you play raises the cutoff, so the tone ' +
       'stays consistent up the keyboard.</li>' +
       '</ul>' +
-      '<p>The switch at the top picks the filter <em>model</em> — two different circuits, ' +
-      'same knobs:</p>' +
+      '<p>The switch at the top picks the filter <em>model</em> — different circuits, ' +
+      'same knobs. Models are grouped into families: click the panel title to pick one ' +
+      '(the LADDER family is below), and the switch shows the models of that family. A knob a ' +
+      'model does not use is greyed out, and a model may rename a knob to say what it does there.</p>' +
       '<ul>' +
       '<li><strong>GROWL</strong> — the classic ladder. Warm and growly, and it thins out the bass as ' +
       'you raise RESO, which is exactly why it sounds the way it does.</li>' +

@@ -49,6 +49,22 @@ export class Segmented {
     else this.el.removeAttribute('title');
   }
 
+  /**
+   * Show only the segments at `indices` (null = all), keeping every button and
+   * its index testid (filter-models.md REQ-the-model-switch-shows-the-category).
+   * A lone segment reads as a static label — no well around a choice of one.
+   */
+  showOnly(indices: readonly number[] | null): void {
+    const show = indices ? new Set(indices) : null;
+    let shown = 0;
+    this.buttons.forEach((b, i) => {
+      const on = !show || show.has(i);
+      b.hidden = !on;
+      if (on) shown++;
+    });
+    this.el.classList.toggle(styles.single!, shown === 1);
+  }
+
   destroy(): void {
     this.unsub();
   }

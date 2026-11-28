@@ -3,7 +3,7 @@
 ```yaml
 id: filter-models
 status: implemented
-version: 5
+version: 6
 owner: core
 related:
   - ladder-filter
@@ -12,28 +12,38 @@ related:
   - envelopes
   - presets
   - runtime-performance
+  - dropdown
+  - panel-tabs
   - ../decisions/adr-005-cutoff-as-midi-note
   - ../decisions/adr-006-no-op-param-defaults
   - ../decisions/adr-010-musical-stable-cheap-dsp
   - ../decisions/adr-016-one-filter-worklet-model-per-block
+  - ../decisions/adr-030-filter-models-own-their-state
 source:
-  - public/worklets/ladder-filter.js      # both models (branch per block)
+  - public/worklets/ladder-filter.js      # every model (branch per block)
   - src/audio/ladder-filter/node.ts        # model + shape AudioParams
   - src/audio/voice.ts                     # per-voice setters
   - src/audio/lfo.ts                       # shape destination
   - src/audio/engine-params.ts             # bindVoiceParams: the subscribeParams fan-out
   - src/state/params.ts                    # filter.model / filter.shape
   - src/state/preset.ts                    # factory presets carry both keys
-  - src/ui/panels/synth-panels.ts          # FILTER panel model switch
+  - src/ui/panels/synth-panels.ts          # FILTER panel
+  - src/ui/filter-model-faces.ts           # categories + per-model knob faces (UI-only)
+  - src/ui/components/filter-model-controls.ts  # category title, model switch, faces wiring
+  - scripts/filter-calibrate.ts            # the level-calibration harness
 ```
 
-The synth's filter is **selectable**: `GROWL` (index 0, the existing 4-pole
-transistor ladder — [ladder-filter.md](ladder-filter.md)) or `SCREAM` (index 1, a
-bass-preserving 4-pole multimode). Both are ladders, so the names describe what
-each one's resonance does rather than the circuit — GROWL's saturated stages growl,
-SCREAM's clean stages let the resonance scream over a full low end — and they stay
-clear of the header's MONO / POLY voicing switch. This spec owns the *selector*, the
-SCREAM DSP and the `SHAPE` pole-mix morph. Key tracking, which serves both models, is
+The synth's filter is **selectable** among several **models**, grouped for the
+player into **categories** (LADDER, 2-POLE, SPECIAL). The first two are ladders:
+`GROWL` (index 0, the 4-pole transistor ladder of
+[ladder-filter.md](ladder-filter.md)) and `SCREAM` (index 1, a bass-preserving
+4-pole multimode). The names describe what each model's resonance does rather
+than the circuit — GROWL's saturated stages growl, SCREAM's clean stages let the
+resonance scream over a full low end — and they stay clear of the header's MONO /
+POLY voicing switch. This spec owns the *selector* — the model table, the
+categories, the per-model knob faces, switching and level matching — plus the
+SCREAM DSP and the `SHAPE` pole-mix morph. Each later model's DSP has its own
+spec, listed in the model table. Key tracking, which serves every model, is
 [key-tracking.md](key-tracking.md).
 
 ## Background / Why
@@ -59,13 +69,88 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
 ## Requirements
 
 - **REQ-filter-model-is-a-discrete-param** — `filter.model` is a discrete param,
-  `labels: FILTER_MODEL_LABELS = ['growl', 'scream']`, range `[0, 1]`, **default
-  `0`**. The list is **append-only** — an index here is a stored value in every
-  preset, song and share link. A label is display text only (the switch, the param
-  catalogue, the authoring guides): no file stores it, so relabelling a model moves
-  no stored value. Changing it updates **every voice in the pool**
-  live (`all(...)`). The pool is `VOICE_COUNT` (8) on the medium/strong tiers
-  and 5 on `weak` — see [performance-mode](performance-mode.md).
+  `labels: FILTER_MODEL_LABELS`, range `[0, FILTER_MODEL_LABELS.length - 1]`,
+  **default `0`**. The list is **append-only** and its indices are permanent (the
+  model table below) — an index here is a stored value in every preset, song and
+  share link. It grows only as a model ships, so the registered range is always
+  exactly the implemented models and nothing selectable stands in for another. A
+  label is display text only (the switch, the param catalogue, the authoring
+  guides): no file stores it, so relabelling a model moves no stored value.
+  Changing it updates **every voice in the pool** live (`all(...)`). The pool is
+  `VOICE_COUNT` (8) on the medium/strong tiers and 5 on `weak` — see
+  [performance-mode](performance-mode.md). `filter.model` is **not** a
+  modulation destination (`MOD_DEST_LABELS`): a model is a patch choice, and a
+  per-block branch has no meaning between two indices. A hand-written file
+  holding an index beyond the registered range is out of range — the validator
+  says so and the bus clamps it to the last model — so the same invalid file can
+  load as a different model once the table grows; a valid file never moves.
+- **REQ-the-first-two-models-are-frozen** — GROWL and SCREAM are **frozen**:
+  whatever the worklet grows, models 0 and 1 render the same Float32 samples, bit
+  for bit, as the two-model worklet did — for any input, any setting, any
+  modulation, any switch between them and any idle-gate cycle. Pinned by golden
+  hashes taken before the third model, which are never refreshed to make a change
+  pass (`runtime-performance.md` REQ-a-worklet-optimisation-is-bit-exact applied
+  to the whole of both models). A later model never retunes them, including
+  their level trims (REQ-new-models-match-growl).
+- **REQ-an-unknown-model-index-runs-growl** — The worklet's `model` param spans
+  every index the table has reserved (`0..7`), and the processor runs GROWL for
+  any index it has no loop for (fractional values round). Defensive only: the
+  registry never offers such an index (REQ-filter-model-is-a-discrete-param).
+- **REQ-categories-are-a-ui-table** — Categories are **UI-only**: no file stores
+  one, and `filter.model` alone decides the sound. One table
+  (`FILTER_CATEGORIES`) gives the category order and each category's ordered
+  models, and the category of a model is looked up from it, so a preset or song
+  load moves the category display with no extra state. Every registered model sits
+  in exactly one category; a category none of whose models is registered yet is
+  not offered.
+- **REQ-the-filter-title-is-the-category-dropdown** — The FILTER panel's title is
+  the category dropdown: a `FILTER` legend with its caret over the current
+  category (`Dropdown`'s legend form, dropdown.md
+  REQ-a-toggle-can-carry-a-legend), the Delay panel's look. Picking a category
+  selects the **model last used in it** this session, or its first model; the
+  memory is session UI state, never saved. Picking the current category changes
+  nothing.
+- **REQ-the-model-switch-shows-the-category** — The model switch in the panel's
+  top zone shows only the current category's models, as segments; a category of
+  one model shows that model's name as a static label in the same slot (the lone
+  segment, without the switch's well), so the zone never empties. Each segment keeps its model-index testid
+  (`seg-filter.model-<index>`), so a test names a model, not a position.
+- **REQ-each-model-has-a-knob-face** — The six FILTER knobs (CUTOFF, RESO, SHAPE,
+  DRIVE, ENV, KEYTRK) and their param ids serve every model. Each model has a
+  **face**: per knob, an optional label, an optional readout format, and whether
+  the model uses it. A knob the model does not use is **dimmed, never hidden**, so
+  the layout never moves (ADR-014). A face is an overlay on the FILTER panel's
+  knobs only; the registry's formats, which every other readout uses, are
+  unchanged (`fmtFilterShape` names SCREAM's anchors wherever else SHAPE is
+  shown). ENV and the filter envelope's velocity amount always add semitones to
+  the cutoff note (ADR-005), whatever a face calls CUTOFF.
+- **REQ-models-own-their-state** — A model owns its **own slots** of the
+  per-channel state, disjoint from every other model's, except that GROWL and
+  SCREAM share their four pole states (REQ-switching-model-mid-note-is-safe).
+  So a model that is not running is never touched: its slots hold whatever it
+  last left, and only the idle gate and a switch *into* it clear them
+  (REQ-a-switch-into-a-model-starts-it-clean). The idle gate clears only the
+  models that ran since the last clear, so a large state (a delay line) costs
+  nothing to a voice that never selected its model.
+- **REQ-a-switch-into-a-model-starts-it-clean** — Every switch is the
+  REQ-a-model-switch-crossfades fade. Between GROWL and SCREAM it is exactly as
+  that REQ says (a copy of the shared state, then the fade). Between any other
+  pair the incoming model's own slots are **zeroed** at the switch and it starts
+  from rest, while the outgoing model goes on running on its own live slots for
+  the fade — no copy is needed, because nothing else writes them. The fade covers
+  the incoming filter rising from rest.
+- **REQ-new-models-match-growl** — Each model after SCREAM carries one output trim,
+  set with the calibration harness (`npm run calibrate:filters`) so that on a
+  band-limited 110 Hz saw at a 0.6 peak (the default patch's level at the filter),
+  resonance 0, drive 1.2, cutoff 80 and SHAPE 0, its RMS is **within 1 dB of
+  GROWL's**. GROWL is the reference because the default is GROWL. SCREAM is
+  outside the rule: it is matched on the passband at resonance 0.5 instead
+  (REQ-scream-trim-matches-the-levels), so at the calibration point it reads about
+  1.4 dB under GROWL (+1.1 dB at resonance 0.5), and it is frozen
+  (REQ-the-first-two-models-are-frozen). The match holds at that point
+  only. Resonance, drive and SHAPE move every model's level differently, which is
+  part of what makes them different. The harness also prints cutoff 90 and
+  resonance 0.5, so the spread around the point is on record.
 - **REQ-both-models-live-in-one-worklet** — Both models live in **one worklet**
   (`public/worklets/ladder-filter.js`), selected by a **k-rate `model`
   AudioParam**, not by swapping nodes
@@ -108,8 +193,9 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   plain 4-pole low-pass and the param is a no-op. The resonance feedback is
   always taken from the **fourth** pole in every mode, so the peak tracks cutoff
   throughout.
-- **REQ-shape-is-scream-only** — `SHAPE` is **SCREAM-only**. Under GROWL the DSP
-  ignores it and the UI dims the knob. GROWL's taps are saturated, so the
+- **REQ-shape-is-scream-only** — Among the ladders, `SHAPE` is **SCREAM's**.
+  Under GROWL the DSP ignores it and GROWL's face marks the knob unused, so it
+  dims (REQ-each-model-has-a-knob-face). GROWL's taps are saturated, so the
   binomial cancellation that makes the high-pass anchors work would leak low
   end.
 - **REQ-mix-coefficients-resolve-once-per-block** — The five mix coefficients
@@ -177,24 +263,75 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
 ### Contract / public interface
 
 ```yaml
-LadderFilterNode:  # src/audio/ladder-filter/node.ts — hosts BOTH models
-  model:  AudioParam   # k-rate, 0..1, 0 = GROWL (REQ-filter-model-is-a-discrete-param)
+LadderFilterNode:  # src/audio/ladder-filter/node.ts — hosts EVERY model
+  model:  AudioParam   # k-rate, 0..7, 0 = GROWL; no loop -> GROWL (REQ-an-unknown-model-index-runs-growl)
   shape:  AudioParam   # a-rate, 0..1, pole-mix morph; LFO sums in here (REQ-shape-morphs-the-pole-mix/REQ-shape-is-an-lfo-destination)
   # (+ cutoffNote / resonance / drive / setActive per ladder-filter.md)
 Voice setters (per-voice, called by the engine):
   setFilterModel(m) / setFilterShape(s)
 LFO:  # src/audio/lfo.ts
   toShape: GainNode    # fed from the SMOOTHED oscillator path (REQ-shape-is-an-lfo-destination)
+UI table:  # src/ui/filter-model-faces.ts (REQ-categories-are-a-ui-table, REQ-each-model-has-a-knob-face)
+  FILTER_CATEGORIES: readonly { name: string; models: readonly number[] }[]
+  categoryOf(model) -> name | undefined
+  offeredCategories(registered) -> the categories with a registered model
+  FILTER_FACES: Record<model, Partial<Record<knob, { label?, format?, unused? }>>>
+FILTER panel wiring:  # src/ui/components/filter-model-controls.ts
+  filterCategoryTitle(bus) -> HTMLElement   # testid dropdown-filter.category
+  filterModelSwitch(bus) -> HTMLElement     # seg-filter.model + label-filter.model
+  applyFilterFaces(bus, knobs)              # face + dimming on every filter.model change
+Knob.setFace({ label?, format? })           # src/ui/components/knob.ts; omitted = the knob as built
+Segmented.showOnly(indices | null)          # hide the other segments; null = all
+createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter-title-is-the-category-dropdown)
 ```
 
 ### Data shapes (registry)
 
 ```yaml
-filter.model: { range: 0..1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
-filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest anchor
-FILTER_MODEL_LABELS: ['growl', 'scream']  # APPEND-ONLY (REQ-filter-model-is-a-discrete-param)
+filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
+filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
+FILTER_MODEL_LABELS: ['growl', 'scream']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
+
+### The model table
+
+Permanent indices (REQ-filter-model-is-a-discrete-param). A row is registered when
+its model ships; until then its index is reserved and its category does not show
+it.
+
+```yaml
+# idx  label     category  DSP spec
+0:  { label: growl,   category: LADDER,  spec: ladder-filter }
+1:  { label: scream,  category: LADDER,  spec: filter-models }
+2:  { label: sem,     category: 2-POLE,  reserved: true }
+3:  { label: ms-20,   category: 2-POLE,  reserved: true }
+4:  { label: diode,   category: LADDER,  reserved: true }
+5:  { label: formant, category: SPECIAL, reserved: true }
+6:  { label: comb,    category: SPECIAL, reserved: true }
+7:  { label: sherman, category: SPECIAL, reserved: true }
+FILTER_CATEGORIES: [ LADDER: [0, 1, 4], 2-POLE: [2, 3], SPECIAL: [5, 6, 7] ]
+```
+
+### Knob faces
+
+What each knob means per model (REQ-each-model-has-a-knob-face). `—` is unused
+(dimmed); a blank cell is the knob as registered.
+
+```yaml
+# model    CUTOFF  RESO  SHAPE                    DRIVE  ENV  KEYTRK
+growl:   {               SHAPE: —                                  }
+scream:  {               SHAPE: LP24 · LP12 · BP12 · HP24          }
+```
+
+### Per-model state
+
+Each channel's state is one `Float64Array` of `STATE_SLOTS`, cut into
+per-model ranges (REQ-models-own-their-state). GROWL and SCREAM share `0..7`
+(`0..3` the pole states, `4..6` GROWL's carried saturations, `7` the half-sample
+feedback tap). Later models take the next free range; a model whose state is a
+buffer (a delay line) keeps it beside the array, allocated with the processor,
+never in `process()`.
 
 ### The SCREAM recurrence
 
@@ -248,8 +385,10 @@ a judgement call, not a bug fix.
    filter.model -> all((v, x) => v.setFilterModel(x))
    filter.shape -> all((v, x) => v.setFilterShape(x))
    per-voice wiring: lfo.toShape.connect(v.filter.shape)   # beside the toCutoff connect
-3_ui:        src/ui/panels/synth-panels.ts -> FILTER panel: Segmented('filter.model') + SHAPE knob
-             SHAPE is dimmed while filter.model === 0 (REQ-shape-is-scream-only)
+3_ui:        src/ui/panels/synth-panels.ts -> FILTER panel, built from filter-model-controls.ts:
+             title = filterCategoryTitle (REQ-the-filter-title-is-the-category-dropdown)
+             top   = filterModelSwitch (REQ-the-model-switch-shows-the-category)
+             knobs = the six, then applyFilterFaces (REQ-each-model-has-a-knob-face)
 init order:  unchanged — one loadModule, one node per voice
 ```
 
@@ -291,6 +430,54 @@ Scenario: The model switch is live and fans out to every voice
   Then bus.get('filter.model') returns 1
   And every voice's filter model AudioParam reads 1
 # pinned by: tests/state/params.test.ts, e2e/controls.spec.ts
+
+Scenario: GROWL and SCREAM render their golden samples (REQ-the-first-two-models-are-frozen, regression)
+  Given the cases the two-model worklet was hashed on — every SHAPE, modulated cutoff and shape, max settings, switches, idle-gate cycles, silent tails, stereo
+  When the current worklet renders each case
+  Then every case's FNV-1a hash of the Float32 output equals its golden value
+# pinned by: tests/audio/filter-models-golden.test.ts
+
+Scenario: An index with no loop runs GROWL (REQ-an-unknown-model-index-runs-growl, edge)
+  Given the model param holds a reserved index whose model has not shipped
+  Then the output equals GROWL's, sample for sample
+# pinned by: tests/audio/filter-models-golden.test.ts
+
+Scenario: The title shows the current model's category (REQ-the-filter-title-is-the-category-dropdown)
+  Given the FILTER panel
+  When filter.model changes, by the switch or by a preset load
+  Then the title's value names that model's category
+  And only categories with a registered model are offered
+# pinned by: tests/ui/filter-model-controls.test.ts
+
+Scenario: A category pick returns to the model last used in it (REQ-the-filter-title-is-the-category-dropdown)
+  Given the player used model 7 in SPECIAL, then moved to LADDER
+  When they pick SPECIAL from the title
+  Then filter.model is 7
+  And a category never visited this session gives its first model
+  And picking the current category changes nothing
+# pinned by: tests/ui/filter-model-controls.test.ts
+
+Scenario: The switch shows the current category only (REQ-the-model-switch-shows-the-category)
+  Given filter.model is in LADDER
+  Then only LADDER's registered models show, each as seg-filter.model-<its index>
+  When the category holds one registered model
+  Then that model shows alone, without the switch's well, in the same slot
+# pinned by: tests/ui/filter-model-controls.test.ts
+
+Scenario: A model's face relabels and dims knobs, never hides them (REQ-each-model-has-a-knob-face)
+  Given a model whose face renames SHAPE and gives it a readout
+  When that model is selected
+  Then the SHAPE knob shows the face's label and readout, and its slider is named by it
+  When the model is switched back
+  Then the knob is as registered again
+  And a knob the model ignores is dimmed, never hidden
+# pinned by: tests/ui/filter-model-controls.test.ts
+
+Scenario: Every later model sits within 1 dB of GROWL at the calibration point (REQ-new-models-match-growl)
+  Given a 110 Hz band-limited saw at a 0.6 peak, resonance 0, drive 1.2, cutoff 80, SHAPE 0
+  Then every model after SCREAM measures within 1 dB RMS of GROWL
+  And SCREAM measures where its passband trim puts it, about 1.4 dB under
+# pinned by: tests/audio/filter-level-match.test.ts
 
 Scenario: The default model leaves GROWL bit-identical (regression)
   Given filter.model is at its default 0
@@ -377,7 +564,15 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
 - Unit (DSP): `tests/audio/scream-filter-worklet.test.ts` — the DC-gain claim,
   boundedness, SHAPE anchors, the block-constant hoist, model switching.
   `tests/audio/ladder-filter-worklet.test.ts` keeps pinning the GROWL path
-  bit-exact. `npm test`.
+  bit-exact, and `tests/audio/filter-models-golden.test.ts` pins both models
+  bit for bit against the two-model worklet. `npm test`.
+- Level: `tests/audio/filter-level-match.test.ts`; the numbers and trim factors
+  come from `npm run calibrate:filters` (both through `tests/audio/filter-level.ts`,
+  so they measure the same thing).
+- UI: `tests/ui/filter-model-controls.test.ts` (categories, the title, the
+  switch, faces); `tests/ui/panel-header-height.test.ts` (the 28 px header).
+- Cost: `npm run bench:perf -- --only "8 voices" --set filter.model=<n> --name m<n>`,
+  then `--compare m0 m<n>` (runtime-performance.md).
 - Unit: `tests/state/params.test.ts`, `tests/state/preset.test.ts`,
   `tests/audio/lfo.test.ts`.
 - E2E: `e2e/controls.spec.ts` — `seg-filter.model-1`. `npm run e2e`.
@@ -396,9 +591,36 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
   revisit only with a measured answer.
 - **HP24 is the top anchor**, chosen by ear over the gentler HP12
   (`[1, -2, 1, 0, 0]`).
-- **More models.** The selector and the per-block branch generalise, so a third
-  model (state-variable, Sallen-Key) is an append to `FILTER_MODEL_LABELS` plus
-  one more loop.
+- **The reserved models**, one stage each, in this order. Each ships with its
+  own DSP spec, its face row, its trim, a factory preset and its tests; until it
+  does, its index is reserved (the model table) and nothing offers it.
+  - **2 SEM** (2-POLE): a TPT state-variable filter (Simper/Zavalishin), SHAPE
+    as MODE sweeping LP → NOTCH → HP, RESO as damping, DRIVE as gentle input
+    saturation. Its core is reused by FORMANT and SHERMAN.
+  - **3 MS-20** (2-POLE): a Korg35-style Sallen-Key low-pass, as a ZDF with a
+    clipping feedback path, and SHAPE as HPF, a serial high-pass lerped in
+    semitones from its floor up to the low-pass cutoff (`OFF` at 0).
+  - **4 DIODE** (LADDER): a ZDF diode ladder (Zavalishin / Pirkle AN-6, linear
+    implicit solve, saturation outside it). It loses bass as resonance rises.
+    SHAPE unused.
+  - **5 FORMANT** (SPECIAL): four parallel SVF band-passes on a vowel table,
+    with CUTOFF as SHIFT (semitones from cutoff 90), RESO as Q and SHAPE as VOWEL
+    A·E·I·O·U, interpolated in log frequency.
+  - **6 COMB** (SPECIAL): a feedback comb with a Hermite fractional read and a
+    smoothed delay length. CUTOFF is PITCH (KEYTRK 100 % and C4 ring at the
+    played note), RESO is FDBK, SHAPE is DAMP (a low-pass in the loop, positive
+    polarity), and DRIVE saturates in the loop. The delay line covers cutoff note 0.
+  - **7 SHERMAN** (SPECIAL): two SVF cores, with SHAPE as MODE morphing serial
+    LP+LP → serial LP→BP (+12 st) → parallel BP+BP (+19) → parallel LP+HP (+24).
+    RESO sets both Qs plus an output→input feedback loop; DRIVE saturates
+    before and after. An interpretation, not an emulation.
+- **No oversampling.** Every model runs at the context rate with the bounded
+  `sat()`, as GROWL does; no performance tier changes the filter's sound. If a
+  driven nonlinear model aliases audibly, that is measured and decided then.
+- **Faces stop at the FILTER panel.** A motion lane or XY axis on `filter.shape`
+  reads it through the registry's `fmtFilterShape`, so it shows SCREAM's anchor
+  names under every model. A model-aware `format` would need the bus inside a
+  pure formatter; left until it matters.
 - **Which level match is the right one** (REQ-scream-trim-matches-the-levels). `SCREAM_TRIM` currently matches
   the *passband*; broadband, SCREAM reads ~2 dB hotter on saw material. Matching
   broadband instead would cost ~2 dB of the low end the model exists to keep.

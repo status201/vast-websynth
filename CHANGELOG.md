@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The FILTER panel's title picks a filter family.** It reads FILTER over the
+  family, LADDER, and opens like the Delay's type; the switch below shows that
+  family's models. GROWL and SCREAM are the LADDER family, and they sound exactly
+  as before, sample for sample. To fit the two-line title, every synth panel's
+  header is a few pixels taller, so the faceplate rows stay lined up.
 - **The FILTER's two models are now called GROWL and SCREAM** (were LADDER and
   POLY). Both are ladder filters, so the old names said little about the
   difference, and POLY read like the MONO / POLY voicing switch beside it. GROWL

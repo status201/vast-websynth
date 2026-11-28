@@ -1,8 +1,11 @@
-// Two selectable 4-pole filter models sharing one processor (ADR-016):
-//   model 0 = GROWL — Moog-style, per-stage saturation (ladder-filter.md)
-//   model 1 = SCREAM   — bass-preserving multimode      (filter-models.md)
-// The model branch sits OUTSIDE the sample loop, so GROWL's recurrence is
-// untouched and its output stays bit-identical to the frozen naive reference.
+// The voice filter's selectable models, sharing one processor (ADR-016, ADR-030):
+//   model 0 = GROWL  — Moog-style, per-stage saturation (ladder-filter.md)
+//   model 1 = SCREAM — bass-preserving multimode      (filter-models.md)
+// The model table and its categories are filter-models.md. The model branch sits
+// OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
+// its own loop: GROWL's stays bit-identical to the frozen naive reference, and
+// GROWL and SCREAM both stay bit-identical to the two-model worklet
+// (filter-models.md REQ-the-first-two-models-are-frozen).
 //
 // Cutoff is expressed as a MIDI note number (linear-in-pitch), so envelope/LFO
 // modulators can sum in semitones via Web Audio's AudioParam input summation.
@@ -89,11 +92,43 @@ function poleCoef(note, sr) {
 // The model switch's crossfade (filter-models.md REQ-a-model-switch-crossfades).
 const MODEL_XF_S = 0.005;
 
-// One channel's filter state: 4 pole states + the 4 carried saturations (REQ-the-sat-carry-is-per-sample).
+// Every index the model table reserves (filter-models.md "The model table"): the
+// `model` param spans them all, whether or not a loop exists yet.
+const MODEL_INDEX_MAX = 7;
+
+// One channel's filter state, cut into per-model slot ranges
+// (filter-models.md REQ-models-own-their-state). GROWL and SCREAM share 0..7:
+// 4 pole states + GROWL's 4 carried saturations (REQ-the-sat-carry-is-per-sample).
 // SCREAM uses slots 0..3 and 7 (the half-sample feedback tap); slots 4..6 are the
 // GROWL-only carries, re-primed whenever the model changes (REQ-the-filter-worklet-is-mono).
+// A later model appends its own range; STATE_SLOTS is the end of the last one.
+const STATE_SLOTS = 8;
+// [first slot, end) per model, by index. Its length is the number of models
+// that have a loop.
+const MODEL_SLOTS = [
+  [0, 8], // 0 GROWL
+  [0, 8], // 1 SCREAM — shared with GROWL
+];
+
 function newChannelState() {
-  return new Float64Array(8);
+  return new Float64Array(STATE_SLOTS);
+}
+
+/** Whether two models run on the same slots (only GROWL and SCREAM do). */
+function sharesState(a, b) {
+  return a <= 1 && b <= 1;
+}
+
+/** The model a raw `model` param value runs (REQ-an-unknown-model-index-runs-growl). */
+function modelIndex(v) {
+  const m = Math.round(v);
+  return m >= 0 && m < MODEL_SLOTS.length ? m : 0;
+}
+
+/** Zero model `m`'s own slots in channel state `s`. */
+function clearModel(s, m) {
+  const r = MODEL_SLOTS[m];
+  s.fill(0, r[0], r[1]);
 }
 
 class LadderFilterProcessor extends AudioWorkletProcessor {
@@ -127,7 +162,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         name: 'model',
         defaultValue: 0,
         minValue: 0,
-        maxValue: 1,
+        maxValue: MODEL_INDEX_MAX,
         automationRate: 'k-rate',
       },
       // SCREAM pole-mix morph (filter-models.md REQ-shape-morphs-the-pole-mix). a-rate so the LFO can sum into it and
@@ -189,6 +224,13 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     this.xfLen = Math.max(1, Math.round(sampleRate * MODEL_XF_S));
     this.xfPos = this.xfLen;
     this.xfOut = new Float32Array(128);
+    // Whether the outgoing model of the current fade runs on the copy in
+    // `xfState` (GROWL <-> SCREAM, which share slots) or on its own live slots
+    // (every other pair, REQ-a-switch-into-a-model-starts-it-clean).
+    this.xfShared = true;
+    // Bit m set = model m has run since its slots were last cleared, so the idle
+    // gate clears only what is dirty (REQ-models-own-their-state).
+    this.ran = 0;
     // The previous block's drive (ladder-filter.md REQ-drive-moves-without-a-step);
     // NaN until a block has run, so the first block never ramps.
     this.lastDrive = NaN;
@@ -215,7 +257,11 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         // the model and drive, so it also starts with no fade and no ramp,
         // exactly like a freshly constructed processor.
         this.wasActive = false;
-        for (const s of this.state) if (s) s.fill(0);
+        for (const s of this.state) {
+          if (!s) continue;
+          for (let m = 0; m < MODEL_SLOTS.length; m++) if (this.ran & (1 << m)) clearModel(s, m);
+        }
+        this.ran = 0;
         this.model = -1;
         this.xfPos = this.xfLen;
         this.lastDrive = NaN;
@@ -272,27 +318,37 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     k.cutoffConst = cutoffConst;
     k.gBlock = gBlock;
 
-    // Which model runs this block (filter-models.md REQ-both-models-live-in-one-worklet). One compare per
+    // Which model runs this block (filter-models.md REQ-both-models-live-in-one-worklet). One lookup per
     // render quantum, never per sample.
-    const model = params.model[0] >= 0.5 ? 1 : 0;
+    const model = modelIndex(params.model[0]);
 
     // A switch (filter-models.md REQ-a-model-switch-crossfades): the outgoing
-    // model goes on running on a copy of the state for MODEL_XF_S, faded out
-    // under the incoming one, which carries on from the shared state as before.
+    // model goes on running for MODEL_XF_S, faded out under the incoming one.
+    // GROWL <-> SCREAM share slots, so the outgoing one runs on a copy and the
+    // incoming one carries on from the shared state. Any other pair: the
+    // incoming model starts from rest on its own slots, and the outgoing one
+    // runs on its own live slots (REQ-a-switch-into-a-model-starts-it-clean).
     if (model !== this.model) {
       if (this.model >= 0) {
+        const shared = sharesState(this.model, model);
         for (let ch = 0; ch < channels; ch++) {
           let s = this.state[ch];
           if (!s) { s = newChannelState(); this.state[ch] = s; }
-          let o = this.xfState[ch];
-          if (!o) { o = newChannelState(); this.xfState[ch] = o; }
-          o.set(s);
+          if (shared) {
+            let o = this.xfState[ch];
+            if (!o) { o = newChannelState(); this.xfState[ch] = o; }
+            o.set(s);
+          } else {
+            clearModel(s, model);
+          }
         }
         this.xfFrom = this.model;
+        this.xfShared = shared;
         this.xfPos = 0;
       }
       this.model = model;
     }
+    this.ran |= 1 << model;
     const fading = this.xfPos < this.xfLen;
 
     // Block-constant shape hoist (filter-models.md REQ-mix-coefficients-resolve-once-per-block), the cutoff hoist's twin: the LFO is
@@ -324,15 +380,16 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         s = newChannelState();
         this.state[ch] = s;
       }
-      if (model === 1) screamBlock(s, inCh, outCh, k);
-      else growlBlock(s, inCh, outCh, k);
+      runModel(model, s, inCh, outCh, k);
 
       if (fading) {
-        let o = this.xfState[ch];
-        if (!o) { o = newChannelState(); this.xfState[ch] = o; }
+        let o = s;
+        if (this.xfShared) {
+          o = this.xfState[ch];
+          if (!o) { o = newChannelState(); this.xfState[ch] = o; }
+        }
         const old = this.xfOut;
-        if (this.xfFrom === 1) screamBlock(o, inCh, old, k);
-        else growlBlock(o, inCh, old, k);
+        runModel(this.xfFrom, o, inCh, old, k);
         // Linear: the two models filter the same input, so their outputs are
         // correlated and an equal-gain fade holds the level.
         const n = this.xfLen;
@@ -344,6 +401,18 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     }
     if (fading) this.xfPos = Math.min(this.xfLen, this.xfPos + len);
     return true;
+  }
+}
+
+/**
+ * One block of model `m` on channel state `s` (filter-models.md
+ * REQ-both-models-live-in-one-worklet): the per-block branch. `m` is always an
+ * index `modelIndex` returned, so every case has a loop.
+ */
+function runModel(m, s, inCh, outCh, k) {
+  switch (m) {
+    case 1: screamBlock(s, inCh, outCh, k); break;
+    default: growlBlock(s, inCh, outCh, k);
   }
 }
 

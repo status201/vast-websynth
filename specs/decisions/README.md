@@ -45,6 +45,7 @@ the old one rather than rewriting it. An ADR's `status` is its own lifecycle —
 | [027](adr-027-audioparam-automation-is-anchored.md) | AudioParam automation is anchored: a continuous control retargets, and a cancel pins | accepted |
 | [028](adr-028-a-tie-never-re-strikes.md) | A tie never re-strikes; the old sound is a song setting, not a version gate | accepted |
 | [029](adr-029-the-master-limiter-is-on-by-default.md) | The master limiter is on by default, at a 0 dBFS ceiling after the volume | accepted |
+| [030](adr-030-filter-models-own-their-state.md) | Filter models own their state, and categories exist only in the UI | accepted |
 
 New ADRs copy [`_adr-template.md`](_adr-template.md) to `adr-NNN-<slug>.md`, numbered
 contiguously. Keep this index and the folder map in [`../README.md`](../README.md) in

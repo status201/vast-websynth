@@ -1,0 +1,62 @@
+/**
+ * The filter models as the player sees them (filter-models.md): the categories
+ * they are grouped in and what each FILTER knob means under each model. UI-only
+ * (REQ-categories-are-a-ui-table) — no file stores a category, and the sound is
+ * `filter.model` alone, so a preset load moves the display with no extra state.
+ *
+ * Indices are `FILTER_MODEL_LABELS`' (append-only, permanent). A category may
+ * name an index that is not registered yet; it is simply not offered until it is.
+ */
+
+export interface FilterCategory {
+  /** Shown as the FILTER title's value. */
+  readonly name: string;
+  /** Its models, in switch order. */
+  readonly models: readonly number[];
+}
+
+/** Category order is menu order (filter-models.md "The model table"). */
+export const FILTER_CATEGORIES: readonly FilterCategory[] = [
+  { name: 'LADDER', models: [0, 1, 4] },
+  { name: '2-POLE', models: [2, 3] },
+  { name: 'SPECIAL', models: [5, 6, 7] },
+];
+
+/** The category a model belongs to. */
+export function categoryOf(model: number): FilterCategory | undefined {
+  return FILTER_CATEGORIES.find((c) => c.models.includes(model));
+}
+
+/** The categories that have a registered model, each listing only those (`count` = registered models). */
+export function offeredCategories(count: number): FilterCategory[] {
+  return FILTER_CATEGORIES
+    .map((c) => ({ name: c.name, models: c.models.filter((m) => m < count) }))
+    .filter((c) => c.models.length > 0);
+}
+
+/** One knob under one model (REQ-each-model-has-a-knob-face). Omitted = the knob as registered. */
+export interface KnobFace {
+  label?: string;
+  format?: (v: number) => string;
+  /** The model ignores this knob: dimmed, never hidden. */
+  unused?: boolean;
+}
+
+/** The six FILTER knobs, by param id. */
+export const FILTER_KNOB_IDS = [
+  'filter.cutoff', 'filter.resonance', 'filter.shape', 'filter.drive', 'filter.envAmount', 'filter.keytrack',
+] as const;
+export type FilterKnobId = (typeof FILTER_KNOB_IDS)[number];
+
+/** Per model, the knobs whose face differs from the registered knob (filter-models.md "Knob faces"). */
+export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, KnobFace>>>> = {
+  // GROWL: SHAPE belongs to SCREAM (REQ-shape-is-scream-only).
+  0: { 'filter.shape': { unused: true } },
+  // SCREAM: every knob as registered — fmtFilterShape already names its anchors.
+  1: {},
+};
+
+/** The face of `knob` under `model`. */
+export function faceOf(model: number, knob: FilterKnobId): KnobFace {
+  return FILTER_FACES[model]?.[knob] ?? {};
+}

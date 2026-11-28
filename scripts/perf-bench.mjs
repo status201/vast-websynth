@@ -10,6 +10,8 @@
 //   --name <id>      results file: bench/perf-<id>.json            [default latest]
 //   --reps <n>       repeats per scenario; the median is reported   [default 3]
 //   --only <name>    run just this scenario (repeatable)
+//   --set id=value   ParamBus write applied before every scenario's own params
+//                    (repeatable), e.g. --set filter.model=2 to cost one filter model
 //   --url <url>      drive an already-running dev server (skips spawning vite)
 //   --compare a b    print two result files side by side and stop
 //
@@ -78,6 +80,14 @@ if (cmpIdx >= 0) {
 const reps = Math.max(1, Number(flag('reps', 3)));
 const only = flags('only').filter(Boolean);
 const name = flag('name', 'latest');
+/** `--set id=value` writes, applied under each scenario's own params (bench:audio's flag). */
+const sets = Object.fromEntries(flags('set').filter(Boolean).map((pair) => {
+  const eq = pair.indexOf('=');
+  if (eq < 0) { console.error(`perf-bench: --set expects id=value, got "${pair}"`); process.exit(1); }
+  const value = Number(pair.slice(eq + 1));
+  if (!Number.isFinite(value)) { console.error(`perf-bench: --set value must be numeric: "${pair}"`); process.exit(1); }
+  return [pair.slice(0, eq), value];
+}));
 const SETTLE_MS = 1500;
 const MEASURE_MS = 4000;
 
@@ -155,7 +165,7 @@ async function runOnce(browser, sc) {
     for (const n of notes ?? []) s.bus.noteOn(n, 0.8);
     if (play) s.engine.clock.start();
     return s.engine.ctx.sampleRate;
-  }, { params: sc.params, notes: sc.notes, play: sc.play });
+  }, { params: { ...sets, ...sc.params }, notes: sc.notes, play: sc.play });
   await page.waitForTimeout(SETTLE_MS);
 
   const cdp = await context.newCDPSession(page);

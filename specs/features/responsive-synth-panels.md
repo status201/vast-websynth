@@ -209,8 +209,10 @@ count changes.
   between them and centres its contents. A panel with no selector at an edge has
   nothing there, so its knobs centre in what is left — AMP ENV and FILTER ENV
   centre in the whole body, exactly as before.
-  - **Why this lines them up.** Every panel header is 21px (the LFO's tab strip
-    included, pinned by `tests/ui/panel-header-height.test.ts`), and the grid
+  - **Why this lines them up.** Every panel header is 28px (the LFO's tab strip
+    and FILTER's two-line title included — panel-tabs.md
+    REQ-a-header-fits-a-two-line-title — pinned by
+    `tests/ui/panel-header-height.test.ts`), and the grid
     stretches every panel in a faceplate row to the same height — so every body
     starts and ends at the same y, and a selector pinned to an edge lands on its
     neighbours' line at every width. The segmented controls are one height

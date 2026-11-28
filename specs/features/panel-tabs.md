@@ -3,7 +3,7 @@
 ```yaml
 id: panel-tabs
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - architecture
@@ -124,15 +124,26 @@ whole of this component.
   vertical space that the 8-column faceplate does not have. The row therefore
   occupies **exactly a plain `.panelTitle`'s height**, so a tabbed panel's
   controls stay on the same baseline as its untabbed neighbours across the grid.
-  It gets there by being the **same box**: a tab declares the title's 14 px
-  line box, 6 px bottom padding and 1 px dashed rule, so the row is 21 px for the
-  same reason the title is.
+  It gets there by being the **same box**: a tab declares the title's 21 px
+  line box, 6 px bottom padding and 1 px dashed rule, so the row is 28 px for the
+  same reason the title is (REQ-a-header-fits-a-two-line-title).
   - **Both sides of the match declare their `line-height` in px**, so the
     equality belongs to the stylesheet, not the machine: no build ships Inter, so
     `line-height: normal` at 10 px is 14 px on Segoe UI and 11 px on Linux. Pinned
     **twice** — as CSS text (`tests/ui/panel-header-height.test.ts`, computing both
     box heights from the declarations) and by measuring the laid-out rows
     (`e2e/lfo2.spec.ts`), since only a real layout engine sees the rendered box.
+- **REQ-a-header-fits-a-two-line-title** — Every faceplate header, title and
+  tab row alike, is tall enough for a **two-line title**: a control that is the
+  panel's title, a legend over its value (dropdown.md
+  REQ-a-toggle-can-carry-a-legend — FILTER's category, filter-models.md
+  REQ-the-filter-title-is-the-category-dropdown). The line box is 21 px, so the
+  header is 28 px; a one-line title or tab label sits centred in it. Every
+  header grows together rather than the one panel that needs it, because a
+  single taller header would put that panel's selectors off its row's line
+  (responsive-synth-panels.md REQ-selectors-pin-to-the-panel-edges). A control
+  in the title box sits top-aligned in the line box, so its own two lines are
+  the line box instead of hanging from the text baseline below it.
   - **The labels sit on every other title's line.** With the same line box,
     padding, size, tracking and weight as `.panelTitle`, and the text at the top
     of both boxes, a tab's label and a plain title share a baseline across the
@@ -270,7 +281,7 @@ Scenario: A tabbed header is exactly as tall as a plain one (REQ-the-strip-repla
 Scenario: The header match does not depend on which sans the OS substitutes (REQ-the-strip-replaces-the-title)
   Given a machine whose fallback sans gives 10px text an 11px line box
   When the faceplate lays out
-  Then the plain panel title is still 21px tall, as the tab row is
+  Then the plain panel title is still 28px tall, as the tab row is
   Because both rules declare a px line-height instead of inheriting the font's
 # pinned by: tests/ui/panel-header-height.test.ts
 
@@ -331,7 +342,7 @@ panel's existing help topic gains a sentence. No tour step: this is not on the
 first-run path.
 
 **Law 6 (touch-first), honestly.** REQ-the-strip-replaces-the-title fixes the row at a panel header's
-height — 21 px, well short of the 44 px target, and shorter than the 26 px every
+height — 28 px, well short of the 44 px target, though above the 26 px every
 faceplate `Segmented` row already ships. This is the sharpest trade-off in the
 component and it is deliberate: the alternative is a header that costs more
 vertical space than the panel it heads, on an 8-column grid whose whole point is
