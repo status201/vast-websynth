@@ -276,7 +276,7 @@
     {
       "id": "filter.model",
       "min": 0,
-      "max": 2,
+      "max": 3,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -284,7 +284,8 @@
       "labels": [
         "growl",
         "scream",
-        "sem"
+        "sem",
+        "ms-20"
       ]
     },
     {

@@ -40,6 +40,7 @@ export const FACTORY_NAMES: readonly string[] = [
   'ember',
   'vellum',
   'hollow',
+  'rasp',
   'prism',
   'tines',
   'chime',

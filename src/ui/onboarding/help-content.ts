@@ -604,7 +604,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'whistling edge.</li>' +
       '<li><strong>DRIVE</strong> — pushes the filter harder for grit and warmth.</li>' +
       '<li><strong>ENV</strong> — how much the Filter envelope moves the cutoff (see Filter Env).</li>' +
-      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM), or the MODE on SEM. See below.</li>' +
+      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM); it is MODE on SEM and HPF on MS-20. See below.</li>' +
       '<li><strong>KEYTRK</strong> — how much the note you play raises the cutoff, so the tone ' +
       'stays consistent up the keyboard.</li>' +
       '</ul>' +
@@ -624,6 +624,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>SEM</strong> — a state-variable filter. Its SHAPE knob becomes <strong>MODE</strong>, ' +
       'sweeping from low-pass through a notch to high-pass, so one knob turns it into three ' +
       'filters and everything in between.</li>' +
+      '<li><strong>MS-20</strong> — a Sallen-Key low-pass whose resonance runs through a clipping ' +
+      'feedback path, so it turns harsh and raspy as you push RESO, and screams at the top. ' +
+      'SHAPE becomes <strong>HPF</strong>, a high-pass in front of it; raise it towards the cutoff ' +
+      'and the pair becomes a thin, nasal band-pass.</li>' +
       '</ul>',
   },
   'filter.model': {
@@ -640,7 +644,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '</ul>' +
       '<p><strong>SEM</strong> (the 2-POLE family) is a 12 dB state-variable filter: softer slopes, ' +
       'a round resonance that never takes over, and a MODE knob from low-pass through notch to ' +
-      'high-pass. Pick a family by clicking the panel title.</p>' +
+      'high-pass. <strong>MS-20</strong>, in the same family, is the raw one: its resonance clips, ' +
+      'and an HPF knob turns it into a band-pass. Pick a family by clicking the panel title.</p>' +
       '<p>Try it on a bass line: same patch, crank RESO, switch models.</p>',
   },
   'filter.shape': {
@@ -659,7 +664,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'between them. Greyed out under the GROWL model, which is low-pass only.</p>' +
       '<p>Under <strong>SEM</strong> the same knob is labelled <strong>MODE</strong>: low-pass at the ' +
       'left, a notch in the middle, high-pass at the right. Sweep it slowly and the notch moves ' +
-      'through the sound like a phaser.</p>',
+      'through the sound like a phaser. Under <strong>MS-20</strong> it is <strong>HPF</strong>: OFF at ' +
+      'the left, then a high-pass rising until, at the right, it meets the cutoff (BP).</p>',
   },
   'filter.cutoff': {
     title: 'Filter — Cutoff',

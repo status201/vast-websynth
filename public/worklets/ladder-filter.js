@@ -2,6 +2,7 @@
 //   model 0 = GROWL  — Moog-style, per-stage saturation (ladder-filter.md)
 //   model 1 = SCREAM — bass-preserving multimode      (filter-models.md)
 //   model 2 = SEM    — 12 dB state-variable, LP/notch/HP (svf-filter.md)
+//   model 3 = MS-20  — Sallen-Key LP, clipping feedback, serial HP (ms20-filter.md)
 // The model table and its categories are filter-models.md. The model branch sits
 // OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
 // its own loop: GROWL's stays bit-identical to the frozen naive reference, and
@@ -109,13 +110,16 @@ const MODEL_INDEX_MAX = 7;
 // A later model appends its own range; STATE_SLOTS is the end of the last one.
 // SEM's two integrators (svf-filter.md): band, low.
 const SEM_AT = 8;
-const STATE_SLOTS = 10;
+// MS-20's five one-poles (ms20-filter.md): LPF1, LPF2, the feedback HPF, two serial HPs.
+const MS20_AT = 10;
+const STATE_SLOTS = 15;
 // [first slot, end) per model, by index. Its length is the number of models
 // that have a loop.
 const MODEL_SLOTS = [
   [0, 8], // 0 GROWL
   [0, 8], // 1 SCREAM — shared with GROWL
   [SEM_AT, SEM_AT + 2], // 2 SEM
+  [MS20_AT, MS20_AT + 5], // 3 MS-20
 ];
 
 function newChannelState() {
@@ -251,7 +255,12 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       resStatic: true, drive0: 1, dStep: 0, shapeConst: true, shapeArr: null,
       coef: this.coef, scratch: this.coefScratch,
       semConst: true, semCoef: new Float64Array(4), semTmp: new Float64Array(4),
+      ms20Const: true, ms20Coef: new Float64Array(6), ms20Tmp: new Float64Array(6),
     };
+    // MS-20's block-constant coefficient cache (ms20-filter.md REQ-ms20-coefficients-hoist-per-block).
+    this.ms20Cut = NaN;
+    this.ms20Res = NaN;
+    this.ms20Shape = NaN;
     // SEM's block-constant coefficient cache (svf-filter.md REQ-sem-coefficients-hoist-per-block),
     // keyed on the cutoff and resonance it was solved for; NaN forces the first solve.
     this.semCut = NaN;
@@ -386,19 +395,34 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     k.shapeConst = shapeConst;
     k.shapeArr = shapeArr;
 
-    // SEM's coefficients (svf-filter.md REQ-sem-coefficients-hoist-per-block):
-    // solved once while cutoff and resonance hold, and cached across blocks.
-    if (model === 2 || (fading && this.xfFrom === 2)) {
-      let resConst = true;
-      const r0 = resArr[0];
+    // The later models solve their coefficients once per block while what they
+    // depend on holds, cached across blocks; GROWL and SCREAM never pay the scan.
+    const r0 = resArr[0];
+    let resConst = true;
+    if (model >= 2 || (fading && this.xfFrom >= 2)) {
       for (let i = 1; i < resArr.length; i++) {
         if (resArr[i] !== r0) { resConst = false; break; }
       }
+    }
+
+    // SEM (svf-filter.md REQ-sem-coefficients-hoist-per-block): cutoff + resonance.
+    if (model === 2 || (fading && this.xfFrom === 2)) {
       k.semConst = cutoffConst && resConst;
       if (k.semConst && (c0 !== this.semCut || r0 !== this.semRes)) {
         this.semCut = c0;
         this.semRes = r0;
         svfSolve(svfG(c0, sampleRate), semK(r0), k.semCoef);
+      }
+    }
+
+    // MS-20 (ms20-filter.md REQ-ms20-coefficients-hoist-per-block): cutoff + resonance + SHAPE.
+    if (model === 3 || (fading && this.xfFrom === 3)) {
+      k.ms20Const = cutoffConst && resConst && shapeConst;
+      if (k.ms20Const && (c0 !== this.ms20Cut || r0 !== this.ms20Res || sh0 !== this.ms20Shape)) {
+        this.ms20Cut = c0;
+        this.ms20Res = r0;
+        this.ms20Shape = sh0;
+        ms20Solve(c0, r0, sh0, sampleRate, k.ms20Coef);
       }
     }
 
@@ -527,6 +551,117 @@ function semBlock(s, inCh, outCh, k) {
   s[SEM_AT + 1] = flush(ic2);
 }
 
+// ---- MS-20 (ms20-filter.md)
+
+// RESO's top: the linear Korg35 loop oscillates at K = 2, so the knob's last
+// stretch self-oscillates (REQ-ms20-reso-reaches-self-oscillation).
+const MS20_K_MAX = 2.2;
+// The feedback clip's rail and the input clip's (REQ-ms20-feedback-clips,
+// REQ-ms20-drive-is-input-drive). Placed by measurement, settled by ear (ADR-010).
+const MS20_FB_RAIL = 0.8;
+const MS20_IN_RAIL = 1;
+
+/**
+ * A hard-kneed bounded clip: slope 1 at the origin, within 0.2 dB of linear up
+ * to 0.5, bounded to ±1. `sat()` bends from the first millivolt, which held
+ * MS-20's self-oscillation to a whisper (a loop 5 % over unity settles where the
+ * clip has taken 5 %); this one lets it ring at a playing level before it bites.
+ */
+function satKnee(x) {
+  const q = x * x;
+  return x / Math.sqrt(Math.sqrt(1 + q * q));
+}
+// The serial high-pass's floor, as a note: ~10 Hz (REQ-ms20-shape-is-a-serial-highpass).
+const MS20_HP_FLOOR = 3.5;
+// MS-20's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_MS20 = 0.852;
+
+/**
+ * MS-20's coefficients for (note, res, shape) into
+ * out = [G, K, alpha0, beta2, betaH, Gh] (ms20-filter.md REQ-ms20-is-a-korg35-zdf):
+ * the three loop one-poles' shared G, the loop gain, the pre-solved loop scale,
+ * the two feedback taps, and the serial high-pass's G.
+ */
+function ms20Solve(note, res, shape, sr, out) {
+  const g = svfG(note, sr);
+  const G = g / (1 + g);
+  const K = MS20_K_MAX * (res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2);
+  out[0] = G;
+  out[1] = K;
+  out[2] = 1 / (1 - K * G + K * G * G);
+  out[3] = (K - K * G) / (1 + g);
+  out[4] = -1 / (1 + g);
+  // At HPF 0 the high-pass sits on its fixed floor, so a modulated cutoff costs
+  // one tan() a sample, not two (the floor's G is solved once per rate).
+  if (shape <= 0) {
+    if (sr !== ms20FloorSr) {
+      const gf = svfG(MS20_HP_FLOOR, sr);
+      ms20FloorG = gf / (1 + gf);
+      ms20FloorSr = sr;
+    }
+    out[5] = ms20FloorG;
+    return;
+  }
+  const sh = shape > 1 ? 1 : shape;
+  const gh = svfG(MS20_HP_FLOOR + sh * (note - MS20_HP_FLOOR), sr);
+  out[5] = gh / (1 + gh);
+}
+let ms20FloorG = 0;
+let ms20FloorSr = 0;
+
+/**
+ * One block of MS-20 (ms20-filter.md) on channel state `s`, slots
+ * MS20_AT..MS20_AT+4. The Korg35 loop is solved linearly and its feedback sum
+ * clipped outside the solve (REQ-ms20-feedback-clips); the output is LPF2 (the
+ * textbook y/K) through the serial high-pass pair.
+ */
+function ms20Block(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const perSample = !k.ms20Const;
+  const c = perSample ? k.ms20Tmp : k.ms20Coef;
+  let G = c[0], K = c[1], a0 = c[2], b2 = c[3], bH = c[4], Gh = c[5];
+  let s1 = s[MS20_AT], s2 = s[MS20_AT + 1], s3 = s[MS20_AT + 2];
+  let h1 = s[MS20_AT + 3], h2 = s[MS20_AT + 4];
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (perSample) {
+      ms20Solve(
+        cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i],
+        resArr.length === 1 ? resArr[0] : resArr[i],
+        shapeArr.length === 1 ? shapeArr[0] : shapeArr[i],
+        sr, c);
+      G = c[0]; K = c[1]; a0 = c[2]; b2 = c[3]; bH = c[4]; Gh = c[5];
+    }
+    const x = MS20_IN_RAIL * satKnee((inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1)) / MS20_IN_RAIL);
+
+    const v1 = (x - s1) * G;
+    const lp1 = v1 + s1;
+    s1 = lp1 + v1;
+    // The feedback sum, clipped before it re-enters (REQ-ms20-feedback-clips).
+    const u = a0 * (lp1 + MS20_FB_RAIL * satKnee((b2 * s2 + bH * s3) / MS20_FB_RAIL));
+    const v2 = (u - s2) * G;
+    const lp2 = v2 + s2;
+    s2 = lp2 + v2;
+    // The feedback high-pass: only its state matters, through bH above.
+    const v3 = (K * lp2 - s3) * G;
+    s3 = 2 * v3 + s3;
+
+    // The serial high-pass pair (REQ-ms20-shape-is-a-serial-highpass).
+    const w1 = (lp2 - h1) * Gh;
+    const l1 = w1 + h1;
+    h1 = l1 + w1;
+    const hp1 = lp2 - l1;
+    const w2 = (hp1 - h2) * Gh;
+    const l2 = w2 + h2;
+    h2 = l2 + w2;
+    outCh[i] = (hp1 - l2) * TRIM_MS20;
+  }
+  s[MS20_AT] = flush(s1); s[MS20_AT + 1] = flush(s2); s[MS20_AT + 2] = flush(s3);
+  s[MS20_AT + 3] = flush(h1); s[MS20_AT + 4] = flush(h2);
+}
+
 /**
  * One block of model `m` on channel state `s` (filter-models.md
  * REQ-both-models-live-in-one-worklet): the per-block branch. `m` is always an
@@ -536,6 +671,7 @@ function runModel(m, s, inCh, outCh, k) {
   switch (m) {
     case 1: screamBlock(s, inCh, outCh, k); break;
     case 2: semBlock(s, inCh, outCh, k); break;
+    case 3: ms20Block(s, inCh, outCh, k); break;
     default: growlBlock(s, inCh, outCh, k);
   }
 }

@@ -268,6 +268,25 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.75,
   },
 
+  // The MS-20 showcase (ms20-filter.md): a mono lead with the HPF raised towards
+  // the cutoff, so the pair is a nasal band-pass, and RESO high enough that the
+  // clipped feedback rasps on every filter-envelope strike. Drop HPF to OFF for
+  // the plain 2-pole underneath; push RESO the last tenth and it whistles.
+  rasp: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 2, 'osc1.level': 0.75,
+    'osc2.wave': 3, 'osc2.octave': 0, 'osc2.detune': 5, 'osc2.level': 0.35,
+    'analog.drift': 0.08,
+    'mixer.glide': 0.06, 'glide.mode': 2,
+    'filter.cutoff': 66, 'filter.resonance': 3.4, 'filter.drive': 2.2, 'filter.envAmount': 30,
+    'filter.model': 3, 'filter.shape': 0.45, 'filter.keytrack': 0.5,
+    'env.amp.attack': 0.004, 'env.amp.decay': 0.4, 'env.amp.sustain': 0.75, 'env.amp.release': 0.2,
+    'env.fil.attack': 0.005, 'env.fil.decay': 0.35, 'env.fil.sustain': 0.3, 'env.fil.release': 0.25,
+    'fx.delay.on': 1, 'fx.delay.time': 0.3, 'fx.delay.feedback': 0.25, 'fx.delay.mix': 0.15, 'fx.delay.sync': 0,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.4, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
+    'master.volume': 0.7, 'voicing.mode': 0,
+  },
+
   // High-pass: the bass is gone, so what is left is all attack and glass. Full
   // key tracking keeps it equally thin the whole way up the keyboard.
   prism: {

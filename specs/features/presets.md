@@ -73,7 +73,7 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   The remaining three — `ember`, `vellum`, `prism` — are the SCREAM-model
   showcases that arrived with [filter-models](filter-models.md); each leans on
   something GROWL cannot do, so flipping the model switch on one is the A/B.
-  Every later filter model brings one showcase the same way (`hollow`, SEM).
+  Every later filter model brings one showcase the same way (`hollow`, SEM; `rasp`, MS-20).
   Five more are the [cross-modulation](cross-modulation.md) and
   [oscillator-sync](oscillator-sync.md) showcases — FM (`tines`, `chime`,
   `growl`), ring mod (`clang`) and hard sync (`tear`) — each built on something

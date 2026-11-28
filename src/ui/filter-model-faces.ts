@@ -56,6 +56,8 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
   1: {},
   // SEM: SHAPE is the LP -> NOTCH -> HP mode morph (svf-filter.md REQ-sem-shape-is-a-mode-morph).
   2: { 'filter.shape': { label: 'MODE', format: (v) => (v < 0.25 ? 'LP' : v < 0.75 ? 'NOTCH' : 'HP') } },
+  // MS-20: SHAPE is the serial high-pass, off to band-pass (ms20-filter.md REQ-ms20-shape-is-a-serial-highpass).
+  3: { 'filter.shape': { label: 'HPF', format: (v) => (v < 0.005 ? 'OFF' : v > 0.995 ? 'BP' : `${Math.round(v * 100)}%`) } },
 };
 
 /** The face of `knob` under `model`. */

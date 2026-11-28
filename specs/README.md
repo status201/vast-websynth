@@ -271,6 +271,7 @@ specs/
     ladder-filter.md   ·  the resonant ladder filter (canonical scalar example)
     filter-models.md   ·  the filter model table, categories, knob faces, switching + level match; the SCREAM DSP
     svf-filter.md      ·  the TPT state-variable core + SEM, the 2-pole LP/notch/HP model
+    ms20-filter.md     ·  MS-20: a Korg35 Sallen-Key low-pass with clipping feedback + serial HPF
     key-tracking.md    ·  note number -> cutoff, in semitones (both models)
     envelopes.md       ·  amp + filter ADSR
     lfo.md             ·  the two LFOs + mod wheel

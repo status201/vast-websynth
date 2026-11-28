@@ -295,7 +295,7 @@ createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter
 ```yaml
 filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
 filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
-FILTER_MODEL_LABELS: ['growl', 'scream', 'sem']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
+FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
 
@@ -310,7 +310,7 @@ it.
 0:  { label: growl,   category: LADDER,  spec: ladder-filter }
 1:  { label: scream,  category: LADDER,  spec: filter-models }
 2:  { label: sem,     category: 2-POLE,  spec: svf-filter }
-3:  { label: ms-20,   category: 2-POLE,  reserved: true }
+3:  { label: ms-20,   category: 2-POLE,  spec: ms20-filter }
 4:  { label: diode,   category: LADDER,  reserved: true }
 5:  { label: formant, category: SPECIAL, reserved: true }
 6:  { label: comb,    category: SPECIAL, reserved: true }
@@ -328,6 +328,7 @@ What each knob means per model (REQ-each-model-has-a-knob-face). `—` is unused
 growl:   {               SHAPE: —                                  }
 scream:  {               SHAPE: LP24 · LP12 · BP12 · HP24          }
 sem:     {               SHAPE: MODE  LP · NOTCH · HP              }
+ms-20:   {               SHAPE: HPF   OFF · n% · BP                }
 ```
 
 ### Per-model state
@@ -597,13 +598,10 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
   revisit only with a measured answer.
 - **HP24 is the top anchor**, chosen by ear over the gentler HP12
   (`[1, -2, 1, 0, 0]`).
-- **The reserved models**, one stage each, in this order (SEM, index 2, has
-  shipped: [svf-filter](svf-filter.md)). Each ships with its
+- **The reserved models**, one stage each, in this order (shipped so far: SEM,
+  [svf-filter](svf-filter.md); MS-20, [ms20-filter](ms20-filter.md)). Each ships with its
   own DSP spec, its face row, its trim, a factory preset and its tests; until it
   does, its index is reserved (the model table) and nothing offers it.
-  - **3 MS-20** (2-POLE): a Korg35-style Sallen-Key low-pass, as a ZDF with a
-    clipping feedback path, and SHAPE as HPF, a serial high-pass lerped in
-    semitones from its floor up to the low-pass cutoff (`OFF` at 0).
   - **4 DIODE** (LADDER): a ZDF diode ladder (Zavalishin / Pirkle AN-6, linear
     implicit solve, saturation outside it). It loses bass as resonance rises.
     SHAPE unused.

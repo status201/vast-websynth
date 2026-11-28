@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **MS-20, a raw 2-pole filter.** In the **2-POLE** family beside SEM: a
+  Sallen-Key low-pass whose resonance runs through a clipping feedback path, so
+  it turns raspy as you push RESO and screams on its own at the very top. Its
+  SHAPE knob becomes **HPF**, a high-pass in front of it that turns the pair into
+  a nasal band-pass as it meets the cutoff, and DRIVE adds grit without running
+  away in level. The new factory preset **rasp** shows it off.
 - **SEM, a 2-pole filter.** Pick the **2-POLE** family from the FILTER panel's
   title: a 12 dB state-variable filter in the Oberheim SEM manner, gentler than
   the ladders, with a round resonance that never takes over. Its SHAPE knob
