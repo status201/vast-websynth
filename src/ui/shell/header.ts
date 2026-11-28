@@ -34,7 +34,15 @@ import headerStyles from '../styles/header.module.css';
 async function openPresetManagerModal(opts: PresetManagerOptions): Promise<void> {
   const m = await loadSurface(
     'the preset manager',
-    () => import('../components/preset-manager-modal'),
+    // The manager compares against the factory sounds (presets.md
+    // REQ-modified-is-computed-not-tracked), so it opens on the loaded bank
+    // (REQ-the-factory-bank-loads-after-boot).
+    async () => {
+      const bank = Presets.ready();
+      const mod = await import('../components/preset-manager-modal');
+      await bank;
+      return mod;
+    },
     () => void openPresetManagerModal(opts),
   );
   m?.openPresetManagerModal(opts);
@@ -165,13 +173,26 @@ function buildPresetGroup(
   };
   session.subscribe(syncSelector);
 
-  dropdown.onChange((name) => {
+  const pickPreset = async (name: string): Promise<void> => {
     const song = session.songSound;
     // The pinned entry restores the song's patch; everything else is a preset.
-    const snap = song && name === song.name ? song.patch : Presets.load(name);
+    if (song && name === song.name) {
+      Presets.apply(bus, song.patch);
+      session.setActive(name);
+      return;
+    }
+    // A factory sound may not have loaded yet (presets.md
+    // REQ-the-factory-bank-loads-after-boot). A failed load changes nothing and
+    // offers a retry; showDisplay() puts the selector back on the active sound.
+    if (Presets.isFactory(name)) {
+      const bank = await loadSurface('the factory presets', () => Presets.ready(), () => void pickPreset(name));
+      if (!bank) { showDisplay(); return; }
+    }
+    const snap = Presets.load(name);
     if (snap) Presets.apply(bus, snap);
     session.setActive(name);
-  });
+  };
+  dropdown.onChange((name) => void pickPreset(name));
 
   // One door for everything you can do with a sound — save, export a preset or
   // a bank, import (presets.md REQ-one-door-for-saving). The header stays a single button.

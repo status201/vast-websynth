@@ -9,6 +9,7 @@ import { installShortcuts } from './ui/shortcuts';
 import { primeDetection } from './state/keyboard-layout';
 import { initMIDI } from './audio/midi';
 import { Presets } from './state/preset';
+import { BASIC_PRESET } from './state/preset-basic';
 import { PresetSession, isPatchParam, pinAppliedSong } from './state/preset-session';
 import { SessionAutosave } from './state/session-autosave';
 import type { ClipRestore, StoredClip } from './state/sample-autosave';
@@ -94,11 +95,12 @@ async function boot() {
   const session = new PresetSession();
   bus.onChange((id) => { if (isPatchParam(id)) session.markDirty(); });
 
-  // Seed the boot patch before the UI mounts so controls construct reading the
-  // applied values and the selector starts on a clean `basic`.
-  Presets.ensureFactoryPresets();
-  const basic = Presets.factory()['basic'];
-  if (basic) Presets.apply(bus, basic);
+  // Apply the boot patch before the UI mounts so controls construct reading the
+  // applied values and the selector starts on a clean `basic`. The rest of the
+  // factory bank loads after boot and seeds the store when it lands; boot never
+  // waits for it (presets.md REQ-the-factory-bank-loads-after-boot).
+  void Presets.ensureFactoryPresets();
+  Presets.apply(bus, BASIC_PRESET);
   session.setActive('basic');
 
   // Silent session recovery (session-autosave.md REQ-boot-restores-an-autosave-silently): restore the autosaved

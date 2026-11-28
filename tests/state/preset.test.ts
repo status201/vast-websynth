@@ -1,8 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
 import { Presets } from '../../src/state/preset';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { installLocalStorageMock } from '../storage-mock';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../../src/state/mod-routing';
+
+// The factory sounds load lazily (presets.md REQ-the-factory-bank-loads-after-boot).
+beforeAll(() => Presets.ready());
 
 const PREFIX = 'websynth.preset.';
 const INDEX_KEY = 'websynth.preset.index';
@@ -243,8 +246,8 @@ describe('Presets', () => {
   });
 
   describe('ensureFactoryPresets()', () => {
-    it('seeds storage entries and the index for every factory bank', () => {
-      Presets.ensureFactoryPresets();
+    it('seeds storage entries and the index for every factory bank', async () => {
+      await Presets.ensureFactoryPresets();
       for (const name of Object.keys(Presets.factory())) {
         expect(localStorage.getItem(PREFIX + name)).not.toBeNull();
       }
@@ -252,16 +255,16 @@ describe('Presets', () => {
       expect(index.sort()).toEqual(FACTORY_NAMES);
     });
 
-    it('does not overwrite a customised factory entry', () => {
+    it('does not overwrite a customised factory entry', async () => {
       localStorage.setItem(PREFIX + 'bass', JSON.stringify({ 'filter.cutoff': 1 }));
-      Presets.ensureFactoryPresets();
+      await Presets.ensureFactoryPresets();
       expect(JSON.parse(localStorage.getItem(PREFIX + 'bass')!)).toEqual({ 'filter.cutoff': 1 });
     });
 
     // presets.md REQ-an-older-factory-seed-is-refreshed: a stored slot that is the current bank
     // minus its newer keys is an older release's seed, so it is brought up to date;
     // one that differs on any value is somebody's sound and is kept.
-    it('refreshes an older seed, and keeps an edit', () => {
+    it('refreshes an older seed, and keeps an edit', async () => {
       const basic = Presets.factory()['basic']!;
       const older = { ...basic };
       delete older['osc1.fm'];
@@ -271,17 +274,17 @@ describe('Presets', () => {
       delete edited['osc1.fm'];
       localStorage.setItem(PREFIX + 'lead', JSON.stringify(edited));
 
-      Presets.ensureFactoryPresets();
+      await Presets.ensureFactoryPresets();
       expect(Presets.load('basic')).toEqual(basic);
       expect(Presets.modified()).not.toContain('basic');
       expect(Presets.load('lead')!['filter.cutoff']).toBe(42);
       expect(Presets.modified()).toContain('lead');
     });
 
-    it('is idempotent — a second call adds nothing new', () => {
-      Presets.ensureFactoryPresets();
+    it('is idempotent — a second call adds nothing new', async () => {
+      await Presets.ensureFactoryPresets();
       const after1 = localStorage.getItem(INDEX_KEY);
-      Presets.ensureFactoryPresets();
+      await Presets.ensureFactoryPresets();
       expect(localStorage.getItem(INDEX_KEY)).toBe(after1);
     });
   });
@@ -381,19 +384,19 @@ describe('Presets.modified() / entries() (presets.md REQ-modified-is-computed-no
     installLocalStorageMock();
   });
 
-  it('an untouched factory install has nothing modified', () => {
-    Presets.ensureFactoryPresets();
+  it('an untouched factory install has nothing modified', async () => {
+    await Presets.ensureFactoryPresets();
     expect(Presets.modified()).toEqual([]);
   });
 
-  it('counts a user-made preset', () => {
-    Presets.ensureFactoryPresets();
+  it('counts a user-made preset', async () => {
+    await Presets.ensureFactoryPresets();
     Presets.save('MyLead', { 'filter.cutoff': 90 });
     expect(Presets.modified()).toEqual(['MyLead']);
   });
 
-  it('counts an edited factory preset, and stops counting it once restored', () => {
-    Presets.ensureFactoryPresets();
+  it('counts an edited factory preset, and stops counting it once restored', async () => {
+    await Presets.ensureFactoryPresets();
     const original = Presets.factory()['bass']!;
     Presets.save('bass', { ...original, 'filter.cutoff': 33 });
     expect(Presets.modified()).toContain('bass');
@@ -402,22 +405,22 @@ describe('Presets.modified() / entries() (presets.md REQ-modified-is-computed-no
     expect(Presets.modified()).not.toContain('bass');
   });
 
-  it('is derived, not tracked — re-saving identical values is not a modification', () => {
-    Presets.ensureFactoryPresets();
+  it('is derived, not tracked — re-saving identical values is not a modification', async () => {
+    await Presets.ensureFactoryPresets();
     Presets.save('pad', Presets.factory()['pad']!);
     expect(Presets.modified()).toEqual([]);
   });
 
-  it('entries() returns snapshots for the named presets and skips unknown names', () => {
-    Presets.ensureFactoryPresets();
+  it('entries() returns snapshots for the named presets and skips unknown names', async () => {
+    await Presets.ensureFactoryPresets();
     Presets.save('MyLead', { 'filter.cutoff': 90 });
     const out = Presets.entries(['MyLead', 'nope']);
     expect(Object.keys(out)).toEqual(['MyLead']);
     expect(out['MyLead']).toEqual({ 'filter.cutoff': 90 });
   });
 
-  it('a bank export of the modified set carries exactly what the user made', () => {
-    Presets.ensureFactoryPresets();
+  it('a bank export of the modified set carries exactly what the user made', async () => {
+    await Presets.ensureFactoryPresets();
     Presets.save('MyLead', { 'filter.cutoff': 90 });
     Presets.save('bass', { ...Presets.factory()['bass']!, 'filter.drive': 2.9 });
     expect(Object.keys(Presets.entries(Presets.modified())).sort()).toEqual(['MyLead', 'bass']);
@@ -426,9 +429,9 @@ describe('Presets.modified() / entries() (presets.md REQ-modified-is-computed-no
 
 // presets.md REQ-a-stored-preset-can-be-deleted.
 describe('Presets.remove', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     installLocalStorageMock();
-    Presets.ensureFactoryPresets();
+    await Presets.ensureFactoryPresets();
   });
 
   it('deletes a user preset outright', () => {

@@ -3,7 +3,7 @@
 ```yaml
 id: lazy-load-failure
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - runtime-performance   # REQ-every-lazy-trigger-reports — the split that creates this failure mode
@@ -122,7 +122,11 @@ would drift.
   encoder, [audio-export](audio-export.md) REQ-a-failed-encode-keeps-the-take; the
   flanger's DSP, [flanger](flanger.md) REQ-an-unloaded-flanger-stays-bypassed; WiFi
   sync's body, [webrtc-sync](webrtc-sync.md)
-  REQ-the-wifi-transport-loads-at-pairing). The shared shape: a failure leaves the
+  REQ-the-wifi-transport-loads-at-pairing). The factory bank's loader
+  (`Presets.ready()`, [presets](presets.md) REQ-the-factory-bank-loads-after-boot)
+  is exempt the same way: it serves a boot seed, which retries at the next boot,
+  and a preset pick and the preset manager, which report through
+  `loadSurface` at their own gestures. The shared shape: a failure leaves the
   feature in its last working state and the next gesture retries. The test's
   `EXEMPT` map is the list, each entry with its reason.
 
