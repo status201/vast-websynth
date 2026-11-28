@@ -107,7 +107,11 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
 - **REQ-the-filter-title-is-the-category-dropdown** — The FILTER panel's title is
   the category dropdown: a `FILTER` legend with its caret over the current
   category (`Dropdown`'s legend form, dropdown.md
-  REQ-a-toggle-can-carry-a-legend), the Delay panel's look. Picking a category
+  REQ-a-toggle-can-carry-a-legend), the Delay panel's look. The category itself
+  reads in the type of its sibling panel titles — their size, weight, tracking
+  and colour — not the effect headers' (panel-tabs.md
+  REQ-a-header-fits-a-two-line-title); the legend over it keeps the Delay's
+  small serif. Picking a category
   selects the **model last used in it** this session, or its first model; the
   memory is session UI state, never saved. Picking the current category changes
   nothing.

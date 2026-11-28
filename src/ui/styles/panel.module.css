@@ -75,6 +75,22 @@
     vertical-align: top;
   }
 
+  /* ...and its value reads as this title does — size, weight, tracking, colour
+     inherited from .panelTitle, so FILTER's LADDER sits level with its
+     neighbours' OSC 1 and AMP ENV rather than in the effect headers' type
+     (panel-tabs.md REQ-a-header-fits-a-two-line-title). The legend sets its own
+     size and colour, and the toggle's serif face is left alone, so FILTER ▾
+     keeps its look. Wins over dropdown.module.css by layer (chrome > controls). */
+  .panelTitle :global(.dropdown) > button {
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  .panelTitle :global(.dropdown) > button > span {
+    letter-spacing: inherit;
+  }
+
   .panelBody {
     display: flex;
     flex-direction: column;

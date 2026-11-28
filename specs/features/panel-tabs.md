@@ -143,7 +143,10 @@ whole of this component.
   single taller header would put that panel's selectors off its row's line
   (responsive-synth-panels.md REQ-selectors-pin-to-the-panel-edges). A control
   in the title box sits top-aligned in the line box, so its own two lines are
-  the line box instead of hanging from the text baseline below it.
+  the line box instead of hanging from the text baseline below it. Its value
+  inherits the title's type (size, weight, tracking, colour), so it reads as a
+  sibling of the plain titles, not as an effect header; only its legend line
+  keeps the dropdown's own small type.
   - **The labels sit on every other title's line.** With the same line box,
     padding, size, tracking and weight as `.panelTitle`, and the text at the top
     of both boxes, a tab's label and a plain title share a baseline across the
