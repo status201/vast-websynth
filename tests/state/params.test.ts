@@ -303,11 +303,16 @@ describe('ParamBus', () => {
 
     const model = bus.def('filter.model');
     expect(model?.taper).toBe('discrete');
-    expect(model?.labels).toEqual(['growl', 'scream']);
-    expect(model?.max).toBe(1);
+    // Append-only and permanent (filter-models.md "The model table"): the
+    // registered labels are always a prefix of the table, in its order.
+    const TABLE = ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant', 'comb', 'sherman'];
+    const n = model!.labels!.length;
+    expect(n).toBeGreaterThanOrEqual(2);
+    expect(model?.labels).toEqual(TABLE.slice(0, n));
+    expect(model?.max).toBe(n - 1);
 
     bus.set('filter.model', 9);
-    expect(bus.get('filter.model')).toBe(1); // clamped, not wrapped
+    expect(bus.get('filter.model')).toBe(n - 1); // clamped, not wrapped
     bus.set('filter.shape', 2);
     expect(bus.get('filter.shape')).toBe(1);
   });

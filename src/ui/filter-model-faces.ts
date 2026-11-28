@@ -54,6 +54,8 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
   0: { 'filter.shape': { unused: true } },
   // SCREAM: every knob as registered — fmtFilterShape already names its anchors.
   1: {},
+  // SEM: SHAPE is the LP -> NOTCH -> HP mode morph (svf-filter.md REQ-sem-shape-is-a-mode-morph).
+  2: { 'filter.shape': { label: 'MODE', format: (v) => (v < 0.25 ? 'LP' : v < 0.75 ? 'NOTCH' : 'HP') } },
 };
 
 /** The face of `knob` under `model`. */

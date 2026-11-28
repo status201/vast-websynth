@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **SEM, a 2-pole filter.** Pick the **2-POLE** family from the FILTER panel's
+  title: a 12 dB state-variable filter in the Oberheim SEM manner, gentler than
+  the ladders, with a round resonance that never takes over. Its SHAPE knob
+  becomes **MODE**, sweeping low-pass → notch → high-pass, and an LFO on *shape*
+  walks the notch through the sound. The new factory preset **hollow** shows it
+  off. Switching to or from it on a held note is smooth.
 - **A master limiter, LIMIT, on the Song panel beside COMP.** It is the very last
   stage, after the master volume, and it is on from the start. A mix that used to
   hard-clip, at the speakers and in WAV/MP3 exports, now gets a quick, smooth dip

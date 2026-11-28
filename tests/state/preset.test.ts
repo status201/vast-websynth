@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
 import { Presets } from '../../src/state/preset';
-import { ParamBus, registerDefaults } from '../../src/state/params';
+import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
 import { installLocalStorageMock } from '../storage-mock';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../../src/state/mod-routing';
 
@@ -11,7 +11,7 @@ const PREFIX = 'websynth.preset.';
 const INDEX_KEY = 'websynth.preset.index';
 const FACTORY_NAMES = [
   'acid', 'b3', 'basic', 'bass', 'bells', 'brass', 'chime', 'clang', 'ember',
-  'growl', 'lead', 'pad', 'pbass', 'piano', 'pluck', 'prism', 'reese', 'rhodes',
+  'growl', 'hollow', 'lead', 'pad', 'pbass', 'piano', 'pluck', 'prism', 'reese', 'rhodes',
   'solina', 'summer', 'tear', 'tines', 'upright', 'vellum', 'wobble',
 ];
 
@@ -150,10 +150,9 @@ describe('Presets', () => {
       for (let n = 0; n < MOD_ROWS; n++) expect(bus.get(`mod.${n}.src`)).toBe(MOD_SRC.off);
     });
 
-    it('names at least one bank per filter model', () => {
+    it('names at least one bank per filter model (filter-models.md: each model ships with a showcase)', () => {
       const models = new Set(Object.values(Presets.factory()).map((s) => s['filter.model']));
-      expect(models).toContain(0); // GROWL
-      expect(models).toContain(1); // SCREAM
+      FILTER_MODEL_LABELS.forEach((label, m) => expect(models, label).toContain(m));
     });
   });
 

@@ -1,6 +1,7 @@
 // The voice filter's selectable models, sharing one processor (ADR-016, ADR-030):
 //   model 0 = GROWL  — Moog-style, per-stage saturation (ladder-filter.md)
 //   model 1 = SCREAM — bass-preserving multimode      (filter-models.md)
+//   model 2 = SEM    — 12 dB state-variable, LP/notch/HP (svf-filter.md)
 // The model table and its categories are filter-models.md. The model branch sits
 // OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
 // its own loop: GROWL's stays bit-identical to the frozen naive reference, and
@@ -91,6 +92,10 @@ function poleCoef(note, sr) {
 
 // The model switch's crossfade (filter-models.md REQ-a-model-switch-crossfades).
 const MODEL_XF_S = 0.005;
+// The fade into a model starting from rest (REQ-a-switch-into-a-model-starts-it-clean):
+// longer, and an S-curve rather than a line, because the line's corner at its
+// start multiplies (incoming - outgoing), which from rest is the whole signal.
+const MODEL_XF_FRESH_S = 0.01;
 
 // Every index the model table reserves (filter-models.md "The model table"): the
 // `model` param spans them all, whether or not a loop exists yet.
@@ -102,12 +107,15 @@ const MODEL_INDEX_MAX = 7;
 // SCREAM uses slots 0..3 and 7 (the half-sample feedback tap); slots 4..6 are the
 // GROWL-only carries, re-primed whenever the model changes (REQ-the-filter-worklet-is-mono).
 // A later model appends its own range; STATE_SLOTS is the end of the last one.
-const STATE_SLOTS = 8;
+// SEM's two integrators (svf-filter.md): band, low.
+const SEM_AT = 8;
+const STATE_SLOTS = 10;
 // [first slot, end) per model, by index. Its length is the number of models
 // that have a loop.
 const MODEL_SLOTS = [
   [0, 8], // 0 GROWL
   [0, 8], // 1 SCREAM — shared with GROWL
+  [SEM_AT, SEM_AT + 2], // 2 SEM
 ];
 
 function newChannelState() {
@@ -221,7 +229,9 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     this.model = -1;
     this.xfFrom = 0;
     this.xfState = [newChannelState(), newChannelState()];
-    this.xfLen = Math.max(1, Math.round(sampleRate * MODEL_XF_S));
+    this.xfLenShared = Math.max(1, Math.round(sampleRate * MODEL_XF_S));
+    this.xfLenFresh = Math.max(1, Math.round(sampleRate * MODEL_XF_FRESH_S));
+    this.xfLen = this.xfLenShared;
     this.xfPos = this.xfLen;
     this.xfOut = new Float32Array(128);
     // Whether the outgoing model of the current fade runs on the copy in
@@ -240,7 +250,12 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       sr: sampleRate, cutoffConst: true, gBlock: 0, cutoffArr: null, resArr: null,
       resStatic: true, drive0: 1, dStep: 0, shapeConst: true, shapeArr: null,
       coef: this.coef, scratch: this.coefScratch,
+      semConst: true, semCoef: new Float64Array(4), semTmp: new Float64Array(4),
     };
+    // SEM's block-constant coefficient cache (svf-filter.md REQ-sem-coefficients-hoist-per-block),
+    // keyed on the cutoff and resonance it was solved for; NaN forces the first solve.
+    this.semCut = NaN;
+    this.semRes = NaN;
   }
 
   process(inputs, outputs, params) {
@@ -344,6 +359,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         }
         this.xfFrom = this.model;
         this.xfShared = shared;
+        this.xfLen = shared ? this.xfLenShared : this.xfLenFresh;
         this.xfPos = 0;
       }
       this.model = model;
@@ -370,6 +386,22 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     k.shapeConst = shapeConst;
     k.shapeArr = shapeArr;
 
+    // SEM's coefficients (svf-filter.md REQ-sem-coefficients-hoist-per-block):
+    // solved once while cutoff and resonance hold, and cached across blocks.
+    if (model === 2 || (fading && this.xfFrom === 2)) {
+      let resConst = true;
+      const r0 = resArr[0];
+      for (let i = 1; i < resArr.length; i++) {
+        if (resArr[i] !== r0) { resConst = false; break; }
+      }
+      k.semConst = cutoffConst && resConst;
+      if (k.semConst && (c0 !== this.semCut || r0 !== this.semRes)) {
+        this.semCut = c0;
+        this.semRes = r0;
+        svfSolve(svfG(c0, sampleRate), semK(r0), k.semCoef);
+      }
+    }
+
     if (fading && this.xfOut.length !== len) this.xfOut = new Float32Array(len);
 
     for (let ch = 0; ch < channels; ch++) {
@@ -390,18 +422,109 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         }
         const old = this.xfOut;
         runModel(this.xfFrom, o, inCh, old, k);
-        // Linear: the two models filter the same input, so their outputs are
-        // correlated and an equal-gain fade holds the level.
+        // Equal-gain: the two models filter the same input, so their outputs
+        // are correlated and an equal-gain fade holds the level. Linear between
+        // GROWL and SCREAM (frozen), smoothstep into a model starting from rest.
         const n = this.xfLen;
         let p = this.xfPos;
-        for (let i = 0; i < len && p < n; i++, p++) {
-          outCh[i] = old[i] + (outCh[i] - old[i]) * ((p + 1) / n);
+        if (this.xfShared) {
+          for (let i = 0; i < len && p < n; i++, p++) {
+            outCh[i] = old[i] + (outCh[i] - old[i]) * ((p + 1) / n);
+          }
+        } else {
+          for (let i = 0; i < len && p < n; i++, p++) {
+            const t = (p + 1) / n;
+            outCh[i] = old[i] + (outCh[i] - old[i]) * (t * t * (3 - 2 * t));
+          }
         }
       }
     }
     if (fading) this.xfPos = Math.min(this.xfLen, this.xfPos + len);
     return true;
   }
+}
+
+// ---- SVF core (svf-filter.md) — shared by SEM, FORMANT and SHERMAN
+
+// The SVF's Q at the bottom and top of RESO (svf-filter.md REQ-sem-reso-is-geometric-q).
+const SEM_Q_MIN = 0.5;
+const SEM_Q_MAX = 30;
+const SEM_Q_LN = Math.log(SEM_Q_MAX / SEM_Q_MIN) / 4.2;
+// The integrator rail (svf-filter.md REQ-sem-is-bounded): far above any instrument level.
+const SVF_STATE_RAIL = 16;
+// SEM's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_SEM = 0.955;
+
+/**
+ * Note -> the TPT SVF's `g` (svf-filter.md REQ-the-svf-core-is-tpt). Clamped to
+ * 0.45 of the rate so tan() stays finite and the cutoff below Nyquist.
+ */
+function svfG(note, sr) {
+  const freq = 440 * Math.pow(2, (note - 69) / 12);
+  const fNorm = Math.min(Math.max(freq / sr, 0.0001), 0.45);
+  return Math.tan(Math.PI * fNorm);
+}
+
+/** SEM's damping k = 1/Q for a resonance value (REQ-sem-reso-is-geometric-q). */
+function semK(res) {
+  return 1 / (SEM_Q_MIN * Math.exp(res * SEM_Q_LN));
+}
+
+/** The three solve coefficients for (g, k) into out[0..3] = [k, a1, a2, a3]. */
+function svfSolve(g, k, out) {
+  const a1 = 1 / (1 + g * (g + k));
+  out[0] = k;
+  out[1] = a1;
+  out[2] = g * a1;
+  out[3] = g * out[2];
+}
+
+/**
+ * One block of SEM (svf-filter.md) on channel state `s`, slots SEM_AT..SEM_AT+1
+ * = the band and low integrators. Coefficients come from `k.semCoef` when cutoff and
+ * resonance are block-constant (REQ-sem-coefficients-hoist-per-block), else per
+ * sample through the same svfG/semK/svfSolve.
+ */
+function semBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const shapeArr = k.shapeArr, shapeConst = k.shapeConst;
+  const c = k.semCoef;
+  const perSample = !k.semConst;
+  const tmp = k.semTmp;
+  let kk = c[0], a1 = c[1], a2 = c[2], a3 = c[3];
+  let ic1 = s[SEM_AT], ic2 = s[SEM_AT + 1];
+  let sh = shapeArr[0];
+  sh = sh < 0 ? 0 : sh > 1 ? 1 : sh;
+  let wl = Math.min(1, 2 * (1 - sh)), wh = Math.min(1, 2 * sh);
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (perSample) {
+      svfSolve(svfG(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i], sr),
+        semK(resArr.length === 1 ? resArr[0] : resArr[i]), tmp);
+      kk = tmp[0]; a1 = tmp[1]; a2 = tmp[2]; a3 = tmp[3];
+    }
+    if (!shapeConst) {
+      sh = shapeArr[i];
+      sh = sh < 0 ? 0 : sh > 1 ? 1 : sh;
+      wl = Math.min(1, 2 * (1 - sh)); wh = Math.min(1, 2 * sh);
+    }
+    const x = satWide((inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1)));
+
+    const v3 = x - ic2;
+    const v1 = a1 * ic1 + a2 * v3;
+    const v2 = ic2 + a2 * ic1 + a3 * v3;
+    ic1 = 2 * v1 - ic1;
+    ic2 = 2 * v2 - ic2;
+    if (ic1 > SVF_STATE_RAIL) ic1 = SVF_STATE_RAIL; else if (ic1 < -SVF_STATE_RAIL) ic1 = -SVF_STATE_RAIL;
+    if (ic2 > SVF_STATE_RAIL) ic2 = SVF_STATE_RAIL; else if (ic2 < -SVF_STATE_RAIL) ic2 = -SVF_STATE_RAIL;
+
+    const hp = x - kk * v1 - v2;
+    outCh[i] = (wl * v2 + wh * hp) * TRIM_SEM;
+  }
+  s[SEM_AT] = flush(ic1);
+  s[SEM_AT + 1] = flush(ic2);
 }
 
 /**
@@ -412,6 +535,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
 function runModel(m, s, inCh, outCh, k) {
   switch (m) {
     case 1: screamBlock(s, inCh, outCh, k); break;
+    case 2: semBlock(s, inCh, outCh, k); break;
     default: growlBlock(s, inCh, outCh, k);
   }
 }

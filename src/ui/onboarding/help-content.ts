@@ -604,7 +604,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'whistling edge.</li>' +
       '<li><strong>DRIVE</strong> — pushes the filter harder for grit and warmth.</li>' +
       '<li><strong>ENV</strong> — how much the Filter envelope moves the cutoff (see Filter Env).</li>' +
-      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM only). See below.</li>' +
+      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM), or the MODE on SEM. See below.</li>' +
       '<li><strong>KEYTRK</strong> — how much the note you play raises the cutoff, so the tone ' +
       'stays consistent up the keyboard.</li>' +
       '</ul>' +
@@ -618,6 +618,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>SCREAM</strong> — cleaner and glassier, and it <em>keeps</em> its bottom end when ' +
       'you crank RESO, so the resonance screams on top of a full sound instead of replacing it. ' +
       'It also unlocks the SHAPE knob.</li>' +
+      '</ul>' +
+      '<p>The <strong>2-POLE</strong> family is gentler: 12 dB slopes and a rounder resonance.</p>' +
+      '<ul>' +
+      '<li><strong>SEM</strong> — a state-variable filter. Its SHAPE knob becomes <strong>MODE</strong>, ' +
+      'sweeping from low-pass through a notch to high-pass, so one knob turns it into three ' +
+      'filters and everything in between.</li>' +
       '</ul>',
   },
   'filter.model': {
@@ -632,6 +638,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'resonance itself. Glassy and open; the bass stays put however far you push RESO, and ' +
       'the SHAPE knob turns it into a low-pass, band-pass or high-pass.</li>' +
       '</ul>' +
+      '<p><strong>SEM</strong> (the 2-POLE family) is a 12 dB state-variable filter: softer slopes, ' +
+      'a round resonance that never takes over, and a MODE knob from low-pass through notch to ' +
+      'high-pass. Pick a family by clicking the panel title.</p>' +
       '<p>Try it on a bass line: same patch, crank RESO, switch models.</p>',
   },
   'filter.shape': {
@@ -647,7 +656,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>HP24</strong> — high-pass. Bass removed: thin, glassy plucks.</li>' +
       '</ul>' +
       '<p>Point the LFO at <em>shape</em> (or automate it from the motion sequencer) to sweep ' +
-      'between them. Greyed out under the GROWL model, which is low-pass only.</p>',
+      'between them. Greyed out under the GROWL model, which is low-pass only.</p>' +
+      '<p>Under <strong>SEM</strong> the same knob is labelled <strong>MODE</strong>: low-pass at the ' +
+      'left, a notch in the middle, high-pass at the right. Sweep it slowly and the notch moves ' +
+      'through the sound like a phaser.</p>',
   },
   'filter.cutoff': {
     title: 'Filter — Cutoff',

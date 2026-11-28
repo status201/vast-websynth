@@ -250,6 +250,24 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.7,
   },
 
+  // The SEM showcase (svf-filter.md): a 2-pole pad whose MODE the LFO walks back
+  // and forth through the notch, so the hole in the spectrum sweeps like a slow
+  // phaser while the body stays. A ladder has no notch to walk; flip the model
+  // to GROWL to hear the movement stop.
+  hollow: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 2, 'osc1.detune': -5, 'osc1.level': 0.6,
+    'osc2.wave': 2, 'osc2.octave': 0, 'osc2.detune': 7, 'osc2.level': 0.5,
+    'unison.voices': 2, 'unison.detune': 14, 'analog.drift': 0.1,
+    'filter.cutoff': 84, 'filter.resonance': 1.8, 'filter.drive': 1.2, 'filter.envAmount': 6,
+    'filter.model': 2, 'filter.shape': 0.5, 'filter.keytrack': 0.3,
+    'env.amp.attack': 0.4, 'env.amp.decay': 0.8, 'env.amp.sustain': 0.9, 'env.amp.release': 1.4,
+    'env.fil.attack': 0.3, 'env.fil.decay': 1.0, 'env.fil.sustain': 0.6, 'env.fil.release': 1.2,
+    'lfo.rate': 0.22, 'lfo.amount': 0.35, 'lfo.dest': 6,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.7, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
+    'master.volume': 0.75,
+  },
+
   // High-pass: the bass is gone, so what is left is all attack and glass. Full
   // key tracking keeps it equally thin the whole way up the keyboard.
   prism: {

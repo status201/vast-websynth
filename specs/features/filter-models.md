@@ -137,8 +137,13 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   that REQ says (a copy of the shared state, then the fade). Between any other
   pair the incoming model's own slots are **zeroed** at the switch and it starts
   from rest, while the outgoing model goes on running on its own live slots for
-  the fade — no copy is needed, because nothing else writes them. The fade covers
-  the incoming filter rising from rest.
+  the fade — no copy is needed, because nothing else writes them. That fade is
+  `MODEL_XF_FRESH_S` (10 ms) and a **smoothstep**, not a line: a linear fade's
+  corner at its first sample multiplies (incoming − outgoing), which from rest
+  is the whole outgoing signal, a click. Measured as the peak second difference
+  across the switch against the settled signal: about 3× with the line, at or
+  under 1.6× with the S-curve, where the linear GROWL ↔ SCREAM fade reads 7–12× at
+  resonance 2 (it is frozen, REQ-the-first-two-models-are-frozen).
 - **REQ-new-models-match-growl** — Each model after SCREAM carries one output trim,
   set with the calibration harness (`npm run calibrate:filters`) so that on a
   band-limited 110 Hz saw at a 0.6 peak (the default patch's level at the filter),
@@ -290,7 +295,7 @@ createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter
 ```yaml
 filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
 filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
-FILTER_MODEL_LABELS: ['growl', 'scream']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
+FILTER_MODEL_LABELS: ['growl', 'scream', 'sem']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
 
@@ -304,7 +309,7 @@ it.
 # idx  label     category  DSP spec
 0:  { label: growl,   category: LADDER,  spec: ladder-filter }
 1:  { label: scream,  category: LADDER,  spec: filter-models }
-2:  { label: sem,     category: 2-POLE,  reserved: true }
+2:  { label: sem,     category: 2-POLE,  spec: svf-filter }
 3:  { label: ms-20,   category: 2-POLE,  reserved: true }
 4:  { label: diode,   category: LADDER,  reserved: true }
 5:  { label: formant, category: SPECIAL, reserved: true }
@@ -322,6 +327,7 @@ What each knob means per model (REQ-each-model-has-a-knob-face). `—` is unused
 # model    CUTOFF  RESO  SHAPE                    DRIVE  ENV  KEYTRK
 growl:   {               SHAPE: —                                  }
 scream:  {               SHAPE: LP24 · LP12 · BP12 · HP24          }
+sem:     {               SHAPE: MODE  LP · NOTCH · HP              }
 ```
 
 ### Per-model state
@@ -591,12 +597,10 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
   revisit only with a measured answer.
 - **HP24 is the top anchor**, chosen by ear over the gentler HP12
   (`[1, -2, 1, 0, 0]`).
-- **The reserved models**, one stage each, in this order. Each ships with its
+- **The reserved models**, one stage each, in this order (SEM, index 2, has
+  shipped: [svf-filter](svf-filter.md)). Each ships with its
   own DSP spec, its face row, its trim, a factory preset and its tests; until it
   does, its index is reserved (the model table) and nothing offers it.
-  - **2 SEM** (2-POLE): a TPT state-variable filter (Simper/Zavalishin), SHAPE
-    as MODE sweeping LP → NOTCH → HP, RESO as damping, DRIVE as gentle input
-    saturation. Its core is reused by FORMANT and SHERMAN.
   - **3 MS-20** (2-POLE): a Korg35-style Sallen-Key low-pass, as a ZDF with a
     clipping feedback path, and SHAPE as HPF, a serial high-pass lerped in
     semitones from its floor up to the low-pass cutoff (`OFF` at 0).
