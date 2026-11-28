@@ -3,6 +3,7 @@ import { Dropdown } from './dropdown';
 import { Segmented } from './segmented';
 import type { Knob } from './knob';
 import { categoryOf, faceOf, offeredCategories, type FilterKnobId } from '../filter-model-faces';
+import panelStyles from '../styles/panel.module.css';
 
 /**
  * The FILTER panel's model controls (filter-models.md): the category dropdown
@@ -61,6 +62,9 @@ export function filterCategoryTitle(bus: ParamBus): HTMLElement {
  */
 export function filterModelSwitch(bus: ParamBus): HTMLElement {
   const seg = new Segmented(bus, 'filter.model', modelLabels(bus));
+  // Three model names in one switch: the narrow-body ranges tighten it further
+  // than the other switches (responsive-synth-panels.md REQ-selectors-never-outgrow-their-panel).
+  seg.el.classList.add(panelStyles.dense!);
   const offered = offeredCategories(registeredCount(bus));
   bus.subscribe('filter.model', (v) => {
     const name = categoryOf(Math.round(v))?.name;

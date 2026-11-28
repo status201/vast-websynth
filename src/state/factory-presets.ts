@@ -287,6 +287,25 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.7, 'voicing.mode': 0,
   },
 
+  // The DIODE showcase (diode-filter.md): one saw, mono with a legato slide, RESO
+  // high and a snappy filter envelope, velocity standing in for the accent. The
+  // coupled ladder thins the bass as the resonance squelches; flip to GROWL on
+  // the same line to hear the body come back and the squelch go round.
+  squelch: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 2, 'osc1.octave': -1, 'osc1.level': 0.8,
+    'osc2.wave': 2, 'osc2.octave': -1, 'osc2.detune': 0, 'osc2.level': 0,
+    'analog.drift': 0.05,
+    'mixer.glide': 0.08, 'glide.mode': 2,
+    'filter.cutoff': 58, 'filter.resonance': 3.5, 'filter.drive': 1.6, 'filter.envAmount': 36,
+    'filter.model': 4, 'filter.keytrack': 0.3, 'filter.velAmount': 0.35,
+    'env.amp.attack': 0.002, 'env.amp.decay': 0.3, 'env.amp.sustain': 0.6, 'env.amp.release': 0.08,
+    'env.fil.attack': 0.002, 'env.fil.decay': 0.22, 'env.fil.sustain': 0, 'env.fil.release': 0.15,
+    'fx.delay.on': 1, 'fx.delay.time': 0.375, 'fx.delay.feedback': 0.3, 'fx.delay.mix': 0.15, 'fx.delay.sync': 0,
+    'fx.reverb.on': 0,
+    'master.volume': 0.75, 'voicing.mode': 0,
+  },
+
   // High-pass: the bass is gone, so what is left is all attack and glass. Full
   // key tracking keeps it equally thin the whole way up the keyboard.
   prism: {

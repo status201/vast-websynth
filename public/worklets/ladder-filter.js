@@ -3,6 +3,7 @@
 //   model 1 = SCREAM — bass-preserving multimode      (filter-models.md)
 //   model 2 = SEM    — 12 dB state-variable, LP/notch/HP (svf-filter.md)
 //   model 3 = MS-20  — Sallen-Key LP, clipping feedback, serial HP (ms20-filter.md)
+//   model 4 = DIODE  — coupled 4-pole diode ladder, 303-style (diode-filter.md)
 // The model table and its categories are filter-models.md. The model branch sits
 // OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
 // its own loop: GROWL's stays bit-identical to the frozen naive reference, and
@@ -112,7 +113,9 @@ const MODEL_INDEX_MAX = 7;
 const SEM_AT = 8;
 // MS-20's five one-poles (ms20-filter.md): LPF1, LPF2, the feedback HPF, two serial HPs.
 const MS20_AT = 10;
-const STATE_SLOTS = 15;
+// DIODE's four integrator states (diode-filter.md).
+const DIODE_AT = 15;
+const STATE_SLOTS = 19;
 // [first slot, end) per model, by index. Its length is the number of models
 // that have a loop.
 const MODEL_SLOTS = [
@@ -120,6 +123,7 @@ const MODEL_SLOTS = [
   [0, 8], // 1 SCREAM — shared with GROWL
   [SEM_AT, SEM_AT + 2], // 2 SEM
   [MS20_AT, MS20_AT + 5], // 3 MS-20
+  [DIODE_AT, DIODE_AT + 4], // 4 DIODE
 ];
 
 function newChannelState() {
@@ -256,7 +260,13 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       coef: this.coef, scratch: this.coefScratch,
       semConst: true, semCoef: new Float64Array(4), semTmp: new Float64Array(4),
       ms20Const: true, ms20Coef: new Float64Array(6), ms20Tmp: new Float64Array(6),
+      diodeCutConst: true, diodeCoef: new Float64Array(12), diodeTmp: new Float64Array(12),
+      diodeResConst: true, diodeK: 0,
     };
+    // DIODE's caches (diode-filter.md REQ-diode-coefficients-hoist-per-block): the
+    // ladder's factors on the cutoff, k on the resonance.
+    this.diodeCut = NaN;
+    this.diodeRes = NaN;
     // MS-20's block-constant coefficient cache (ms20-filter.md REQ-ms20-coefficients-hoist-per-block).
     this.ms20Cut = NaN;
     this.ms20Res = NaN;
@@ -412,6 +422,21 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         this.semCut = c0;
         this.semRes = r0;
         svfSolve(svfG(c0, sampleRate), semK(r0), k.semCoef);
+      }
+    }
+
+    // DIODE (diode-filter.md REQ-diode-coefficients-hoist-per-block): the
+    // ladder's factors on the cutoff, k on the resonance, each on its own.
+    if (model === 4 || (fading && this.xfFrom === 4)) {
+      k.diodeCutConst = cutoffConst;
+      if (cutoffConst && c0 !== this.diodeCut) {
+        this.diodeCut = c0;
+        diodeSolve(c0, sampleRate, k.diodeCoef);
+      }
+      k.diodeResConst = resConst;
+      if (resConst && r0 !== this.diodeRes) {
+        this.diodeRes = r0;
+        k.diodeK = diodeK(r0);
       }
     }
 
@@ -662,6 +687,109 @@ function ms20Block(s, inCh, outCh, k) {
   s[MS20_AT + 3] = flush(h1); s[MS20_AT + 4] = flush(h2);
 }
 
+// ---- DIODE (diode-filter.md)
+
+// The coupled ladder's resonant peak and critical loop gain, for M = the
+// tridiagonal coupling with its first row at half rate (REQ-diode-is-a-coupled-ladder):
+// where the open loop's phase is -180 degrees, as a multiple of wc, and 1/|H| there.
+// Derived numerically from M; the self-oscillation test pins them.
+const DIODE_W180 = 0.9574271077566925;
+const DIODE_K_CRIT = 16.569444444456206;
+// RESO's top: just past critical, so the last few percent self-oscillate (REQ-diode-reso-curve).
+const DIODE_K_MAX = 1.04 * DIODE_K_CRIT;
+// The loop-input clip's rail (REQ-diode-input-clips).
+const DIODE_RAIL = 1;
+// Lifts the output as k rises so a resonant patch does not vanish, without giving
+// the bass back (REQ-diode-loses-bass-with-resonance). Placed by measurement.
+const DIODE_MAKEUP = 0.25;
+// DIODE's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_DIODE = 1.417;
+
+/**
+ * DIODE's per-cutoff coefficients into out[0..11] (diode-filter.md
+ * REQ-diode-is-solved-zdf, REQ-diode-resonance-sits-on-the-cutoff):
+ * [g, cp0, cp1, cp2, 1/m0, 1/m1, 1/m2, 1/m3, w0, w1, w2, w3] — the Thomas factors
+ * of T = I - g*M and w = T^-1 (g*m), m = [0.5, 0, 0, 0]. Every sub-diagonal of
+ * T is -g, which the solves below use directly.
+ */
+function diodeSolve(note, sr, out) {
+  const freq = 440 * Math.pow(2, (note - 69) / 12);
+  const fNorm = Math.min(Math.max(freq / sr, 0.0001), 0.45);
+  const g = Math.tan(Math.PI * fNorm) / DIODE_W180;
+  const m0 = 1 + g;
+  const cp0 = (-0.5 * g) / m0;
+  const m1 = 1 + 2 * g + g * cp0;
+  const cp1 = -g / m1;
+  const m2 = 1 + 2 * g + g * cp1;
+  const cp2 = -g / m2;
+  const m3 = 1 + g + g * cp2;
+  const i0 = 1 / m0, i1 = 1 / m1, i2 = 1 / m2, i3 = 1 / m3;
+  out[0] = g; out[1] = cp0; out[2] = cp1; out[3] = cp2;
+  out[4] = i0; out[5] = i1; out[6] = i2; out[7] = i3;
+  const d0 = 0.5 * g * i0;
+  const d1 = g * d0 * i1;
+  const d2 = g * d1 * i2;
+  const w3 = g * d2 * i3;
+  const w2 = d2 - cp2 * w3;
+  const w1 = d1 - cp1 * w2;
+  out[8] = d0 - cp0 * w1; out[9] = w1; out[10] = w2; out[11] = w3;
+}
+
+/** RESO -> loop gain (diode-filter.md REQ-diode-reso-curve). */
+function diodeK(res) {
+  const r = res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2;
+  return DIODE_K_MAX * Math.pow(r, 0.6);
+}
+
+/**
+ * One block of DIODE (diode-filter.md) on channel state `s`, slots
+ * DIODE_AT..DIODE_AT+3: per sample, the open-loop ladder's response to its
+ * states (one Thomas solve), the scalar ZDF feedback solve, the clip, and the
+ * trapezoidal state update.
+ */
+function diodeBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const cutPerSample = !k.diodeCutConst;
+  const resPerSample = !k.diodeResConst;
+  const c = cutPerSample ? k.diodeTmp : k.diodeCoef;
+  let g = c[0], cp0 = c[1], cp1 = c[2], cp2 = c[3];
+  let i0 = c[4], i1 = c[5], i2 = c[6], i3 = c[7];
+  let w0 = c[8], w1 = c[9], w2 = c[10], w3 = c[11];
+  let kk = k.diodeK;
+  let s0 = s[DIODE_AT], s1 = s[DIODE_AT + 1], s2 = s[DIODE_AT + 2], s3 = s[DIODE_AT + 3];
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (cutPerSample) {
+      diodeSolve(cutoffArr[i], sr, c);
+      g = c[0]; cp0 = c[1]; cp1 = c[2]; cp2 = c[3];
+      i0 = c[4]; i1 = c[5]; i2 = c[6]; i3 = c[7];
+      w0 = c[8]; w1 = c[9]; w2 = c[10]; w3 = c[11];
+    }
+    if (resPerSample) kk = diodeK(resArr[i]);
+    const x = (inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1));
+
+    // z = T^-1 s: the ladder's open-loop response to its own states.
+    const p0 = s0 * i0;
+    const p1 = (s1 + g * p0) * i1;
+    const p2 = (s2 + g * p1) * i2;
+    const z3 = (s3 + g * p2) * i3;
+    const z2 = p2 - cp2 * z3;
+    const z1 = p1 - cp1 * z2;
+    const z0 = p0 - cp0 * z1;
+
+    // The feedback, solved with zero delay, then clipped (REQ-diode-input-clips).
+    const u = DIODE_RAIL * satKnee((x - kk * z3) / (1 + kk * w3) / DIODE_RAIL);
+
+    const y0 = z0 + w0 * u, y1 = z1 + w1 * u, y2 = z2 + w2 * u, y3 = z3 + w3 * u;
+    s0 = 2 * y0 - s0; s1 = 2 * y1 - s1; s2 = 2 * y2 - s2; s3 = 2 * y3 - s3;
+    outCh[i] = y3 * (1 + DIODE_MAKEUP * kk) * TRIM_DIODE;
+  }
+  s[DIODE_AT] = flush(s0); s[DIODE_AT + 1] = flush(s1);
+  s[DIODE_AT + 2] = flush(s2); s[DIODE_AT + 3] = flush(s3);
+}
+
 /**
  * One block of model `m` on channel state `s` (filter-models.md
  * REQ-both-models-live-in-one-worklet): the per-block branch. `m` is always an
@@ -672,6 +800,7 @@ function runModel(m, s, inCh, outCh, k) {
     case 1: screamBlock(s, inCh, outCh, k); break;
     case 2: semBlock(s, inCh, outCh, k); break;
     case 3: ms20Block(s, inCh, outCh, k); break;
+    case 4: diodeBlock(s, inCh, outCh, k); break;
     default: growlBlock(s, inCh, outCh, k);
   }
 }

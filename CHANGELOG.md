@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **DIODE, a diode-ladder filter.** In the **LADDER** family beside GROWL and
+  SCREAM: a 4-pole diode ladder in the manner of the classic acid bass box,
+  whose stages pull on one another. It is rounder and darker at low resonance;
+  as you raise RESO the bass thins and the resonance squelches, and at the very
+  top it sings on its own at the cutoff note. The new factory preset **squelch**
+  shows it off.
 - **MS-20, a raw 2-pole filter.** In the **2-POLE** family beside SEM: a
   Sallen-Key low-pass whose resonance runs through a clipping feedback path, so
   it turns raspy as you push RESO and screams on its own at the very top. Its

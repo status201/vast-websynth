@@ -3,7 +3,7 @@
 ```yaml
 id: responsive-synth-panels
 status: implemented
-version: 15
+version: 16
 owner: ui
 related:
   - responsive-header
@@ -235,7 +235,11 @@ count changes.
   narrow the segmented switches tighten: less horizontal button padding, the
   `min-width` floor dropped, and the wave icons drawn 2px narrower. The labels
   keep their size and tracking, so a tightened switch is the same switch with
-  less air, not smaller type.
+  less air, not smaller type. The one exception is the filter model switch
+  (`.dense`): its three model names still run together at a 121px body, so in
+  these ranges it also drops to 2px padding and 0.04em tracking, at the same
+  type size (filter-models.md REQ-the-model-switch-shows-the-category). A
+  test checks that no visible model name overflows its button.
   - **Where it applies: 1281–1629px and ≤499px**, the two ranges where a body is
     narrower than a natural-width switch (125–165px on the 8-column faceplate,
     140–160px on a phone). They are viewport ranges, like every other rule in

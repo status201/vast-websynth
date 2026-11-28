@@ -276,7 +276,7 @@
     {
       "id": "filter.model",
       "min": 0,
-      "max": 3,
+      "max": 4,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -285,7 +285,8 @@
         "growl",
         "scream",
         "sem",
-        "ms-20"
+        "ms-20",
+        "diode"
       ]
     },
     {

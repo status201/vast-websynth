@@ -519,5 +519,14 @@
       padding-right: 3px;
     }
     .panelEdge :global(svg.wave-icon) { width: 20px; }
+    /* The filter model switch carries three model names, which in these bodies
+       run together even with the padding gone (filter-models.md
+       REQ-the-model-switch-shows-the-category): it alone also gives up most of
+       its tracking. */
+    .panelEdge.dense > button {
+      padding-left: 2px;
+      padding-right: 2px;
+      letter-spacing: 0.04em;
+    }
   }
 }

@@ -409,6 +409,28 @@ test.describe('responsive synth panels', () => {
       }
     }
   });
+
+  // The filter model switch shows one category's models (filter-models.md
+  // REQ-the-model-switch-shows-the-category): three long names in a narrow body.
+  // Fitting the body is not enough — a squeezed button keeps its label at full
+  // width, so the names run together. Every registered model's category, at
+  // every width: no visible segment's label overflows its button.
+  test('no filter model name overflows its segment', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoAndStart(page);
+    const models = await page.evaluate(() => window.__synth!.bus.def('filter.model')!.labels!.length);
+    for (const width of [360, 400, 499, 500, 820, 1280, 1281, 1366, 1440, 1629, 1630, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (let m = 0; m < models; m++) {
+        await busSet(page, 'filter.model', m);
+        const over = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLButtonElement>('[data-testid="seg-filter.model"] button')]
+            .filter((b) => !b.hidden && b.scrollWidth > b.clientWidth + 0.5)
+            .map((b) => `${b.textContent} ${b.scrollWidth}>${b.clientWidth}`));
+        expect(over, `model ${m}'s switch at ${width}px`).toEqual([]);
+      }
+    }
+  });
 });
 
 /**

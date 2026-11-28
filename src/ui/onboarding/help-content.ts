@@ -618,6 +618,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>SCREAM</strong> — cleaner and glassier, and it <em>keeps</em> its bottom end when ' +
       'you crank RESO, so the resonance screams on top of a full sound instead of replacing it. ' +
       'It also unlocks the SHAPE knob.</li>' +
+      '<li><strong>DIODE</strong> — the diode ladder of the classic acid bass box: its stages pull on ' +
+      'each other, so it is rounder at low RESO, and as you raise RESO the bass thins and the ' +
+      'resonance squelches. Made for a filter envelope and a slide.</li>' +
       '</ul>' +
       '<p>The <strong>2-POLE</strong> family is gentler: 12 dB slopes and a rounder resonance.</p>' +
       '<ul>' +
@@ -633,19 +636,23 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
   'filter.model': {
     title: 'Filter — Model',
     body:
-      '<p>Two filters with genuinely different characters. Flip between them on the same patch — ' +
-      'they are level-matched, so what you hear is character, not volume.</p>' +
+      '<p>Filters with genuinely different characters, grouped in families: click the panel ' +
+      'title to pick a family, then the switch picks the model. Flip between them on the same ' +
+      'patch — they are level-matched, so what you hear is character, not volume.</p>' +
+      '<p>The <strong>LADDER</strong> family, all 4-pole:</p>' +
       '<ul>' +
-      '<li><strong>GROWL</strong> — 4-pole, saturating at every stage. Warm, compressed, ' +
+      '<li><strong>GROWL</strong> — saturating at every stage. Warm, compressed, ' +
       'growling. Raising RESO trades bass for the resonant peak.</li>' +
-      '<li><strong>SCREAM</strong> — 4-pole with clean stages and the distortion moved into the ' +
+      '<li><strong>SCREAM</strong> — clean stages, with the distortion moved into the ' +
       'resonance itself. Glassy and open; the bass stays put however far you push RESO, and ' +
       'the SHAPE knob turns it into a low-pass, band-pass or high-pass.</li>' +
+      '<li><strong>DIODE</strong> — a diode ladder, its stages coupled. Rounder at low RESO; ' +
+      'pushed, the bass thins and the resonance squelches. The acid one.</li>' +
       '</ul>' +
-      '<p><strong>SEM</strong> (the 2-POLE family) is a 12 dB state-variable filter: softer slopes, ' +
-      'a round resonance that never takes over, and a MODE knob from low-pass through notch to ' +
-      'high-pass. <strong>MS-20</strong>, in the same family, is the raw one: its resonance clips, ' +
-      'and an HPF knob turns it into a band-pass. Pick a family by clicking the panel title.</p>' +
+      '<p>The <strong>2-POLE</strong> family: <strong>SEM</strong> is a 12 dB state-variable filter, ' +
+      'softer slopes and a round resonance that never takes over, with a MODE knob from low-pass ' +
+      'through notch to high-pass. <strong>MS-20</strong> is the raw one: its resonance clips, ' +
+      'and an HPF knob turns it into a band-pass.</p>' +
       '<p>Try it on a bass line: same patch, crank RESO, switch models.</p>',
   },
   'filter.shape': {

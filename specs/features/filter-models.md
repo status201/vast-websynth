@@ -295,7 +295,7 @@ createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter
 ```yaml
 filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
 filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
-FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
+FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
 
@@ -311,7 +311,7 @@ it.
 1:  { label: scream,  category: LADDER,  spec: filter-models }
 2:  { label: sem,     category: 2-POLE,  spec: svf-filter }
 3:  { label: ms-20,   category: 2-POLE,  spec: ms20-filter }
-4:  { label: diode,   category: LADDER,  reserved: true }
+4:  { label: diode,   category: LADDER,  spec: diode-filter }
 5:  { label: formant, category: SPECIAL, reserved: true }
 6:  { label: comb,    category: SPECIAL, reserved: true }
 7:  { label: sherman, category: SPECIAL, reserved: true }
@@ -329,6 +329,7 @@ growl:   {               SHAPE: —                                  }
 scream:  {               SHAPE: LP24 · LP12 · BP12 · HP24          }
 sem:     {               SHAPE: MODE  LP · NOTCH · HP              }
 ms-20:   {               SHAPE: HPF   OFF · n% · BP                }
+diode:   {               SHAPE: —                                  }
 ```
 
 ### Per-model state
@@ -599,12 +600,10 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
 - **HP24 is the top anchor**, chosen by ear over the gentler HP12
   (`[1, -2, 1, 0, 0]`).
 - **The reserved models**, one stage each, in this order (shipped so far: SEM,
-  [svf-filter](svf-filter.md); MS-20, [ms20-filter](ms20-filter.md)). Each ships with its
+  [svf-filter](svf-filter.md); MS-20, [ms20-filter](ms20-filter.md); DIODE,
+  [diode-filter](diode-filter.md)). Each ships with its
   own DSP spec, its face row, its trim, a factory preset and its tests; until it
   does, its index is reserved (the model table) and nothing offers it.
-  - **4 DIODE** (LADDER): a ZDF diode ladder (Zavalishin / Pirkle AN-6, linear
-    implicit solve, saturation outside it). It loses bass as resonance rises.
-    SHAPE unused.
   - **5 FORMANT** (SPECIAL): four parallel SVF band-passes on a vowel table,
     with CUTOFF as SHIFT (semitones from cutoff 90), RESO as Q and SHAPE as VOWEL
     A·E·I·O·U, interpolated in log frequency.
