@@ -60,7 +60,16 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
   3: { 'filter.shape': { label: 'HPF', format: (v) => (v < 0.005 ? 'OFF' : v > 0.995 ? 'BP' : `${Math.round(v * 100)}%`) } },
   // DIODE: a fixed low-pass (diode-filter.md REQ-diode-shape-is-unused).
   4: { 'filter.shape': { unused: true } },
+  // FORMANT: CUTOFF shifts the vowel, RESO sharpens it, SHAPE picks it (formant-filter.md).
+  5: {
+    'filter.cutoff': { label: 'SHIFT', format: (v) => `${v >= 90 ? '+' : ''}${Math.round(v - 90)} st` },
+    'filter.resonance': { label: 'Q' },
+    'filter.shape': { label: 'VOWEL', format: (v) => VOWELS[Math.min(4, Math.max(0, Math.round(v * 4)))]! },
+  },
 };
+
+/** FORMANT's vowels, in SHAPE order (formant-filter.md REQ-formant-vowel-morph). */
+const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
 /** The face of `knob` under `model`. */
 export function faceOf(model: number, knob: FilterKnobId): KnobFace {

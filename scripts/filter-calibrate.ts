@@ -15,18 +15,19 @@
  */
 import { test } from 'vitest';
 import { FILTER_MODEL_LABELS } from '../src/state/params';
-import { CAL_POINT, CAL_SIDE_POINTS, gapToGrowlDb, loadFilter, modelRmsDb } from '../tests/audio/filter-level';
+import { CAL_POINT, CAL_SIDE_POINTS, calGapDb, calPointFor, gapToGrowlDb, loadFilter, modelRmsDb } from '../tests/audio/filter-level';
 
 test('filter level calibration', async () => {
   await loadFilter();
   const sides = Object.entries(CAL_SIDE_POINTS);
-  const head = ['model', 'RMS dBFS', 'gap dB', ...sides.map(([n]) => `${n} gap`), 'trim x'];
+  const head = ['model', 'cutoff', 'RMS dBFS', 'gap dB', ...sides.map(([n]) => `${n} gap`), 'trim x'];
   const rows = FILTER_MODEL_LABELS.map((label, m) => {
-    const gap = gapToGrowlDb(m);
+    const gap = calGapDb(m);
     const trim = m <= 1 ? '(frozen)' : (10 ** (-gap / 20)).toFixed(4);
     return [
       `${m} ${label}`,
-      modelRmsDb(m).toFixed(2),
+      String(calPointFor(m).cutoffNote),
+      modelRmsDb(m, calPointFor(m)).toFixed(2),
       (gap >= 0 ? '+' : '') + gap.toFixed(2),
       ...sides.map(([, p]) => { const g = gapToGrowlDb(m, p); return (g >= 0 ? '+' : '') + g.toFixed(2); }),
       trim,

@@ -140,15 +140,20 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   the fade — no copy is needed, because nothing else writes them. That fade is
   `MODEL_XF_FRESH_S` (10 ms) and a **smoothstep**, not a line: a linear fade's
   corner at its first sample multiplies (incoming − outgoing), which from rest
-  is the whole outgoing signal, a click. Measured as the peak second difference
-  across the switch against the settled signal: about 3× with the line, at or
-  under 1.6× with the S-curve, where the linear GROWL ↔ SCREAM fade reads 7–12× at
-  resonance 2 (it is frozen, REQ-the-first-two-models-are-frozen).
+  is the whole outgoing signal, a click. The incoming model is also *fed* its
+  input on the same S-curve, so its filters rise from rest without a step to
+  ring on. Measured as the peak second difference across the switch against the
+  settled signal: about 3× with a line; with both S-curves, under 1.3× for every
+  ordered pair of the shipped models at the default resonance and at resonance 2
+  (up to 2.2× without the input ramp), where the linear GROWL ↔ SCREAM fade reads
+  7–12× at resonance 2 (it is frozen, REQ-the-first-two-models-are-frozen).
 - **REQ-new-models-match-growl** — Each model after SCREAM carries one output trim,
   set with the calibration harness (`npm run calibrate:filters`) so that on a
   band-limited 110 Hz saw at a 0.6 peak (the default patch's level at the filter),
   resonance 0, drive 1.2, cutoff 80 and SHAPE 0, its RMS is **within 1 dB of
-  GROWL's**. GROWL is the reference because the default is GROWL. SCREAM is
+  GROWL's** at the same settings. A model whose CUTOFF is not a cutoff is
+  matched where that knob is neutral instead (FORMANT's SHIFT is 0 at cutoff 90),
+  since that is where a patch switched to it lands (`calPointFor`). GROWL is the reference because the default is GROWL. SCREAM is
   outside the rule: it is matched on the passband at resonance 0.5 instead
   (REQ-scream-trim-matches-the-levels), so at the calibration point it reads about
   1.4 dB under GROWL (+1.1 dB at resonance 0.5), and it is frozen
@@ -295,7 +300,7 @@ createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter
 ```yaml
 filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
 filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
-FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
+FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
 
@@ -312,7 +317,7 @@ it.
 2:  { label: sem,     category: 2-POLE,  spec: svf-filter }
 3:  { label: ms-20,   category: 2-POLE,  spec: ms20-filter }
 4:  { label: diode,   category: LADDER,  spec: diode-filter }
-5:  { label: formant, category: SPECIAL, reserved: true }
+5:  { label: formant, category: SPECIAL, spec: formant-filter }
 6:  { label: comb,    category: SPECIAL, reserved: true }
 7:  { label: sherman, category: SPECIAL, reserved: true }
 FILTER_CATEGORIES: [ LADDER: [0, 1, 4], 2-POLE: [2, 3], SPECIAL: [5, 6, 7] ]
@@ -330,6 +335,7 @@ scream:  {               SHAPE: LP24 · LP12 · BP12 · HP24          }
 sem:     {               SHAPE: MODE  LP · NOTCH · HP              }
 ms-20:   {               SHAPE: HPF   OFF · n% · BP                }
 diode:   {               SHAPE: —                                  }
+formant: { CUTOFF: SHIFT ±n st, RESO: Q, SHAPE: VOWEL A · E · I · O · U }
 ```
 
 ### Per-model state
@@ -601,12 +607,9 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
   (`[1, -2, 1, 0, 0]`).
 - **The reserved models**, one stage each, in this order (shipped so far: SEM,
   [svf-filter](svf-filter.md); MS-20, [ms20-filter](ms20-filter.md); DIODE,
-  [diode-filter](diode-filter.md)). Each ships with its
+  [diode-filter](diode-filter.md); FORMANT, [formant-filter](formant-filter.md)). Each ships with its
   own DSP spec, its face row, its trim, a factory preset and its tests; until it
   does, its index is reserved (the model table) and nothing offers it.
-  - **5 FORMANT** (SPECIAL): four parallel SVF band-passes on a vowel table,
-    with CUTOFF as SHIFT (semitones from cutoff 90), RESO as Q and SHAPE as VOWEL
-    A·E·I·O·U, interpolated in log frequency.
   - **6 COMB** (SPECIAL): a feedback comb with a Hermite fractional read and a
     smoothed delay length. CUTOFF is PITCH (KEYTRK 100 % and C4 ring at the
     played note), RESO is FDBK, SHAPE is DAMP (a low-pass in the loop, positive

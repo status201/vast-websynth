@@ -306,6 +306,23 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.75, 'voicing.mode': 0,
   },
 
+  // The FORMANT showcase (formant-filter.md): two saws through the vowel bank at
+  // SHIFT 0, the LFO walking VOWEL slowly back and forth so the pad sings
+  // "a-e-i-o-u". The formants do not track the keys, as a voice's do not.
+  vox: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 2, 'osc1.detune': -4, 'osc1.level': 0.65,
+    'osc2.wave': 2, 'osc2.octave': 0, 'osc2.detune': 4, 'osc2.level': 0.5,
+    'unison.voices': 2, 'unison.detune': 10, 'analog.drift': 0.1,
+    'filter.cutoff': 90, 'filter.resonance': 1.6, 'filter.drive': 1.2, 'filter.envAmount': 0,
+    'filter.model': 5, 'filter.shape': 0.5,
+    'env.amp.attack': 0.25, 'env.amp.decay': 0.6, 'env.amp.sustain': 0.9, 'env.amp.release': 1.2,
+    'env.fil.attack': 0.01, 'env.fil.decay': 0.5, 'env.fil.sustain': 0.5, 'env.fil.release': 0.8,
+    'lfo.rate': 0.35, 'lfo.amount': 0.5, 'lfo.dest': 6,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.75, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
+    'master.volume': 0.75,
+  },
+
   // High-pass: the bass is gone, so what is left is all attack and glass. Full
   // key tracking keeps it equally thin the whole way up the keyboard.
   prism: {

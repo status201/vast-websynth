@@ -276,7 +276,7 @@
     {
       "id": "filter.model",
       "min": 0,
-      "max": 4,
+      "max": 5,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -286,7 +286,8 @@
         "scream",
         "sem",
         "ms-20",
-        "diode"
+        "diode",
+        "formant"
       ]
     },
     {

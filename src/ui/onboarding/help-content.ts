@@ -604,7 +604,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'whistling edge.</li>' +
       '<li><strong>DRIVE</strong> — pushes the filter harder for grit and warmth.</li>' +
       '<li><strong>ENV</strong> — how much the Filter envelope moves the cutoff (see Filter Env).</li>' +
-      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM); it is MODE on SEM and HPF on MS-20. See below.</li>' +
+      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM); it is MODE on SEM, HPF on MS-20 and VOWEL on FORMANT. See below.</li>' +
       '<li><strong>KEYTRK</strong> — how much the note you play raises the cutoff, so the tone ' +
       'stays consistent up the keyboard.</li>' +
       '</ul>' +
@@ -631,6 +631,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'feedback path, so it turns harsh and raspy as you push RESO, and screams at the top. ' +
       'SHAPE becomes <strong>HPF</strong>, a high-pass in front of it; raise it towards the cutoff ' +
       'and the pair becomes a thin, nasal band-pass.</li>' +
+      '</ul>' +
+      '<p>The <strong>SPECIAL</strong> family is filters that are not just a slope:</p>' +
+      '<ul>' +
+      '<li><strong>FORMANT</strong> — four band-passes tuned to a sung vowel, so the synth says A, E, ' +
+      'I, O or U. SHAPE is <strong>VOWEL</strong>, CUTOFF becomes <strong>SHIFT</strong> (moves every ' +
+      'formant up or down, 0 = a natural voice) and RESO becomes <strong>Q</strong> (breathy to ' +
+      'whistling). Point an LFO at <em>shape</em> and it talks.</li>' +
       '</ul>',
   },
   'filter.model': {
@@ -653,6 +660,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'softer slopes and a round resonance that never takes over, with a MODE knob from low-pass ' +
       'through notch to high-pass. <strong>MS-20</strong> is the raw one: its resonance clips, ' +
       'and an HPF knob turns it into a band-pass.</p>' +
+      '<p>The <strong>SPECIAL</strong> family: <strong>FORMANT</strong> is four vowel band-passes; ' +
+      'VOWEL picks the vowel, SHIFT moves it, Q sharpens it.</p>' +
       '<p>Try it on a bass line: same patch, crank RESO, switch models.</p>',
   },
   'filter.shape': {
@@ -672,7 +681,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>Under <strong>SEM</strong> the same knob is labelled <strong>MODE</strong>: low-pass at the ' +
       'left, a notch in the middle, high-pass at the right. Sweep it slowly and the notch moves ' +
       'through the sound like a phaser. Under <strong>MS-20</strong> it is <strong>HPF</strong>: OFF at ' +
-      'the left, then a high-pass rising until, at the right, it meets the cutoff (BP).</p>',
+      'the left, then a high-pass rising until, at the right, it meets the cutoff (BP). Under ' +
+      '<strong>FORMANT</strong> it is <strong>VOWEL</strong>: A, E, I, O, U from left to right, ' +
+      'gliding smoothly between them.</p>',
   },
   'filter.cutoff': {
     title: 'Filter — Cutoff',

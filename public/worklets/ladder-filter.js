@@ -4,6 +4,7 @@
 //   model 2 = SEM    — 12 dB state-variable, LP/notch/HP (svf-filter.md)
 //   model 3 = MS-20  — Sallen-Key LP, clipping feedback, serial HP (ms20-filter.md)
 //   model 4 = DIODE  — coupled 4-pole diode ladder, 303-style (diode-filter.md)
+//   model 5 = FORMANT — four vowel band-passes (formant-filter.md)
 // The model table and its categories are filter-models.md. The model branch sits
 // OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
 // its own loop: GROWL's stays bit-identical to the frozen naive reference, and
@@ -115,7 +116,9 @@ const SEM_AT = 8;
 const MS20_AT = 10;
 // DIODE's four integrator states (diode-filter.md).
 const DIODE_AT = 15;
-const STATE_SLOTS = 19;
+// FORMANT's four band-passes, two integrators each (formant-filter.md).
+const FORMANT_AT = 19;
+const STATE_SLOTS = 27;
 // [first slot, end) per model, by index. Its length is the number of models
 // that have a loop.
 const MODEL_SLOTS = [
@@ -124,6 +127,7 @@ const MODEL_SLOTS = [
   [SEM_AT, SEM_AT + 2], // 2 SEM
   [MS20_AT, MS20_AT + 5], // 3 MS-20
   [DIODE_AT, DIODE_AT + 4], // 4 DIODE
+  [FORMANT_AT, FORMANT_AT + 8], // 5 FORMANT
 ];
 
 function newChannelState() {
@@ -242,6 +246,9 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     this.xfLen = this.xfLenShared;
     this.xfPos = this.xfLen;
     this.xfOut = new Float32Array(128);
+    // The incoming model's input during a fresh fade, ramped in on the same curve
+    // (filter-models.md REQ-a-switch-into-a-model-starts-it-clean).
+    this.xfIn = new Float32Array(128);
     // Whether the outgoing model of the current fade runs on the copy in
     // `xfState` (GROWL <-> SCREAM, which share slots) or on its own live slots
     // (every other pair, REQ-a-switch-into-a-model-starts-it-clean).
@@ -262,7 +269,17 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       ms20Const: true, ms20Coef: new Float64Array(6), ms20Tmp: new Float64Array(6),
       diodeCutConst: true, diodeCoef: new Float64Array(12), diodeTmp: new Float64Array(12),
       diodeResConst: true, diodeK: 0,
+      formNodes: new Float64Array(12 * 9), formFlat: true,
+      formState: new Float64Array(8), formCoef: new Float64Array(24),
     };
+    // FORMANT's coefficient nodes (formant-filter.md REQ-formant-is-click-free-under-modulation):
+    // where the last block ended, whether FORMANT ran then, and the held target's cache.
+    this.formLast = new Float64Array(12);
+    this.formLive = false;
+    this.formTarget = new Float64Array(12);
+    this.formCut = NaN;
+    this.formRes = NaN;
+    this.formShape = NaN;
     // DIODE's caches (diode-filter.md REQ-diode-coefficients-hoist-per-block): the
     // ladder's factors on the cutoff, k on the resonance.
     this.diodeCut = NaN;
@@ -296,6 +313,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
           for (let m = 0; m < MODEL_SLOTS.length; m++) if (this.ran & (1 << m)) clearModel(s, m);
         }
         this.ran = 0;
+        this.formLive = false;
         this.model = -1;
         this.xfPos = this.xfLen;
         this.lastDrive = NaN;
@@ -440,6 +458,46 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       }
     }
 
+    // FORMANT (formant-filter.md REQ-formant-is-click-free-under-modulation):
+    // coefficient nodes every FORMANT_NODE samples, solved once for every
+    // channel; node 0 is where the last block ended.
+    if (model === 5 || (fading && this.xfFrom === 5)) {
+      const nodes = Math.ceil(len / FORMANT_NODE);
+      if (k.formNodes.length < (nodes + 1) * 12) k.formNodes = new Float64Array((nodes + 1) * 12);
+      const N = k.formNodes;
+      if (!this.formLive) formantSolve(c0, r0, sh0, sampleRate, this.formLast, 0);
+      for (let q = 0; q < 12; q++) N[q] = this.formLast[q];
+      if (cutoffConst && resConst && shapeConst) {
+        if (c0 !== this.formCut || r0 !== this.formRes || sh0 !== this.formShape) {
+          this.formCut = c0;
+          this.formRes = r0;
+          this.formShape = sh0;
+          formantSolve(c0, r0, sh0, sampleRate, this.formTarget, 0);
+        }
+        let same = true;
+        for (let q = 0; q < 12; q++) if (this.formTarget[q] !== N[q]) { same = false; break; }
+        k.formFlat = same;
+        if (!same) {
+          for (let j = 1; j <= nodes; j++) for (let q = 0; q < 12; q++) N[j * 12 + q] = this.formTarget[q];
+        }
+      } else {
+        k.formFlat = false;
+        for (let j = 1; j <= nodes; j++) {
+          const at = Math.min(j * FORMANT_NODE, len) - 1;
+          formantSolve(
+            cutoffArr.length === 1 ? c0 : cutoffArr[at],
+            resArr.length === 1 ? r0 : resArr[at],
+            shapeArr.length === 1 ? sh0 : shapeArr[at],
+            sampleRate, N, j * 12);
+        }
+      }
+      // A flat block ends where it began; only a ramped one moves the end node.
+      if (!k.formFlat) for (let q = 0; q < 12; q++) this.formLast[q] = N[nodes * 12 + q];
+      this.formLive = true;
+    } else {
+      this.formLive = false;
+    }
+
     // MS-20 (ms20-filter.md REQ-ms20-coefficients-hoist-per-block): cutoff + resonance + SHAPE.
     if (model === 3 || (fading && this.xfFrom === 3)) {
       k.ms20Const = cutoffConst && resConst && shapeConst;
@@ -452,6 +510,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     }
 
     if (fading && this.xfOut.length !== len) this.xfOut = new Float32Array(len);
+    if (fading && this.xfIn.length !== len) this.xfIn = new Float32Array(len);
 
     for (let ch = 0; ch < channels; ch++) {
       const inCh = input && input[ch] ? input[ch] : null;
@@ -461,7 +520,21 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         s = newChannelState();
         this.state[ch] = s;
       }
-      runModel(model, s, inCh, outCh, k);
+      // A model starting from rest is fed its input on the fade's S-curve, so its
+      // filters never see a step: a band-pass hit by one rings at its centre
+      // (REQ-a-switch-into-a-model-starts-it-clean).
+      let feed = inCh;
+      if (fading && !this.xfShared && inCh) {
+        const n = this.xfLen;
+        const ramp = this.xfIn;
+        let p = this.xfPos;
+        for (let i = 0; i < len; i++, p++) {
+          const t = p + 1 >= n ? 1 : (p + 1) / n;
+          ramp[i] = inCh[i] * (t * t * (3 - 2 * t));
+        }
+        feed = ramp;
+      }
+      runModel(model, s, feed, outCh, k);
 
       if (fading) {
         let o = s;
@@ -790,6 +863,123 @@ function diodeBlock(s, inCh, outCh, k) {
   s[DIODE_AT + 2] = flush(s2); s[DIODE_AT + 3] = flush(s3);
 }
 
+// ---- FORMANT (formant-filter.md)
+
+// Vowel formants, A E I O U, four each: [Hz, bandwidth Hz, level dB]. The tenor
+// set of the Csound manual's formant table (REQ-formant-uses-a-vowel-table).
+const FORMANT_TABLE = [
+  [[650, 80, 0], [1080, 90, -6], [2650, 120, -7], [2900, 130, -8]],     // A
+  [[400, 70, 0], [1700, 80, -14], [2600, 100, -12], [3200, 120, -14]],  // E
+  [[290, 40, 0], [1870, 90, -15], [2800, 100, -18], [3250, 120, -20]],  // I
+  [[400, 40, 0], [800, 80, -10], [2600, 100, -12], [2800, 120, -12]],   // O
+  [[350, 40, 0], [600, 60, -20], [2700, 100, -17], [2900, 120, -14]],   // U
+];
+// The same table in the domains it is interpolated in (REQ-formant-vowel-morph):
+// log frequency, log bandwidth, linear level from dB.
+const FORMANT_LOG = FORMANT_TABLE.map((v) => v.map(([f, bw, db]) => [Math.log(f), Math.log(bw), db]));
+// The CUTOFF note at which the formants sit at the table's own frequencies: the
+// registered default, so a default patch switched to FORMANT speaks plain vowels
+// (REQ-formant-cutoff-shifts).
+const FORMANT_SHIFT_ZERO = 90;
+// The lowest a formant may be pushed (REQ-formant-cutoff-shifts); the top is 0.45 * sr.
+const FORMANT_MIN_HZ = 60;
+// Samples between coefficient nodes while modulated (REQ-formant-is-click-free-under-modulation).
+const FORMANT_NODE = 16;
+// A guard rail on the band states: far above any level the filter reaches, a
+// bound against arithmetic going wrong rather than a sound (REQ-formant-is-bounded).
+const FORMANT_STATE_RAIL = 1024;
+// FORMANT's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_FORMANT = 4.65;
+
+/**
+ * The four band-passes' coefficients for (note, res, shape) into
+ * out[off .. off+11] = [g, k, amp] per formant (formant-filter.md).
+ */
+function formantSolve(note, res, shape, sr, out, off) {
+  const t = (shape < 0 ? 0 : shape > 1 ? 1 : shape) * 4;
+  let seg = t | 0;
+  if (seg > 3) seg = 3;
+  const f = t - seg;
+  const a = FORMANT_LOG[seg], b = FORMANT_LOG[seg + 1];
+  const shift = (note - FORMANT_SHIFT_ZERO) * (Math.LN2 / 12);
+  // RESO narrows the bands: 2x the table's bandwidth at 0, a quarter at the top.
+  const r = res < 0 ? 0 : res > 4.2 ? 4.2 : res;
+  const bwScale = Math.exp(Math.LN2 * (1 - (3 * r) / 4.2));
+  const top = 0.45 * sr;
+  for (let j = 0; j < 4; j++) {
+    const aj = a[j], bj = b[j];
+    let hz = Math.exp(aj[0] + (bj[0] - aj[0]) * f + shift);
+    hz = hz < FORMANT_MIN_HZ ? FORMANT_MIN_HZ : hz > top ? top : hz;
+    const bw = Math.exp(aj[1] + (bj[1] - aj[1]) * f) * bwScale;
+    const db = aj[2] + (bj[2] - aj[2]) * f;
+    out[off + j * 3] = Math.tan((Math.PI * hz) / sr);
+    out[off + j * 3 + 1] = bw / hz;                       // k = 1/Q
+    out[off + j * 3 + 2] = Math.exp(db * (Math.LN10 / 20));
+  }
+}
+
+/**
+ * One block of FORMANT (formant-filter.md) on channel state `s`, slots
+ * FORMANT_AT..FORMANT_AT+7 (two integrators per band-pass). Coefficients come
+ * from `k.formNodes`, solved once per block for every channel: node 0 is where
+ * the last block ended, node j the target at sample 16j. While modulated each
+ * sample interpolates g, k and the level between its two nodes
+ * (REQ-formant-is-click-free-under-modulation); held, they are constant.
+ */
+function formantBlock(s, inCh, outCh, k) {
+  const N = k.formNodes;
+  const flat = k.formFlat;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const st = k.formState;
+  const c = k.formCoef; // per band: g, k, amp, a1, a2, a3
+  for (let q = 0; q < 8; q++) st[q] = s[FORMANT_AT + q];
+  if (flat) {
+    for (let j = 0; j < 4; j++) formantPrep(c, j, N[j * 3], N[j * 3 + 1], N[j * 3 + 2]);
+  }
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (!flat) {
+      const node = (i / FORMANT_NODE) | 0;
+      const t = ((i % FORMANT_NODE) + 1) / FORMANT_NODE;
+      const o0 = node * 12, o1 = o0 + 12;
+      for (let j = 0; j < 4; j++) {
+        const p = j * 3;
+        formantPrep(c, j,
+          N[o0 + p] + (N[o1 + p] - N[o0 + p]) * t,
+          N[o0 + p + 1] + (N[o1 + p + 1] - N[o0 + p + 1]) * t,
+          N[o0 + p + 2] + (N[o1 + p + 2] - N[o0 + p + 2]) * t);
+      }
+    }
+    const x = satWide((inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1)));
+    let sum = 0;
+    for (let j = 0; j < 4; j++) {
+      const p = j * 6;
+      let ic1 = st[j * 2], ic2 = st[j * 2 + 1];
+      const a1 = c[p + 3], a2 = c[p + 4], a3 = c[p + 5];
+      const v3 = x - ic2;
+      const v1 = a1 * ic1 + a2 * v3;
+      const v2 = ic2 + a2 * ic1 + a3 * v3;
+      ic1 = 2 * v1 - ic1;
+      ic2 = 2 * v2 - ic2;
+      if (ic1 > FORMANT_STATE_RAIL) ic1 = FORMANT_STATE_RAIL; else if (ic1 < -FORMANT_STATE_RAIL) ic1 = -FORMANT_STATE_RAIL;
+      if (ic2 > FORMANT_STATE_RAIL) ic2 = FORMANT_STATE_RAIL; else if (ic2 < -FORMANT_STATE_RAIL) ic2 = -FORMANT_STATE_RAIL;
+      st[j * 2] = ic1; st[j * 2 + 1] = ic2;
+      // k * band = a band-pass with unity gain at its centre, weighted by its level.
+      sum += c[p + 2] * c[p + 1] * v1;
+    }
+    outCh[i] = sum * TRIM_FORMANT;
+  }
+  for (let q = 0; q < 8; q++) s[FORMANT_AT + q] = flush(st[q]);
+}
+
+/** One band's per-sample coefficients into c[j*6 ..]: g, k, amp, then the TPT solve's a1..a3. */
+function formantPrep(c, j, g, kk, amp) {
+  const p = j * 6;
+  const a1 = 1 / (1 + g * (g + kk));
+  c[p] = g; c[p + 1] = kk; c[p + 2] = amp;
+  c[p + 3] = a1; c[p + 4] = g * a1; c[p + 5] = g * g * a1;
+}
+
 /**
  * One block of model `m` on channel state `s` (filter-models.md
  * REQ-both-models-live-in-one-worklet): the per-block branch. `m` is always an
@@ -801,6 +991,7 @@ function runModel(m, s, inCh, outCh, k) {
     case 2: semBlock(s, inCh, outCh, k); break;
     case 3: ms20Block(s, inCh, outCh, k); break;
     case 4: diodeBlock(s, inCh, outCh, k); break;
+    case 5: formantBlock(s, inCh, outCh, k); break;
     default: growlBlock(s, inCh, outCh, k);
   }
 }

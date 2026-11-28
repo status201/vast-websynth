@@ -328,7 +328,7 @@ export const DRUM_MODEL_LABELS = [...DRUM_TRACK_LABELS, 'Conga', 'Bongo', 'Cowbe
 // Selectable filter models (filter-models.md REQ-filter-model-is-a-discrete-param). Append-only for the same
 // reason as LFO_DEST_LABELS. Index 0 is GROWL, so files that predate the
 // switch sound unchanged (ADR-006).
-export const FILTER_MODEL_LABELS = ['growl', 'scream', 'sem', 'ms-20', 'diode'];
+export const FILTER_MODEL_LABELS = ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant'];
 
 // The SCREAM pole-mix morph reads as four named anchors (filter-models.md REQ-shape-morphs-the-pole-mix);
 // the knob shows the one it is nearest, which is what a player needs to know.

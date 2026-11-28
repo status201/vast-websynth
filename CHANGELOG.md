@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **FORMANT, a talking filter.** The new **SPECIAL** family starts with four
+  band-passes tuned to a sung vowel, so the synth says A, E, I, O or U. SHAPE
+  becomes **VOWEL** and glides smoothly between them (an LFO on *shape* makes it
+  talk), CUTOFF becomes **SHIFT**, moving every formant together (0 is a natural
+  voice), and RESO becomes **Q**, from breathy to whistling. The new factory
+  preset **vox** shows it off.
 - **DIODE, a diode-ladder filter.** In the **LADDER** family beside GROWL and
   SCREAM: a 4-pole diode ladder in the manner of the classic acid bass box,
   whose stages pull on one another. It is rounder and darker at low resonance;

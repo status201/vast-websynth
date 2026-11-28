@@ -24,6 +24,18 @@ export interface CalPoint {
 /** The point every trim is set at. */
 export const CAL_POINT: CalPoint = { cutoffNote: 80, resonance: 0, drive: 1.2, shape: 0 };
 
+/**
+ * A model whose CUTOFF is not a cutoff is matched where that knob is neutral
+ * (filter-models.md REQ-new-models-match-growl): FORMANT's SHIFT is 0 at 90.
+ */
+const CAL_CUTOFF_FOR: Record<number, number> = { 5: 90 };
+
+/** The calibration point for `model`. */
+export function calPointFor(model: number): CalPoint {
+  const c = CAL_CUTOFF_FOR[model];
+  return c === undefined ? CAL_POINT : { ...CAL_POINT, cutoffNote: c };
+}
+
 /** The other points the harness prints, so the spread around the match is on record. */
 export const CAL_SIDE_POINTS: Record<string, CalPoint> = {
   'cutoff 90': { ...CAL_POINT, cutoffNote: 90 },
@@ -92,4 +104,9 @@ export function modelRmsDb(model: number, point: CalPoint = CAL_POINT): number {
 /** How far `model` sits from GROWL at `point`, in dB (positive = hotter). */
 export function gapToGrowlDb(model: number, point: CalPoint = CAL_POINT): number {
   return modelRmsDb(model, point) - modelRmsDb(0, point);
+}
+
+/** How far `model` sits from GROWL at its own calibration point: the gap its trim closes. */
+export function calGapDb(model: number): number {
+  return gapToGrowlDb(model, calPointFor(model));
 }
