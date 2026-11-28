@@ -274,6 +274,7 @@ specs/
     ms20-filter.md     ·  MS-20: a Korg35 Sallen-Key low-pass with clipping feedback + serial HPF
     diode-filter.md    ·  DIODE: a coupled 4-pole diode ladder (303-style), ZDF-solved
     formant-filter.md  ·  FORMANT: four vowel band-passes, SHAPE as VOWEL, CUTOFF as SHIFT
+    comb-filter.md     ·  COMB: a tuned feedback comb, CUTOFF as PITCH, RESO as feedback, SHAPE as damping
     key-tracking.md    ·  note number -> cutoff, in semitones (both models)
     envelopes.md       ·  amp + filter ADSR
     lfo.md             ·  the two LFOs + mod wheel

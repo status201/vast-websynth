@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **COMB, a filter that rings at a pitch.** In the **SPECIAL** family: a short
+  delay fed back into itself, so noise turns into a breathy pipe and a bright
+  wave into a metallic string. CUTOFF becomes **PITCH** (at C4 with KEYTRK at 100 %
+  it plays in tune with the keys, and pitch moves glide), RESO becomes **FDBK**,
+  from a shimmer to a long ring that never runs away, and SHAPE becomes **DAMP**,
+  from metallic to soft. The new factory preset **breath** shows it off.
 - **FORMANT, a talking filter.** The new **SPECIAL** family starts with four
   band-passes tuned to a sung vowel, so the synth says A, E, I, O or U. SHAPE
   becomes **VOWEL** and glides smoothly between them (an LFO on *shape* makes it

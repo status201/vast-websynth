@@ -323,6 +323,23 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.75,
   },
 
+  // The COMB showcase (comb-filter.md): mostly noise, tuned by the comb. CUTOFF at
+  // C4 with KEYTRK at 100 % puts its pitch on the played note, so breath becomes a
+  // pitched, flute-like voice; a little triangle gives it a core. Turn DAMP down
+  // for a metallic pipe, FDBK up for a whistle.
+  breath: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 1, 'osc1.level': 0.2,
+    'osc2.wave': 1, 'osc2.octave': 0, 'osc2.detune': 0, 'osc2.level': 0,
+    'mixer.noise': 0.6, 'analog.drift': 0.05,
+    'filter.cutoff': 60, 'filter.resonance': 3.8, 'filter.drive': 1.2, 'filter.envAmount': 0,
+    'filter.model': 6, 'filter.shape': 0.45, 'filter.keytrack': 1,
+    'env.amp.attack': 0.08, 'env.amp.decay': 0.3, 'env.amp.sustain': 0.85, 'env.amp.release': 0.5,
+    'env.fil.attack': 0.01, 'env.fil.decay': 0.4, 'env.fil.sustain': 0.5, 'env.fil.release': 0.5,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.25,
+    'master.volume': 0.75,
+  },
+
   // High-pass: the bass is gone, so what is left is all attack and glass. Full
   // key tracking keeps it equally thin the whole way up the keyboard.
   prism: {

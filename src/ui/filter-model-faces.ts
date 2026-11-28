@@ -1,3 +1,5 @@
+import { noteName } from '../utils/music';
+
 /**
  * The filter models as the player sees them (filter-models.md): the categories
  * they are grouped in and what each FILTER knob means under each model. UI-only
@@ -66,7 +68,23 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
     'filter.resonance': { label: 'Q' },
     'filter.shape': { label: 'VOWEL', format: (v) => VOWELS[Math.min(4, Math.max(0, Math.round(v * 4)))]! },
   },
+  // COMB: CUTOFF is the pitch it rings at, RESO its feedback, SHAPE the loop's damping (comb-filter.md).
+  6: {
+    'filter.cutoff': { label: 'PITCH', format: (v) => noteName(Math.round(v)) },
+    'filter.resonance': { label: 'FDBK', format: (v) => `${Math.round(combFeedback(v) * 100)}%` },
+    'filter.shape': { label: 'DAMP', format: (v) => `${Math.round(v * 100)}%` },
+  },
 };
+
+/**
+ * COMB's feedback for a RESO value — the worklet's `combFb` (comb-filter.md
+ * REQ-comb-reso-is-feedback), restated because a worklet cannot be imported;
+ * tests/audio/comb-filter-worklet.test.ts pins the two equal.
+ */
+export function combFeedback(res: number): number {
+  const r = res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2;
+  return 0.98 * Math.sqrt(r);
+}
 
 /** FORMANT's vowels, in SHAPE order (formant-filter.md REQ-formant-vowel-morph). */
 const VOWELS = ['A', 'E', 'I', 'O', 'U'];

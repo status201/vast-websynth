@@ -300,7 +300,7 @@ createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter
 ```yaml
 filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
 filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
-FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
+FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant', 'comb']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
 
@@ -318,7 +318,7 @@ it.
 3:  { label: ms-20,   category: 2-POLE,  spec: ms20-filter }
 4:  { label: diode,   category: LADDER,  spec: diode-filter }
 5:  { label: formant, category: SPECIAL, spec: formant-filter }
-6:  { label: comb,    category: SPECIAL, reserved: true }
+6:  { label: comb,    category: SPECIAL, spec: comb-filter }
 7:  { label: sherman, category: SPECIAL, reserved: true }
 FILTER_CATEGORIES: [ LADDER: [0, 1, 4], 2-POLE: [2, 3], SPECIAL: [5, 6, 7] ]
 ```
@@ -336,6 +336,7 @@ sem:     {               SHAPE: MODE  LP · NOTCH · HP              }
 ms-20:   {               SHAPE: HPF   OFF · n% · BP                }
 diode:   {               SHAPE: —                                  }
 formant: { CUTOFF: SHIFT ±n st, RESO: Q, SHAPE: VOWEL A · E · I · O · U }
+comb:    { CUTOFF: PITCH note, RESO: FDBK fb %, SHAPE: DAMP %              }
 ```
 
 ### Per-model state
@@ -607,13 +608,10 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
   (`[1, -2, 1, 0, 0]`).
 - **The reserved models**, one stage each, in this order (shipped so far: SEM,
   [svf-filter](svf-filter.md); MS-20, [ms20-filter](ms20-filter.md); DIODE,
-  [diode-filter](diode-filter.md); FORMANT, [formant-filter](formant-filter.md)). Each ships with its
+  [diode-filter](diode-filter.md); FORMANT, [formant-filter](formant-filter.md);
+  COMB, [comb-filter](comb-filter.md)). Each ships with its
   own DSP spec, its face row, its trim, a factory preset and its tests; until it
   does, its index is reserved (the model table) and nothing offers it.
-  - **6 COMB** (SPECIAL): a feedback comb with a Hermite fractional read and a
-    smoothed delay length. CUTOFF is PITCH (KEYTRK 100 % and C4 ring at the
-    played note), RESO is FDBK, SHAPE is DAMP (a low-pass in the loop, positive
-    polarity), and DRIVE saturates in the loop. The delay line covers cutoff note 0.
   - **7 SHERMAN** (SPECIAL): two SVF cores, with SHAPE as MODE morphing serial
     LP+LP → serial LP→BP (+12 st) → parallel BP+BP (+19) → parallel LP+HP (+24).
     RESO sets both Qs plus an output→input feedback loop; DRIVE saturates

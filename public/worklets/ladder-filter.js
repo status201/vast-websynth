@@ -5,6 +5,7 @@
 //   model 3 = MS-20  — Sallen-Key LP, clipping feedback, serial HP (ms20-filter.md)
 //   model 4 = DIODE  — coupled 4-pole diode ladder, 303-style (diode-filter.md)
 //   model 5 = FORMANT — four vowel band-passes (formant-filter.md)
+//   model 6 = COMB   — tuned feedback comb, Karplus-Strong style (comb-filter.md)
 // The model table and its categories are filter-models.md. The model branch sits
 // OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
 // its own loop: GROWL's stays bit-identical to the frozen naive reference, and
@@ -118,7 +119,10 @@ const MS20_AT = 10;
 const DIODE_AT = 15;
 // FORMANT's four band-passes, two integrators each (formant-filter.md).
 const FORMANT_AT = 19;
-const STATE_SLOTS = 27;
+// COMB's write index, smoothed delay and damping state (comb-filter.md); its delay
+// line lives beside the state array.
+const COMB_AT = 27;
+const STATE_SLOTS = 30;
 // [first slot, end) per model, by index. Its length is the number of models
 // that have a loop.
 const MODEL_SLOTS = [
@@ -128,6 +132,7 @@ const MODEL_SLOTS = [
   [MS20_AT, MS20_AT + 5], // 3 MS-20
   [DIODE_AT, DIODE_AT + 4], // 4 DIODE
   [FORMANT_AT, FORMANT_AT + 8], // 5 FORMANT
+  [COMB_AT, COMB_AT + 3], // 6 COMB
 ];
 
 function newChannelState() {
@@ -271,7 +276,12 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       diodeResConst: true, diodeK: 0,
       formNodes: new Float64Array(12 * 9), formFlat: true,
       formState: new Float64Array(8), formCoef: new Float64Array(24),
+      combResConst: true, combBuf: null,
     };
+    // COMB's delay lines, one per channel (comb-filter.md REQ-comb-delay-covers-every-note):
+    // the first allocated here, with the processor, so selecting COMB never
+    // allocates on the audio thread for the mono voice.
+    this.combBufs = [new Float32Array(combBufferLength(sampleRate))];
     // FORMANT's coefficient nodes (formant-filter.md REQ-formant-is-click-free-under-modulation):
     // where the last block ended, whether FORMANT ran then, and the held target's cache.
     this.formLast = new Float64Array(12);
@@ -294,6 +304,16 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     this.semRes = NaN;
   }
 
+  /** Channel `ch`'s comb delay line, allocated on first use past the first (comb-filter.md). */
+  combBufFor(ch) {
+    let b = this.combBufs[ch];
+    if (!b) {
+      b = new Float32Array(combBufferLength(sampleRate));
+      this.combBufs[ch] = b;
+    }
+    return b;
+  }
+
   process(inputs, outputs, params) {
     const input = inputs[0];
     const output = outputs[0];
@@ -312,6 +332,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
           if (!s) continue;
           for (let m = 0; m < MODEL_SLOTS.length; m++) if (this.ran & (1 << m)) clearModel(s, m);
         }
+        if (this.ran & (1 << 6)) for (const b of this.combBufs) if (b) b.fill(0);
         this.ran = 0;
         this.formLive = false;
         this.model = -1;
@@ -392,6 +413,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
             o.set(s);
           } else {
             clearModel(s, model);
+            if (model === 6) this.combBufFor(ch).fill(0);
           }
         }
         this.xfFrom = this.model;
@@ -498,6 +520,9 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       this.formLive = false;
     }
 
+    // COMB reads resonance per sample only while it moves (comb-filter.md).
+    k.combResConst = resConst;
+
     // MS-20 (ms20-filter.md REQ-ms20-coefficients-hoist-per-block): cutoff + resonance + SHAPE.
     if (model === 3 || (fading && this.xfFrom === 3)) {
       k.ms20Const = cutoffConst && resConst && shapeConst;
@@ -520,6 +545,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         s = newChannelState();
         this.state[ch] = s;
       }
+      if (model === 6 || (fading && this.xfFrom === 6)) k.combBuf = this.combBufFor(ch);
       // A model starting from rest is fed its input on the fade's S-curve, so its
       // filters never see a step: a band-pass hit by one rings at its centre
       // (REQ-a-switch-into-a-model-starts-it-clean).
@@ -980,6 +1006,108 @@ function formantPrep(c, j, g, kk, amp) {
   c[p + 3] = a1; c[p + 4] = g * a1; c[p + 5] = g * g * a1;
 }
 
+// ---- COMB (comb-filter.md)
+
+// FDBK at the top of RESO: under 1, so with the loop clip the comb rings long and
+// never runs away (REQ-comb-is-bounded).
+const COMB_FB_MAX = 0.98;
+// The loop's damping at SHAPE 1, as the one-pole coefficient it leaves (REQ-comb-shape-damps).
+const COMB_DAMP_MAX = 0.92;
+// The loop clip's rail (REQ-comb-drive-saturates-the-loop).
+const COMB_RAIL = 1;
+// The delay length's glide time (REQ-comb-pitch-glides).
+const COMB_GLIDE_S = 0.005;
+// The shortest delay the 4-point read allows, in samples.
+const COMB_MIN_D = 3;
+// COMB's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_COMB = 0.91;
+
+/** The delay line's length: a power of two covering cutoff note 0 (8.18 Hz) at `sr` (REQ-comb-delay-covers-every-note). */
+function combBufferLength(sr) {
+  const need = Math.ceil(sr / (440 * Math.pow(2, -69 / 12))) + 8;
+  let n = 1;
+  while (n < need) n <<= 1;
+  return n;
+}
+
+/** RESO -> feedback (comb-filter.md REQ-comb-reso-is-feedback); the UI's FDBK readout uses the same curve. */
+function combFb(res) {
+  const r = res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2;
+  return COMB_FB_MAX * Math.sqrt(r);
+}
+
+/**
+ * One block of COMB (comb-filter.md) on channel state `s` and delay line
+ * `k.combBuf`. Slots COMB_AT.. = [write index, smoothed delay, damping state].
+ */
+function combBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const buf = k.combBuf;
+  const mask = buf.length - 1;
+  const maxD = buf.length - 4;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
+  const cutConst = k.cutoffConst, resConst = k.combResConst, shapeConst = k.shapeConst;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const glide = 1 - Math.exp(-1 / (COMB_GLIDE_S * sr));
+
+  let w = s[COMB_AT] | 0;
+  let dS = s[COMB_AT + 1];
+  let lp = s[COMB_AT + 2];
+  let fb = combFb(resArr[0]);
+  let sh = shapeArr[0];
+  let a = 1 - COMB_DAMP_MAX * (sh < 0 ? 0 : sh > 1 ? 1 : sh);
+  let dT = combTarget(cutoffArr[0], a, sr, maxD);
+  // A comb starting from rest jumps straight to its length (no glide from 0).
+  if (dS < COMB_MIN_D) dS = dT;
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (!shapeConst) {
+      sh = shapeArr[i];
+      a = 1 - COMB_DAMP_MAX * (sh < 0 ? 0 : sh > 1 ? 1 : sh);
+    }
+    if (!cutConst || !shapeConst) dT = combTarget(cutConst ? cutoffArr[0] : cutoffArr[i], a, sr, maxD);
+    if (!resConst) fb = combFb(resArr[i]);
+    dS += (dT - dS) * glide;
+
+    // The 4-point Hermite read at w - dS (REQ-comb-reads-between-samples).
+    const pos = w - dS;
+    const ip = Math.floor(pos);
+    const f = pos - ip;
+    const y0 = buf[(ip - 1) & mask], y1 = buf[ip & mask], y2 = buf[(ip + 1) & mask], y3 = buf[(ip + 2) & mask];
+    const c1 = 0.5 * (y2 - y0);
+    const c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
+    const c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+    const tap = ((c3 * f + c2) * f + c1) * f + y1;
+
+    // Damping in the loop, then the drive's clip (REQ-comb-shape-damps, REQ-comb-drive-saturates-the-loop).
+    lp += a * (tap - lp);
+    const drive = dStep === 0 ? drive0 : drive0 + dStep * (i + 1);
+    const back = (COMB_RAIL * satKnee((lp * drive) / COMB_RAIL)) / drive;
+
+    const y = (inCh ? inCh[i] : 0) + fb * back;
+    // Written as 0 below -400 dB, so a silent tail settles to exactly 0 (REQ-comb-is-bounded).
+    buf[w & mask] = y > -1e-20 && y < 1e-20 ? 0 : y;
+    w = (w + 1) & mask;
+    outCh[i] = y * TRIM_COMB;
+  }
+  s[COMB_AT] = w;
+  s[COMB_AT + 1] = dS;
+  s[COMB_AT + 2] = flush(lp);
+}
+
+/**
+ * The delay for a note, in samples, less the damping one-pole's low-frequency
+ * delay ((1 - a)/a samples) so a damped comb still rings in tune
+ * (REQ-comb-rings-in-tune), clamped to the line.
+ */
+function combTarget(note, a, sr, maxD) {
+  const hz = 440 * Math.pow(2, (note - 69) / 12);
+  let d = sr / hz - (1 - a) / a;
+  if (d < COMB_MIN_D) d = COMB_MIN_D;
+  else if (d > maxD) d = maxD;
+  return d;
+}
+
 /**
  * One block of model `m` on channel state `s` (filter-models.md
  * REQ-both-models-live-in-one-worklet): the per-block branch. `m` is always an
@@ -992,6 +1120,7 @@ function runModel(m, s, inCh, outCh, k) {
     case 3: ms20Block(s, inCh, outCh, k); break;
     case 4: diodeBlock(s, inCh, outCh, k); break;
     case 5: formantBlock(s, inCh, outCh, k); break;
+    case 6: combBlock(s, inCh, outCh, k); break;
     default: growlBlock(s, inCh, outCh, k);
   }
 }

@@ -638,6 +638,11 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'I, O or U. SHAPE is <strong>VOWEL</strong>, CUTOFF becomes <strong>SHIFT</strong> (moves every ' +
       'formant up or down, 0 = a natural voice) and RESO becomes <strong>Q</strong> (breathy to ' +
       'whistling). Point an LFO at <em>shape</em> and it talks.</li>' +
+      '<li><strong>COMB</strong> — a short delay fed back into itself, so it rings at a pitch: noise ' +
+      'becomes a breathy pipe, a bright wave a metallic string. CUTOFF becomes <strong>PITCH</strong> ' +
+      '(set it to C4 and KEYTRK to 100% and it plays in tune with the keys), RESO becomes ' +
+      '<strong>FDBK</strong> (how long it rings) and SHAPE becomes <strong>DAMP</strong> (metallic ' +
+      'to soft).</li>' +
       '</ul>',
   },
   'filter.model': {
@@ -661,7 +666,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'through notch to high-pass. <strong>MS-20</strong> is the raw one: its resonance clips, ' +
       'and an HPF knob turns it into a band-pass.</p>' +
       '<p>The <strong>SPECIAL</strong> family: <strong>FORMANT</strong> is four vowel band-passes; ' +
-      'VOWEL picks the vowel, SHIFT moves it, Q sharpens it.</p>' +
+      'VOWEL picks the vowel, SHIFT moves it, Q sharpens it. <strong>COMB</strong> rings at a pitch: ' +
+      'PITCH, FDBK (how long it rings), DAMP (how dark).</p>' +
       '<p>Try it on a bass line: same patch, crank RESO, switch models.</p>',
   },
   'filter.shape': {
@@ -683,7 +689,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'through the sound like a phaser. Under <strong>MS-20</strong> it is <strong>HPF</strong>: OFF at ' +
       'the left, then a high-pass rising until, at the right, it meets the cutoff (BP). Under ' +
       '<strong>FORMANT</strong> it is <strong>VOWEL</strong>: A, E, I, O, U from left to right, ' +
-      'gliding smoothly between them.</p>',
+      'gliding smoothly between them. Under <strong>COMB</strong> it is <strong>DAMP</strong>: bright ' +
+      'and metallic at the left, soft and string-like at the right.</p>',
   },
   'filter.cutoff': {
     title: 'Filter — Cutoff',
