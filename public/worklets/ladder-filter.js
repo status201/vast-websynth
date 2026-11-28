@@ -6,6 +6,7 @@
 //   model 4 = DIODE  — coupled 4-pole diode ladder, 303-style (diode-filter.md)
 //   model 5 = FORMANT — four vowel band-passes (formant-filter.md)
 //   model 6 = COMB   — tuned feedback comb, Karplus-Strong style (comb-filter.md)
+//   model 7 = SHERMAN — two SVFs, routed and mixed by SHAPE, with feedback (svf-filter.md)
 // The model table and its categories are filter-models.md. The model branch sits
 // OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
 // its own loop: GROWL's stays bit-identical to the frozen naive reference, and
@@ -122,7 +123,9 @@ const FORMANT_AT = 19;
 // COMB's write index, smoothed delay and damping state (comb-filter.md); its delay
 // line lives beside the state array.
 const COMB_AT = 27;
-const STATE_SLOTS = 30;
+// SHERMAN's two filters' integrators and its last output (svf-filter.md "SHERMAN").
+const SHER_AT = 30;
+const STATE_SLOTS = 35;
 // [first slot, end) per model, by index. Its length is the number of models
 // that have a loop.
 const MODEL_SLOTS = [
@@ -133,6 +136,7 @@ const MODEL_SLOTS = [
   [DIODE_AT, DIODE_AT + 4], // 4 DIODE
   [FORMANT_AT, FORMANT_AT + 8], // 5 FORMANT
   [COMB_AT, COMB_AT + 3], // 6 COMB
+  [SHER_AT, SHER_AT + 5], // 7 SHERMAN
 ];
 
 function newChannelState() {
@@ -277,7 +281,12 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       formNodes: new Float64Array(12 * 9), formFlat: true,
       formState: new Float64Array(8), formCoef: new Float64Array(24),
       combResConst: true, combBuf: null,
+      sherConst: true, sherMixConst: true, sherCoef: new Float64Array(18), sherTmp: new Float64Array(18),
     };
+    // SHERMAN's block-constant coefficient cache (svf-filter.md REQ-sherman-coefficients-hoist-per-block).
+    this.sherCut = NaN;
+    this.sherRes = NaN;
+    this.sherShape = NaN;
     // COMB's delay lines, one per channel (comb-filter.md REQ-comb-delay-covers-every-note):
     // the first allocated here, with the processor, so selecting COMB never
     // allocates on the audio thread for the mono voice.
@@ -518,6 +527,18 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       this.formLive = true;
     } else {
       this.formLive = false;
+    }
+
+    // SHERMAN (svf-filter.md REQ-sherman-coefficients-hoist-per-block): cutoff + resonance + SHAPE.
+    if (model === 7 || (fading && this.xfFrom === 7)) {
+      k.sherConst = cutoffConst && resConst && shapeConst;
+      k.sherMixConst = resConst && shapeConst;
+      if (k.sherConst && (c0 !== this.sherCut || r0 !== this.sherRes || sh0 !== this.sherShape)) {
+        this.sherCut = c0;
+        this.sherRes = r0;
+        this.sherShape = sh0;
+        shermanSolve(c0, r0, sh0, sampleRate, k.sherCoef);
+      }
     }
 
     // COMB reads resonance per sample only while it moves (comb-filter.md).
@@ -1108,6 +1129,145 @@ function combTarget(note, a, sr, maxD) {
   return d;
 }
 
+// ---- SHERMAN (svf-filter.md "SHERMAN")
+
+// The routing anchors SHAPE morphs through (REQ-sherman-shape-morphs-the-routing):
+// [serial blend, f1 lp/bp/hp out, f2 lp/bp/hp out, f2 spread in semitones].
+// Serial blend 1 feeds filter 2 from filter 1's low-pass, 0 from the input; in
+// series only filter 2 is heard (filter 1's out weights are 0). The band-pass
+// anchors' weights carry their make-up: an octave-up band after a low-pass, or two
+// narrow bands, pass far less of a bright source than a low-pass does, so a ROUTE
+// sweep would dip ~13 dB through them at low RESO (measured on a saw).
+const SHER_ANCHORS = [
+  [1, 0, 0, 0, 1, 0, 0, 0],       // 0.00  LP-LP   serial, same cutoff
+  [1, 0, 0, 0, 0, 3, 0, 12],      // 0.33  LP-BP   serial, an octave up
+  [0, 0, 1.4, 0, 0, 1.4, 0, 19],  // 0.67  BP+BP   parallel, a twelfth apart: two peaks
+  [0, 1, 0, 0, 0, 0, 1, 24],      // 1.00  LP+HP   parallel, two octaves apart: a gap
+];
+// Each filter's Q at the top of RESO: lower than SEM's, because two in series multiply.
+const SHER_Q_MAX = 12;
+const SHER_Q_LN = Math.log(SHER_Q_MAX / SEM_Q_MIN) / 4.2;
+// The output -> input feedback at the top of RESO; it comes in over the knob's
+// top half (REQ-sherman-reso-adds-feedback).
+const SHER_FB_MAX = 0.6;
+// The output clip's rail (REQ-sherman-drive-before-and-after).
+const SHER_POST_RAIL = 1;
+// SHERMAN's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_SHERMAN = 1;
+
+/**
+ * SHERMAN's coefficients for (note, res, shape) into out[0..16]: filter 1's
+ * [k, a1, a2, a3], filter 2's [k, a1, a2, a3], then the serial blend, the six
+ * out weights, the feedback amount, the band-pass scale and filter 2's
+ * frequency ratio (the spread).
+ */
+function shermanSolve(note, res, shape, sr, out) {
+  const t = (shape < 0 ? 0 : shape > 1 ? 1 : shape) * 3;
+  let seg = t | 0;
+  if (seg > 2) seg = 2;
+  // A smoothstep inside each segment: the morph's rate is 0 at every anchor, so a
+  // sweep turns through an anchor without a corner in the level, and dwells a
+  // little on each named routing (REQ-sherman-shape-morphs-the-routing).
+  const u0 = t - seg;
+  const f = u0 * u0 * (3 - 2 * u0);
+  const a = SHER_ANCHORS[seg], b = SHER_ANCHORS[seg + 1];
+  const r = res < 0 ? 0 : res > 4.2 ? 4.2 : res;
+  const kk = 1 / (SEM_Q_MIN * Math.exp(r * SHER_Q_LN));
+  const spread = a[7] + (b[7] - a[7]) * f;
+  out[0] = kk;
+  out[4] = kk;
+  out[17] = Math.pow(2, spread / 12);
+  shermanRetune(note, sr, out);
+  for (let q = 0; q < 7; q++) out[8 + q] = a[q] + (b[q] - a[q]) * f;
+  const u = r / 4.2;
+  out[15] = SHER_FB_MAX * (u <= 0.5 ? 0 : (u - 0.5) * 2) ** 2;
+  // The band-pass outputs' scale: peak gain sqrt(Q), so a band passes about the
+  // same energy at any Q (REQ-sherman-shape-morphs-the-routing).
+  out[16] = Math.sqrt(kk);
+}
+
+/**
+ * Tune a SHERMAN set to a cutoff note, keeping its morph and Q (out[0] is k,
+ * out[17] filter 2's frequency ratio): the whole of what a modulated cutoff
+ * alone needs (REQ-sherman-coefficients-hoist-per-block). One pow() for both
+ * filters; the ratio carries the spread.
+ */
+function shermanRetune(note, sr, out) {
+  const kk = out[0];
+  const f1 = (440 * Math.pow(2, (note - 69) / 12)) / sr;
+  const f2 = f1 * out[17];
+  const g1 = Math.tan(Math.PI * (f1 < 0.0001 ? 0.0001 : f1 > 0.45 ? 0.45 : f1));
+  const g2 = Math.tan(Math.PI * (f2 < 0.0001 ? 0.0001 : f2 > 0.45 ? 0.45 : f2));
+  let a1 = 1 / (1 + g1 * (g1 + kk));
+  out[1] = a1; out[2] = g1 * a1; out[3] = g1 * out[2];
+  a1 = 1 / (1 + g2 * (g2 + kk));
+  out[5] = a1; out[6] = g2 * a1; out[7] = g2 * out[6];
+}
+
+/**
+ * One block of SHERMAN on channel state `s`, slots SHER_AT..SHER_AT+4: two
+ * TPT SVFs (the SEM core), routed and mixed by the SHAPE morph, with the
+ * output fed back through sat() and clipped after.
+ */
+function shermanBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const perSample = !k.sherConst;
+  // Only the cutoff moving (a filter envelope, the common case): the morph and Q
+  // are solved once, and each sample only re-tunes the two filters.
+  const retuneOnly = perSample && k.sherMixConst;
+  const c = perSample ? k.sherTmp : k.sherCoef;
+  if (retuneOnly) shermanSolve(cutoffArr[0], resArr[0], shapeArr[0], sr, c);
+  let p1 = s[SHER_AT], q1 = s[SHER_AT + 1], p2 = s[SHER_AT + 2], q2 = s[SHER_AT + 3];
+  let prev = s[SHER_AT + 4];
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (retuneOnly) {
+      shermanRetune(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i], sr, c);
+    } else if (perSample) {
+      shermanSolve(
+        cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i],
+        resArr.length === 1 ? resArr[0] : resArr[i],
+        shapeArr.length === 1 ? shapeArr[0] : shapeArr[i],
+        sr, c);
+    }
+    const drive = dStep === 0 ? drive0 : drive0 + dStep * (i + 1);
+    // Drive before, and the feedback from the last output (REQ-sherman-reso-adds-feedback).
+    const x = satWide((inCh ? inCh[i] : 0) * drive) + c[15] * sat(prev);
+
+    // Filter 1.
+    let k1 = c[0];
+    let v3 = x - q1;
+    let v1 = c[1] * p1 + c[2] * v3;
+    let v2 = q1 + c[2] * p1 + c[3] * v3;
+    p1 = 2 * v1 - p1; q1 = 2 * v2 - q1;
+    if (p1 > SVF_STATE_RAIL) p1 = SVF_STATE_RAIL; else if (p1 < -SVF_STATE_RAIL) p1 = -SVF_STATE_RAIL;
+    if (q1 > SVF_STATE_RAIL) q1 = SVF_STATE_RAIL; else if (q1 < -SVF_STATE_RAIL) q1 = -SVF_STATE_RAIL;
+    const lp1 = v2, bp1 = c[16] * v1, hp1 = x - k1 * v1 - v2;
+
+    // Filter 2, fed from filter 1's low-pass in series, the input in parallel.
+    const blend = c[8];
+    const x2 = blend * lp1 + (1 - blend) * x;
+    const k2 = c[4];
+    v3 = x2 - q2;
+    v1 = c[5] * p2 + c[6] * v3;
+    v2 = q2 + c[6] * p2 + c[7] * v3;
+    p2 = 2 * v1 - p2; q2 = 2 * v2 - q2;
+    if (p2 > SVF_STATE_RAIL) p2 = SVF_STATE_RAIL; else if (p2 < -SVF_STATE_RAIL) p2 = -SVF_STATE_RAIL;
+    if (q2 > SVF_STATE_RAIL) q2 = SVF_STATE_RAIL; else if (q2 < -SVF_STATE_RAIL) q2 = -SVF_STATE_RAIL;
+    const lp2 = v2, bp2 = c[16] * v1, hp2 = x2 - k2 * v1 - v2;
+
+    const y = c[9] * lp1 + c[10] * bp1 + c[11] * hp1 + c[12] * lp2 + c[13] * bp2 + c[14] * hp2;
+    // Drive after: the peaks clip on a hard knee (REQ-sherman-drive-before-and-after).
+    prev = SHER_POST_RAIL * satKnee(y / SHER_POST_RAIL);
+    outCh[i] = prev * TRIM_SHERMAN;
+  }
+  s[SHER_AT] = flush(p1); s[SHER_AT + 1] = flush(q1);
+  s[SHER_AT + 2] = flush(p2); s[SHER_AT + 3] = flush(q2);
+  s[SHER_AT + 4] = flush(prev);
+}
+
 /**
  * One block of model `m` on channel state `s` (filter-models.md
  * REQ-both-models-live-in-one-worklet): the per-block branch. `m` is always an
@@ -1121,6 +1281,7 @@ function runModel(m, s, inCh, outCh, k) {
     case 4: diodeBlock(s, inCh, outCh, k); break;
     case 5: formantBlock(s, inCh, outCh, k); break;
     case 6: combBlock(s, inCh, outCh, k); break;
+    case 7: shermanBlock(s, inCh, outCh, k); break;
     default: growlBlock(s, inCh, outCh, k);
   }
 }

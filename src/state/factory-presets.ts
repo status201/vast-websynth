@@ -340,6 +340,25 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.75,
   },
 
+  // The SHERMAN showcase (svf-filter.md): a mono bass between the two band-pass
+  // routings, the LFO walking ROUTE slowly so the two peaks move, RESO and DRIVE
+  // pushed until the clipped peaks grind. Turn ROUTE to LP-LP for a plain steep
+  // low-pass; push RESO past half and the feedback joins in.
+  tank: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 2, 'osc1.octave': -1, 'osc1.level': 0.8,
+    'osc2.wave': 3, 'osc2.octave': -1, 'osc2.detune': -6, 'osc2.level': 0.45,
+    'sub.level': 0.2,
+    'mixer.glide': 0.04, 'glide.mode': 2,
+    'filter.cutoff': 66, 'filter.resonance': 3.2, 'filter.drive': 2.8, 'filter.envAmount': 24,
+    'filter.model': 7, 'filter.shape': 0.55, 'filter.keytrack': 0.3,
+    'env.amp.attack': 0.003, 'env.amp.decay': 0.4, 'env.amp.sustain': 0.7, 'env.amp.release': 0.15,
+    'env.fil.attack': 0.003, 'env.fil.decay': 0.3, 'env.fil.sustain': 0.25, 'env.fil.release': 0.2,
+    'lfo.rate': 0.5, 'lfo.amount': 0.25, 'lfo.dest': 6,
+    'fx.reverb.on': 0,
+    'master.volume': 0.7, 'voicing.mode': 0,
+  },
+
   // High-pass: the bass is gone, so what is left is all attack and glass. Full
   // key tracking keeps it equally thin the whole way up the keyboard.
   prism: {

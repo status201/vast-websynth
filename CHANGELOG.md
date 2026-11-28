@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **SHERMAN, two filters at once.** In the **SPECIAL** family, inspired by the
+  Sherman Filterbank: two multimode filters whose SHAPE becomes **ROUTE**, morphing
+  smoothly from one steep low-pass, through a band-pass an octave above and two
+  parallel peaks, to a gap between a low-pass and a high-pass. Raise RESO past
+  halfway and the output feeds back into itself; push DRIVE and it grinds, both
+  before and after the filters, without ever running away. The new factory preset
+  **tank** shows it off.
 - **COMB, a filter that rings at a pitch.** In the **SPECIAL** family: a short
   delay fed back into itself, so noise turns into a breathy pipe and a bright
   wave into a metallic string. CUTOFF becomes **PITCH** (at C4 with KEYTRK at 100 %

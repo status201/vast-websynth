@@ -12,7 +12,7 @@ const INDEX_KEY = 'websynth.preset.index';
 const FACTORY_NAMES = [
   'acid', 'b3', 'basic', 'bass', 'bells', 'brass', 'breath', 'chime', 'clang', 'ember',
   'growl', 'hollow', 'lead', 'pad', 'pbass', 'piano', 'pluck', 'prism', 'rasp', 'reese', 'rhodes',
-  'solina', 'squelch', 'summer', 'tear', 'tines', 'upright', 'vellum', 'vox', 'wobble',
+  'solina', 'squelch', 'summer', 'tank', 'tear', 'tines', 'upright', 'vellum', 'vox', 'wobble',
 ];
 
 describe('Presets', () => {

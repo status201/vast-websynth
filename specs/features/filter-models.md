@@ -93,9 +93,10 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   to the whole of both models). A later model never retunes them, including
   their level trims (REQ-new-models-match-growl).
 - **REQ-an-unknown-model-index-runs-growl** — The worklet's `model` param spans
-  every index the table has reserved (`0..7`), and the processor runs GROWL for
-  any index it has no loop for (fractional values round). Defensive only: the
-  registry never offers such an index (REQ-filter-model-is-a-discrete-param).
+  the table (`0..7`), and the processor runs GROWL for any value it has no loop
+  for (fractional values round). Defensive only: the AudioParam clamps to the
+  table and the registry offers nothing past it
+  (REQ-filter-model-is-a-discrete-param).
 - **REQ-categories-are-a-ui-table** — Categories are **UI-only**: no file stores
   one, and `filter.model` alone decides the sound. One table
   (`FILTER_CATEGORIES`) gives the category order and each category's ordered
@@ -300,7 +301,7 @@ createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter
 ```yaml
 filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
 filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
-FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant', 'comb']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
+FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant', 'comb', 'sherman']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
 
@@ -319,7 +320,7 @@ it.
 4:  { label: diode,   category: LADDER,  spec: diode-filter }
 5:  { label: formant, category: SPECIAL, spec: formant-filter }
 6:  { label: comb,    category: SPECIAL, spec: comb-filter }
-7:  { label: sherman, category: SPECIAL, reserved: true }
+7:  { label: sherman, category: SPECIAL, spec: svf-filter }
 FILTER_CATEGORIES: [ LADDER: [0, 1, 4], 2-POLE: [2, 3], SPECIAL: [5, 6, 7] ]
 ```
 
@@ -337,6 +338,7 @@ ms-20:   {               SHAPE: HPF   OFF · n% · BP                }
 diode:   {               SHAPE: —                                  }
 formant: { CUTOFF: SHIFT ±n st, RESO: Q, SHAPE: VOWEL A · E · I · O · U }
 comb:    { CUTOFF: PITCH note, RESO: FDBK fb %, SHAPE: DAMP %              }
+sherman: {               SHAPE: ROUTE LP-LP · LP-BP · BP+BP · LP+HP      }
 ```
 
 ### Per-model state
@@ -606,16 +608,6 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
   revisit only with a measured answer.
 - **HP24 is the top anchor**, chosen by ear over the gentler HP12
   (`[1, -2, 1, 0, 0]`).
-- **The reserved models**, one stage each, in this order (shipped so far: SEM,
-  [svf-filter](svf-filter.md); MS-20, [ms20-filter](ms20-filter.md); DIODE,
-  [diode-filter](diode-filter.md); FORMANT, [formant-filter](formant-filter.md);
-  COMB, [comb-filter](comb-filter.md)). Each ships with its
-  own DSP spec, its face row, its trim, a factory preset and its tests; until it
-  does, its index is reserved (the model table) and nothing offers it.
-  - **7 SHERMAN** (SPECIAL): two SVF cores, with SHAPE as MODE morphing serial
-    LP+LP → serial LP→BP (+12 st) → parallel BP+BP (+19) → parallel LP+HP (+24).
-    RESO sets both Qs plus an output→input feedback loop; DRIVE saturates
-    before and after. An interpretation, not an emulation.
 - **No oversampling.** Every model runs at the context rate with the bounded
   `sat()`, as GROWL does; no performance tier changes the filter's sound. If a
   driven nonlinear model aliases audibly, that is measured and decided then.

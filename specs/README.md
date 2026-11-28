@@ -270,7 +270,7 @@ specs/
     cross-modulation.md · ring mod + linear FM, OSC 1 modulating OSC 2; native, disconnected while unused, FM reaches the sync pair
     ladder-filter.md   ·  the resonant ladder filter (canonical scalar example)
     filter-models.md   ·  the filter model table, categories, knob faces, switching + level match; the SCREAM DSP
-    svf-filter.md      ·  the TPT state-variable core + SEM, the 2-pole LP/notch/HP model
+    svf-filter.md      ·  the TPT state-variable core + SEM (LP/notch/HP) and SHERMAN (two SVFs, routed)
     ms20-filter.md     ·  MS-20: a Korg35 Sallen-Key low-pass with clipping feedback + serial HPF
     diode-filter.md    ·  DIODE: a coupled 4-pole diode ladder (303-style), ZDF-solved
     formant-filter.md  ·  FORMANT: four vowel band-passes, SHAPE as VOWEL, CUTOFF as SHIFT

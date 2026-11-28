@@ -237,7 +237,7 @@ count changes.
   keep their size and tracking, so a tightened switch is the same switch with
   less air, not smaller type. The one exception is the filter model switch
   (`.dense`): its three model names still run together at a 121px body, so in
-  these ranges it also drops to 2px padding and 0.04em tracking, at the same
+  these ranges it also drops to 2px padding and 0.02em tracking, at the same
   type size (filter-models.md REQ-the-model-switch-shows-the-category). A
   test checks that no visible model name overflows its button.
   - **Where it applies: 1281–1629px and ≤499px**, the two ranges where a body is

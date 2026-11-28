@@ -74,7 +74,12 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
     'filter.resonance': { label: 'FDBK', format: (v) => `${Math.round(combFeedback(v) * 100)}%` },
     'filter.shape': { label: 'DAMP', format: (v) => `${Math.round(v * 100)}%` },
   },
+  // SHERMAN: SHAPE morphs the two filters' routing; `-` serial, `+` parallel (svf-filter.md).
+  7: { 'filter.shape': { label: 'ROUTE', format: (v) => ROUTES[Math.min(3, Math.max(0, Math.round(v * 3)))]! } },
 };
+
+/** SHERMAN's routing anchors, in SHAPE order (svf-filter.md REQ-sherman-shape-morphs-the-routing). */
+const ROUTES = ['LP-LP', 'LP-BP', 'BP+BP', 'LP+HP'];
 
 /**
  * COMB's feedback for a RESO value — the worklet's `combFb` (comb-filter.md

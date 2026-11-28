@@ -202,7 +202,8 @@ describe('GROWL and SCREAM are frozen (filter-models.md REQ-the-first-two-models
 
   it('runs GROWL for an index with no loop (filter-models.md REQ-an-unknown-model-index-runs-growl)', () => {
     const growl = render([{ blocks: 20, params: { model: 0, resonance: 2 }, input: SAW }]);
-    // 7 is the last reserved index; it has no loop until its model ships.
-    expect(render([{ blocks: 20, params: { model: 7, resonance: 2 }, input: SAW }])).toBe(growl);
+    // Every reserved index has shipped, so only a value outside the table has no
+    // loop (the AudioParam clamps to 0..7; the harness passes it raw).
+    expect(render([{ blocks: 20, params: { model: 9, resonance: 2 }, input: SAW }])).toBe(growl);
   });
 });

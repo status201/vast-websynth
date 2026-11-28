@@ -643,6 +643,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '(set it to C4 and KEYTRK to 100% and it plays in tune with the keys), RESO becomes ' +
       '<strong>FDBK</strong> (how long it rings) and SHAPE becomes <strong>DAMP</strong> (metallic ' +
       'to soft).</li>' +
+      '<li><strong>SHERMAN</strong> — two filters at once, after a famous filter bank. SHAPE becomes ' +
+      '<strong>ROUTE</strong>: one steep low-pass, a band-pass an octave above, two parallel peaks, ' +
+      'or a gap between a low-pass and a high-pass. Raise RESO past halfway and the output feeds ' +
+      'back into itself; push DRIVE and it grinds.</li>' +
       '</ul>',
   },
   'filter.model': {
@@ -667,7 +671,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'and an HPF knob turns it into a band-pass.</p>' +
       '<p>The <strong>SPECIAL</strong> family: <strong>FORMANT</strong> is four vowel band-passes; ' +
       'VOWEL picks the vowel, SHIFT moves it, Q sharpens it. <strong>COMB</strong> rings at a pitch: ' +
-      'PITCH, FDBK (how long it rings), DAMP (how dark).</p>' +
+      'PITCH, FDBK (how long it rings), DAMP (how dark). <strong>SHERMAN</strong> is two filters, ' +
+      'their ROUTE morphing from one steep low-pass to two peaks to a gap, with feedback.</p>' +
       '<p>Try it on a bass line: same patch, crank RESO, switch models.</p>',
   },
   'filter.shape': {
@@ -690,7 +695,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'the left, then a high-pass rising until, at the right, it meets the cutoff (BP). Under ' +
       '<strong>FORMANT</strong> it is <strong>VOWEL</strong>: A, E, I, O, U from left to right, ' +
       'gliding smoothly between them. Under <strong>COMB</strong> it is <strong>DAMP</strong>: bright ' +
-      'and metallic at the left, soft and string-like at the right.</p>',
+      'and metallic at the left, soft and string-like at the right. Under <strong>SHERMAN</strong> it ' +
+      'is <strong>ROUTE</strong>: LP-LP, LP-BP, BP+BP, LP+HP from left to right (- in series, + side by side).</p>',
   },
   'filter.cutoff': {
     title: 'Filter — Cutoff',

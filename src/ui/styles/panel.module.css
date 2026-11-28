@@ -526,7 +526,7 @@
     .panelEdge.dense > button {
       padding-left: 2px;
       padding-right: 2px;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
     }
   }
 }

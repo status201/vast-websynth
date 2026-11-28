@@ -276,7 +276,7 @@
     {
       "id": "filter.model",
       "min": 0,
-      "max": 6,
+      "max": 7,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -288,7 +288,8 @@
         "ms-20",
         "diode",
         "formant",
-        "comb"
+        "comb",
+        "sherman"
       ]
     },
     {
