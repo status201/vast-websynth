@@ -402,7 +402,16 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
 
     // Which model runs this block (filter-models.md REQ-both-models-live-in-one-worklet). One lookup per
     // render quantum, never per sample.
-    const model = modelIndex(params.model[0]);
+    let model = modelIndex(params.model[0]);
+    // A switch that arrives mid-fade waits for the fade to finish (at most
+    // MODEL_XF_FRESH_S), unless both ends share GROWL and SCREAM's slots, which
+    // restart their fade as they always have (frozen): cutting a fade would drop
+    // the outgoing model and jump the half-faded one, and X -> Y -> X would clear
+    // X's slots while X still sounds (filter-models.md REQ-a-switch-into-a-model-starts-it-clean).
+    if (model !== this.model && this.model >= 0 && this.xfPos < this.xfLen &&
+        !(this.xfShared && sharesState(this.model, model))) {
+      model = this.model;
+    }
 
     // A switch (filter-models.md REQ-a-model-switch-crossfades): the outgoing
     // model goes on running for MODEL_XF_S, faded out under the incoming one.
@@ -1156,7 +1165,7 @@ const SHER_POST_RAIL = 1;
 const TRIM_SHERMAN = 1;
 
 /**
- * SHERMAN's coefficients for (note, res, shape) into out[0..16]: filter 1's
+ * SHERMAN's coefficients for (note, res, shape) into out[0..17]: filter 1's
  * [k, a1, a2, a3], filter 2's [k, a1, a2, a3], then the serial blend, the six
  * out weights, the feedback amount, the band-pass scale and filter 2's
  * frequency ratio (the spread).

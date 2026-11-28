@@ -152,6 +152,11 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   ordered pair of the shipped models at the default resonance and at resonance 2
   (up to 2.2× without the input ramp), where the linear GROWL ↔ SCREAM fade reads
   7–12× at resonance 2 (it is frozen, REQ-the-first-two-models-are-frozen).
+  A switch that arrives while such a fade is running waits for it to finish
+  (at most 10 ms): cutting it would drop the outgoing model and jump the
+  half-faded one, and switching straight back would clear the slots of a model
+  still sounding. Only a switch between GROWL and SCREAM during their own fade
+  restarts it, as it always has.
 - **REQ-new-models-match-growl** — Each model after SCREAM carries one output trim,
   set with the calibration harness (`npm run calibrate:filters`) so that on a
   band-limited 110 Hz saw at a 0.6 peak (the default patch's level at the filter),
@@ -166,14 +171,15 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   only. Resonance, drive and SHAPE move every model's level differently, which is
   part of what makes them different. The harness also prints cutoff 90 and
   resonance 0.5, so the spread around the point is on record.
-- **REQ-both-models-live-in-one-worklet** — Both models live in **one worklet**
+- **REQ-both-models-live-in-one-worklet** — Every model lives in **one worklet**
   (`public/worklets/ladder-filter.js`), selected by a **k-rate `model`
   AudioParam**, not by swapping nodes
-  ([ADR-016](../decisions/adr-016-one-filter-worklet-model-per-block.md)). The
-  model branch sits **outside** the sample loop — one loop per model — so the
-  ladder's per-sample path is untouched and its output stays **bit-identical**
-  to the frozen reference (`runtime-performance.md`
-  REQ-a-worklet-optimisation-is-bit-exact).
+  ([ADR-016](../decisions/adr-016-one-filter-worklet-model-per-block.md), extended
+  to N models by [ADR-030](../decisions/adr-030-filter-models-own-their-state.md)).
+  The model branch sits **outside** the sample loop — one loop per model,
+  dispatched once per render quantum by `runModel` — so GROWL's per-sample path
+  is untouched and its output stays **bit-identical** to the frozen reference
+  (`runtime-performance.md` REQ-a-worklet-optimisation-is-bit-exact).
 - **REQ-scream-preserves-the-low-end** — **SCREAM preserves the low end.** The
   resonance compensation is a *pre*-gain on the loop input, `v = x * (1 +
   res*BASS_COMP) - res*fb`, which cancels the `1/(1+res)` that the feedback
@@ -266,12 +272,16 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   sound ([presets.md](presets.md) REQ-a-factory-preset-sets-the-full-sound), so an omitted key would leak the
   previous patch's model on a preset change.
 - **REQ-shared-worklet-contracts-cover-both-models** — The shared worklet
-  contracts apply to **both** models unchanged: the `setActive` idle gate
-  ([ladder-filter.md](ladder-filter.md) REQ-the-filter-idles-when-gated), the block-constant cutoff
-  coefficient hoist (ladder-filter.md REQ-filter-coefficients-hoist-per-block), the mono node
-  (ladder-filter.md REQ-the-filter-worklet-is-mono), and `cutoffNote` in MIDI-note units
-  with additive semitone modulation
-  ([ADR-005](../decisions/adr-005-cutoff-as-midi-note.md)).
+  contracts apply to **every** model unchanged: the `setActive` idle gate
+  ([ladder-filter.md](ladder-filter.md) REQ-the-filter-idles-when-gated, clearing
+  only the models that ran — REQ-models-own-their-state), the mono node
+  (ladder-filter.md REQ-the-filter-worklet-is-mono), the drive ramp
+  (ladder-filter.md REQ-drive-moves-without-a-step), and `cutoffNote` in MIDI-note
+  units with additive semitone modulation
+  ([ADR-005](../decisions/adr-005-cutoff-as-midi-note.md)). Each model hoists its
+  own block-constant coefficients the way ladder-filter.md
+  REQ-filter-coefficients-hoist-per-block does for GROWL's, through the same
+  expression in both paths.
 
 ## Technical design
 
@@ -423,7 +433,7 @@ move — new scalars never bump it (ADR-007).
 ### Worklet message contract
 
 None. The idle gate is the `active` AudioParam ([ladder-filter.md](ladder-filter.md)
-REQ-the-gate-is-scheduled-not-messaged), shared by both models, and model
+REQ-the-gate-is-scheduled-not-messaged), shared by every model, and model
 selection is an AudioParam too, so everything the processor is told is
 sample-scheduled and automatable.
 

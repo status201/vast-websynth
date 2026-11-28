@@ -604,7 +604,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'whistling edge.</li>' +
       '<li><strong>DRIVE</strong> — pushes the filter harder for grit and warmth.</li>' +
       '<li><strong>ENV</strong> — how much the Filter envelope moves the cutoff (see Filter Env).</li>' +
-      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM); it is MODE on SEM, HPF on MS-20 and VOWEL on FORMANT. See below.</li>' +
+      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM); it is MODE on SEM, HPF on MS-20, VOWEL on FORMANT, DAMP on COMB and ROUTE on SHERMAN. See below.</li>' +
       '<li><strong>KEYTRK</strong> — how much the note you play raises the cutoff, so the tone ' +
       'stays consistent up the keyboard.</li>' +
       '</ul>' +
@@ -688,7 +688,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>HP24</strong> — high-pass. Bass removed: thin, glassy plucks.</li>' +
       '</ul>' +
       '<p>Point the LFO at <em>shape</em> (or automate it from the motion sequencer) to sweep ' +
-      'between them. Greyed out under the GROWL model, which is low-pass only.</p>' +
+      'between them. Greyed out under GROWL and DIODE, which are low-pass only.</p>' +
       '<p>Under <strong>SEM</strong> the same knob is labelled <strong>MODE</strong>: low-pass at the ' +
       'left, a notch in the middle, high-pass at the right. Sweep it slowly and the notch moves ' +
       'through the sound like a phaser. Under <strong>MS-20</strong> it is <strong>HPF</strong>: OFF at ' +

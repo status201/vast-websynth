@@ -26,6 +26,7 @@ source:
   - src/state/preset-session.ts          # isPatchParam/patchSnapshot + the song-sound slot
   - src/audio/engine.ts                  # main.ts seeds on boot
   - src/ui/shell/header.ts               # preset-select dropdown + the manager button
+  - src/ui/shell/preset-pick.ts
   - src/ui/panels/song-session.ts        # SongSession.apply pins the song's sound
   - src/ui/components/preset-manager-modal.ts # save / export / import
 ```
@@ -73,13 +74,13 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   The remaining three — `ember`, `vellum`, `prism` — are the SCREAM-model
   showcases that arrived with [filter-models](filter-models.md); each leans on
   something GROWL cannot do, so flipping the model switch on one is the A/B.
-  Each later filter model has one: `hollow` (SEM), `rasp` (MS-20), `squelch`
-  (DIODE), `vox` (FORMANT), `breath` (COMB), `tank` (SHERMAN).
+  Each later model has one, in model order: `hollow`, `rasp`, `squelch`,
+  `vox`, `breath`, `tank`.
   Five more are the [cross-modulation](cross-modulation.md) and
   [oscillator-sync](oscillator-sync.md) showcases — FM (`tines`, `chime`,
   `growl`), ring mod (`clang`) and hard sync (`tear`) — each built on something
   the plain oscillators cannot do, and each one's A/B a single knob turned to 0
-  (the sound of each is described beside it in `factory-presets.ts`).
+  (each described in `factory-presets.ts`).
 - **REQ-a-factory-preset-sets-the-full-sound** — Every factory preset sets the
   **full sound** (all osc/sub/unison/ drift/mixer/glide/filter/env/LFO params —
   *both* LFOs, including their `.sync` — plus every synth-FX `.on` flag), so
@@ -117,14 +118,14 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
     ([storage-failures](storage-failures.md) REQ-seeding-never-fails-the-boot).
 - **REQ-list-merges-factory-and-user-names** — `list()` merges factory names
   with stored user names, sorted.
-- **REQ-the-factory-bank-loads-after-boot** — Only the factory names
-  (`FACTORY_NAMES`, the bank's keys in order) and the boot patch
-  (`BASIC_PRESET`) are on the boot path. The sounds sit behind one shared
-  `import()`, `Presets.ready()`, which retries after a failure; boot starts the
-  seed without waiting. A header pick of a factory preset and the preset manager
-  await it and report a failure ([lazy-load-failure](lazy-load-failure.md)).
-  Before it lands, `load()` gives `basic` the boot patch and other unseeded
-  factory names `null`, and `factory()` throws.
+- **REQ-the-factory-bank-loads-after-boot** — Only `FACTORY_NAMES` and the
+  boot patch (`BASIC_PRESET`) are on the boot path; the sounds sit behind one
+  shared, retrying `import()`, `Presets.ready()`, seeded after boot. A header
+  pick waits for it only for an unstored factory name, reports a failure
+  ([lazy-load-failure](lazy-load-failure.md)) and yields to a later pick. The
+  preset manager opens without it if it fails (`modified()` then counts only
+  non-factory names). Until it lands, `load()` gives `basic` the boot patch and
+  other unstored factory names `null`, and `factory()` throws.
 - **REQ-loading-a-preset-is-a-bulk-apply** — Loading a preset restores params
   via the bus (a bulk apply, not seen as an edit). The bulk apply also refreshes
   the per-param **reset baseline**, so a knob double-tap returns to the loaded

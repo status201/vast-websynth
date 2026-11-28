@@ -1,7 +1,7 @@
 /**
- * The voice filter. Hosts BOTH models — GROWL (`ladder-filter.md`) and SCREAM
- * (`filter-models.md`) — in one worklet, selected by the `model` AudioParam
- * rather than by swapping nodes (ADR-016). The name is historical: renaming it
+ * The voice filter. Hosts EVERY filter model (`filter-models.md`; GROWL is
+ * `ladder-filter.md`) in one worklet, selected by the `model` AudioParam rather
+ * than by swapping nodes (ADR-016, ADR-030). The name is historical: renaming it
  * would churn every import for no behavioural gain.
  */
 export class LadderFilterNode {
@@ -10,9 +10,9 @@ export class LadderFilterNode {
   readonly cutoffNote: AudioParam;
   readonly resonance: AudioParam;
   readonly drive: AudioParam;
-  /** Which model runs: 0 = GROWL, 1 = SCREAM (filter-models.md REQ-filter-model-is-a-discrete-param). */
+  /** Which model runs, an index into `FILTER_MODEL_LABELS` (filter-models.md REQ-filter-model-is-a-discrete-param). */
   readonly model: AudioParam;
-  /** SCREAM pole-mix morph, 0 = LP24 … 1 = HP24. The LFO sums in here (filter-models.md REQ-shape-is-an-lfo-destination). */
+  /** The SHAPE knob, which each model reads its own way (SCREAM's pole mix, SEM's mode, FORMANT's vowel, …). The LFO sums in here (filter-models.md REQ-shape-is-an-lfo-destination). */
   readonly shape: AudioParam;
   /** The idle gate (ladder-filter.md REQ-the-filter-idles-when-gated); written only by `setActive`. */
   private readonly active: AudioParam;

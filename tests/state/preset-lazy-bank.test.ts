@@ -64,4 +64,12 @@ describe('the factory bank loads after boot (presets.md REQ-the-factory-bank-loa
     const bank = await Presets.ready();
     expect(Object.keys(bank)).toContain('ember');
   });
+
+  it('without the bank, modified() counts only non-factory names, never a false edit', async () => {
+    vi.doMock('../../src/state/factory-presets', () => { throw new Error('chunk missing'); });
+    const Presets = await fresh();
+    Presets.save('My Lead', { 'filter.cutoff': 50 });
+    Presets.save('bass', { 'filter.cutoff': 12.5 }); // an edited factory slot: unknowable without the bank
+    expect(Presets.modified()).toEqual(['My Lead']);
+  });
 });

@@ -214,12 +214,18 @@ export const Presets = {
    * dirty flag is persisted, so this can never go stale or need migrating.
    */
   modified(): string[] {
-    const bank = Presets.factory(); // the preset manager awaits ready() on open
+    // Without the bank a factory slot cannot be compared, so only the presets
+    // whose names are not factory names count: never a false "modified"
+    // (presets.md REQ-the-factory-bank-loads-after-boot).
+    const bank = FACTORY;
     return Presets.list().filter((name) => {
       const stored = Presets.load(name);
       if (!stored) return false;
-      const factory = Object.prototype.hasOwnProperty.call(bank, name) ? bank[name] : undefined;
-      return factory ? !sameSnapshot(factory, stored) : true;
+      if (Presets.isFactory(name)) {
+        const factory = bank?.[name];
+        return factory ? !sameSnapshot(factory, stored) : false;
+      }
+      return true;
     });
   },
 
