@@ -100,14 +100,15 @@ on-screen value is shown in Hz.
   motion lane or a matrix `drive` route reaches the DSP as one value per block,
   which would land as a step in the input gain, a click. A block whose `drive`
   differs from the previous block's **ramps linearly across the block** from the
-  old value to the new one, in both models. A constant `drive` takes the
+  old value to the new one, in every filter model. A constant `drive` takes the
   unramped path, so the output stays bit-identical to the frozen reference.
 - **REQ-growl-is-filter-model-zero** — This is filter model `0`. The worklet also
-  hosts SCREAM, selected by a k-rate `model` param ([filter-models.md](filter-models.md),
-  ADR-016). The branch sits **outside** the sample loop, so GROWL stays
-  bit-identical to its frozen reference. `filter.shape` is SCREAM-only
-  (filter-models REQ-shape-is-scream-only). `filter.keytrack`
-  ([key-tracking.md](key-tracking.md)) and the `setActive` flag serve both models.
+  hosts every other filter model, selected by a k-rate `model` param
+  ([filter-models.md](filter-models.md), ADR-016, ADR-030). The branch sits
+  **outside** the sample loop, so GROWL stays bit-identical to its frozen
+  reference. GROWL ignores `filter.shape` (filter-models
+  REQ-shape-is-scream-only). `filter.keytrack` ([key-tracking.md](key-tracking.md))
+  and the `setActive` flag serve every model.
 
 ## Technical design
 
@@ -137,8 +138,8 @@ filter.drive:     { range: 0.5..6,  default: 1.2, format: "x" }
 filter.envAmount: { range: -48..48, default: 24, unit: semitones }            # bipolar
 # also on the FILTER panel, owned by other specs:
 filter.model:     # filter-models.md — 0 = this model
-filter.shape:     # filter-models.md — SCREAM only
-filter.keytrack:  # key-tracking.md  — both models
+filter.shape:     # filter-models.md — unused by this model
+filter.keytrack:  # key-tracking.md  — every model
 ```
 
 The `power` taper maps `c → min + (max-min)·c^curve`. It is the only non-trivial

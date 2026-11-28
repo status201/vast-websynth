@@ -21,7 +21,9 @@ source:
 
 The fourth modulator into filter cutoff, alongside the [filter
 envelope](envelopes.md) and the [LFO](lfo.md): the played note itself. Applies to
-**both** filter models ([filter-models.md](filter-models.md)).
+**every** filter model ([filter-models.md](filter-models.md)): it moves FORMANT's
+SHIFT and COMB's PITCH the same way, which is how COMB plays in tune with the keys
+(comb-filter.md REQ-comb-is-a-feedback-comb).
 
 ## Background / Why
 

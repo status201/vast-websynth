@@ -275,7 +275,7 @@ specs/
     diode-filter.md    ·  DIODE: a coupled 4-pole diode ladder (303-style), ZDF-solved
     formant-filter.md  ·  FORMANT: four vowel band-passes, SHAPE as VOWEL, CUTOFF as SHIFT
     comb-filter.md     ·  COMB: a tuned feedback comb, CUTOFF as PITCH, RESO as feedback, SHAPE as damping
-    key-tracking.md    ·  note number -> cutoff, in semitones (both models)
+    key-tracking.md    ·  note number -> cutoff, in semitones (every filter model)
     envelopes.md       ·  amp + filter ADSR
     lfo.md             ·  the two LFOs + mod wheel
     mod-matrix.md      ·  many sources -> many destinations, summed in the audio graph
