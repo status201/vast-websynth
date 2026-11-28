@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
+import { describe, it, expect, beforeEach, vi, beforeAll, afterEach } from 'vitest';
 import { openPresetManagerModal } from '../../src/ui/components/preset-manager-modal';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { PresetSession } from '../../src/state/preset-session';
@@ -212,5 +212,44 @@ describe('preset manager delete / revert', () => {
     open();
     byId('preset-delete-back')!.click();
     expect(shown('preset-delete-step')).toBe(false);
+  });
+});
+
+// presets.md REQ-the-factory-bank-loads-after-boot — the manager opened after the
+// bank failed to load. Simulated by hiding every unstored factory sound but the
+// boot patch, which is exactly what load() gives before the bank lands.
+describe('preset manager without the factory bank', () => {
+  beforeEach(() => {
+    installLocalStorageMock();
+    document.body.innerHTML = '';
+    const real = Presets.load.bind(Presets);
+    vi.spyOn(Presets, 'load').mockImplementation((name) =>
+      (Presets.isFactory(name) && name !== 'basic' && localStorage.getItem(`websynth.preset.${name}`) === null
+        ? null
+        : real(name)));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  // Regression: the clash check skipped unread factory names, so 'bass' planned
+  // as new and the import silently shadowed factory bass.
+  it('an imported factory name is a conflict, renamed under the default policy', () => {
+    openWith({
+      format: 'websynth-preset-bank', version: 1, name: 'Mine',
+      presets: { bass: { 'filter.cutoff': 70 } },
+    });
+    const row = byId('preset-import-row-bass')!;
+    expect(row.textContent).toContain('bass 2');
+    expect(byId('preset-import-confirm')!.textContent).toContain('1');
+  });
+
+  // Regression: 'All' listed 31 names while the file held only the readable ones.
+  it("'All' lists only what it can export, and says what is missing", () => {
+    Presets.save('My Lead', { 'filter.cutoff': 50 });
+    openPresetManagerModal({ bus: bus(), session: new PresetSession(), onPresetsChanged: () => {} });
+    byId('preset-mgr-bank-scope-all')!.click();
+    const home = byId('preset-manager')!.textContent ?? '';
+    const missing = Presets.list().filter((n) => Presets.isFactory(n) && n !== 'basic').length;
+    expect(home).toContain('2 presets: My Lead, basic');
+    expect(home).toContain(`${missing} presets could not be loaded and are left out.`);
   });
 });

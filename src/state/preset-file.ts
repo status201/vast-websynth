@@ -132,24 +132,28 @@ function freeName(base: string, taken: Set<string>): string {
  * is the current store contents; a name absent from it is `new`, a name present
  * with the same rounded values is `identical` (a no-op under every policy —
  * re-importing your own export must not spawn "lead 2"), anything else is a
- * `conflict` resolved by `policy`.
+ * `conflict` resolved by `policy`. `unreadable` names exist but have no sound
+ * to compare (a factory name before its bank loads, a corrupt slot): they are
+ * always a `conflict`, never `new`, so an import cannot silently write over them.
  */
 export function planImport(
   incoming: Record<string, Snapshot>,
   existing: Record<string, Snapshot>,
   policy: ImportPolicy,
+  unreadable: readonly string[] = [],
 ): ImportPlan {
-  const taken = new Set(Object.keys(existing));
+  const taken = new Set([...Object.keys(existing), ...unreadable]);
+  const blind = new Set(unreadable);
   const rows: ImportWrite[] = [];
 
   for (const [source, snap] of Object.entries(incoming)) {
-    const current = existing[source];
-    if (current === undefined) {
+    const current = Object.hasOwn(existing, source) ? existing[source] : undefined;
+    if (current === undefined && !blind.has(source)) {
       rows.push({ source, target: source, status: 'new' });
       taken.add(source);
       continue;
     }
-    if (sameSnapshot(current, snap)) {
+    if (current !== undefined && sameSnapshot(current, snap)) {
       rows.push({ source, target: source, status: 'identical' });
       continue;
     }

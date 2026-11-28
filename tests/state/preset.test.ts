@@ -280,6 +280,19 @@ describe('Presets', () => {
       expect(Presets.modified()).toContain('lead');
     });
 
+    // Regression: a pick in the first moments, or a refresh the storage refused,
+    // used to serve the stale seed — keytrack and every newer key back at their defaults.
+    it('serves the current sound over an older seed before (or without) the refresh', () => {
+      const ember = Presets.factory()['ember']!;
+      const older = { ...ember };
+      delete older['filter.keytrack'];
+      localStorage.setItem(PREFIX + 'ember', JSON.stringify(older));
+      // no ensureFactoryPresets(): the slot on disk is still the older seed
+      expect(localStorage.getItem(PREFIX + 'ember')).toBe(JSON.stringify(older));
+      expect(Presets.load('ember')).toEqual(ember);
+      expect(Presets.modified()).not.toContain('ember');
+    });
+
     it('is idempotent — a second call adds nothing new', async () => {
       await Presets.ensureFactoryPresets();
       const after1 = localStorage.getItem(INDEX_KEY);

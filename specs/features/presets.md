@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 19
+version: 20
 owner: core
 related:
   - architecture
@@ -103,14 +103,14 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
     `fx.delay.on: 1` also sets `fx.delay.sync`, [tempo-lock](tempo-lock.md)
     REQ-sync-defaults-to-free) are pinned only where the switch is engaged; a
     bypassed effect's settings are inert. The pinning test has the same scope.
-- **REQ-an-older-factory-seed-is-refreshed** (v14) — `ensureFactoryPresets()`
+- **REQ-an-older-factory-seed-is-refreshed** — `ensureFactoryPresets()`
   re-seeds a stored factory slot when **every entry it holds equals the current
   factory definition** but it lacks some of the current keys. Such a slot is an
   older seed, not an edit. A Save captures every sound param (hundreds of them),
-  so a user's own copy is never a subset of a ~50-key factory bank. Otherwise
-  `load()` (store before `FACTORY`) keeps the stale seed: it sounds right (the
-  loader resets what it lacks) but shows as modified
-  (REQ-modified-is-computed-not-tracked) and exports the stale copy.
+  so a user's own copy is never a subset of a ~50-key factory bank. A stale seed
+  sounds wrong (a newer factory value is not the default the loader fills in),
+  shows as modified and exports stale. So once the bank is in, `load()` serves
+  the current definition over an older seed even before (or without) the rewrite.
   - A slot that differs on any value is left alone. An edit and a factory value
     retuned between releases cannot be told apart, and keeping a user's sound
     wins.
@@ -120,18 +120,25 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   with stored user names, sorted.
 - **REQ-the-factory-bank-loads-after-boot** — Only `FACTORY_NAMES` and the
   boot patch (`BASIC_PRESET`) are on the boot path; the sounds sit behind one
-  shared, retrying `import()`, `Presets.ready()`, seeded after boot. A header
-  pick waits for it only for an unstored factory name, reports a failure
-  ([lazy-load-failure](lazy-load-failure.md)) and yields to a later pick. The
-  preset manager opens without it if it fails (`modified()` then counts only
-  non-factory names). Until it lands, `load()` gives `basic` the boot patch and
-  other unstored factory names `null`, and `factory()` throws.
+  shared, retrying `import()`, `Presets.ready()`, seeded after boot. Until it
+  lands, `load()` gives `basic` the boot patch and other unstored factory names
+  `null`, and `factory()` throws.
+  - **A header pick** of a factory name waits for the bank while it loads,
+    stored or not (a stored slot may be an older seed). If it fails, a stored
+    slot plays quietly; an unstored name reports it
+    ([lazy-load-failure](lazy-load-failure.md)) and changes nothing. A waiting
+    pick is dropped if a later pick, or another route (song load, Save:
+    `PresetSession.generation`), made a sound active; an edit does not drop it.
+  - **The preset manager** opens without the bank if it fails: `modified()`
+    counts only non-factory names, 'All' lists and exports only what it can
+    read and says how many it left out, and an unread name is an import
+    conflict (REQ-preset-import-is-a-two-step-wizard).
 - **REQ-loading-a-preset-is-a-bulk-apply** — Loading a preset restores params
   via the bus (a bulk apply, not seen as an edit). The bulk apply also refreshes
   the per-param **reset baseline**, so a knob double-tap returns to the loaded
   preset value (see [param-reset-baseline](param-reset-baseline.md)).
   Save-preset marks the baseline too.
-- **REQ-loading-a-preset-starts-from-the-default-sound** (v15) — `Presets.apply`
+- **REQ-loading-a-preset-starts-from-the-default-sound** — `Presets.apply`
   first sets every **sound** param the preset omits to its registered default,
   then restores the preset, in one bulk apply. A sound param is one
   `isPatchParam` counts (it marks the selector dirty). Two families are not, so a
@@ -152,7 +159,7 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   as saved, for factory banks, user presets, imports and every param still to
   come. The reset baselines follow, so a double-tap on an omitted param returns to
   its default.
-- **REQ-a-preset-is-only-a-sound** (v17) — **A preset holds a sound and nothing
+- **REQ-a-preset-is-only-a-sound** — **A preset holds a sound and nothing
   else.** One predicate, `isPatchParam` (`preset-session.ts`), decides what a
   sound is: the synth voice and its FX, not the song's machines, the key or the
   master compressor (REQ-loading-a-preset-starts-from-the-default-sound).
@@ -204,7 +211,8 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   conflict **policy** applies to the whole import — `rename` (default: keep
   both, appending the first free ` 2`, ` 3`, …), `overwrite`, or `skip` — and
   the confirm button states the exact count it will write. Nothing is written
-  until confirm.
+  until confirm. A taken name whose sound cannot be read (an unloaded factory
+  sound, a corrupt slot) is a `conflict`, never `new`.
 - **REQ-a-malformed-preset-is-refused-with-a-reason** — **A malformed or
   wrong-typed file is refused with a reason**, not silently ignored: a non-JSON
   file, a JSON file with the wrong `format` tag, or a bank whose `presets` map
@@ -263,14 +271,14 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   re-asserts `setValue(session.display)` afterwards, so the session stays the
   single source of what the selector reads.
 
-- **REQ-motion-is-not-part-of-a-sound** (v9) — **The motion sequencer is not
+- **REQ-motion-is-not-part-of-a-sound** — **The motion sequencer is not
   part of a sound.** `motion.` is in `NON_PATCH_PREFIXES` with `transport.`,
   `arp.`, `seq.`, `drum.` and `sampler.` ([meter](meter.md)
   REQ-motion-joins-the-non-patch-prefixes), so auditioning a sound never switches a
   song's automation off. An old preset carrying `motion.*` keys keeps them in its
   file; they are ignored on load (REQ-a-preset-is-only-a-sound).
 
-- **REQ-the-preset-wizard-reports-every-problem** (v10) — **The wizard reports
+- **REQ-the-preset-wizard-reports-every-problem** — **The wizard reports
   every problem, not the first**, so a bank with five malformed presets costs one
   round trip, not five. The validator collects up to `MAX_ERRORS` (50) and this
   strip is the **only** place they are ever shown:
@@ -296,7 +304,7 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   will not survive the load, not that the file is unusable
   ([preset-authoring](preset-authoring.md) REQ-semantic-severity-is-the-callers-choice).
 
-- **REQ-a-stored-preset-can-be-deleted** (v11) — **A stored preset can be
+- **REQ-a-stored-preset-can-be-deleted** — **A stored preset can be
   deleted.** The manager's **Delete or revert…** row
   (`preset-mgr-delete`) opens a third step listing exactly the presets
   `Presets.modified()` names (REQ-modified-is-computed-not-tracked) — the ones
@@ -322,33 +330,38 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
 
 ```yaml
 Presets:  # src/state/preset.ts
-  factory(): FactoryBank
+  ready(): Promise<FactoryBank>       # one shared, retrying import()
+  bankLoaded(): boolean
+  factory(): FactoryBank              # throws until ready() resolved
   list(): string[]                    # factory ∪ stored, sorted
-  ensureFactoryPresets(): void        # seed missing factory presets
+  ensureFactoryPresets(): Promise<void>   # seed / refresh once the bank loads; never rejects
   save(name, snap) / load(name)       # localStorage websynth.preset.*
   capture(bus) / apply(bus, snap)
-  modified(): string[]                # v4, REQ-modified-is-computed-not-tracked — differs-from-factory ∪ user-made
-  entries(names): Record<name, Snapshot>   # v4 — snapshots for a name list
+  modified(): string[]                # REQ-modified-is-computed-not-tracked — differs-from-factory ∪ user-made
+  entries(names): Record<name, Snapshot>   # snapshots for a name list
 
-preset-file.ts:  # v4 — PURE: no localStorage, no DOM, no ParamBus
+preset-file.ts:  # PURE: no localStorage, no DOM, no ParamBus
   buildPresetFile(name, snap): PresetFile
   buildBankFile(name, entries): PresetBankFile
   parsePresetPayload(text): PresetParse       # JSON.parse + validatePresetPayload (no bus)
   # the format tags + file/parse types are defined in preset-validate.ts and
   # re-exported here, so this stays the one door — see preset-authoring.md REQ-preset-file-format
   presetFilename(name) / bankFilename(name)   # sanitized, like Song.download
-  planImport(incoming, existing, policy): ImportPlan   # REQ-preset-import-is-a-two-step-wizard, pure
+  planImport(incoming, existing, policy, unreadable?): ImportPlan   # REQ-preset-import-is-a-two-step-wizard, pure
   sameSnapshot(a, b): boolean                 # rounded-value equality (REQ-modified-is-computed-not-tracked)
 
 preset-session.ts:  # PURE: no localStorage, no DOM
   isPatchParam(id): boolean                   # synth voice + synth FX + master volume; not the key or master compressor
-  patchSnapshot(snap): Snapshot               # v7 — the isPatchParam half of a snapshot
+  patchSnapshot(snap): Snapshot               # the isPatchParam half of a snapshot
   PresetSession:
     label / dirty / display                   # display = label + ' *' once dirty
     setActive(name)                           # a preset became active; songSound untouched
-    setActiveSong(name, patch)                # v7, REQ-a-songs-sound-is-a-selectable-entry — pin + setActive(name)
-    songSound: { name, patch } | null         # v7 — the one transient slot
+    setActiveSong(name, patch)                # REQ-a-songs-sound-is-a-selectable-entry — pin + setActive(name)
+    songSound: { name, patch } | null         # the one transient slot
+    generation: number                        # bumped by every setActive
     markDirty() / subscribe(fn)
+
+createPresetPicker(deps)  # src/ui/shell/preset-pick.ts — the header pick
 
 openPresetManagerModal(opts)  # src/ui/components/preset-manager-modal.ts
   # opts: { bus, session, onPresetsChanged(): void, initialImport?: PresetParse }
@@ -407,18 +420,18 @@ header.ts:     presetOptions()  = songSound ? [song.name, ...list() minus that n
                session.subscribe(refreshPresetOptions)   # label, dirty and pin in one
                preset-save button -> openPresetManagerModal({ bus, session,
                  onPresetsChanged: refreshPresetOptions })
-dropdown pick: songSound?.name match -> Presets.apply(bus, songSound.patch)  # REQ-a-songs-sound-is-a-selectable-entry
-               else Presets.load(name) -> Presets.apply;  then session.setActive(name)
+dropdown pick: createPresetPicker — the song's sound, or Presets.load -> Presets.apply,
+                 then session.setActive(name)   # REQ-the-factory-bank-loads-after-boot
 song-session:  apply -> Song.apply(...) -> session.setActiveSong(
                  file.name, patchSnapshot(bus.snapshot()))             # REQ-a-songs-sound-is-a-selectable-entry
 main.ts:       autosave restore -> Song.apply -> session.setActiveSong(...)  # same
 modal save:    promptDialog (dialog.md) -> Presets.save -> bus.setBaselines(snap)
-                 -> session.setActive(name)      # identical to the pre-v4 path
+                 -> session.setActive(name)
 modal export:  buildPresetFile / buildBankFile -> Blob -> <a download>
 modal import:  <input type=file> -> parsePresetPayload(text, bus) -> planImport -> review
                  -> confirm: Presets.save per write, then onPresetsChanged()
                !ok -> preset-import-errors: count line + a row per message in the
-                      .reviewList scroll box + preset-import-copy   # v10, REQ-the-preset-wizard-reports-every-problem
+                      .reviewList scroll box + preset-import-copy   # REQ-the-preset-wizard-reports-every-problem
                ok  -> preset-import-warnings on the review step, above the actions;
                       never disables preset-import-confirm
 song-io:       importBytes gains the preset/bank sniff (REQ-a-malformed-preset-is-refused-with-a-reason)
@@ -439,9 +452,9 @@ importers), so REQ-a-songs-sound-is-a-selectable-entry's pin cannot be reintrodu
 localStorage:
   websynth.preset.<name> : a Snapshot (JSON), values rounded to 4 sig-figs on save()
   websynth.preset.index  : preset name index — factory AND user. ensureFactoryPresets()
-                           seeds every factory name on first boot, so list() unions it
-                           with Object.keys(FACTORY) rather than trusting either alone
-files (v4):
+                           seeds every factory name, and list() unions it with
+                           FACTORY_NAMES rather than trusting either alone
+files:
   <name>.preset.websynth.json : PresetFile
   <name>.bank.websynth.json   : PresetBankFile
 NOT in a preset: patterns / banks / chains (those belong to a SongFile)
@@ -453,7 +466,7 @@ NOT persisted:   PresetSession.songSound (REQ-a-songs-sound-is-a-selectable-entr
 ## Scenarios (BDD)
 
 ```gherkin
-Scenario: A user preset is deleted, an edited factory one reverted (v11, REQ-a-stored-preset-can-be-deleted)
+Scenario: A user preset is deleted, an edited factory one reverted (REQ-a-stored-preset-can-be-deleted)
   Given a user preset "My Lead" and an edited factory preset "bass"
   When the manager's Delete or revert step is opened
   Then it lists "My Lead" with Delete and "bass" with Revert, and no unedited factory preset
@@ -464,7 +477,7 @@ Scenario: A user preset is deleted, an edited factory one reverted (v11, REQ-a-s
   And the live sound did not change either time
 # pinned by: tests/state/preset.test.ts, tests/ui/preset-manager-modal.test.ts
 
-Scenario: Removing the active preset marks the session edited (v11, REQ-a-stored-preset-can-be-deleted, edge)
+Scenario: Removing the active preset marks the session edited (REQ-a-stored-preset-can-be-deleted, edge)
   Given "My Lead" is the active preset
   When it is deleted
   Then the selector shows "My Lead *" and what you hear is unchanged
@@ -476,13 +489,13 @@ Scenario: Saving then loading a preset round-trips the sound
   Then bus values match the saved snapshot
 # pinned by: tests/state/preset.test.ts, e2e/presets.spec.ts
 
-Scenario: No factory preset can leak an LFO param (regression, v6, REQ-a-factory-preset-sets-the-full-sound)
+Scenario: No factory preset can leak an LFO param (regression, REQ-a-factory-preset-sets-the-full-sound)
   Given every factory bank
   Then each one sets all five params of both LFOs, sync included
   So switching from a patch with an armed LFO cannot carry it into the next
 # pinned by: tests/state/preset.test.ts
 
-Scenario: No factory preset can leak an FX tempo lock (regression, v8, REQ-a-factory-preset-sets-the-full-sound)
+Scenario: No factory preset can leak an FX tempo lock (regression, REQ-a-factory-preset-sets-the-full-sound)
   Given every factory bank that engages the wah, phaser or delay
   Then that bank also sets the effect's .sync
   So switching from a tempo-locked patch cannot carry the division into the next
@@ -508,6 +521,25 @@ Scenario: An older factory seed is refreshed, an edit is not (REQ-an-older-facto
   And "lead" keeps the user's value
 # pinned by: tests/state/preset.test.ts
 
+Scenario: An older seed not yet rewritten loads as the current sound (regression, REQ-an-older-factory-seed-is-refreshed)
+  Given a stored "ember" that is the current factory sound minus its newer keys
+  When the bank has loaded but the slot was not rewritten
+  Then load() gives the current "ember", not counted as modified
+# pinned by: tests/state/preset.test.ts
+
+Scenario: A factory pick waits for the bank and yields to another route (regression, REQ-the-factory-bank-loads-after-boot)
+  Given "ember" is stored and picked while the bank is still loading
+  Then nothing applies until the bank lands, then the corrected sound does
+  And a demo loaded meanwhile wins; an edit meanwhile does not drop the pick
+# pinned by: tests/ui/preset-pick.test.ts
+
+Scenario: Without the bank, an import cannot shadow a factory name (regression, REQ-the-factory-bank-loads-after-boot)
+  Given empty storage and a factory bank that failed to load
+  When a file holding "bass" is imported
+  Then "bass" is a conflict, renamed to "bass 2"
+  And 'All' exports only the readable presets and says how many it left out
+# pinned by: tests/state/preset-file.test.ts, tests/ui/preset-manager-modal.test.ts
+
 Scenario: A preset saved before a param existed sounds as saved (REQ-loading-a-preset-starts-from-the-default-sound)
   Given "tines" is loaded (FM on, a route on fm) and the key is D minor
   When a user preset that predates osc1.fm and the mod matrix is loaded
@@ -515,7 +547,7 @@ Scenario: A preset saved before a param existed sounds as saved (REQ-loading-a-p
   And the key is still D minor and the master compressor is untouched
 # pinned by: tests/state/preset.test.ts
 
-Scenario: Loading a preset leaves the song alone (regression, v17, REQ-a-preset-is-only-a-sound)
+Scenario: Loading a preset leaves the song alone (regression, REQ-a-preset-is-only-a-sound)
   Given a user preset saved at 120 BPM with the drum machine off
   And the song now plays at 140 BPM with the drum machine on
   When the preset is loaded
@@ -581,14 +613,14 @@ Scenario: A preset file dropped on the song importer points at the right door (R
   Then the dialog says it is a preset file and to use Preset ▸ Import
 # pinned by: tests/state/preset-file.test.ts, e2e/presets.spec.ts
 
-Scenario: Every problem in the file is listed, not just the first (v10, REQ-the-preset-wizard-reports-every-problem)
+Scenario: Every problem in the file is listed, not just the first (REQ-the-preset-wizard-reports-every-problem)
   Given a file whose validation produced ten messages
   When the wizard refuses it
   Then all ten are rendered as rows and the count line says ten
   And the tenth is on the clipboard after Copy errors is clicked
 # pinned by: tests/ui/preset-manager-modal.test.ts, e2e/presets.spec.ts
 
-Scenario: A warning is shown where the user decides, and does not block (v10, REQ-the-preset-wizard-reports-every-problem)
+Scenario: A warning is shown where the user decides, and does not block (REQ-the-preset-wizard-reports-every-problem)
   Given a valid bank carrying a song-level parameter
   When the wizard reaches its review step
   Then the warning is visible beside the rows
@@ -642,22 +674,14 @@ Scenario: An import does not relabel the selector (REQ-rebuilding-options-never-
 
 ## Tests & verification
 
-- Unit: `tests/state/preset-file.test.ts` (build/parse/`planImport`/filenames —
-  pure, no Storage mock), `tests/state/preset.test.ts` (`modified`, `entries`,
-  seeding), `tests/state/preset-session.test.ts` (`patchSnapshot`, the REQ-a-songs-sound-is-a-selectable-entry
-  pin/replace rules), `tests/ui/dropdown.test.ts` (REQ-rebuilding-options-never-relabels's re-assert),
-  `tests/state/song-pin.test.ts` (apply-then-pin through the real `Song.apply`),
-  `tests/ui/preset-manager-modal.test.ts` (v11 — delete / revert) — `npm test`
-- E2E: `e2e/presets.spec.ts` (manager save, export download, import wizard
-  round-trip, the song-importer pointer) — `npm run e2e`
+- Unit: `tests/state/preset-file.test.ts`, `tests/state/preset.test.ts`,
+  `tests/state/preset-session.test.ts`, `tests/ui/dropdown.test.ts`,
+  `tests/state/song-pin.test.ts`, `tests/ui/preset-manager-modal.test.ts`,
+  `tests/ui/preset-pick.test.ts` — `npm test`
+- E2E: `e2e/presets.spec.ts` — `npm run e2e`
 - Typecheck: `npm run typecheck`
 
 ## Open questions / future
-
-- ~~**No test covers apply-then-pin end to end.**~~ The three call sites now share
-  `pinAppliedSong`, and `tests/state/song-pin.test.ts` runs the real `Song.apply`
-  → pin → audition a preset → re-select path with two synthetic songs (never
-  shipped demos, so the test cannot drift with the demo library).
 
 - New sound params join presets automatically via `snapshot()`; their **no-op defaults**
   keep old presets sounding the same (see [add-a-parameter](../recipes/add-a-parameter.md)).
@@ -665,8 +689,6 @@ Scenario: An import does not relabel the selector (REQ-rebuilding-options-never-
   It needs none — Save already stores the live patch, and while the pinned sound
   is selected the live patch *is* it. A dedicated "keep this" action would be a
   second door to the same result ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1).
-- ~~**Deleting** a stored preset has no UI yet~~ — shipped in v11
-  (REQ-a-stored-preset-can-be-deleted).
 - Bank files carry no `version` migration path beyond the tag; if the `Snapshot`
   shape ever stops being flat `Record<string, number>` this needs
   [ADR-007](../decisions/adr-007-songfile-additive-versioning.md)-style additive

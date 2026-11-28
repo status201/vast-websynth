@@ -137,6 +137,23 @@ describe('planImport (REQ-preset-import-is-a-two-step-wizard)', () => {
     expect(plan.rows.map((r) => r.status)).toEqual(['new', 'identical', 'conflict']);
   });
 
+  // Regression (presets.md REQ-the-factory-bank-loads-after-boot): without the bank,
+  // an unread factory name used to plan as `new`, and the import shadowed it.
+  it('an unreadable taken name is a conflict, never new or identical', () => {
+    const rename = planImport({ bass: A, fresh: B }, {}, 'rename', ['bass']);
+    expect(rename.rows).toEqual([
+      { source: 'bass', target: 'bass 2', status: 'conflict' },
+      { source: 'fresh', target: 'fresh', status: 'new' },
+    ]);
+    expect(planImport({ bass: A }, {}, 'skip', ['bass']).counts.writes).toBe(0);
+    expect(planImport({ bass: A }, {}, 'overwrite', ['bass']).writes)
+      .toEqual([{ source: 'bass', target: 'bass', status: 'conflict' }]);
+  });
+
+  it('a name that is only an Object prototype key is new, not a conflict', () => {
+    expect(planImport({ constructor: A }, {}, 'rename').rows[0]!.status).toBe('new');
+  });
+
   it('renames a conflict to the first free suffix, leaving the stored one alone', () => {
     const plan = planImport({ lead: B }, { lead: A }, 'rename');
     expect(plan.writes).toEqual([{ source: 'lead', target: 'lead 2', status: 'conflict' }]);
