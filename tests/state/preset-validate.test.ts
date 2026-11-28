@@ -1,10 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import {
   validatePresetPayload, defaultPatchParams, expandPresetParams,
 } from '../../src/state/preset-validate';
 import { Presets } from '../../src/state/preset';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { isPatchParam } from '../../src/state/preset-session';
+
+// The factory sounds load lazily (presets.md REQ-the-factory-bank-loads-after-boot).
+beforeAll(() => Presets.ready());
 
 /**
  * preset-authoring.md — the two validation layers. Structural (no bus) is what

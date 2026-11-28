@@ -97,11 +97,12 @@ describe('panel header height (specs/features/panel-tabs.md REQ-the-strip-replac
   });
 
   it('makes a tab exactly as tall as a plain title', () => {
-    // 14 + 6 + 1 against 13 + 3 + 3 + 1 + 1. The number is free to change; the
+    // 21 + 6 + 1 on both. The number is free to change; the
     // two staying equal is the contract, and e2e/lfo2.spec.ts measures the same
     // equality on the rendered rows.
     const t = headerHeight(title[0]!, '.panelTitle');
     expect(headerHeight(tab[0]!, '.panelTab'), 'tab vs title header height').toBe(t);
-    expect(t, 'the header height today').toBe(21);
+    // Tall enough for a two-line title (panel-tabs.md REQ-a-header-fits-a-two-line-title).
+    expect(t, 'the header height today').toBe(28);
   });
 });

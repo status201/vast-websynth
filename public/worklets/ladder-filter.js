@@ -1,8 +1,17 @@
-// Two selectable 4-pole filter models sharing one processor (ADR-016):
-//   model 0 = GROWL — Moog-style, per-stage saturation (ladder-filter.md)
-//   model 1 = SCREAM   — bass-preserving multimode      (filter-models.md)
-// The model branch sits OUTSIDE the sample loop, so GROWL's recurrence is
-// untouched and its output stays bit-identical to the frozen naive reference.
+// The voice filter's selectable models, sharing one processor (ADR-016, ADR-030):
+//   model 0 = GROWL  — Moog-style, per-stage saturation (ladder-filter.md)
+//   model 1 = SCREAM — bass-preserving multimode      (filter-models.md)
+//   model 2 = SEM    — 12 dB state-variable, LP/notch/HP (svf-filter.md)
+//   model 3 = MS-20  — Sallen-Key LP, clipping feedback, serial HP (ms20-filter.md)
+//   model 4 = DIODE  — coupled 4-pole diode ladder, 303-style (diode-filter.md)
+//   model 5 = FORMANT — four vowel band-passes (formant-filter.md)
+//   model 6 = COMB   — tuned feedback comb, Karplus-Strong style (comb-filter.md)
+//   model 7 = SHERMAN — two SVFs, routed and mixed by SHAPE, with feedback (svf-filter.md)
+// The model table and its categories are filter-models.md. The model branch sits
+// OUTSIDE the sample loop, once per render quantum, so each model's recurrence is
+// its own loop: GROWL's stays bit-identical to the frozen naive reference, and
+// GROWL and SCREAM both stay bit-identical to the two-model worklet
+// (filter-models.md REQ-the-first-two-models-are-frozen).
 //
 // Cutoff is expressed as a MIDI note number (linear-in-pitch), so envelope/LFO
 // modulators can sum in semitones via Web Audio's AudioParam input summation.
@@ -88,12 +97,67 @@ function poleCoef(note, sr) {
 
 // The model switch's crossfade (filter-models.md REQ-a-model-switch-crossfades).
 const MODEL_XF_S = 0.005;
+// The fade into a model starting from rest (REQ-a-switch-into-a-model-starts-it-clean):
+// longer, and an S-curve rather than a line, because the line's corner at its
+// start multiplies (incoming - outgoing), which from rest is the whole signal.
+const MODEL_XF_FRESH_S = 0.01;
 
-// One channel's filter state: 4 pole states + the 4 carried saturations (REQ-the-sat-carry-is-per-sample).
+// Every index the model table reserves (filter-models.md "The model table"): the
+// `model` param spans them all, whether or not a loop exists yet.
+const MODEL_INDEX_MAX = 7;
+
+// One channel's filter state, cut into per-model slot ranges
+// (filter-models.md REQ-models-own-their-state). GROWL and SCREAM share 0..7:
+// 4 pole states + GROWL's 4 carried saturations (REQ-the-sat-carry-is-per-sample).
 // SCREAM uses slots 0..3 and 7 (the half-sample feedback tap); slots 4..6 are the
 // GROWL-only carries, re-primed whenever the model changes (REQ-the-filter-worklet-is-mono).
+// A later model appends its own range; STATE_SLOTS is the end of the last one.
+// SEM's two integrators (svf-filter.md): band, low.
+const SEM_AT = 8;
+// MS-20's five one-poles (ms20-filter.md): LPF1, LPF2, the feedback HPF, two serial HPs.
+const MS20_AT = 10;
+// DIODE's four integrator states (diode-filter.md).
+const DIODE_AT = 15;
+// FORMANT's four band-passes, two integrators each (formant-filter.md).
+const FORMANT_AT = 19;
+// COMB's write index, smoothed delay and damping state (comb-filter.md); its delay
+// line lives beside the state array.
+const COMB_AT = 27;
+// SHERMAN's two filters' integrators and its last output (svf-filter.md "SHERMAN").
+const SHER_AT = 30;
+const STATE_SLOTS = 35;
+// [first slot, end) per model, by index. Its length is the number of models
+// that have a loop.
+const MODEL_SLOTS = [
+  [0, 8], // 0 GROWL
+  [0, 8], // 1 SCREAM — shared with GROWL
+  [SEM_AT, SEM_AT + 2], // 2 SEM
+  [MS20_AT, MS20_AT + 5], // 3 MS-20
+  [DIODE_AT, DIODE_AT + 4], // 4 DIODE
+  [FORMANT_AT, FORMANT_AT + 8], // 5 FORMANT
+  [COMB_AT, COMB_AT + 3], // 6 COMB
+  [SHER_AT, SHER_AT + 5], // 7 SHERMAN
+];
+
 function newChannelState() {
-  return new Float64Array(8);
+  return new Float64Array(STATE_SLOTS);
+}
+
+/** Whether two models run on the same slots (only GROWL and SCREAM do). */
+function sharesState(a, b) {
+  return a <= 1 && b <= 1;
+}
+
+/** The model a raw `model` param value runs (REQ-an-unknown-model-index-runs-growl). */
+function modelIndex(v) {
+  const m = Math.round(v);
+  return m >= 0 && m < MODEL_SLOTS.length ? m : 0;
+}
+
+/** Zero model `m`'s own slots in channel state `s`. */
+function clearModel(s, m) {
+  const r = MODEL_SLOTS[m];
+  s.fill(0, r[0], r[1]);
 }
 
 class LadderFilterProcessor extends AudioWorkletProcessor {
@@ -127,7 +191,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         name: 'model',
         defaultValue: 0,
         minValue: 0,
-        maxValue: 1,
+        maxValue: MODEL_INDEX_MAX,
         automationRate: 'k-rate',
       },
       // SCREAM pole-mix morph (filter-models.md REQ-shape-morphs-the-pole-mix). a-rate so the LFO can sum into it and
@@ -186,9 +250,21 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     this.model = -1;
     this.xfFrom = 0;
     this.xfState = [newChannelState(), newChannelState()];
-    this.xfLen = Math.max(1, Math.round(sampleRate * MODEL_XF_S));
+    this.xfLenShared = Math.max(1, Math.round(sampleRate * MODEL_XF_S));
+    this.xfLenFresh = Math.max(1, Math.round(sampleRate * MODEL_XF_FRESH_S));
+    this.xfLen = this.xfLenShared;
     this.xfPos = this.xfLen;
     this.xfOut = new Float32Array(128);
+    // The incoming model's input during a fresh fade, ramped in on the same curve
+    // (filter-models.md REQ-a-switch-into-a-model-starts-it-clean).
+    this.xfIn = new Float32Array(128);
+    // Whether the outgoing model of the current fade runs on the copy in
+    // `xfState` (GROWL <-> SCREAM, which share slots) or on its own live slots
+    // (every other pair, REQ-a-switch-into-a-model-starts-it-clean).
+    this.xfShared = true;
+    // Bit m set = model m has run since its slots were last cleared, so the idle
+    // gate clears only what is dirty (REQ-models-own-their-state).
+    this.ran = 0;
     // The previous block's drive (ladder-filter.md REQ-drive-moves-without-a-step);
     // NaN until a block has run, so the first block never ramps.
     this.lastDrive = NaN;
@@ -198,7 +274,53 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       sr: sampleRate, cutoffConst: true, gBlock: 0, cutoffArr: null, resArr: null,
       resStatic: true, drive0: 1, dStep: 0, shapeConst: true, shapeArr: null,
       coef: this.coef, scratch: this.coefScratch,
+      semConst: true, semCoef: new Float64Array(4), semTmp: new Float64Array(4),
+      ms20Const: true, ms20Coef: new Float64Array(6), ms20Tmp: new Float64Array(6),
+      diodeCutConst: true, diodeCoef: new Float64Array(12), diodeTmp: new Float64Array(12),
+      diodeResConst: true, diodeK: 0,
+      formNodes: new Float64Array(12 * 9), formFlat: true,
+      formState: new Float64Array(8), formCoef: new Float64Array(24),
+      combResConst: true, combBuf: null,
+      sherConst: true, sherMixConst: true, sherCoef: new Float64Array(18), sherTmp: new Float64Array(18),
     };
+    // SHERMAN's block-constant coefficient cache (svf-filter.md REQ-sherman-coefficients-hoist-per-block).
+    this.sherCut = NaN;
+    this.sherRes = NaN;
+    this.sherShape = NaN;
+    // COMB's delay lines, one per channel (comb-filter.md REQ-comb-delay-covers-every-note):
+    // the first allocated here, with the processor, so selecting COMB never
+    // allocates on the audio thread for the mono voice.
+    this.combBufs = [new Float32Array(combBufferLength(sampleRate))];
+    // FORMANT's coefficient nodes (formant-filter.md REQ-formant-is-click-free-under-modulation):
+    // where the last block ended, whether FORMANT ran then, and the held target's cache.
+    this.formLast = new Float64Array(12);
+    this.formLive = false;
+    this.formTarget = new Float64Array(12);
+    this.formCut = NaN;
+    this.formRes = NaN;
+    this.formShape = NaN;
+    // DIODE's caches (diode-filter.md REQ-diode-coefficients-hoist-per-block): the
+    // ladder's factors on the cutoff, k on the resonance.
+    this.diodeCut = NaN;
+    this.diodeRes = NaN;
+    // MS-20's block-constant coefficient cache (ms20-filter.md REQ-ms20-coefficients-hoist-per-block).
+    this.ms20Cut = NaN;
+    this.ms20Res = NaN;
+    this.ms20Shape = NaN;
+    // SEM's block-constant coefficient cache (svf-filter.md REQ-sem-coefficients-hoist-per-block),
+    // keyed on the cutoff and resonance it was solved for; NaN forces the first solve.
+    this.semCut = NaN;
+    this.semRes = NaN;
+  }
+
+  /** Channel `ch`'s comb delay line, allocated on first use past the first (comb-filter.md). */
+  combBufFor(ch) {
+    let b = this.combBufs[ch];
+    if (!b) {
+      b = new Float32Array(combBufferLength(sampleRate));
+      this.combBufs[ch] = b;
+    }
+    return b;
   }
 
   process(inputs, outputs, params) {
@@ -215,7 +337,13 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         // the model and drive, so it also starts with no fade and no ramp,
         // exactly like a freshly constructed processor.
         this.wasActive = false;
-        for (const s of this.state) if (s) s.fill(0);
+        for (const s of this.state) {
+          if (!s) continue;
+          for (let m = 0; m < MODEL_SLOTS.length; m++) if (this.ran & (1 << m)) clearModel(s, m);
+        }
+        if (this.ran & (1 << 6)) for (const b of this.combBufs) if (b) b.fill(0);
+        this.ran = 0;
+        this.formLive = false;
         this.model = -1;
         this.xfPos = this.xfLen;
         this.lastDrive = NaN;
@@ -272,27 +400,48 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     k.cutoffConst = cutoffConst;
     k.gBlock = gBlock;
 
-    // Which model runs this block (filter-models.md REQ-both-models-live-in-one-worklet). One compare per
+    // Which model runs this block (filter-models.md REQ-both-models-live-in-one-worklet). One lookup per
     // render quantum, never per sample.
-    const model = params.model[0] >= 0.5 ? 1 : 0;
+    let model = modelIndex(params.model[0]);
+    // A switch that arrives mid-fade waits for the fade to finish (at most
+    // MODEL_XF_FRESH_S), unless both ends share GROWL and SCREAM's slots, which
+    // restart their fade as they always have (frozen): cutting a fade would drop
+    // the outgoing model and jump the half-faded one, and X -> Y -> X would clear
+    // X's slots while X still sounds (filter-models.md REQ-a-switch-into-a-model-starts-it-clean).
+    if (model !== this.model && this.model >= 0 && this.xfPos < this.xfLen &&
+        !(this.xfShared && sharesState(this.model, model))) {
+      model = this.model;
+    }
 
     // A switch (filter-models.md REQ-a-model-switch-crossfades): the outgoing
-    // model goes on running on a copy of the state for MODEL_XF_S, faded out
-    // under the incoming one, which carries on from the shared state as before.
+    // model goes on running for MODEL_XF_S, faded out under the incoming one.
+    // GROWL <-> SCREAM share slots, so the outgoing one runs on a copy and the
+    // incoming one carries on from the shared state. Any other pair: the
+    // incoming model starts from rest on its own slots, and the outgoing one
+    // runs on its own live slots (REQ-a-switch-into-a-model-starts-it-clean).
     if (model !== this.model) {
       if (this.model >= 0) {
+        const shared = sharesState(this.model, model);
         for (let ch = 0; ch < channels; ch++) {
           let s = this.state[ch];
           if (!s) { s = newChannelState(); this.state[ch] = s; }
-          let o = this.xfState[ch];
-          if (!o) { o = newChannelState(); this.xfState[ch] = o; }
-          o.set(s);
+          if (shared) {
+            let o = this.xfState[ch];
+            if (!o) { o = newChannelState(); this.xfState[ch] = o; }
+            o.set(s);
+          } else {
+            clearModel(s, model);
+            if (model === 6) this.combBufFor(ch).fill(0);
+          }
         }
         this.xfFrom = this.model;
+        this.xfShared = shared;
+        this.xfLen = shared ? this.xfLenShared : this.xfLenFresh;
         this.xfPos = 0;
       }
       this.model = model;
     }
+    this.ran |= 1 << model;
     const fading = this.xfPos < this.xfLen;
 
     // Block-constant shape hoist (filter-models.md REQ-mix-coefficients-resolve-once-per-block), the cutoff hoist's twin: the LFO is
@@ -314,7 +463,109 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     k.shapeConst = shapeConst;
     k.shapeArr = shapeArr;
 
+    // The later models solve their coefficients once per block while what they
+    // depend on holds, cached across blocks; GROWL and SCREAM never pay the scan.
+    const r0 = resArr[0];
+    let resConst = true;
+    if (model >= 2 || (fading && this.xfFrom >= 2)) {
+      for (let i = 1; i < resArr.length; i++) {
+        if (resArr[i] !== r0) { resConst = false; break; }
+      }
+    }
+
+    // SEM (svf-filter.md REQ-sem-coefficients-hoist-per-block): cutoff + resonance.
+    if (model === 2 || (fading && this.xfFrom === 2)) {
+      k.semConst = cutoffConst && resConst;
+      if (k.semConst && (c0 !== this.semCut || r0 !== this.semRes)) {
+        this.semCut = c0;
+        this.semRes = r0;
+        svfSolve(svfG(c0, sampleRate), semK(r0), k.semCoef);
+      }
+    }
+
+    // DIODE (diode-filter.md REQ-diode-coefficients-hoist-per-block): the
+    // ladder's factors on the cutoff, k on the resonance, each on its own.
+    if (model === 4 || (fading && this.xfFrom === 4)) {
+      k.diodeCutConst = cutoffConst;
+      if (cutoffConst && c0 !== this.diodeCut) {
+        this.diodeCut = c0;
+        diodeSolve(c0, sampleRate, k.diodeCoef);
+      }
+      k.diodeResConst = resConst;
+      if (resConst && r0 !== this.diodeRes) {
+        this.diodeRes = r0;
+        k.diodeK = diodeK(r0);
+      }
+    }
+
+    // FORMANT (formant-filter.md REQ-formant-is-click-free-under-modulation):
+    // coefficient nodes every FORMANT_NODE samples, solved once for every
+    // channel; node 0 is where the last block ended.
+    if (model === 5 || (fading && this.xfFrom === 5)) {
+      const nodes = Math.ceil(len / FORMANT_NODE);
+      if (k.formNodes.length < (nodes + 1) * 12) k.formNodes = new Float64Array((nodes + 1) * 12);
+      const N = k.formNodes;
+      if (!this.formLive) formantSolve(c0, r0, sh0, sampleRate, this.formLast, 0);
+      for (let q = 0; q < 12; q++) N[q] = this.formLast[q];
+      if (cutoffConst && resConst && shapeConst) {
+        if (c0 !== this.formCut || r0 !== this.formRes || sh0 !== this.formShape) {
+          this.formCut = c0;
+          this.formRes = r0;
+          this.formShape = sh0;
+          formantSolve(c0, r0, sh0, sampleRate, this.formTarget, 0);
+        }
+        let same = true;
+        for (let q = 0; q < 12; q++) if (this.formTarget[q] !== N[q]) { same = false; break; }
+        k.formFlat = same;
+        if (!same) {
+          for (let j = 1; j <= nodes; j++) for (let q = 0; q < 12; q++) N[j * 12 + q] = this.formTarget[q];
+        }
+      } else {
+        k.formFlat = false;
+        for (let j = 1; j <= nodes; j++) {
+          const at = Math.min(j * FORMANT_NODE, len) - 1;
+          formantSolve(
+            cutoffArr.length === 1 ? c0 : cutoffArr[at],
+            resArr.length === 1 ? r0 : resArr[at],
+            shapeArr.length === 1 ? sh0 : shapeArr[at],
+            sampleRate, N, j * 12);
+        }
+      }
+      // A flat block ends where it began; only a ramped one moves the end node.
+      if (!k.formFlat) for (let q = 0; q < 12; q++) this.formLast[q] = N[nodes * 12 + q];
+      this.formLive = true;
+    } else {
+      this.formLive = false;
+    }
+
+    // SHERMAN (svf-filter.md REQ-sherman-coefficients-hoist-per-block): cutoff + resonance + SHAPE.
+    if (model === 7 || (fading && this.xfFrom === 7)) {
+      k.sherConst = cutoffConst && resConst && shapeConst;
+      k.sherMixConst = resConst && shapeConst;
+      if (k.sherConst && (c0 !== this.sherCut || r0 !== this.sherRes || sh0 !== this.sherShape)) {
+        this.sherCut = c0;
+        this.sherRes = r0;
+        this.sherShape = sh0;
+        shermanSolve(c0, r0, sh0, sampleRate, k.sherCoef);
+      }
+    }
+
+    // COMB reads resonance per sample only while it moves (comb-filter.md).
+    k.combResConst = resConst;
+
+    // MS-20 (ms20-filter.md REQ-ms20-coefficients-hoist-per-block): cutoff + resonance + SHAPE.
+    if (model === 3 || (fading && this.xfFrom === 3)) {
+      k.ms20Const = cutoffConst && resConst && shapeConst;
+      if (k.ms20Const && (c0 !== this.ms20Cut || r0 !== this.ms20Res || sh0 !== this.ms20Shape)) {
+        this.ms20Cut = c0;
+        this.ms20Res = r0;
+        this.ms20Shape = sh0;
+        ms20Solve(c0, r0, sh0, sampleRate, k.ms20Coef);
+      }
+    }
+
     if (fading && this.xfOut.length !== len) this.xfOut = new Float32Array(len);
+    if (fading && this.xfIn.length !== len) this.xfIn = new Float32Array(len);
 
     for (let ch = 0; ch < channels; ch++) {
       const inCh = input && input[ch] ? input[ch] : null;
@@ -324,26 +575,723 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         s = newChannelState();
         this.state[ch] = s;
       }
-      if (model === 1) screamBlock(s, inCh, outCh, k);
-      else growlBlock(s, inCh, outCh, k);
+      if (model === 6 || (fading && this.xfFrom === 6)) k.combBuf = this.combBufFor(ch);
+      // A model starting from rest is fed its input on the fade's S-curve, so its
+      // filters never see a step: a band-pass hit by one rings at its centre
+      // (REQ-a-switch-into-a-model-starts-it-clean).
+      let feed = inCh;
+      if (fading && !this.xfShared && inCh) {
+        const n = this.xfLen;
+        const ramp = this.xfIn;
+        let p = this.xfPos;
+        for (let i = 0; i < len; i++, p++) {
+          const t = p + 1 >= n ? 1 : (p + 1) / n;
+          ramp[i] = inCh[i] * (t * t * (3 - 2 * t));
+        }
+        feed = ramp;
+      }
+      runModel(model, s, feed, outCh, k);
 
       if (fading) {
-        let o = this.xfState[ch];
-        if (!o) { o = newChannelState(); this.xfState[ch] = o; }
+        let o = s;
+        if (this.xfShared) {
+          o = this.xfState[ch];
+          if (!o) { o = newChannelState(); this.xfState[ch] = o; }
+        }
         const old = this.xfOut;
-        if (this.xfFrom === 1) screamBlock(o, inCh, old, k);
-        else growlBlock(o, inCh, old, k);
-        // Linear: the two models filter the same input, so their outputs are
-        // correlated and an equal-gain fade holds the level.
+        runModel(this.xfFrom, o, inCh, old, k);
+        // Equal-gain: the two models filter the same input, so their outputs
+        // are correlated and an equal-gain fade holds the level. Linear between
+        // GROWL and SCREAM (frozen), smoothstep into a model starting from rest.
         const n = this.xfLen;
         let p = this.xfPos;
-        for (let i = 0; i < len && p < n; i++, p++) {
-          outCh[i] = old[i] + (outCh[i] - old[i]) * ((p + 1) / n);
+        if (this.xfShared) {
+          for (let i = 0; i < len && p < n; i++, p++) {
+            outCh[i] = old[i] + (outCh[i] - old[i]) * ((p + 1) / n);
+          }
+        } else {
+          for (let i = 0; i < len && p < n; i++, p++) {
+            const t = (p + 1) / n;
+            outCh[i] = old[i] + (outCh[i] - old[i]) * (t * t * (3 - 2 * t));
+          }
         }
       }
     }
     if (fading) this.xfPos = Math.min(this.xfLen, this.xfPos + len);
     return true;
+  }
+}
+
+// ---- SVF core (svf-filter.md) — shared by SEM, FORMANT and SHERMAN
+
+// The SVF's Q at the bottom and top of RESO (svf-filter.md REQ-sem-reso-is-geometric-q).
+const SEM_Q_MIN = 0.5;
+const SEM_Q_MAX = 30;
+const SEM_Q_LN = Math.log(SEM_Q_MAX / SEM_Q_MIN) / 4.2;
+// The integrator rail (svf-filter.md REQ-sem-is-bounded): far above any instrument level.
+const SVF_STATE_RAIL = 16;
+// SEM's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_SEM = 0.955;
+
+/**
+ * Note -> the TPT SVF's `g` (svf-filter.md REQ-the-svf-core-is-tpt). Clamped to
+ * 0.45 of the rate so tan() stays finite and the cutoff below Nyquist.
+ */
+function svfG(note, sr) {
+  const freq = 440 * Math.pow(2, (note - 69) / 12);
+  const fNorm = Math.min(Math.max(freq / sr, 0.0001), 0.45);
+  return Math.tan(Math.PI * fNorm);
+}
+
+/** SEM's damping k = 1/Q for a resonance value (REQ-sem-reso-is-geometric-q). */
+function semK(res) {
+  return 1 / (SEM_Q_MIN * Math.exp(res * SEM_Q_LN));
+}
+
+/** The three solve coefficients for (g, k) into out[0..3] = [k, a1, a2, a3]. */
+function svfSolve(g, k, out) {
+  const a1 = 1 / (1 + g * (g + k));
+  out[0] = k;
+  out[1] = a1;
+  out[2] = g * a1;
+  out[3] = g * out[2];
+}
+
+/**
+ * One block of SEM (svf-filter.md) on channel state `s`, slots SEM_AT..SEM_AT+1
+ * = the band and low integrators. Coefficients come from `k.semCoef` when cutoff and
+ * resonance are block-constant (REQ-sem-coefficients-hoist-per-block), else per
+ * sample through the same svfG/semK/svfSolve.
+ */
+function semBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const shapeArr = k.shapeArr, shapeConst = k.shapeConst;
+  const c = k.semCoef;
+  const perSample = !k.semConst;
+  const tmp = k.semTmp;
+  let kk = c[0], a1 = c[1], a2 = c[2], a3 = c[3];
+  let ic1 = s[SEM_AT], ic2 = s[SEM_AT + 1];
+  let sh = shapeArr[0];
+  sh = sh < 0 ? 0 : sh > 1 ? 1 : sh;
+  let wl = Math.min(1, 2 * (1 - sh)), wh = Math.min(1, 2 * sh);
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (perSample) {
+      svfSolve(svfG(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i], sr),
+        semK(resArr.length === 1 ? resArr[0] : resArr[i]), tmp);
+      kk = tmp[0]; a1 = tmp[1]; a2 = tmp[2]; a3 = tmp[3];
+    }
+    if (!shapeConst) {
+      sh = shapeArr[i];
+      sh = sh < 0 ? 0 : sh > 1 ? 1 : sh;
+      wl = Math.min(1, 2 * (1 - sh)); wh = Math.min(1, 2 * sh);
+    }
+    const x = satWide((inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1)));
+
+    const v3 = x - ic2;
+    const v1 = a1 * ic1 + a2 * v3;
+    const v2 = ic2 + a2 * ic1 + a3 * v3;
+    ic1 = 2 * v1 - ic1;
+    ic2 = 2 * v2 - ic2;
+    if (ic1 > SVF_STATE_RAIL) ic1 = SVF_STATE_RAIL; else if (ic1 < -SVF_STATE_RAIL) ic1 = -SVF_STATE_RAIL;
+    if (ic2 > SVF_STATE_RAIL) ic2 = SVF_STATE_RAIL; else if (ic2 < -SVF_STATE_RAIL) ic2 = -SVF_STATE_RAIL;
+
+    const hp = x - kk * v1 - v2;
+    outCh[i] = (wl * v2 + wh * hp) * TRIM_SEM;
+  }
+  s[SEM_AT] = flush(ic1);
+  s[SEM_AT + 1] = flush(ic2);
+}
+
+// ---- MS-20 (ms20-filter.md)
+
+// RESO's top: the linear Korg35 loop oscillates at K = 2, so the knob's last
+// stretch self-oscillates (REQ-ms20-reso-reaches-self-oscillation).
+const MS20_K_MAX = 2.2;
+// The feedback clip's rail and the input clip's (REQ-ms20-feedback-clips,
+// REQ-ms20-drive-is-input-drive). Placed by measurement, settled by ear (ADR-010).
+const MS20_FB_RAIL = 0.8;
+const MS20_IN_RAIL = 1;
+
+/**
+ * A hard-kneed bounded clip: slope 1 at the origin, within 0.2 dB of linear up
+ * to 0.5, bounded to ±1. `sat()` bends from the first millivolt, which held
+ * MS-20's self-oscillation to a whisper (a loop 5 % over unity settles where the
+ * clip has taken 5 %); this one lets it ring at a playing level before it bites.
+ */
+function satKnee(x) {
+  const q = x * x;
+  return x / Math.sqrt(Math.sqrt(1 + q * q));
+}
+// The serial high-pass's floor, as a note: ~10 Hz (REQ-ms20-shape-is-a-serial-highpass).
+const MS20_HP_FLOOR = 3.5;
+// MS-20's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_MS20 = 0.852;
+
+/**
+ * MS-20's coefficients for (note, res, shape) into
+ * out = [G, K, alpha0, beta2, betaH, Gh] (ms20-filter.md REQ-ms20-is-a-korg35-zdf):
+ * the three loop one-poles' shared G, the loop gain, the pre-solved loop scale,
+ * the two feedback taps, and the serial high-pass's G.
+ */
+function ms20Solve(note, res, shape, sr, out) {
+  const g = svfG(note, sr);
+  const G = g / (1 + g);
+  const K = MS20_K_MAX * (res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2);
+  out[0] = G;
+  out[1] = K;
+  out[2] = 1 / (1 - K * G + K * G * G);
+  out[3] = (K - K * G) / (1 + g);
+  out[4] = -1 / (1 + g);
+  // At HPF 0 the high-pass sits on its fixed floor, so a modulated cutoff costs
+  // one tan() a sample, not two (the floor's G is solved once per rate).
+  if (shape <= 0) {
+    if (sr !== ms20FloorSr) {
+      const gf = svfG(MS20_HP_FLOOR, sr);
+      ms20FloorG = gf / (1 + gf);
+      ms20FloorSr = sr;
+    }
+    out[5] = ms20FloorG;
+    return;
+  }
+  const sh = shape > 1 ? 1 : shape;
+  const gh = svfG(MS20_HP_FLOOR + sh * (note - MS20_HP_FLOOR), sr);
+  out[5] = gh / (1 + gh);
+}
+let ms20FloorG = 0;
+let ms20FloorSr = 0;
+
+/**
+ * One block of MS-20 (ms20-filter.md) on channel state `s`, slots
+ * MS20_AT..MS20_AT+4. The Korg35 loop is solved linearly and its feedback sum
+ * clipped outside the solve (REQ-ms20-feedback-clips); the output is LPF2 (the
+ * textbook y/K) through the serial high-pass pair.
+ */
+function ms20Block(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const perSample = !k.ms20Const;
+  const c = perSample ? k.ms20Tmp : k.ms20Coef;
+  let G = c[0], K = c[1], a0 = c[2], b2 = c[3], bH = c[4], Gh = c[5];
+  let s1 = s[MS20_AT], s2 = s[MS20_AT + 1], s3 = s[MS20_AT + 2];
+  let h1 = s[MS20_AT + 3], h2 = s[MS20_AT + 4];
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (perSample) {
+      ms20Solve(
+        cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i],
+        resArr.length === 1 ? resArr[0] : resArr[i],
+        shapeArr.length === 1 ? shapeArr[0] : shapeArr[i],
+        sr, c);
+      G = c[0]; K = c[1]; a0 = c[2]; b2 = c[3]; bH = c[4]; Gh = c[5];
+    }
+    const x = MS20_IN_RAIL * satKnee((inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1)) / MS20_IN_RAIL);
+
+    const v1 = (x - s1) * G;
+    const lp1 = v1 + s1;
+    s1 = lp1 + v1;
+    // The feedback sum, clipped before it re-enters (REQ-ms20-feedback-clips).
+    const u = a0 * (lp1 + MS20_FB_RAIL * satKnee((b2 * s2 + bH * s3) / MS20_FB_RAIL));
+    const v2 = (u - s2) * G;
+    const lp2 = v2 + s2;
+    s2 = lp2 + v2;
+    // The feedback high-pass: only its state matters, through bH above.
+    const v3 = (K * lp2 - s3) * G;
+    s3 = 2 * v3 + s3;
+
+    // The serial high-pass pair (REQ-ms20-shape-is-a-serial-highpass).
+    const w1 = (lp2 - h1) * Gh;
+    const l1 = w1 + h1;
+    h1 = l1 + w1;
+    const hp1 = lp2 - l1;
+    const w2 = (hp1 - h2) * Gh;
+    const l2 = w2 + h2;
+    h2 = l2 + w2;
+    outCh[i] = (hp1 - l2) * TRIM_MS20;
+  }
+  s[MS20_AT] = flush(s1); s[MS20_AT + 1] = flush(s2); s[MS20_AT + 2] = flush(s3);
+  s[MS20_AT + 3] = flush(h1); s[MS20_AT + 4] = flush(h2);
+}
+
+// ---- DIODE (diode-filter.md)
+
+// The coupled ladder's resonant peak and critical loop gain, for M = the
+// tridiagonal coupling with its first row at half rate (REQ-diode-is-a-coupled-ladder):
+// where the open loop's phase is -180 degrees, as a multiple of wc, and 1/|H| there.
+// Derived numerically from M; the self-oscillation test pins them.
+const DIODE_W180 = 0.9574271077566925;
+const DIODE_K_CRIT = 16.569444444456206;
+// RESO's top: just past critical, so the last few percent self-oscillate (REQ-diode-reso-curve).
+const DIODE_K_MAX = 1.04 * DIODE_K_CRIT;
+// The loop-input clip's rail (REQ-diode-input-clips).
+const DIODE_RAIL = 1;
+// Lifts the output as k rises so a resonant patch does not vanish, without giving
+// the bass back (REQ-diode-loses-bass-with-resonance). Placed by measurement.
+const DIODE_MAKEUP = 0.25;
+// DIODE's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_DIODE = 1.417;
+
+/**
+ * DIODE's per-cutoff coefficients into out[0..11] (diode-filter.md
+ * REQ-diode-is-solved-zdf, REQ-diode-resonance-sits-on-the-cutoff):
+ * [g, cp0, cp1, cp2, 1/m0, 1/m1, 1/m2, 1/m3, w0, w1, w2, w3] — the Thomas factors
+ * of T = I - g*M and w = T^-1 (g*m), m = [0.5, 0, 0, 0]. Every sub-diagonal of
+ * T is -g, which the solves below use directly.
+ */
+function diodeSolve(note, sr, out) {
+  const freq = 440 * Math.pow(2, (note - 69) / 12);
+  const fNorm = Math.min(Math.max(freq / sr, 0.0001), 0.45);
+  const g = Math.tan(Math.PI * fNorm) / DIODE_W180;
+  const m0 = 1 + g;
+  const cp0 = (-0.5 * g) / m0;
+  const m1 = 1 + 2 * g + g * cp0;
+  const cp1 = -g / m1;
+  const m2 = 1 + 2 * g + g * cp1;
+  const cp2 = -g / m2;
+  const m3 = 1 + g + g * cp2;
+  const i0 = 1 / m0, i1 = 1 / m1, i2 = 1 / m2, i3 = 1 / m3;
+  out[0] = g; out[1] = cp0; out[2] = cp1; out[3] = cp2;
+  out[4] = i0; out[5] = i1; out[6] = i2; out[7] = i3;
+  const d0 = 0.5 * g * i0;
+  const d1 = g * d0 * i1;
+  const d2 = g * d1 * i2;
+  const w3 = g * d2 * i3;
+  const w2 = d2 - cp2 * w3;
+  const w1 = d1 - cp1 * w2;
+  out[8] = d0 - cp0 * w1; out[9] = w1; out[10] = w2; out[11] = w3;
+}
+
+/** RESO -> loop gain (diode-filter.md REQ-diode-reso-curve). */
+function diodeK(res) {
+  const r = res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2;
+  return DIODE_K_MAX * Math.pow(r, 0.6);
+}
+
+/**
+ * One block of DIODE (diode-filter.md) on channel state `s`, slots
+ * DIODE_AT..DIODE_AT+3: per sample, the open-loop ladder's response to its
+ * states (one Thomas solve), the scalar ZDF feedback solve, the clip, and the
+ * trapezoidal state update.
+ */
+function diodeBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const cutPerSample = !k.diodeCutConst;
+  const resPerSample = !k.diodeResConst;
+  const c = cutPerSample ? k.diodeTmp : k.diodeCoef;
+  let g = c[0], cp0 = c[1], cp1 = c[2], cp2 = c[3];
+  let i0 = c[4], i1 = c[5], i2 = c[6], i3 = c[7];
+  let w0 = c[8], w1 = c[9], w2 = c[10], w3 = c[11];
+  let kk = k.diodeK;
+  let s0 = s[DIODE_AT], s1 = s[DIODE_AT + 1], s2 = s[DIODE_AT + 2], s3 = s[DIODE_AT + 3];
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (cutPerSample) {
+      diodeSolve(cutoffArr[i], sr, c);
+      g = c[0]; cp0 = c[1]; cp1 = c[2]; cp2 = c[3];
+      i0 = c[4]; i1 = c[5]; i2 = c[6]; i3 = c[7];
+      w0 = c[8]; w1 = c[9]; w2 = c[10]; w3 = c[11];
+    }
+    if (resPerSample) kk = diodeK(resArr[i]);
+    const x = (inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1));
+
+    // z = T^-1 s: the ladder's open-loop response to its own states.
+    const p0 = s0 * i0;
+    const p1 = (s1 + g * p0) * i1;
+    const p2 = (s2 + g * p1) * i2;
+    const z3 = (s3 + g * p2) * i3;
+    const z2 = p2 - cp2 * z3;
+    const z1 = p1 - cp1 * z2;
+    const z0 = p0 - cp0 * z1;
+
+    // The feedback, solved with zero delay, then clipped (REQ-diode-input-clips).
+    const u = DIODE_RAIL * satKnee((x - kk * z3) / (1 + kk * w3) / DIODE_RAIL);
+
+    const y0 = z0 + w0 * u, y1 = z1 + w1 * u, y2 = z2 + w2 * u, y3 = z3 + w3 * u;
+    s0 = 2 * y0 - s0; s1 = 2 * y1 - s1; s2 = 2 * y2 - s2; s3 = 2 * y3 - s3;
+    outCh[i] = y3 * (1 + DIODE_MAKEUP * kk) * TRIM_DIODE;
+  }
+  s[DIODE_AT] = flush(s0); s[DIODE_AT + 1] = flush(s1);
+  s[DIODE_AT + 2] = flush(s2); s[DIODE_AT + 3] = flush(s3);
+}
+
+// ---- FORMANT (formant-filter.md)
+
+// Vowel formants, A E I O U, four each: [Hz, bandwidth Hz, level dB]. The tenor
+// set of the Csound manual's formant table (REQ-formant-uses-a-vowel-table).
+const FORMANT_TABLE = [
+  [[650, 80, 0], [1080, 90, -6], [2650, 120, -7], [2900, 130, -8]],     // A
+  [[400, 70, 0], [1700, 80, -14], [2600, 100, -12], [3200, 120, -14]],  // E
+  [[290, 40, 0], [1870, 90, -15], [2800, 100, -18], [3250, 120, -20]],  // I
+  [[400, 40, 0], [800, 80, -10], [2600, 100, -12], [2800, 120, -12]],   // O
+  [[350, 40, 0], [600, 60, -20], [2700, 100, -17], [2900, 120, -14]],   // U
+];
+// The same table in the domains it is interpolated in (REQ-formant-vowel-morph):
+// log frequency, log bandwidth, linear level from dB.
+const FORMANT_LOG = FORMANT_TABLE.map((v) => v.map(([f, bw, db]) => [Math.log(f), Math.log(bw), db]));
+// The CUTOFF note at which the formants sit at the table's own frequencies: the
+// registered default, so a default patch switched to FORMANT speaks plain vowels
+// (REQ-formant-cutoff-shifts).
+const FORMANT_SHIFT_ZERO = 90;
+// The lowest a formant may be pushed (REQ-formant-cutoff-shifts); the top is 0.45 * sr.
+const FORMANT_MIN_HZ = 60;
+// Samples between coefficient nodes while modulated (REQ-formant-is-click-free-under-modulation).
+const FORMANT_NODE = 16;
+// A guard rail on the band states: far above any level the filter reaches, a
+// bound against arithmetic going wrong rather than a sound (REQ-formant-is-bounded).
+const FORMANT_STATE_RAIL = 1024;
+// FORMANT's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_FORMANT = 4.65;
+
+/**
+ * The four band-passes' coefficients for (note, res, shape) into
+ * out[off .. off+11] = [g, k, amp] per formant (formant-filter.md).
+ */
+function formantSolve(note, res, shape, sr, out, off) {
+  const t = (shape < 0 ? 0 : shape > 1 ? 1 : shape) * 4;
+  let seg = t | 0;
+  if (seg > 3) seg = 3;
+  const f = t - seg;
+  const a = FORMANT_LOG[seg], b = FORMANT_LOG[seg + 1];
+  const shift = (note - FORMANT_SHIFT_ZERO) * (Math.LN2 / 12);
+  // RESO narrows the bands: 2x the table's bandwidth at 0, a quarter at the top.
+  const r = res < 0 ? 0 : res > 4.2 ? 4.2 : res;
+  const bwScale = Math.exp(Math.LN2 * (1 - (3 * r) / 4.2));
+  const top = 0.45 * sr;
+  for (let j = 0; j < 4; j++) {
+    const aj = a[j], bj = b[j];
+    let hz = Math.exp(aj[0] + (bj[0] - aj[0]) * f + shift);
+    hz = hz < FORMANT_MIN_HZ ? FORMANT_MIN_HZ : hz > top ? top : hz;
+    const bw = Math.exp(aj[1] + (bj[1] - aj[1]) * f) * bwScale;
+    const db = aj[2] + (bj[2] - aj[2]) * f;
+    out[off + j * 3] = Math.tan((Math.PI * hz) / sr);
+    out[off + j * 3 + 1] = bw / hz;                       // k = 1/Q
+    out[off + j * 3 + 2] = Math.exp(db * (Math.LN10 / 20));
+  }
+}
+
+/**
+ * One block of FORMANT (formant-filter.md) on channel state `s`, slots
+ * FORMANT_AT..FORMANT_AT+7 (two integrators per band-pass). Coefficients come
+ * from `k.formNodes`, solved once per block for every channel: node 0 is where
+ * the last block ended, node j the target at sample 16j. While modulated each
+ * sample interpolates g, k and the level between its two nodes
+ * (REQ-formant-is-click-free-under-modulation); held, they are constant.
+ */
+function formantBlock(s, inCh, outCh, k) {
+  const N = k.formNodes;
+  const flat = k.formFlat;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const st = k.formState;
+  const c = k.formCoef; // per band: g, k, amp, a1, a2, a3
+  for (let q = 0; q < 8; q++) st[q] = s[FORMANT_AT + q];
+  if (flat) {
+    for (let j = 0; j < 4; j++) formantPrep(c, j, N[j * 3], N[j * 3 + 1], N[j * 3 + 2]);
+  }
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (!flat) {
+      const node = (i / FORMANT_NODE) | 0;
+      const t = ((i % FORMANT_NODE) + 1) / FORMANT_NODE;
+      const o0 = node * 12, o1 = o0 + 12;
+      for (let j = 0; j < 4; j++) {
+        const p = j * 3;
+        formantPrep(c, j,
+          N[o0 + p] + (N[o1 + p] - N[o0 + p]) * t,
+          N[o0 + p + 1] + (N[o1 + p + 1] - N[o0 + p + 1]) * t,
+          N[o0 + p + 2] + (N[o1 + p + 2] - N[o0 + p + 2]) * t);
+      }
+    }
+    const x = satWide((inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1)));
+    let sum = 0;
+    for (let j = 0; j < 4; j++) {
+      const p = j * 6;
+      let ic1 = st[j * 2], ic2 = st[j * 2 + 1];
+      const a1 = c[p + 3], a2 = c[p + 4], a3 = c[p + 5];
+      const v3 = x - ic2;
+      const v1 = a1 * ic1 + a2 * v3;
+      const v2 = ic2 + a2 * ic1 + a3 * v3;
+      ic1 = 2 * v1 - ic1;
+      ic2 = 2 * v2 - ic2;
+      if (ic1 > FORMANT_STATE_RAIL) ic1 = FORMANT_STATE_RAIL; else if (ic1 < -FORMANT_STATE_RAIL) ic1 = -FORMANT_STATE_RAIL;
+      if (ic2 > FORMANT_STATE_RAIL) ic2 = FORMANT_STATE_RAIL; else if (ic2 < -FORMANT_STATE_RAIL) ic2 = -FORMANT_STATE_RAIL;
+      st[j * 2] = ic1; st[j * 2 + 1] = ic2;
+      // k * band = a band-pass with unity gain at its centre, weighted by its level.
+      sum += c[p + 2] * c[p + 1] * v1;
+    }
+    outCh[i] = sum * TRIM_FORMANT;
+  }
+  for (let q = 0; q < 8; q++) s[FORMANT_AT + q] = flush(st[q]);
+}
+
+/** One band's per-sample coefficients into c[j*6 ..]: g, k, amp, then the TPT solve's a1..a3. */
+function formantPrep(c, j, g, kk, amp) {
+  const p = j * 6;
+  const a1 = 1 / (1 + g * (g + kk));
+  c[p] = g; c[p + 1] = kk; c[p + 2] = amp;
+  c[p + 3] = a1; c[p + 4] = g * a1; c[p + 5] = g * g * a1;
+}
+
+// ---- COMB (comb-filter.md)
+
+// FDBK at the top of RESO: under 1, so with the loop clip the comb rings long and
+// never runs away (REQ-comb-is-bounded).
+const COMB_FB_MAX = 0.98;
+// The loop's damping at SHAPE 1, as the one-pole coefficient it leaves (REQ-comb-shape-damps).
+const COMB_DAMP_MAX = 0.92;
+// The loop clip's rail (REQ-comb-drive-saturates-the-loop).
+const COMB_RAIL = 1;
+// The delay length's glide time (REQ-comb-pitch-glides).
+const COMB_GLIDE_S = 0.005;
+// The shortest delay the 4-point read allows, in samples.
+const COMB_MIN_D = 3;
+// COMB's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_COMB = 0.91;
+
+/** The delay line's length: a power of two covering cutoff note 0 (8.18 Hz) at `sr` (REQ-comb-delay-covers-every-note). */
+function combBufferLength(sr) {
+  const need = Math.ceil(sr / (440 * Math.pow(2, -69 / 12))) + 8;
+  let n = 1;
+  while (n < need) n <<= 1;
+  return n;
+}
+
+/** RESO -> feedback (comb-filter.md REQ-comb-reso-is-feedback); the UI's FDBK readout uses the same curve. */
+function combFb(res) {
+  const r = res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2;
+  return COMB_FB_MAX * Math.sqrt(r);
+}
+
+/**
+ * One block of COMB (comb-filter.md) on channel state `s` and delay line
+ * `k.combBuf`. Slots COMB_AT.. = [write index, smoothed delay, damping state].
+ */
+function combBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const buf = k.combBuf;
+  const mask = buf.length - 1;
+  const maxD = buf.length - 4;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
+  const cutConst = k.cutoffConst, resConst = k.combResConst, shapeConst = k.shapeConst;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const glide = 1 - Math.exp(-1 / (COMB_GLIDE_S * sr));
+
+  let w = s[COMB_AT] | 0;
+  let dS = s[COMB_AT + 1];
+  let lp = s[COMB_AT + 2];
+  let fb = combFb(resArr[0]);
+  let sh = shapeArr[0];
+  let a = 1 - COMB_DAMP_MAX * (sh < 0 ? 0 : sh > 1 ? 1 : sh);
+  let dT = combTarget(cutoffArr[0], a, sr, maxD);
+  // A comb starting from rest jumps straight to its length (no glide from 0).
+  if (dS < COMB_MIN_D) dS = dT;
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (!shapeConst) {
+      sh = shapeArr[i];
+      a = 1 - COMB_DAMP_MAX * (sh < 0 ? 0 : sh > 1 ? 1 : sh);
+    }
+    if (!cutConst || !shapeConst) dT = combTarget(cutConst ? cutoffArr[0] : cutoffArr[i], a, sr, maxD);
+    if (!resConst) fb = combFb(resArr[i]);
+    dS += (dT - dS) * glide;
+
+    // The 4-point Hermite read at w - dS (REQ-comb-reads-between-samples).
+    const pos = w - dS;
+    const ip = Math.floor(pos);
+    const f = pos - ip;
+    const y0 = buf[(ip - 1) & mask], y1 = buf[ip & mask], y2 = buf[(ip + 1) & mask], y3 = buf[(ip + 2) & mask];
+    const c1 = 0.5 * (y2 - y0);
+    const c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
+    const c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+    const tap = ((c3 * f + c2) * f + c1) * f + y1;
+
+    // Damping in the loop, then the drive's clip (REQ-comb-shape-damps, REQ-comb-drive-saturates-the-loop).
+    lp += a * (tap - lp);
+    const drive = dStep === 0 ? drive0 : drive0 + dStep * (i + 1);
+    const back = (COMB_RAIL * satKnee((lp * drive) / COMB_RAIL)) / drive;
+
+    const y = (inCh ? inCh[i] : 0) + fb * back;
+    // Written as 0 below -400 dB, so a silent tail settles to exactly 0 (REQ-comb-is-bounded).
+    buf[w & mask] = y > -1e-20 && y < 1e-20 ? 0 : y;
+    w = (w + 1) & mask;
+    outCh[i] = y * TRIM_COMB;
+  }
+  s[COMB_AT] = w;
+  s[COMB_AT + 1] = dS;
+  s[COMB_AT + 2] = flush(lp);
+}
+
+/**
+ * The delay for a note, in samples, less the damping one-pole's low-frequency
+ * delay ((1 - a)/a samples) so a damped comb still rings in tune
+ * (REQ-comb-rings-in-tune), clamped to the line.
+ */
+function combTarget(note, a, sr, maxD) {
+  const hz = 440 * Math.pow(2, (note - 69) / 12);
+  let d = sr / hz - (1 - a) / a;
+  if (d < COMB_MIN_D) d = COMB_MIN_D;
+  else if (d > maxD) d = maxD;
+  return d;
+}
+
+// ---- SHERMAN (svf-filter.md "SHERMAN")
+
+// The routing anchors SHAPE morphs through (REQ-sherman-shape-morphs-the-routing):
+// [serial blend, f1 lp/bp/hp out, f2 lp/bp/hp out, f2 spread in semitones].
+// Serial blend 1 feeds filter 2 from filter 1's low-pass, 0 from the input; in
+// series only filter 2 is heard (filter 1's out weights are 0). The band-pass
+// anchors' weights carry their make-up: an octave-up band after a low-pass, or two
+// narrow bands, pass far less of a bright source than a low-pass does, so a ROUTE
+// sweep would dip ~13 dB through them at low RESO (measured on a saw).
+const SHER_ANCHORS = [
+  [1, 0, 0, 0, 1, 0, 0, 0],       // 0.00  LP-LP   serial, same cutoff
+  [1, 0, 0, 0, 0, 3, 0, 12],      // 0.33  LP-BP   serial, an octave up
+  [0, 0, 1.4, 0, 0, 1.4, 0, 19],  // 0.67  BP+BP   parallel, a twelfth apart: two peaks
+  [0, 1, 0, 0, 0, 0, 1, 24],      // 1.00  LP+HP   parallel, two octaves apart: a gap
+];
+// Each filter's Q at the top of RESO: lower than SEM's, because two in series multiply.
+const SHER_Q_MAX = 12;
+const SHER_Q_LN = Math.log(SHER_Q_MAX / SEM_Q_MIN) / 4.2;
+// The output -> input feedback at the top of RESO; it comes in over the knob's
+// top half (REQ-sherman-reso-adds-feedback).
+const SHER_FB_MAX = 0.6;
+// The output clip's rail (REQ-sherman-drive-before-and-after).
+const SHER_POST_RAIL = 1;
+// SHERMAN's level match to GROWL (filter-models.md REQ-new-models-match-growl), set by `npm run calibrate:filters`.
+const TRIM_SHERMAN = 1;
+
+/**
+ * SHERMAN's coefficients for (note, res, shape) into out[0..17]: filter 1's
+ * [k, a1, a2, a3], filter 2's [k, a1, a2, a3], then the serial blend, the six
+ * out weights, the feedback amount, the band-pass scale and filter 2's
+ * frequency ratio (the spread).
+ */
+function shermanSolve(note, res, shape, sr, out) {
+  const t = (shape < 0 ? 0 : shape > 1 ? 1 : shape) * 3;
+  let seg = t | 0;
+  if (seg > 2) seg = 2;
+  // A smoothstep inside each segment: the morph's rate is 0 at every anchor, so a
+  // sweep turns through an anchor without a corner in the level, and dwells a
+  // little on each named routing (REQ-sherman-shape-morphs-the-routing).
+  const u0 = t - seg;
+  const f = u0 * u0 * (3 - 2 * u0);
+  const a = SHER_ANCHORS[seg], b = SHER_ANCHORS[seg + 1];
+  const r = res < 0 ? 0 : res > 4.2 ? 4.2 : res;
+  const kk = 1 / (SEM_Q_MIN * Math.exp(r * SHER_Q_LN));
+  const spread = a[7] + (b[7] - a[7]) * f;
+  out[0] = kk;
+  out[4] = kk;
+  out[17] = Math.pow(2, spread / 12);
+  shermanRetune(note, sr, out);
+  for (let q = 0; q < 7; q++) out[8 + q] = a[q] + (b[q] - a[q]) * f;
+  const u = r / 4.2;
+  out[15] = SHER_FB_MAX * (u <= 0.5 ? 0 : (u - 0.5) * 2) ** 2;
+  // The band-pass outputs' scale: peak gain sqrt(Q), so a band passes about the
+  // same energy at any Q (REQ-sherman-shape-morphs-the-routing).
+  out[16] = Math.sqrt(kk);
+}
+
+/**
+ * Tune a SHERMAN set to a cutoff note, keeping its morph and Q (out[0] is k,
+ * out[17] filter 2's frequency ratio): the whole of what a modulated cutoff
+ * alone needs (REQ-sherman-coefficients-hoist-per-block). One pow() for both
+ * filters; the ratio carries the spread.
+ */
+function shermanRetune(note, sr, out) {
+  const kk = out[0];
+  const f1 = (440 * Math.pow(2, (note - 69) / 12)) / sr;
+  const f2 = f1 * out[17];
+  const g1 = Math.tan(Math.PI * (f1 < 0.0001 ? 0.0001 : f1 > 0.45 ? 0.45 : f1));
+  const g2 = Math.tan(Math.PI * (f2 < 0.0001 ? 0.0001 : f2 > 0.45 ? 0.45 : f2));
+  let a1 = 1 / (1 + g1 * (g1 + kk));
+  out[1] = a1; out[2] = g1 * a1; out[3] = g1 * out[2];
+  a1 = 1 / (1 + g2 * (g2 + kk));
+  out[5] = a1; out[6] = g2 * a1; out[7] = g2 * out[6];
+}
+
+/**
+ * One block of SHERMAN on channel state `s`, slots SHER_AT..SHER_AT+4: two
+ * TPT SVFs (the SEM core), routed and mixed by the SHAPE morph, with the
+ * output fed back through sat() and clipped after.
+ */
+function shermanBlock(s, inCh, outCh, k) {
+  const sr = k.sr;
+  const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
+  const drive0 = k.drive0, dStep = k.dStep;
+  const perSample = !k.sherConst;
+  // Only the cutoff moving (a filter envelope, the common case): the morph and Q
+  // are solved once, and each sample only re-tunes the two filters.
+  const retuneOnly = perSample && k.sherMixConst;
+  const c = perSample ? k.sherTmp : k.sherCoef;
+  if (retuneOnly) shermanSolve(cutoffArr[0], resArr[0], shapeArr[0], sr, c);
+  let p1 = s[SHER_AT], q1 = s[SHER_AT + 1], p2 = s[SHER_AT + 2], q2 = s[SHER_AT + 3];
+  let prev = s[SHER_AT + 4];
+
+  for (let i = 0; i < outCh.length; i++) {
+    if (retuneOnly) {
+      shermanRetune(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i], sr, c);
+    } else if (perSample) {
+      shermanSolve(
+        cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i],
+        resArr.length === 1 ? resArr[0] : resArr[i],
+        shapeArr.length === 1 ? shapeArr[0] : shapeArr[i],
+        sr, c);
+    }
+    const drive = dStep === 0 ? drive0 : drive0 + dStep * (i + 1);
+    // Drive before, and the feedback from the last output (REQ-sherman-reso-adds-feedback).
+    const x = satWide((inCh ? inCh[i] : 0) * drive) + c[15] * sat(prev);
+
+    // Filter 1.
+    let k1 = c[0];
+    let v3 = x - q1;
+    let v1 = c[1] * p1 + c[2] * v3;
+    let v2 = q1 + c[2] * p1 + c[3] * v3;
+    p1 = 2 * v1 - p1; q1 = 2 * v2 - q1;
+    if (p1 > SVF_STATE_RAIL) p1 = SVF_STATE_RAIL; else if (p1 < -SVF_STATE_RAIL) p1 = -SVF_STATE_RAIL;
+    if (q1 > SVF_STATE_RAIL) q1 = SVF_STATE_RAIL; else if (q1 < -SVF_STATE_RAIL) q1 = -SVF_STATE_RAIL;
+    const lp1 = v2, bp1 = c[16] * v1, hp1 = x - k1 * v1 - v2;
+
+    // Filter 2, fed from filter 1's low-pass in series, the input in parallel.
+    const blend = c[8];
+    const x2 = blend * lp1 + (1 - blend) * x;
+    const k2 = c[4];
+    v3 = x2 - q2;
+    v1 = c[5] * p2 + c[6] * v3;
+    v2 = q2 + c[6] * p2 + c[7] * v3;
+    p2 = 2 * v1 - p2; q2 = 2 * v2 - q2;
+    if (p2 > SVF_STATE_RAIL) p2 = SVF_STATE_RAIL; else if (p2 < -SVF_STATE_RAIL) p2 = -SVF_STATE_RAIL;
+    if (q2 > SVF_STATE_RAIL) q2 = SVF_STATE_RAIL; else if (q2 < -SVF_STATE_RAIL) q2 = -SVF_STATE_RAIL;
+    const lp2 = v2, bp2 = c[16] * v1, hp2 = x2 - k2 * v1 - v2;
+
+    const y = c[9] * lp1 + c[10] * bp1 + c[11] * hp1 + c[12] * lp2 + c[13] * bp2 + c[14] * hp2;
+    // Drive after: the peaks clip on a hard knee (REQ-sherman-drive-before-and-after).
+    prev = SHER_POST_RAIL * satKnee(y / SHER_POST_RAIL);
+    outCh[i] = prev * TRIM_SHERMAN;
+  }
+  s[SHER_AT] = flush(p1); s[SHER_AT + 1] = flush(q1);
+  s[SHER_AT + 2] = flush(p2); s[SHER_AT + 3] = flush(q2);
+  s[SHER_AT + 4] = flush(prev);
+}
+
+/**
+ * One block of model `m` on channel state `s` (filter-models.md
+ * REQ-both-models-live-in-one-worklet): the per-block branch. `m` is always an
+ * index `modelIndex` returned, so every case has a loop.
+ */
+function runModel(m, s, inCh, outCh, k) {
+  switch (m) {
+    case 1: screamBlock(s, inCh, outCh, k); break;
+    case 2: semBlock(s, inCh, outCh, k); break;
+    case 3: ms20Block(s, inCh, outCh, k); break;
+    case 4: diodeBlock(s, inCh, outCh, k); break;
+    case 5: formantBlock(s, inCh, outCh, k); break;
+    case 6: combBlock(s, inCh, outCh, k); break;
+    case 7: shermanBlock(s, inCh, outCh, k); break;
+    default: growlBlock(s, inCh, outCh, k);
   }
 }
 

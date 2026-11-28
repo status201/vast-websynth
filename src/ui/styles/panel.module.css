@@ -47,13 +47,17 @@
 
   .panelTitle {
     font-size: 10px;
-    /* Explicit, so the header is 14 + 6 + 1 = 21px on every machine. Inter is
+    /* Explicit, so the header is 21 + 6 + 1 = 28px on every machine. Inter is
        never shipped as a webfont, so `normal` resolves against whatever the OS
        substitutes — 14px on Segoe UI, 11px on the Linux CI runner's fallback,
        which put a plain title 3px under the tab row that is supposed to match it
        (panel-tabs.md REQ-the-strip-replaces-the-title). Both sides of that match are declared, never
-       inherited from the font; pinned by tests/ui/panel-header-height.test.ts. */
-    line-height: 14px;
+       inherited from the font; pinned by tests/ui/panel-header-height.test.ts.
+       21px is the two-line title a control can be — a legend over its value,
+       FILTER's category (dropdown.md REQ-a-toggle-can-carry-a-legend) — so every
+       header is that tall and the rows stay on one line (panel-tabs.md
+       REQ-a-header-fits-a-two-line-title). A one-line title sits centred in it. */
+    line-height: 21px;
     text-transform: uppercase;
     letter-spacing: 0.2em;
     color: var(--accent-secondary);
@@ -62,6 +66,29 @@
     border-bottom: 1px dashed var(--rule);
     font-weight: 600;
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  }
+
+  /* A control that is the title (createPanel's element form) sits in the 21px line
+     box top-aligned, so its own two lines are the line box rather than
+     baseline-hanging below it and growing the header. */
+  .panelTitle > * {
+    vertical-align: top;
+  }
+
+  /* ...and its value reads as this title does — size, weight, tracking, colour
+     inherited from .panelTitle, so FILTER's LADDER sits level with its
+     neighbours' OSC 1 and AMP ENV rather than in the effect headers' type
+     (panel-tabs.md REQ-a-header-fits-a-two-line-title). The legend sets its own
+     size and colour, and the toggle's serif face is left alone, so FILTER ▾
+     keeps its look. Wins over dropdown.module.css by layer (chrome > controls). */
+  .panelTitle :global(.dropdown) > button {
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  .panelTitle :global(.dropdown) > button > span {
+    letter-spacing: inherit;
   }
 
   .panelBody {
@@ -115,8 +142,8 @@
     flex: 1 1 0;
     min-width: 0;
     position: relative;
-    /* .panelTitle's own box — 14px line + 6px + the 1px rule = 21px, text at the
-       top — so the row is its height and the label sits on its line by
+    /* .panelTitle's own box — 21px line + 6px + the 1px rule = 28px, text centred
+       in the line — so the row is its height and the label sits on its line by
        construction. Longhands, all in px: tests/ui/panel-header-height.test.ts
        computes both boxes from these declarations (and e2e/lfo2.spec.ts measures
        the rendered rows). padding-top is stated because base.css leaves a
@@ -132,7 +159,7 @@
        inherits the sans (typography.md REQ-serif-is-display-type-only). Declaring a serif here would also
        add an entry to the typography drift allowlist. */
     font-size: 10px;
-    line-height: 14px;
+    line-height: 21px;
     text-transform: uppercase;
     letter-spacing: 0.2em;
     font-weight: 600;
@@ -167,12 +194,12 @@
 
   /* The off-screen-active lamp (panel-tabs.md REQ-set-lit-puts-a-lamp-on-a-tab).
      Out of flow, so it cannot pull the label off centre, and always laid out so
-     lighting it never reflows the row. Centred on the 14px text line, not the
+     lighting it never reflows the row. Centred on the 21px text line, not the
      box — the bottom padding would drop it 3px below the label. */
   .panelTabLamp {
     position: absolute;
     left: 10px;
-    top: 7px;
+    top: 10.5px;
     transform: translateY(-50%);
     width: 4px;
     height: 4px;
@@ -508,5 +535,14 @@
       padding-right: 3px;
     }
     .panelEdge :global(svg.wave-icon) { width: 20px; }
+    /* The filter model switch carries three model names, which in these bodies
+       run together even with the padding gone (filter-models.md
+       REQ-the-model-switch-shows-the-category): it alone also gives up most of
+       its tracking. */
+    .panelEdge.dense > button {
+      padding-left: 2px;
+      padding-right: 2px;
+      letter-spacing: 0.02em;
+    }
   }
 }

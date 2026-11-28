@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
 import { openPresetManagerModal } from '../../src/ui/components/preset-manager-modal';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { PresetSession } from '../../src/state/preset-session';
@@ -7,6 +7,9 @@ import { installLocalStorageMock } from '../storage-mock';
 import { Presets } from '../../src/state/preset';
 import { MAX_SONG_JSON_BYTES } from '../../src/state/limits';
 import styles from '../../src/ui/styles/preset-manager.module.css';
+
+// The factory sounds load lazily (presets.md REQ-the-factory-bank-loads-after-boot).
+beforeAll(() => Presets.ready());
 
 // presets.md REQ-the-preset-wizard-reports-every-problem. The wizard's error strip used to render `errors[0]` and
 // drop the rest before they reached the DOM — and this strip is the only place
@@ -150,10 +153,10 @@ describe('preset manager import warnings', () => {
 
 // presets.md REQ-a-stored-preset-can-be-deleted — step 3 of the manager.
 describe('preset manager delete / revert', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     installLocalStorageMock();
     document.body.innerHTML = '';
-    Presets.ensureFactoryPresets();
+    await Presets.ensureFactoryPresets();
   });
 
   const rows = () => Array.from(document.querySelectorAll<HTMLElement>('[data-testid="preset-delete-row"]'));

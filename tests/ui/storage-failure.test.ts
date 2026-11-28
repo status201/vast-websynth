@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { mountSongPanel } from './song-panel-harness';
 import { openPresetManagerModal } from '../../src/ui/components/preset-manager-modal';
 import { storageFailureReason } from '../../src/ui/storage-failure';
@@ -7,11 +7,15 @@ import { ParamBus, registerDefaults } from '../../src/state/params';
 import { PresetSession } from '../../src/state/preset-session';
 import { Song, DEMO_SONGS } from '../../src/state/song';
 import { installLocalStorageMock } from '../storage-mock';
+import { Presets } from '../../src/state/preset';
 
 /**
  * storage-failures.md REQ-a-failed-save-says-so (regression): a save the browser
  * refused used to throw out of the click handler — nothing stored, nothing said.
  */
+
+// The preset manager opens on the loaded factory bank (presets.md REQ-the-factory-bank-loads-after-boot).
+beforeAll(() => Presets.ready());
 
 const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const quota = () => new DOMException('The quota has been exceeded.', 'QuotaExceededError');

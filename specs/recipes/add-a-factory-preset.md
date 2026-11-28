@@ -3,29 +3,32 @@
 ```yaml
 id: add-a-factory-preset
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - presets
 source:
-  - src/state/preset.ts                  # the FACTORY bank
+  - src/state/factory-presets.ts         # the FACTORY bank (loaded after boot)
+  - src/state/preset.ts                  # FACTORY_NAMES (on the boot path)
 ```
 
-How to add a built-in sound preset. A near one-file change.
+How to add a built-in sound preset. A two-line-plus-one-entry change.
 
 ## Background / Why
 
 A [preset](../features/presets.md) is just a `Snapshot` (`Record<string, number>`)
-of params. The `FACTORY` bank in `preset.ts` is seeded into `localStorage` on boot
-by `ensureFactoryPresets()` (only if absent, so user edits to a factory name are not
-clobbered) and merged into `Presets.list()`.
+of params. The `FACTORY` bank in `factory-presets.ts` loads right after boot, off the
+boot chunk ([presets](../features/presets.md) REQ-the-factory-bank-loads-after-boot),
+and is seeded into `localStorage` by `ensureFactoryPresets()` (only if absent, so
+user edits to a factory name are not clobbered). Its names are on the boot path as
+`FACTORY_NAMES`, which `Presets.list()` merges.
 
 ## Steps
 
-### 1. Add a named `Snapshot` to `FACTORY` — `src/state/preset.ts`
+### 1. Add a named `Snapshot` to `FACTORY` — `src/state/factory-presets.ts`
 
 ```ts
-const FACTORY: FactoryBank = {
+export const FACTORY: FactoryBank = {
   // … basic, bass, lead, pad, …, upright, wobble …
   myPreset: {
     ...PLAIN_VOICE,             // cross-mod, sync, pulse widths, every mod row off
@@ -38,7 +41,12 @@ const FACTORY: FactoryBank = {
 };
 ```
 
-### 2. Verify
+### 2. Add its name to `FACTORY_NAMES` — `src/state/preset.ts`
+
+In the same position as in the bank: `tests/state/preset-lazy-bank.test.ts` pins
+the two lists equal, order included.
+
+### 3. Verify
 
 It shows up in the preset dropdown after a reload (the boot seeder runs
 `ensureFactoryPresets()`). `npm run typecheck` + `npm test`.

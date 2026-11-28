@@ -24,6 +24,7 @@
     "check:demos": "vitest run --config scripts/check-demos.config.ts",
     "gen:params": "vitest run --config scripts/gen-params.config.ts",
     "check:params": "vitest run --config scripts/check-params.config.ts",
+    "calibrate:filters": "vitest run --config scripts/filter-calibrate.config.ts --silent=false",
     "check:bundle": "node scripts/check-bundle.mjs",
     "cascade:fingerprint": "node scripts/css-cascade/fingerprint.mjs",
     "cascade:conflicts": "node --max-old-space-size=6000 scripts/css-cascade/conflicts.mjs",

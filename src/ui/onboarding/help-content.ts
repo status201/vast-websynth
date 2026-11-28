@@ -604,32 +604,75 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'whistling edge.</li>' +
       '<li><strong>DRIVE</strong> — pushes the filter harder for grit and warmth.</li>' +
       '<li><strong>ENV</strong> — how much the Filter envelope moves the cutoff (see Filter Env).</li>' +
-      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM only). See below.</li>' +
+      '<li><strong>SHAPE</strong> — morphs the filter type (SCREAM); it is MODE on SEM, HPF on MS-20, VOWEL on FORMANT, DAMP on COMB and ROUTE on SHERMAN. See below.</li>' +
       '<li><strong>KEYTRK</strong> — how much the note you play raises the cutoff, so the tone ' +
       'stays consistent up the keyboard.</li>' +
       '</ul>' +
-      '<p>The switch at the top picks the filter <em>model</em> — two different circuits, ' +
-      'same knobs:</p>' +
+      '<p>The switch at the top picks the filter <em>model</em> — different circuits, ' +
+      'same knobs. Models are grouped into families: click the panel title to pick one ' +
+      '(the LADDER family is below), and the switch shows the models of that family. A knob a ' +
+      'model does not use is greyed out, and a model may rename a knob to say what it does there.</p>' +
       '<ul>' +
       '<li><strong>GROWL</strong> — the classic ladder. Warm and growly, and it thins out the bass as ' +
       'you raise RESO, which is exactly why it sounds the way it does.</li>' +
       '<li><strong>SCREAM</strong> — cleaner and glassier, and it <em>keeps</em> its bottom end when ' +
       'you crank RESO, so the resonance screams on top of a full sound instead of replacing it. ' +
       'It also unlocks the SHAPE knob.</li>' +
+      '<li><strong>DIODE</strong> — the diode ladder of the classic acid bass box: its stages pull on ' +
+      'each other, so it is rounder at low RESO, and as you raise RESO the bass thins and the ' +
+      'resonance squelches. Made for a filter envelope and a slide.</li>' +
+      '</ul>' +
+      '<p>The <strong>2-POLE</strong> family is gentler: 12 dB slopes and a rounder resonance.</p>' +
+      '<ul>' +
+      '<li><strong>SEM</strong> — a state-variable filter. Its SHAPE knob becomes <strong>MODE</strong>, ' +
+      'sweeping from low-pass through a notch to high-pass, so one knob turns it into three ' +
+      'filters and everything in between.</li>' +
+      '<li><strong>MS-20</strong> — a Sallen-Key low-pass whose resonance runs through a clipping ' +
+      'feedback path, so it turns harsh and raspy as you push RESO, and screams at the top. ' +
+      'SHAPE becomes <strong>HPF</strong>, a high-pass in front of it; raise it towards the cutoff ' +
+      'and the pair becomes a thin, nasal band-pass.</li>' +
+      '</ul>' +
+      '<p>The <strong>SPECIAL</strong> family is filters that are not just a slope:</p>' +
+      '<ul>' +
+      '<li><strong>FORMANT</strong> — four band-passes tuned to a sung vowel, so the synth says A, E, ' +
+      'I, O or U. SHAPE is <strong>VOWEL</strong>, CUTOFF becomes <strong>SHIFT</strong> (moves every ' +
+      'formant up or down, 0 = a natural voice) and RESO becomes <strong>Q</strong> (breathy to ' +
+      'whistling). Point an LFO at <em>shape</em> and it talks.</li>' +
+      '<li><strong>COMB</strong> — a short delay fed back into itself, so it rings at a pitch: noise ' +
+      'becomes a breathy pipe, a bright wave a metallic string. CUTOFF becomes <strong>PITCH</strong> ' +
+      '(set it to C4 and KEYTRK to 100% and it plays in tune with the keys), RESO becomes ' +
+      '<strong>FDBK</strong> (how long it rings) and SHAPE becomes <strong>DAMP</strong> (metallic ' +
+      'to soft).</li>' +
+      '<li><strong>SHERMAN</strong> — two filters at once, after a famous filter bank. SHAPE becomes ' +
+      '<strong>ROUTE</strong>: one steep low-pass, a band-pass an octave above, two parallel peaks, ' +
+      'or a gap between a low-pass and a high-pass. Raise RESO past halfway and the output feeds ' +
+      'back into itself; push DRIVE and it grinds.</li>' +
       '</ul>',
   },
   'filter.model': {
     title: 'Filter — Model',
     body:
-      '<p>Two filters with genuinely different characters. Flip between them on the same patch — ' +
-      'they are level-matched, so what you hear is character, not volume.</p>' +
+      '<p>Filters with genuinely different characters, grouped in families: click the panel ' +
+      'title to pick a family, then the switch picks the model. Flip between them on the same ' +
+      'patch — they are level-matched, so what you hear is character, not volume.</p>' +
+      '<p>The <strong>LADDER</strong> family, all 4-pole:</p>' +
       '<ul>' +
-      '<li><strong>GROWL</strong> — 4-pole, saturating at every stage. Warm, compressed, ' +
+      '<li><strong>GROWL</strong> — saturating at every stage. Warm, compressed, ' +
       'growling. Raising RESO trades bass for the resonant peak.</li>' +
-      '<li><strong>SCREAM</strong> — 4-pole with clean stages and the distortion moved into the ' +
+      '<li><strong>SCREAM</strong> — clean stages, with the distortion moved into the ' +
       'resonance itself. Glassy and open; the bass stays put however far you push RESO, and ' +
       'the SHAPE knob turns it into a low-pass, band-pass or high-pass.</li>' +
+      '<li><strong>DIODE</strong> — a diode ladder, its stages coupled. Rounder at low RESO; ' +
+      'pushed, the bass thins and the resonance squelches. The acid one.</li>' +
       '</ul>' +
+      '<p>The <strong>2-POLE</strong> family: <strong>SEM</strong> is a 12 dB state-variable filter, ' +
+      'softer slopes and a round resonance that never takes over, with a MODE knob from low-pass ' +
+      'through notch to high-pass. <strong>MS-20</strong> is the raw one: its resonance clips, ' +
+      'and an HPF knob turns it into a band-pass.</p>' +
+      '<p>The <strong>SPECIAL</strong> family: <strong>FORMANT</strong> is four vowel band-passes; ' +
+      'VOWEL picks the vowel, SHIFT moves it, Q sharpens it. <strong>COMB</strong> rings at a pitch: ' +
+      'PITCH, FDBK (how long it rings), DAMP (how dark). <strong>SHERMAN</strong> is two filters, ' +
+      'their ROUTE morphing from one steep low-pass to two peaks to a gap, with feedback.</p>' +
       '<p>Try it on a bass line: same patch, crank RESO, switch models.</p>',
   },
   'filter.shape': {
@@ -645,7 +688,15 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>HP24</strong> — high-pass. Bass removed: thin, glassy plucks.</li>' +
       '</ul>' +
       '<p>Point the LFO at <em>shape</em> (or automate it from the motion sequencer) to sweep ' +
-      'between them. Greyed out under the GROWL model, which is low-pass only.</p>',
+      'between them. Greyed out under GROWL and DIODE, which are low-pass only.</p>' +
+      '<p>Under <strong>SEM</strong> the same knob is labelled <strong>MODE</strong>: low-pass at the ' +
+      'left, a notch in the middle, high-pass at the right. Sweep it slowly and the notch moves ' +
+      'through the sound like a phaser. Under <strong>MS-20</strong> it is <strong>HPF</strong>: OFF at ' +
+      'the left, then a high-pass rising until, at the right, it meets the cutoff (BP). Under ' +
+      '<strong>FORMANT</strong> it is <strong>VOWEL</strong>: A, E, I, O, U from left to right, ' +
+      'gliding smoothly between them. Under <strong>COMB</strong> it is <strong>DAMP</strong>: bright ' +
+      'and metallic at the left, soft and string-like at the right. Under <strong>SHERMAN</strong> it ' +
+      'is <strong>ROUTE</strong>: LP-LP, LP-BP, BP+BP, LP+HP from left to right (- in series, + side by side).</p>',
   },
   'filter.cutoff': {
     title: 'Filter — Cutoff',

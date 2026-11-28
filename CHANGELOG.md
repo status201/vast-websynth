@@ -18,6 +18,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **SHERMAN, two filters at once.** In the **SPECIAL** family, inspired by the
+  Sherman Filterbank: two multimode filters whose SHAPE becomes **ROUTE**, morphing
+  smoothly from one steep low-pass, through a band-pass an octave above and two
+  parallel peaks, to a gap between a low-pass and a high-pass. Raise RESO past
+  halfway and the output feeds back into itself; push DRIVE and it grinds, both
+  before and after the filters, without ever running away. The new factory preset
+  **tank** shows it off.
+- **COMB, a filter that rings at a pitch.** In the **SPECIAL** family: a short
+  delay fed back into itself, so noise turns into a breathy pipe and a bright
+  wave into a metallic string. CUTOFF becomes **PITCH** (at C4 with KEYTRK at 100 %
+  it plays in tune with the keys, and pitch moves glide), RESO becomes **FDBK**,
+  from a shimmer to a long ring that never runs away, and SHAPE becomes **DAMP**,
+  from metallic to soft. The new factory preset **breath** shows it off.
+- **FORMANT, a talking filter.** The new **SPECIAL** family starts with four
+  band-passes tuned to a sung vowel, so the synth says A, E, I, O or U. SHAPE
+  becomes **VOWEL** and glides smoothly between them (an LFO on *shape* makes it
+  talk), CUTOFF becomes **SHIFT**, moving every formant together (0 is a natural
+  voice), and RESO becomes **Q**, from breathy to whistling. The new factory
+  preset **vox** shows it off.
+- **DIODE, a diode-ladder filter.** In the **LADDER** family beside GROWL and
+  SCREAM: a 4-pole diode ladder in the manner of the classic acid bass box,
+  whose stages pull on one another. It is rounder and darker at low resonance;
+  as you raise RESO the bass thins and the resonance squelches, and at the very
+  top it sings on its own at the cutoff note. The new factory preset **squelch**
+  shows it off.
+- **MS-20, a raw 2-pole filter.** In the **2-POLE** family beside SEM: a
+  Sallen-Key low-pass whose resonance runs through a clipping feedback path, so
+  it turns raspy as you push RESO and screams on its own at the very top. Its
+  SHAPE knob becomes **HPF**, a high-pass in front of it that turns the pair into
+  a nasal band-pass as it meets the cutoff, and DRIVE adds grit without running
+  away in level. The new factory preset **rasp** shows it off.
+- **SEM, a 2-pole filter.** Pick the **2-POLE** family from the FILTER panel's
+  title: a 12 dB state-variable filter in the Oberheim SEM manner, gentler than
+  the ladders, with a round resonance that never takes over. Its SHAPE knob
+  becomes **MODE**, sweeping low-pass → notch → high-pass, and an LFO on *shape*
+  walks the notch through the sound. The new factory preset **hollow** shows it
+  off. Switching to or from it on a held note is smooth.
 - **A master limiter, LIMIT, on the Song panel beside COMP.** It is the very last
   stage, after the master volume, and it is on from the start. A mix that used to
   hard-clip, at the speakers and in WAV/MP3 exports, now gets a quick, smooth dip
@@ -28,6 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The FILTER panel's title picks a filter family.** It reads FILTER over the
+  family, LADDER, and opens like the Delay's type; the switch below shows that
+  family's models. GROWL and SCREAM are the LADDER family, and they sound exactly
+  as before, sample for sample. To fit the two-line title, every synth panel's
+  header is a few pixels taller, so the faceplate rows stay lined up.
 - **The FILTER's two models are now called GROWL and SCREAM** (were LADDER and
   POLY). Both are ladder filters, so the old names said little about the
   difference, and POLY read like the MONO / POLY voicing switch beside it. GROWL

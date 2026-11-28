@@ -45,9 +45,11 @@ for, and the boot.
   Writes still throw, so the caller can tell the user. `SlotStore.save` writes
   a slot and its index entry or neither: if the index write is refused, the slot
   is put back as it was, so a save reported as failed left nothing behind.
-- **REQ-seeding-never-fails-the-boot** — `Presets.ensureFactoryPresets()` runs
-  before the UI exists. Each seed write, and the index write, is attempted on its
-  own, and one the storage refuses is skipped. The factory bank still plays,
+- **REQ-seeding-never-fails-the-boot** — `Presets.ensureFactoryPresets()` is
+  started at boot and never rejects. It first awaits the factory bank's lazy
+  chunk ([presets](presets.md) REQ-the-factory-bank-loads-after-boot), and a
+  chunk that fails to load seeds nothing. Each seed write, and the index write, is
+  attempted on its own, and one the storage refuses is skipped. The factory bank still plays,
   because `Presets.load` falls back to `FACTORY` for a slot that is absent or
   unreadable. Any release that adds a param to the factory bank rewrites every
   factory slot at the next boot ([presets](presets.md)
@@ -87,7 +89,7 @@ A quota error is a `DOMException` named `QuotaExceededError`, or Firefox's
 ### Layer touchpoints & ordering
 
 ```yaml
-main.ts boot: Presets.ensureFactoryPresets() — never throws (REQ-seeding-never-fails-the-boot)
+main.ts boot: void Presets.ensureFactoryPresets() — never rejects (REQ-seeding-never-fails-the-boot)
 song-panel.ts Save: Song.saveSlot in try; on failure Song.download + alertStorageFailure
 preset-manager-modal.ts: Save and applyImport catch per Presets.save
 song-io.ts saveImportedSlot: Song.saveSlot in try; on failure alertStorageFailure, returns false

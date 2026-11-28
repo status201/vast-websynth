@@ -105,6 +105,12 @@ export class Knob {
   private lastDeg = '';
   private lastDash = '';
   private lastLabel = '';
+  /** The label as built, and the text node that shows it — `setFace` swaps the
+   *  text without touching a tempo-lock glyph that may sit beside it. */
+  private readonly baseLabel: string;
+  private readonly labelNode: Text;
+  /** A face's readout format, over the registry's (`setFace`). */
+  private faceFormat: ((v: number) => string) | undefined;
 
   constructor(private readonly opts: KnobOptions) {
     const bus = opts.bus;
@@ -119,7 +125,9 @@ export class Knob {
     const label = document.createElement('div');
     label.className = styles.label!;
     const labelText = opts.label ?? this.deriveLabel(opts.paramId);
-    label.textContent = labelText;
+    this.baseLabel = labelText;
+    this.labelNode = document.createTextNode(labelText);
+    label.appendChild(this.labelNode);
     this.el.appendChild(label);
 
     if (opts.inline) {
@@ -440,7 +448,7 @@ export class Knob {
   }
 
   private formatValue(v: number): string {
-    return formatParam(this.def, v);
+    return this.faceFormat ? this.faceFormat(v) : formatParam(this.def, v);
   }
 
   private deriveLabel(id: string): string {
@@ -524,6 +532,25 @@ export class Knob {
     this.disabled = on;
     this.el.classList.toggle(styles.disabled!, on);
     this.el.setAttribute('aria-disabled', String(on));
+  }
+
+  /**
+   * Show this knob under another name and readout — the same param, read the way
+   * the current mode reads it (filter-models.md REQ-each-model-has-a-knob-face:
+   * SHAPE as VOWEL under one filter model). An omitted field is the knob as
+   * built. Display only: the param, its range and its taper do not change.
+   */
+  setFace(face: { label?: string; format?: (v: number) => string }): void {
+    const text = face.label ?? this.baseLabel;
+    if (this.labelNode.data !== text) {
+      this.labelNode.data = text;
+      this.dial.setAttribute('aria-label', text);
+      if (this.opts.inline) this.el.title = text;
+    }
+    if (face.format === this.faceFormat) return;
+    this.faceFormat = face.format;
+    this.lastLabel = ''; // the readout guard would otherwise keep the old format's string
+    this.render(this.opts.bus.get(this.opts.paramId));
   }
 
   private onPointerDown = (e: PointerEvent): void => {

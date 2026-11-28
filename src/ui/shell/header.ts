@@ -13,6 +13,7 @@ import { createButton } from '../components/button';
 import { HEADER_ICONS } from '../components/header-icons';
 import { UI_ICONS } from '../components/ui-icons';
 import { loadSurface } from '../components/lazy-load-toast';
+import { createPresetPicker } from './preset-pick';
 import { createAboutButton } from '../components/about-button';
 import { createBrand } from '../components/brand';
 import { createInfoBadgesButton } from '../components/info-badges-button';
@@ -34,7 +35,17 @@ import headerStyles from '../styles/header.module.css';
 async function openPresetManagerModal(opts: PresetManagerOptions): Promise<void> {
   const m = await loadSurface(
     'the preset manager',
-    () => import('../components/preset-manager-modal'),
+    // The manager compares against the factory sounds (presets.md
+    // REQ-modified-is-computed-not-tracked), so it waits for the bank too — but a
+    // bank that fails to load must not stop Save or Import: the manager opens
+    // without it (REQ-the-factory-bank-loads-after-boot). The bank's rejection is
+    // handled where it is made, so it never reaches the unhandled-rejection log.
+    async () => {
+      const bank = Presets.ready().catch(() => null);
+      const mod = await import('../components/preset-manager-modal');
+      await bank;
+      return mod;
+    },
     () => void openPresetManagerModal(opts),
   );
   m?.openPresetManagerModal(opts);
@@ -165,13 +176,18 @@ function buildPresetGroup(
   };
   session.subscribe(syncSelector);
 
-  dropdown.onChange((name) => {
-    const song = session.songSound;
-    // The pinned entry restores the song's patch; everything else is a preset.
-    const snap = song && name === song.name ? song.patch : Presets.load(name);
-    if (snap) Presets.apply(bus, snap);
-    session.setActive(name);
+  // A factory sound may still be loading (presets.md REQ-the-factory-bank-loads-after-boot):
+  // the picker waits only for an unstored factory name, and the latest pick wins.
+  const pickPreset = createPresetPicker({
+    songSound: () => session.songSound,
+    load: (name) => Presets.load(name),
+    isFactory: (name) => Presets.isFactory(name),
+    loadBank: (retry) => loadSurface('the factory presets', () => Presets.ready(), retry),
+    apply: (snap) => Presets.apply(bus, snap),
+    setActive: (name) => session.setActive(name),
+    restoreDisplay: () => showDisplay(),
   });
+  dropdown.onChange((name) => void pickPreset(name));
 
   // One door for everything you can do with a sound — save, export a preset or
   // a bank, import (presets.md REQ-one-door-for-saving). The header stays a single button.

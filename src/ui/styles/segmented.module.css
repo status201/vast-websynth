@@ -54,6 +54,22 @@
     cursor: default;
   }
 
+  /* One segment showing (filter-models.md REQ-the-model-switch-shows-the-category):
+     the name of the only choice, as a label in the switch's slot. The well goes,
+     so it does not read as a control with one option; the lit legend stays. */
+  .single {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .single button {
+    cursor: default;
+  }
+  .single button:global(.active) {
+    background: none;
+    box-shadow: none;
+  }
+
   .icons button { padding: 5px 7px; min-width: 0; }
 
   .icons button :global(svg.wave-icon) { display: block; width: 22px; height: 13px; }

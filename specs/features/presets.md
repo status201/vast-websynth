@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 18
+version: 19
 owner: core
 related:
   - architecture
@@ -14,15 +14,19 @@ related:
   - paste-import
   - preset-authoring
   - dialog
+  - runtime-performance
   - ../decisions/adr-014-dont-make-me-think
 source:
   - src/state/preset.ts
+  - src/state/preset-basic.ts
+  - src/state/factory-presets.ts
   - src/state/preset-file.ts             # pure file build/parse/merge
   - src/state/preset-validate.ts         # the file format + its validator (preset-authoring.md)
   - src/state/serialize.ts               # roundParams (export precision)
   - src/state/preset-session.ts          # isPatchParam/patchSnapshot + the song-sound slot
   - src/audio/engine.ts                  # main.ts seeds on boot
   - src/ui/shell/header.ts               # preset-select dropdown + the manager button
+  - src/ui/shell/preset-pick.ts
   - src/ui/panels/song-session.ts        # SongSession.apply pins the song's sound
   - src/ui/components/preset-manager-modal.ts # save / export / import
 ```
@@ -54,11 +58,9 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   (REQ-a-preset-is-only-a-sound) except the `UNSAVED_PARAMS` (`master.expression`, `master.pitchBend`;
   [midi-input](midi-input.md) REQ-cc11-is-expression, REQ-the-pitch-wheel-is-never-saved), so a
   pedal left heel-down or a wheel held off-centre never saves into a sound.
-- **REQ-factory-presets-span-the-instrument-families** — The 25 factory presets (`acid`, `b3`,
-  `basic`, `bass`, `bells`, `brass`, `chime`, `clang`, `ember`, `growl`, `lead`,
-  `pad`, `pbass`, `piano`, `pluck`, `prism`, `reese`, `rhodes`, `solina`, `summer`,
-  `tear`, `tines`, `upright`, `vellum`, `wobble`) are seeded by `ensureFactoryPresets()`
-  on boot (if absent, or an older seed — REQ-an-older-factory-seed-is-refreshed). Sixteen cover
+- **REQ-factory-presets-span-the-instrument-families** — The factory presets
+  (`FACTORY_NAMES`) are seeded by `ensureFactoryPresets()` after boot (if absent,
+  or an older seed — REQ-an-older-factory-seed-is-refreshed). Sixteen cover
   the core instrument families: basses (`bass`, `upright`, `pbass`, `reese`,
   `acid`), keys (`piano`, `rhodes`, `b3`, `bells`), ensemble/poly (`pad`,
   `solina`, `brass`), leads/plucks (`lead`, `pluck`) and FX basses (`wobble`).
@@ -72,18 +74,13 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   The remaining three — `ember`, `vellum`, `prism` — are the SCREAM-model
   showcases that arrived with [filter-models](filter-models.md); each leans on
   something GROWL cannot do, so flipping the model switch on one is the A/B.
+  Each later model has one, in model order: `hollow`, `rasp`, `squelch`,
+  `vox`, `breath`, `tank`.
   Five more are the [cross-modulation](cross-modulation.md) and
-  [oscillator-sync](oscillator-sync.md) showcases, each built on something the
-  plain oscillators cannot do. Each one's A/B is a single knob turned to 0:
-  - `tines` is an FM electric piano: a sine carrier with the filter envelope on
-    `fm`, bright on the strike and mellowing as it rings.
-  - `chime` is an FM bell. OSC 2 sits off the octave, so the sidebands are
-    inharmonic, and they fade slower than the strike.
-  - `growl` is an FM bass with a fast index decay and a mono glide.
-  - `clang` is ring mod of a sine and a detuned triangle: metal, with the sub
-    carrying the pitch.
-  - `tear` is the hard-sync lead: the filter envelope sweeps `sync`, and a touch
-    of FM inside the pair adds bite.
+  [oscillator-sync](oscillator-sync.md) showcases — FM (`tines`, `chime`,
+  `growl`), ring mod (`clang`) and hard sync (`tear`) — each built on something
+  the plain oscillators cannot do, and each one's A/B a single knob turned to 0
+  (each described in `factory-presets.ts`).
 - **REQ-a-factory-preset-sets-the-full-sound** — Every factory preset sets the
   **full sound** (all osc/sub/unison/ drift/mixer/glide/filter/env/LFO params —
   *both* LFOs, including their `.sync` — plus every synth-FX `.on` flag), so
@@ -121,6 +118,14 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
     ([storage-failures](storage-failures.md) REQ-seeding-never-fails-the-boot).
 - **REQ-list-merges-factory-and-user-names** — `list()` merges factory names
   with stored user names, sorted.
+- **REQ-the-factory-bank-loads-after-boot** — Only `FACTORY_NAMES` and the
+  boot patch (`BASIC_PRESET`) are on the boot path; the sounds sit behind one
+  shared, retrying `import()`, `Presets.ready()`, seeded after boot. A header
+  pick waits for it only for an unstored factory name, reports a failure
+  ([lazy-load-failure](lazy-load-failure.md)) and yields to a later pick. The
+  preset manager opens without it if it fails (`modified()` then counts only
+  non-factory names). Until it lands, `load()` gives `basic` the boot patch and
+  other unstored factory names `null`, and `factory()` throws.
 - **REQ-loading-a-preset-is-a-bulk-apply** — Loading a preset restores params
   via the bus (a bulk apply, not seen as an edit). The bulk apply also refreshes
   the per-param **reset baseline**, so a knob double-tap returns to the loaded

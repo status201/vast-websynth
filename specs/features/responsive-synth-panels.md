@@ -3,7 +3,7 @@
 ```yaml
 id: responsive-synth-panels
 status: implemented
-version: 15
+version: 16
 owner: ui
 related:
   - responsive-header
@@ -209,8 +209,10 @@ count changes.
   between them and centres its contents. A panel with no selector at an edge has
   nothing there, so its knobs centre in what is left — AMP ENV and FILTER ENV
   centre in the whole body, exactly as before.
-  - **Why this lines them up.** Every panel header is 21px (the LFO's tab strip
-    included, pinned by `tests/ui/panel-header-height.test.ts`), and the grid
+  - **Why this lines them up.** Every panel header is 28px (the LFO's tab strip
+    and FILTER's two-line title included — panel-tabs.md
+    REQ-a-header-fits-a-two-line-title — pinned by
+    `tests/ui/panel-header-height.test.ts`), and the grid
     stretches every panel in a faceplate row to the same height — so every body
     starts and ends at the same y, and a selector pinned to an edge lands on its
     neighbours' line at every width. The segmented controls are one height
@@ -233,7 +235,11 @@ count changes.
   narrow the segmented switches tighten: less horizontal button padding, the
   `min-width` floor dropped, and the wave icons drawn 2px narrower. The labels
   keep their size and tracking, so a tightened switch is the same switch with
-  less air, not smaller type.
+  less air, not smaller type. The one exception is the filter model switch
+  (`.dense`): its three model names still run together at a 121px body, so in
+  these ranges it also drops to 2px padding and 0.02em tracking, at the same
+  type size (filter-models.md REQ-the-model-switch-shows-the-category). A
+  test checks that no visible model name overflows its button.
   - **Where it applies: 1281–1629px and ≤499px**, the two ranges where a body is
     narrower than a natural-width switch (125–165px on the 8-column faceplate,
     140–160px on a phone). They are viewport ranges, like every other rule in

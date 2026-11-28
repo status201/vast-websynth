@@ -269,8 +269,13 @@ specs/
     oscillator-sync.md ·  hard + soft (every slave edge rounded) sync: a per-voice worklet pair, band-limited, built on first use
     cross-modulation.md · ring mod + linear FM, OSC 1 modulating OSC 2; native, disconnected while unused, FM reaches the sync pair
     ladder-filter.md   ·  the resonant ladder filter (canonical scalar example)
-    filter-models.md   ·  GROWL/SCREAM model switch + the SCREAM multimode DSP
-    key-tracking.md    ·  note number -> cutoff, in semitones (both models)
+    filter-models.md   ·  the filter model table, categories, knob faces, switching + level match; the SCREAM DSP
+    svf-filter.md      ·  the TPT state-variable core + SEM (LP/notch/HP) and SHERMAN (two SVFs, routed)
+    ms20-filter.md     ·  MS-20: a Korg35 Sallen-Key low-pass with clipping feedback + serial HPF
+    diode-filter.md    ·  DIODE: a coupled 4-pole diode ladder (303-style), ZDF-solved
+    formant-filter.md  ·  FORMANT: four vowel band-passes, SHAPE as VOWEL, CUTOFF as SHIFT
+    comb-filter.md     ·  COMB: a tuned feedback comb, CUTOFF as PITCH, RESO as feedback, SHAPE as damping
+    key-tracking.md    ·  note number -> cutoff, in semitones (every filter model)
     envelopes.md       ·  amp + filter ADSR
     lfo.md             ·  the two LFOs + mod wheel
     mod-matrix.md      ·  many sources -> many destinations, summed in the audio graph
@@ -454,6 +459,7 @@ specs/
     adr-027-audioparam-automation-is-anchored.md  ·  continuous controls retarget, a cancel pins; never seed a ramp from .value
     adr-028-a-tie-never-re-strikes.md  ·  a tie continues its note; the old re-pluck is seq.tieMode Re-strike, not a version gate
     adr-029-the-master-limiter-is-on-by-default.md  ·  a 0 dBFS ceiling after the volume is an identity in range, so ON is no ADR-006 break
+    adr-030-filter-models-own-their-state.md  ·  N filter models, disjoint state per model; a category is UI-only
 ```
 
 > Coverage note: the feature set above documents the current system. New features

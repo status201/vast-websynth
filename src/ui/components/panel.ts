@@ -83,10 +83,13 @@ export function panelZones(body: HTMLElement, z: PanelZones): void {
  * A synth faceplate panel: title over a body of controls.
  *
  * Signature preserved from the private helper this replaced, so the seven
- * untabbed panels in `app.ts` are unchanged at their call sites.
+ * untabbed panels in `app.ts` are unchanged at their call sites. `title` may be
+ * an element — a control that is the title, like FILTER's category dropdown
+ * (filter-models.md REQ-the-filter-title-is-the-category-dropdown) — which sits
+ * in the same header box, so the header keeps its height.
  */
 export function createPanel(
-  title: string,
+  title: string | HTMLElement,
   build: (body: HTMLElement) => void,
   helpId?: string,
   tint?: PanelTint,
@@ -95,7 +98,8 @@ export function createPanel(
 
   const t = document.createElement('div');
   t.className = styles.panelTitle!;
-  t.textContent = title;
+  if (typeof title === 'string') t.textContent = title;
+  else t.appendChild(title);
   if (helpId) t.dataset.help = helpId;
   el.appendChild(t);
 
