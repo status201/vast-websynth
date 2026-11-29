@@ -519,3 +519,9 @@ scripts/             build and dev tooling: release, benches, generators, spec-l
 tests/               Vitest unit tests, mirroring src/ (outside src/ on purpose)
 e2e/                 Playwright end-to-end specs (configs at the root: playwright.config.ts, pw-chrome.config.ts)
 ```
+
+## Credits
+
+With thanks to the people whose instruments, ideas and music made this possible:
+
+Paul Adenot · Thomas Bangalter · Karl Bartos · Robert Bristow-Johnson · Don Buchla · Wendy Carlos · John Chowning · Suzanne Ciani · Vince Clarke · Delia Derbyshire · Thomas Dolby · Keith Emerson · Wolfgang Flür · Gillian Gilbert · Patrick Gleeson · Jan Hammer · Herbie Hancock · Jimi Hendrix · Guy-Manuel de Homem-Christo · Antti Huovilainen · Ralf Hütter · Dick Hyman · Richard D. James · Ikutaro Kakehashi · Tadao Kikumoto · Ray Kurzweil · Roger Linn · Anthony Marinelli · Max Mathews · Robert Moog · Giorgio Moroder · Tom Oberheim · Alan R. Pearlman · Will Pirkle · Harold Rhodes · Chris Rogers · Dave Rossum · Florian Schneider · Dave Smith · Julius O. Smith III · Tim Stilson · Sly Stone · Chris Wilson · Stevie Wonder · Bernie Worrell · Vadim Zavalishin · Joe Zawinul · Peter Zinovieff
