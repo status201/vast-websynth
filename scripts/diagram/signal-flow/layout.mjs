@@ -173,7 +173,7 @@ function drawSynth({ P, L, B, mk, st, note, frame }) {
     lines: ['4 TRACKS × 16 steps · banks A–P', 'NOTE · VEL · GATE · PROBABILITY', 'RATCHET · TIE · MICRO · BEND', 'per-track PAN → voice SPREAD', '~tracks 2–4 sound in POLY only'] });
   mk('motion', { x: MX, y: B.seq.y + B.seq.h + 34, w: MW, cat: 'machine', title: 'MOTION SEQUENCER', icon: 'motion', iconH: 44,
     lines: ['XY lane + 4 parameter tracks A–D', 'SLIDE between points, or STEP', 'automates any knob, per bank'] });
-  mk('poly', { x: 1800, y: 300, w: 310, h: 360, cat: 'voice', title: 'POLYPHONY', icon: 'poly', iconH: 46, tag: 'voice allocator',
+  mk('poly', { x: 1800, y: 300, w: 290, h: 360, cat: 'voice', title: 'POLYPHONY', icon: 'poly', iconH: 46, tag: 'voice allocator',
     lines: ['8 VOICES · POLY or MONO', '~5 voices on the Weak performance tier', 'UNISON 1–4 · DETUNE 0–50¢', 'GLIDE off · always · legato', 'steals idle → releasing → oldest', 'ENV TRIGGER multi or single'],
     pills: [['G', 'GATE · VELOCITY → ENVs', 'note']] });
 
@@ -194,9 +194,9 @@ function drawSynth({ P, L, B, mk, st, note, frame }) {
     lines: ['white · one shared loop'] });
   mk('mixer', { x: 2710, y: 300, w: 140, h: 618, cat: 'voice', title: 'MIXER',
     marks: [{ y: oy(B.osc1), t: 'OSC 1' }, { y: RING.y, t: 'RING' }, { y: oy(B.osc2), t: 'OSC 2' }, { y: oy(B.sub), t: 'SUB' }, { y: oy(B.noise), t: 'NOISE' }] });
-  mk('filter', { x: 2900, y: 470, w: 250, h: 300, cat: 'voice', title: 'FILTER', icon: 'filter', iconH: 44, tag: 'worklet',
+  mk('filter', { x: 2884, y: 470, w: 292, h: 300, cat: 'voice', title: 'FILTER', icon: 'filter', iconH: 44, tag: 'worklet',
     lines: ['**LADDER  GROWL · SCREAM · DIODE', 'SHAPE: LP24 → LP12 → BP12 → HP24', '**2-POLE  SEM · MS-20', 'MODE: LP → NOTCH → HP · HPF', '**SPECIAL  FORMANT · COMB · SHERMAN', 'DRIVE · KEYTRACK · VEL AMT'] });
-  mk('spread', { x: 3480, y: 545, w: 180, h: 150, cat: 'voice', title: 'SPREAD',
+  mk('spread', { x: 3504, y: 545, w: 166, h: 150, cat: 'voice', title: 'SPREAD',
     lines: ['per-track PAN', '~wired in only while', '~a track is off centre'], badge: '→ STEREO' });
   mk('fenv', { x: 2950, y: 822, w: 200, cat: 'mod', title: 'FILTER ENV', icon: 'adsr', iconH: 36,
     lines: ['A · D · S · R'], pills: [['G', 'GATE · VEL', 'note']] });
@@ -316,7 +316,7 @@ function drawMaster({ mk }) {
   mk('mcomp', { x: 6097, y: MY - 110, w: 210, h: 220, cat: 'master', title: 'MASTER COMP', icon: 'comp', iconH: 40, tag: 'VCA',
     lines: ['SSL-style bus compressor', 'THRESHOLD −40 – 0 dB', 'RATIO 2 · 4 · 10', 'ATTACK 0.1–30 ms', 'RELEASE / AUTO · MAKEUP'] });
   mk('vol', { x: 6342, y: MY - 110, w: 180, h: 220, cat: 'master', title: 'MASTER VOL', icon: 'fader', iconH: 40,
-    lines: ['VOLUME² × EXPRESSION²', 'MIDI CC7 · CC11', '~fades in at start-up'] });
+    lines: ['VOLUME²', '× EXPRESSION²', 'MIDI CC7 · CC11', '~fades in at start-up'] });
   mk('mlimit', { x: 6557, y: MY - 110, w: 180, h: 220, cat: 'master', title: 'LIMITER', icon: 'limit', iconH: 40, tag: 'ON',
     lines: ['lookahead brickwall', 'DRIVE 0 – +12 dB', 'CEILING −6 – 0 dB', '~holds the output under it'] });
   mk('scope', { x: 6195, y: 1270, w: 260, cat: 'master', title: 'SCOPE', icon: 'scope', iconH: 40,
@@ -339,7 +339,7 @@ const XS = 610; // clock / sync
 
 function wirePlay({ B, wire, pill, L }) {
   const keyIn = B.key.y + 80;
-  wire('note', [R(B.kbd, keyIn - B.kbd.y), Lf(B.key, keyIn - B.key.y)], { label: 'NOTES', at: [XN - 40, keyIn - 16] });
+  wire('note', [R(B.kbd, keyIn - B.kbd.y), Lf(B.key, keyIn - B.key.y)], { label: 'NOTES', at: [575, keyIn - 16] }); // centred on the gap between regions 1 and 2
   wire('note', [Rl(B.qwerty, 0), [XN, lineY(B.qwerty, 0)], [XN, keyIn]], MEET);
   wire('note', [Rl(B.midi, 0), [XN, lineY(B.midi, 0)], [XN, B.qwerty.y + 100]], MEET);
   // bend / mod
@@ -350,14 +350,18 @@ function wirePlay({ B, wire, pill, L }) {
   wire('cv', [R(B.wheels), [XO, oy(B.wheels)]], JOIN);
   // automation → parameter bus
   const parIn = B.params.y + 70;
-  wire('auto', [Rl(B.midi, 2), [XP, lineY(B.midi, 2)], [XP, parIn], Lf(B.params, 70)], { label: 'CC', at: [XP - 3, lineY(B.midi, 2) + 60] });
+  // Its label reads up the corridor wire, level with the wheels: a plate across
+  // the corridor would cover the neighbouring wires, and only the MIDI CCs have
+  // joined it there (XY and LIVE FX come in further down).
+  wire('auto', [Rl(B.midi, 2), [XP, lineY(B.midi, 2)], [XP, parIn], Lf(B.params, 70)], { label: 'CC', at: [XP, oy(B.wheels)], vertical: true });
   wire('auto', [Rl(B.midi, 3), [XP, lineY(B.midi, 3)]], JOIN);
   wire('auto', [R(B.xy), [XP, oy(B.xy)]], JOIN);
   wire('auto', [R(B.livefx, 70), [XP, B.livefx.y + 70]], JOIN);
   // clock / sync in
   const syncIn = B.sync.y + 70;
-  wire('clock', [Rl(B.midi, 5), [XS, lineY(B.midi, 5)], [XS, syncIn], Lf(B.sync, 70)], { label: 'CLOCK', at: [XS - 2, syncIn + 40] });
-  wire('clock', [R(B.wifi), [XS, oy(B.wifi)], [XS, syncIn + 20]], MEET);
+  wire('clock', [Rl(B.midi, 5), [XS, lineY(B.midi, 5)], [XS, syncIn], Lf(B.sync, 70)]);
+  // Read up the corridor like CC, on the run below SYNC that the Wi-Fi clock shares.
+  wire('clock', [R(B.wifi), [XS, oy(B.wifi)], [XS, syncIn + 20]], { ...MEET, label: 'CLOCK', at: [XS, (syncIn + 20 + oy(B.wifi)) / 2], vertical: true });
   // channel 10 → sampler
   wire('note', [Rl(B.midi, 4), [XC, lineY(B.midi, 4)], [XC, 2560], Lf(B.sampler, 20)],
     { label: 'MIDI CH 10 → SLOTS', at: [900, 2560] });
@@ -379,11 +383,11 @@ function wireNotes({ B, wire }) {
   const pSeq = B.poly.y + 280;
   wire('note', [R(B.key, pLive - B.key.y), Lf(B.poly, 60)], { label: 'LIVE  (muted while ARP is on)', at: [1470, pLive] });
   wire('note', [R(B.arp), [1180, oy(B.arp)], [1180, pArp], Lf(B.poly, 170)], { label: 'ARP', at: [1470, pArp] });
-  wire('note', [R(B.seq, pSeq - B.seq.y), Lf(B.poly, 280)], { label: 'SEQ', at: [1768, pSeq - 16] });
+  wire('note', [R(B.seq, pSeq - B.seq.y), Lf(B.poly, 280)], { label: 'SEQ', at: [1778, pSeq - 16] });
   // clock bus
   const XK = 1200;
   const kEnd = B.sampler.y + 120;
-  wire('clock', [R(B.clock), [XK, oy(B.clock)], [XK, kEnd], Lf(B.sampler, 120)], { label: 'CLOCK · BANK', at: [XK, 1440] });
+  wire('clock', [R(B.clock), [XK, oy(B.clock)], [XK, kEnd], Lf(B.sampler, 120)], { label: 'CLOCK · BANK', at: [XK, 1440], vertical: true });
   for (const [b, dy] of [[B.seq, 140], [B.motion, 60], [B.drums, 80]]) wire('clock', [[XK, b.y + dy], Lf(b, dy)], { from: 'bus' });
   wire('clock', [[XK, oy(B.metro)], R(B.metro)], { from: 'bus' });
   wire('clock', [R(B.arrange), [XK, oy(B.arrange)]], { arrow: false, dot1: true });
@@ -396,10 +400,11 @@ function wireNotes({ B, wire }) {
 // ── the synth voice, its modulation, and the voice bus ────────────────────
 function wireVoice({ P, L, B, wire, label, note, sum, st }) {
   // Polyphony → voice
-  wire('note', [R(B.poly, 60), Lf(B.pitch, 60)], { label: 'NOTE', at: [2140, B.poly.y + 44] });
+  wire('note', [R(B.poly, 60), Lf(B.pitch, 60)], { label: 'NOTE', at: [(B.poly.x + B.poly.w + VF.x) / 2, B.poly.y + 44] });
   // seq track pan → spread
   const tpY = 280;
-  wire('cv', [R(B.seq, 40), [1768, B.seq.y + 40], [1768, tpY], [3570, tpY], T(B.spread, 90)], { label: 'TRACK PAN t1–t4', at: [3000, tpY] });
+  const TPX = 1752; // its riser, clear of the SEQ label at 1778
+  wire('cv', [R(B.seq, 40), [TPX, B.seq.y + 40], [TPX, tpY], [B.spread.x + 90, tpY], T(B.spread, 90)], { label: 'TRACK PAN t1–t4', at: [3000, tpY] });
 
   // Voice audio
   const ox = OX + OW;
@@ -423,7 +428,7 @@ function wireVoice({ P, L, B, wire, label, note, sum, st }) {
   wire('audio', [[AMOD.x + AMOD.r, 620], [VCA.x0, 620]]);
   L.blocks.push(`<g><path d="M${VCA.x0} ${VCA.y - VCA.hh} L${VCA.x1} ${VCA.y} L${VCA.x0} ${VCA.y + VCA.hh} Z" fill="${P.panel}" stroke="${P.cat.voice}" stroke-width="2.6" stroke-linejoin="round"/>`
     + `<text x="${VCA.x0 + 40}" y="${VCA.y + 7}" text-anchor="middle" ${st('vca')} fill="${P.cat.voice}">VCA</text></g>`);
-  wire('audio', [[VCA.x1, 620], Lf(B.spread, 75)], { label: '× 0.25', at: [VCA.x1 + 20, 600] });
+  wire('audio', [[VCA.x1, 620], Lf(B.spread, 75)], { label: '× 0.25', at: [(VCA.x1 + B.spread.x) / 2, 600] });
   // Envelopes
   const vcaBottomAt = (x) => VCA.y + VCA.hh - ((x - VCA.x0) / (VCA.x1 - VCA.x0)) * VCA.hh;
   wire('cv', [T(B.aenv, 95), [B.aenv.x + 95, vcaBottomAt(B.aenv.x + 95)]], { label: 'GAIN', at: [B.aenv.x + 130, 712] });
@@ -435,7 +440,7 @@ function wireVoice({ P, L, B, wire, label, note, sum, st }) {
   wire('cv', [[B.pitch.x + 60, BUSY], [B.pitch.x + 60, B.pitch.y + B.pitch.h]], { from: 'bus', h0: 0 });
   wire('cv', [[RAIL, BUSY], [RAIL, B.osc1.y + 125], [OX + OW, B.osc1.y + 125]], { from: 'bus' });
   wire('cv', [[RAIL, B.osc2.y + 140], [OX + OW, B.osc2.y + 140]], { from: 'bus' });
-  label(RAIL + 2, B.osc2.y + 160, 'WIDTH · FM · SYNC', 'cv', 'end');
+  label(RAIL + 2, 1012, 'WIDTH · FM · SYNC', 'cv', 'end');
   wire('cv', [[2920, BUSY], [2920, B.filter.y + B.filter.h]], { from: 'bus' });
   label(2920, 1012, 'CUTOFF · RES · DRIVE · SHAPE', 'cv', 'end');
   wire('cv', [[AMOD.x, BUSY], [AMOD.x, AMOD.y + AMOD.r]], { from: 'bus', label: 'AMP', at: [AMOD.x, 990] });
@@ -451,7 +456,8 @@ function wireVoice({ P, L, B, wire, label, note, sum, st }) {
   wire('cv', [Bt(B.aenv, 60), [B.aenv.x + 60, emY], [B.fenv.x + 60, emY]], { arrow: false, dot1: true });
 
   // Voice → voice bus
-  wire('audio', [R(B.spread, 75), [VB.x - VB.r, 620]], { label: '×8 voices', at: [3712, 590] });
+  wire('audio', [R(B.spread, 75), [VB.x - VB.r, 620]]);
+  label(VB.x, VB.y - VB.r - 18, '×8 voices', 'audio'); // the bus sums the eight; the run in crosses the voice frame
   sum(VB.x, VB.y, VB.r, 'Σ', P.wire.audio, ['VOICE BUS', 'SEQ MASTER']);
 }
 
@@ -463,8 +469,11 @@ function wireDrumsAndSampler({ P, B, wire, sum }) {
   const fan = (src, prefix, xBar, label0) => {
     const ys = tileYs(B, prefix);
     const srcY = Math.min(Math.max(src.y + 70, ys[0]), ys[7]);
-    wire('note', [R(src, srcY - src.y), [xBar, srcY]], { arrow: false, dot1: true, label: label0, at: [xBar - 2, srcY - 16], anchor: 'end' });
-    wire('note', [[xBar, ys[0]], [xBar, ys[7]]], { arrow: false, h0: 0, h1: 0 });
+    wire('note', [R(src, srcY - src.y), [xBar, srcY]], { arrow: false, dot1: true });
+    // On the bar, between the stubs either side of the first one below the
+    // join: the run in from the machine is too short to hold it.
+    const k = ys.findIndex((y) => y > srcY);
+    wire('note', [[xBar, ys[0]], [xBar, ys[7]]], { arrow: false, h0: 0, h1: 0, label: label0, at: [xBar, (ys[k] + ys[k + 1]) / 2] });
     ys.forEach((y) => wire('note', [[xBar, y], [TX, y]], { from: 'bus', h0: 6 }));
   };
   // The eight tiles' outputs merged through a bar at xBar into a strip frame.
@@ -517,9 +526,12 @@ function wireRackAndMaster({ P, L, B, wire, note, sum, pill, st, useIcon }) {
   const drmOut = rowWire(ROWS[1], DB.x + DB.r, DB.y, () => 'stereo');
   const smpOut = rowWire(ROWS[2], SB.x + SB.r, SB.y, () => 'stereo');
   // to pre-master
-  wire('stereo', [[synOut, VB.y], [PRE.x, VB.y], [PRE.x, PRE.y - PRE.r]], { label: 'SYNTH', at: [5752, VB.y - 26] });
-  wire('stereo', [[drmOut, DB.y], [PRE.x, DB.y], [PRE.x, PRE.y + PRE.r]], { label: 'DRUMS', at: [5752, DB.y - 26] });
-  wire('stereo', [[smpOut, SB.y], [PRE.x, SB.y], [PRE.x, DB.y + 6]], { arrow: false, dot1: true, label: 'SAMPLER', at: [5752, SB.y - 26] });
+  // The bus names bridge the gap between the rack and the master (5700–5740),
+  // centred on it, so each plate covers both edges alike.
+  const GAP45 = 5720;
+  wire('stereo', [[synOut, VB.y], [PRE.x, VB.y], [PRE.x, PRE.y - PRE.r]], { label: 'SYNTH', at: [GAP45, VB.y - 26] });
+  wire('stereo', [[drmOut, DB.y], [PRE.x, DB.y], [PRE.x, PRE.y + PRE.r]], { label: 'DRUMS', at: [GAP45, DB.y - 26] });
+  wire('stereo', [[smpOut, SB.y], [PRE.x, SB.y], [PRE.x, DB.y + 6]], { arrow: false, dot1: true, label: 'SAMPLER', at: [GAP45, SB.y - 26] });
   // render tap
   wire('buf', [[5718, VB.y], [5718, VB.y + 120]], { from: 'bus', h0: 10 });
   L.over.push(pill(5718, VB.y + 140, 'R', 'RENDER TO SAMPLER', 'buf', 'middle').svg);

@@ -8,6 +8,26 @@ export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 /** A rough width for a run of text: the poster has no font metrics to ask. */
 export const textW = (s, size) => s.length * size * 0.6;
 
+// Bold sans advance widths, in ems, by character class — close enough to Segoe
+// UI, Helvetica and Arial that a label's background covers its text in all
+// three. A flat per-character width ran capitals past their background.
+const NARROW = new Set([...'iljtfrI!|.,:;\'’ ']);
+const WIDE = new Set([...'MWmw']);
+const ARROWS = new Set([...'→←⇄⟿']);
+function advance(ch) {
+  if (NARROW.has(ch)) return 0.3;
+  if (WIDE.has(ch)) return 0.86;
+  if (ARROWS.has(ch)) return 0.9;
+  if (ch === '·') return 0.32;
+  if (/[A-Z]/.test(ch)) return 0.68;
+  if (/[0-9]/.test(ch)) return 0.58;
+  if (/[a-z]/.test(ch)) return 0.56;
+  return 0.6; // ± × – ( ) and the rest
+}
+
+/** The width of a bold label: per-character advances plus letter spacing. */
+export const boldW = (s, size, ls = 0) => [...s].reduce((w, ch) => w + advance(ch) * size + ls, 0);
+
 /** A path through `steps + 1` samples of `f(t)`, t in [0, 1]. */
 export function fpath(f, steps = 64) {
   let d = '';

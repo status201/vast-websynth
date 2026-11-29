@@ -86,6 +86,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The signal-flow map reads cleanly again.** FILTER's model list and MASTER
+  VOL's formula stay inside their boxes, also where the map is drawn in Arial
+  rather than Segoe UI, and no wire label sits on a block's edge, across the
+  dashed voice frame or over another wire: the VCA's `× 0.25`, `×8 voices`, the
+  oscillators' `WIDTH · FM · SYNC`, the drum and sampler `TRIG` among them. A
+  label on a bus in a narrow gap now reads along the wire.
 - **A readout near zero no longer flips between +0 and -0.** Semitone and cent
   knobs (DETUNE, ENV, a drum's TUNE, a sample's PITCH, the pitch bend), the EQ
   graph's hover readout and the scratch rate's pitch now read **0** for any value
