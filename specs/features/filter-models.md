@@ -72,7 +72,8 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   `labels: FILTER_MODEL_LABELS`, range `[0, FILTER_MODEL_LABELS.length - 1]`,
   **default `0`**. The list is **append-only** and its indices are permanent (the
   model table below) — an index here is a stored value in every preset, song and
-  share link. It grows only as a model ships, so the registered range is always
+  share link. A label names what the model does, never the hardware it is after
+  ([control-labels](control-labels.md) REQ-a-label-describes-never-brands), and can be renamed: only the index is stored. It grows only as a model ships, so the registered range is always
   exactly the implemented models and nothing selectable stands in for another. A
   label is display text only (the switch, the param catalogue, the authoring
   guides): no file stores it, so relabelling a model moves no stored value.
@@ -315,7 +316,7 @@ createPanel(title: string | HTMLElement, …) # an element title (REQ-the-filter
 ```yaml
 filter.model: { range: 0..len-1, default: 0, step: 1, taper: discrete, labels: FILTER_MODEL_LABELS }
 filter.shape: { range: 0..1, default: 0, format: fmtFilterShape }   # names the nearest SCREAM anchor
-FILTER_MODEL_LABELS: ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant', 'comb', 'sherman']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
+FILTER_MODEL_LABELS: ['growl', 'scream', 'svf', 'rasp', 'acid', 'formant', 'comb', 'dual']  # APPEND-ONLY, grows as models ship (REQ-filter-model-is-a-discrete-param)
 LFO_DEST_LABELS:     [..., 'shape']       # APPEND-ONLY, index 6 (REQ-shape-is-an-lfo-destination)
 ```
 
@@ -329,12 +330,12 @@ it.
 # idx  label     category  DSP spec
 0:  { label: growl,   category: LADDER,  spec: ladder-filter }
 1:  { label: scream,  category: LADDER,  spec: filter-models }
-2:  { label: sem,     category: 2-POLE,  spec: svf-filter }
-3:  { label: ms-20,   category: 2-POLE,  spec: ms20-filter }
-4:  { label: diode,   category: LADDER,  spec: diode-filter }
+2:  { label: svf,     category: 2-POLE,  spec: svf-filter }
+3:  { label: rasp,   category: 2-POLE,  spec: rasp-filter }
+4:  { label: acid,   category: LADDER,  spec: acid-filter }
 5:  { label: formant, category: SPECIAL, spec: formant-filter }
 6:  { label: comb,    category: SPECIAL, spec: comb-filter }
-7:  { label: sherman, category: SPECIAL, spec: svf-filter }
+7:  { label: dual, category: SPECIAL, spec: svf-filter }
 FILTER_CATEGORIES: [ LADDER: [0, 1, 4], 2-POLE: [2, 3], SPECIAL: [5, 6, 7] ]
 ```
 
@@ -347,12 +348,12 @@ What each knob means per model (REQ-each-model-has-a-knob-face). `—` is unused
 # model    CUTOFF  RESO  SHAPE                    DRIVE  ENV  KEYTRK
 growl:   {               SHAPE: —                                  }
 scream:  {               SHAPE: LP24 · LP12 · BP12 · HP24          }
-sem:     {               SHAPE: MODE  LP · NOTCH · HP              }
-ms-20:   {               SHAPE: HPF   OFF · n% · BP                }
-diode:   {               SHAPE: —                                  }
+svf:     {               SHAPE: MODE  LP · NOTCH · HP              }
+rasp:   {               SHAPE: HPF   OFF · n% · BP                }
+acid:   {               SHAPE: —                                  }
 formant: { CUTOFF: SHIFT ±n st, RESO: Q, SHAPE: VOWEL A · E · I · O · U }
 comb:    { CUTOFF: PITCH note, RESO: FDBK fb %, SHAPE: DAMP %              }
-sherman: {               SHAPE: ROUTE LP-LP · LP-BP · BP+BP · LP+HP      }
+dual: {               SHAPE: ROUTE LP-LP · LP-BP · BP+BP · LP+HP      }
 ```
 
 ### Per-model state

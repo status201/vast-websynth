@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { loadWorklet } from '../worklet-harness';
 
 /**
- * MS-20, filter model 3 (`specs/features/ms20-filter.md`), through the real
+ * RASP, filter model 3 (`specs/features/rasp-filter.md`), through the real
  * `public/worklets/ladder-filter.js` under Node: boundedness, self-oscillation
  * held at a level, a clean low-resonance passband, the HPF band-pass, the
  * coefficient hoist, and click-free switching.
@@ -12,8 +12,8 @@ const SR = 48000;
 const BLOCK = 128;
 const GROWL = 0;
 const SCREAM = 1;
-const SEM = 2;
-const MS20 = 3;
+const SVF = 2;
+const RASP = 3;
 
 interface ProcessorLike {
   process(inputs: Float32Array[][], outputs: Float32Array[][], params: Record<string, Float32Array>): boolean;
@@ -28,7 +28,7 @@ beforeAll(async () => {
 type P = Record<string, number | Float32Array>;
 
 function params(over: P = {}): Record<string, Float32Array> {
-  const d: P = { cutoffNote: 90, resonance: 0, drive: 1, model: MS20, shape: 0, active: 1, ...over };
+  const d: P = { cutoffNote: 90, resonance: 0, drive: 1, model: RASP, shape: 0, active: 1, ...over };
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v instanceof Float32Array ? v : new Float32Array([v])]));
 }
 
@@ -61,7 +61,7 @@ const noise = () => {
   return seed / 0x3fffffff - 1;
 };
 
-describe('MS-20 is bounded (ms20-filter.md REQ-ms20-is-bounded)', () => {
+describe('RASP is bounded (rasp-filter.md REQ-rasp-is-bounded)', () => {
   it('stays finite and sane under full-scale noise at max drive and resonance, any HPF, both clamps', () => {
     for (const shape of [0, 0.5, 1]) {
       for (const cutoffNote of [0, 60, 135]) {
@@ -73,7 +73,7 @@ describe('MS-20 is bounded (ms20-filter.md REQ-ms20-is-bounded)', () => {
   });
 });
 
-describe('MS-20 resonance (ms20-filter.md REQ-ms20-reso-reaches-self-oscillation)', () => {
+describe('RASP resonance (rasp-filter.md REQ-rasp-reso-reaches-self-oscillation)', () => {
   it('self-oscillates at the top of RESO at a held, bounded level', () => {
     const impulse = (n: number) => (n === 0 ? 0.5 : 0);
     const out = run(new Processor(), params({ resonance: 4.2, cutoffNote: 72 }), impulse, 1200);
@@ -89,7 +89,7 @@ describe('MS-20 resonance (ms20-filter.md REQ-ms20-reso-reaches-self-oscillation
   });
 });
 
-describe('MS-20 feedback clip (ms20-filter.md REQ-ms20-feedback-clips)', () => {
+describe('RASP feedback clip (rasp-filter.md REQ-rasp-feedback-clips)', () => {
   it('leaves a low-resonance passband linear at quiet levels', () => {
     // Clean = no level-dependent gain: the same passband tone at 0.05 and at 0.2
     // comes out at the same gain (the trim is a fixed offset either way).
@@ -99,7 +99,7 @@ describe('MS-20 feedback clip (ms20-filter.md REQ-ms20-feedback-clips)', () => {
   });
 });
 
-describe('MS-20 HPF (ms20-filter.md REQ-ms20-shape-is-a-serial-highpass)', () => {
+describe('RASP HPF (rasp-filter.md REQ-rasp-shape-is-a-serial-highpass)', () => {
   const note = 84;
   const fc = mtof(note);
   const level = (shape: number, f: number) => tailRms(run(new Processor(), params({ shape, cutoffNote: note }), sine(f), 80));
@@ -113,7 +113,7 @@ describe('MS-20 HPF (ms20-filter.md REQ-ms20-shape-is-a-serial-highpass)', () =>
   });
 });
 
-describe('MS-20 coefficient hoist (ms20-filter.md REQ-ms20-coefficients-hoist-per-block)', () => {
+describe('RASP coefficient hoist (rasp-filter.md REQ-rasp-coefficients-hoist-per-block)', () => {
   it('a full constant array renders identically to a length-1 one', () => {
     const full = (v: number) => new Float32Array(BLOCK).fill(v);
     const gen = sine(220);
@@ -131,10 +131,10 @@ describe('MS-20 coefficient hoist (ms20-filter.md REQ-ms20-coefficients-hoist-pe
   });
 });
 
-describe('switching into and out of MS-20 (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
+describe('switching into and out of RASP (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
   it('does not click on a held note', () => {
     const proc = new Processor();
-    const seq = [GROWL, MS20, SEM, MS20, SCREAM];
+    const seq = [GROWL, RASP, SVF, RASP, SCREAM];
     const seg = 30 * BLOCK;
     const all = new Float32Array(seq.length * seg);
     seq.forEach((model, k) => all.set(run(proc, params({ model, resonance: 0.5 }), sine(220, 0.4), 30, k * seg), k * seg));

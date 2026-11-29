@@ -68,7 +68,7 @@ choir pad, which no low-pass of any kind can make.
   stays stable under it. A held setting skips the interpolation. The first
   block after a switch into FORMANT starts its nodes from that block's own values.
 - **REQ-formant-drive-is-input-drive** — DRIVE scales the input into the
-  wide-rail saturator (`satWide`), as SEM's does.
+  wide-rail saturator (`satWide`), as SVF's does.
 - **REQ-formant-is-bounded** — Output is finite and bounded at any setting: the
   input is under 3, each band-pass is linear and stable with unity peak gain, and
   the levels are at most 0 dB. The band states also carry a guard rail
@@ -136,7 +136,7 @@ Scenario: A fast vowel sweep stays smooth (REQ-formant-is-click-free-under-modul
 
 Scenario: A switch into and out of FORMANT does not click (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)
   Given a sine held through the filter
-  When the model flips GROWL -> FORMANT -> SEM -> FORMANT -> DIODE on block edges
+  When the model flips GROWL -> FORMANT -> SVF -> FORMANT -> ACID on block edges
   Then the output's second difference across each switch stays under 1.5x the settled signal's
 # pinned by: tests/audio/formant-filter-worklet.test.ts
 ```

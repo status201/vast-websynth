@@ -12,7 +12,7 @@ export class LadderFilterNode {
   readonly drive: AudioParam;
   /** Which model runs, an index into `FILTER_MODEL_LABELS` (filter-models.md REQ-filter-model-is-a-discrete-param). */
   readonly model: AudioParam;
-  /** The SHAPE knob, which each model reads its own way (SCREAM's pole mix, SEM's mode, FORMANT's vowel, …). The LFO sums in here (filter-models.md REQ-shape-is-an-lfo-destination). */
+  /** The SHAPE knob, which each model reads its own way (SCREAM's pole mix, SVF's mode, FORMANT's vowel, …). The LFO sums in here (filter-models.md REQ-shape-is-an-lfo-destination). */
   readonly shape: AudioParam;
   /** The idle gate (ladder-filter.md REQ-the-filter-idles-when-gated); written only by `setActive`. */
   private readonly active: AudioParam;

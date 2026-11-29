@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { loadWorklet } from '../worklet-harness';
 
 /**
- * DIODE, filter model 4 (`specs/features/diode-filter.md`), through the real
+ * ACID, filter model 4 (`specs/features/acid-filter.md`), through the real
  * `public/worklets/ladder-filter.js` under Node: boundedness, self-oscillation on
  * the cutoff note, the bass loss that is its character, SHAPE inert, the
  * coefficient hoist, and click-free switching.
@@ -12,8 +12,8 @@ const SR = 48000;
 const BLOCK = 128;
 const GROWL = 0;
 const SCREAM = 1;
-const MS20 = 3;
-const DIODE = 4;
+const RASP = 3;
+const ACID = 4;
 
 interface ProcessorLike {
   process(inputs: Float32Array[][], outputs: Float32Array[][], params: Record<string, Float32Array>): boolean;
@@ -28,7 +28,7 @@ beforeAll(async () => {
 type P = Record<string, number | Float32Array>;
 
 function params(over: P = {}): Record<string, Float32Array> {
-  const d: P = { cutoffNote: 90, resonance: 0, drive: 1, model: DIODE, shape: 0, active: 1, ...over };
+  const d: P = { cutoffNote: 90, resonance: 0, drive: 1, model: ACID, shape: 0, active: 1, ...over };
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v instanceof Float32Array ? v : new Float32Array([v])]));
 }
 
@@ -61,7 +61,7 @@ const noise = () => {
   return seed / 0x3fffffff - 1;
 };
 
-describe('DIODE is bounded (diode-filter.md REQ-diode-is-bounded)', () => {
+describe('ACID is bounded (acid-filter.md REQ-acid-is-bounded)', () => {
   it('stays finite and sane under full-scale noise at max drive and resonance, both clamps', () => {
     for (const cutoffNote of [0, 60, 135]) {
       const out = run(new Processor(), params({ cutoffNote, resonance: 4.2, drive: 8 }), noise, 80);
@@ -71,7 +71,7 @@ describe('DIODE is bounded (diode-filter.md REQ-diode-is-bounded)', () => {
   });
 });
 
-describe('DIODE resonance (diode-filter.md REQ-diode-resonance-sits-on-the-cutoff, REQ-diode-reso-curve)', () => {
+describe('ACID resonance (acid-filter.md REQ-acid-resonance-sits-on-the-cutoff, REQ-acid-reso-curve)', () => {
   const impulse = (n: number) => (n === 0 ? 0.5 : 0);
 
   it('self-oscillates at the top of RESO, at a held level, on the cutoff note', () => {
@@ -94,20 +94,20 @@ describe('DIODE resonance (diode-filter.md REQ-diode-resonance-sits-on-the-cutof
   });
 });
 
-describe('DIODE bass loss (diode-filter.md REQ-diode-loses-bass-with-resonance)', () => {
+describe('ACID bass loss (acid-filter.md REQ-acid-loses-bass-with-resonance)', () => {
   it('loses more of a sub-cutoff sine than GROWL as resonance rises', () => {
     const low = sine(65, 0.2);
     const lossDb = (model: number) => {
       const at = (resonance: number) => tailRms(run(new Processor(), params({ model, resonance, cutoffNote: 84 }), low, 300));
       return 20 * Math.log10(at(2) / at(0));
     };
-    const diode = lossDb(DIODE);
+    const diode = lossDb(ACID);
     expect(diode).toBeLessThan(-6);
     expect(diode).toBeLessThan(lossDb(GROWL));
   });
 });
 
-describe('DIODE SHAPE (diode-filter.md REQ-diode-shape-is-unused)', () => {
+describe('ACID SHAPE (acid-filter.md REQ-acid-shape-is-unused)', () => {
   it('ignores SHAPE sample for sample', () => {
     const gen = sine(220, 0.4);
     const base = run(new Processor(), params({ resonance: 2, shape: 0 }), gen, 20);
@@ -115,7 +115,7 @@ describe('DIODE SHAPE (diode-filter.md REQ-diode-shape-is-unused)', () => {
   });
 });
 
-describe('DIODE coefficient hoist (diode-filter.md REQ-diode-coefficients-hoist-per-block)', () => {
+describe('ACID coefficient hoist (acid-filter.md REQ-acid-coefficients-hoist-per-block)', () => {
   it('a full constant array renders identically to a length-1 one', () => {
     const full = (v: number) => new Float32Array(BLOCK).fill(v);
     const gen = sine(220);
@@ -133,10 +133,10 @@ describe('DIODE coefficient hoist (diode-filter.md REQ-diode-coefficients-hoist-
   });
 });
 
-describe('switching into and out of DIODE (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
+describe('switching into and out of ACID (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
   it('does not click on a held note', () => {
     const proc = new Processor();
-    const seq = [GROWL, DIODE, SCREAM, DIODE, MS20];
+    const seq = [GROWL, ACID, SCREAM, ACID, RASP];
     const seg = 30 * BLOCK;
     const all = new Float32Array(seq.length * seg);
     seq.forEach((model, k) => all.set(run(proc, params({ model, resonance: 0.5 }), sine(220, 0.4), 30, k * seg), k * seg));

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { loadWorklet } from '../worklet-harness';
 
 /**
- * SHERMAN, filter model 7 (`specs/features/svf-filter.md`, its SHERMAN part),
+ * DUAL, filter model 7 (`specs/features/svf-filter.md`, its DUAL part),
  * through the real `public/worklets/ladder-filter.js` under Node: boundedness,
  * the routing anchors, a continuous ROUTE sweep, the screaming top of RESO held
  * under its clip, and click-free switching.
@@ -11,9 +11,9 @@ import { loadWorklet } from '../worklet-harness';
 const SR = 48000;
 const BLOCK = 128;
 const GROWL = 0;
-const SEM = 2;
+const SVF = 2;
 const COMB = 6;
-const SHERMAN = 7;
+const DUAL = 7;
 const ROUTE = { LPLP: 0, LPBP: 1 / 3, BPBP: 2 / 3, LPHP: 1 };
 
 interface ProcessorLike {
@@ -29,7 +29,7 @@ beforeAll(async () => {
 type P = Record<string, number | Float32Array>;
 
 function params(over: P = {}): Record<string, Float32Array> {
-  const d: P = { cutoffNote: 72, resonance: 1, drive: 1, model: SHERMAN, shape: 0, active: 1, ...over };
+  const d: P = { cutoffNote: 72, resonance: 1, drive: 1, model: DUAL, shape: 0, active: 1, ...over };
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v instanceof Float32Array ? v : new Float32Array([v])]));
 }
 
@@ -63,7 +63,7 @@ const noise = () => {
   return seed / 0x3fffffff - 1;
 };
 
-describe('SHERMAN is bounded (svf-filter.md REQ-sherman-is-bounded)', () => {
+describe('DUAL is bounded (svf-filter.md REQ-dual-is-bounded)', () => {
   it('stays finite and sane under full-scale noise at max drive and resonance, every anchor, both clamps', () => {
     for (const shape of Object.values(ROUTE)) {
       for (const cutoffNote of [0, 72, 135]) {
@@ -75,7 +75,7 @@ describe('SHERMAN is bounded (svf-filter.md REQ-sherman-is-bounded)', () => {
   });
 });
 
-describe('SHERMAN routing (svf-filter.md REQ-sherman-shape-morphs-the-routing)', () => {
+describe('DUAL routing (svf-filter.md REQ-dual-shape-morphs-the-routing)', () => {
   const fc = mtof(72);
 
   it('LP-LP is a steep low-pass', () => {
@@ -120,7 +120,7 @@ describe('SHERMAN routing (svf-filter.md REQ-sherman-shape-morphs-the-routing)',
   });
 });
 
-describe('SHERMAN resonance (svf-filter.md REQ-sherman-reso-adds-feedback, REQ-sherman-drive-before-and-after)', () => {
+describe('DUAL resonance (svf-filter.md REQ-dual-reso-adds-feedback, REQ-dual-drive-before-and-after)', () => {
   it('grows louder at the top of RESO, held under the clip', () => {
     const saw = (n: number) => 0.6 * (((110 * n) / SR) % 1) * 2 - 0.6;
     const at = (resonance: number) => run(new Processor(), params({ resonance, shape: ROUTE.LPBP }), saw, 200);
@@ -131,7 +131,7 @@ describe('SHERMAN resonance (svf-filter.md REQ-sherman-reso-adds-feedback, REQ-s
   });
 });
 
-describe('SHERMAN coefficient hoist (svf-filter.md REQ-sherman-coefficients-hoist-per-block)', () => {
+describe('DUAL coefficient hoist (svf-filter.md REQ-dual-coefficients-hoist-per-block)', () => {
   it('a full constant array renders identically to a length-1 one', () => {
     const full = (v: number) => new Float32Array(BLOCK).fill(v);
     const gen = sine(220);
@@ -141,10 +141,10 @@ describe('SHERMAN coefficient hoist (svf-filter.md REQ-sherman-coefficients-hois
   });
 });
 
-describe('switching into and out of SHERMAN (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
+describe('switching into and out of DUAL (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
   it('does not click on a held note', () => {
     const proc = new Processor();
-    const seq = [GROWL, SHERMAN, COMB, SHERMAN, SEM];
+    const seq = [GROWL, DUAL, COMB, DUAL, SVF];
     const seg = 30 * BLOCK;
     const all = new Float32Array(seq.length * seg);
     seq.forEach((model, k) => all.set(run(proc, params({ model, resonance: 0.5, cutoffNote: 90 }), sine(220, 0.4), 30, k * seg), k * seg));

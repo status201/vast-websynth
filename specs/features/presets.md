@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 21
+version: 22
 owner: core
 related:
   - architecture
@@ -61,7 +61,7 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   (`FACTORY_NAMES`) are seeded by `ensureFactoryPresets()` after boot (if absent,
   or an older seed — REQ-an-older-factory-seed-is-refreshed). Seventeen cover
   the core instrument families: basses (`bass`, `upright`, `pbass`, `reese`,
-  `acid`), keys (`piano`, `rhodes`, `b3`, `bells`), ensemble/poly (`pad`,
+  `acid` on ACID), keys (`piano`, `rhodes`, `b3`, `bells`), ensemble/poly (`pad`,
   `solina`, `brass`), leads/plucks (`lead`, `pluck`, `summer`), FX basses
   (`wobble`) and the boot patch `basic`. The rest are **showcases**, each built
   on something the plain synth cannot do, so its A/B is one switch or knob:

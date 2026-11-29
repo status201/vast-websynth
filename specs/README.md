@@ -270,9 +270,9 @@ specs/
     cross-modulation.md · ring mod + linear FM, OSC 1 modulating OSC 2; native, disconnected while unused, FM reaches the sync pair
     ladder-filter.md   ·  the resonant ladder filter (canonical scalar example)
     filter-models.md   ·  the filter model table, categories, knob faces, switching + level match; the SCREAM DSP
-    svf-filter.md      ·  the TPT state-variable core + SEM (LP/notch/HP) and SHERMAN (two SVFs, routed)
-    ms20-filter.md     ·  MS-20: a Korg35 Sallen-Key low-pass with clipping feedback + serial HPF
-    diode-filter.md    ·  DIODE: a coupled 4-pole diode ladder (303-style), ZDF-solved
+    svf-filter.md      ·  the TPT state-variable core + SVF (LP/notch/HP) and DUAL (two SVFs, routed)
+    rasp-filter.md     ·  RASP: a Korg35 Sallen-Key low-pass with clipping feedback + serial HPF
+    acid-filter.md     ·  ACID: a coupled 4-pole diode ladder (303-style), ZDF-solved
     formant-filter.md  ·  FORMANT: four vowel band-passes, SHAPE as VOWEL, CUTOFF as SHIFT
     comb-filter.md     ·  COMB: a tuned feedback comb, CUTOFF as PITCH, RESO as feedback, SHAPE as damping
     key-tracking.md    ·  note number -> cutoff, in semitones (every filter model)
@@ -370,6 +370,7 @@ specs/
     ui-themes.md       ·  named looks (Dark/Light/Pastel/Vibrant/Classic/Jungle/Race/High contrast): every colour is a role token
     ui-scale.md        ·  device-scoped UI zoom (50–150%): viewport tag on touch, CSS zoom elsewhere; breakpoints are @container
     iconography.md     ·  the icon rule: a glyph that labels a control is inline SVG, never a font character
+    control-labels.md  ·  the naming rule: a control's label describes it, never a brand; the hardware lives in prose
     css-cascade-layers.md ·  every stylesheet declares its @layer; import order never decides the cascade
     brand.md           ·  the VAST / G1-J8 / tagline block, shared by header + modals
     responsive-header.md ·  mobile hamburger menu + header cluster reflow

@@ -13,7 +13,7 @@ import { combFeedback } from '../../src/ui/filter-model-faces';
 const SR = 48000;
 const BLOCK = 128;
 const GROWL = 0;
-const SEM = 2;
+const SVF = 2;
 const FORMANT = 5;
 const COMB = 6;
 
@@ -146,7 +146,7 @@ describe('COMB glide (comb-filter.md REQ-comb-pitch-glides)', () => {
 describe('switching into and out of COMB (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
   it('does not click on a held note', () => {
     const proc = new Processor();
-    const seq = [GROWL, COMB, FORMANT, COMB, SEM];
+    const seq = [GROWL, COMB, FORMANT, COMB, SVF];
     const seg = 30 * BLOCK;
     const all = new Float32Array(seq.length * seg);
     seq.forEach((model, k) => all.set(run(proc, params({ model, resonance: 0.5, cutoffNote: 90 }), sine(220, 0.4), 30, k * seg), k * seg));

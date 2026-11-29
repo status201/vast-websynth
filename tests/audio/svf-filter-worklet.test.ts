@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { loadWorklet } from '../worklet-harness';
 
 /**
- * SEM, filter model 2 (`specs/features/svf-filter.md`), through the real
+ * SVF, filter model 2 (`specs/features/svf-filter.md`), through the real
  * `public/worklets/ladder-filter.js` under Node. Physics, not golden samples:
  * boundedness, the resonance that rings but never self-oscillates, the MODE
  * morph's three anchors, the coefficient hoist, and click-free switching.
@@ -12,7 +12,7 @@ const SR = 48000;
 const BLOCK = 128;
 const GROWL = 0;
 const SCREAM = 1;
-const SEM = 2;
+const SVF = 2;
 
 interface ProcessorLike {
   process(inputs: Float32Array[][], outputs: Float32Array[][], params: Record<string, Float32Array>): boolean;
@@ -27,7 +27,7 @@ beforeAll(async () => {
 type P = Record<string, number | Float32Array>;
 
 function params(over: P = {}): Record<string, Float32Array> {
-  const d: P = { cutoffNote: 90, resonance: 0, drive: 1, model: SEM, shape: 0, active: 1, ...over };
+  const d: P = { cutoffNote: 90, resonance: 0, drive: 1, model: SVF, shape: 0, active: 1, ...over };
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v instanceof Float32Array ? v : new Float32Array([v])]));
 }
 
@@ -60,7 +60,7 @@ const noise = () => {
   return seed / 0x3fffffff - 1;
 };
 
-describe('SEM is bounded (svf-filter.md REQ-sem-is-bounded)', () => {
+describe('SVF is bounded (svf-filter.md REQ-svf-is-bounded)', () => {
   it('stays finite and sane under full-scale noise at max drive and resonance, any MODE, both clamps', () => {
     for (const shape of [0, 0.25, 0.5, 0.75, 1]) {
       for (const cutoffNote of [0, 60, 135]) {
@@ -72,7 +72,7 @@ describe('SEM is bounded (svf-filter.md REQ-sem-is-bounded)', () => {
   });
 });
 
-describe('SEM resonance (svf-filter.md REQ-sem-reso-is-geometric-q)', () => {
+describe('SVF resonance (svf-filter.md REQ-svf-reso-is-geometric-q)', () => {
   it('rings far longer at max resonance, but decays to exactly 0 with no input', () => {
     const impulse = (n: number) => (n === 0 ? 1 : 0);
     const ringAt = (resonance: number) => {
@@ -88,7 +88,7 @@ describe('SEM resonance (svf-filter.md REQ-sem-reso-is-geometric-q)', () => {
   });
 });
 
-describe('SEM MODE (svf-filter.md REQ-sem-shape-is-a-mode-morph)', () => {
+describe('SVF MODE (svf-filter.md REQ-svf-shape-is-a-mode-morph)', () => {
   const note = 72; // ~523 Hz
   const level = (shape: number, f: number) =>
     tailRms(run(new Processor(), params({ shape, cutoffNote: note }), sine(f), 60));
@@ -107,7 +107,7 @@ describe('SEM MODE (svf-filter.md REQ-sem-shape-is-a-mode-morph)', () => {
   });
 });
 
-describe('SEM coefficient hoist (svf-filter.md REQ-sem-coefficients-hoist-per-block)', () => {
+describe('SVF coefficient hoist (svf-filter.md REQ-svf-coefficients-hoist-per-block)', () => {
   it('a full constant array renders identically to a length-1 one', () => {
     const full = (v: number) => new Float32Array(BLOCK).fill(v);
     const gen = sine(220);
@@ -125,7 +125,7 @@ describe('SEM coefficient hoist (svf-filter.md REQ-sem-coefficients-hoist-per-bl
   });
 });
 
-describe('switching into and out of SEM (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
+describe('switching into and out of SVF (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
   /** Max |second difference| ratio across each switch, against the settled segments. */
   function switchRatios(seq: number[], over: P, f: number): number[] {
     const proc = new Processor();
@@ -144,12 +144,12 @@ describe('switching into and out of SEM (filter-models.md REQ-a-switch-into-a-mo
   }
 
   it('does not click on a held note at the default resonance', () => {
-    for (const r of switchRatios([GROWL, SEM, SCREAM, SEM, GROWL], { resonance: 0.5 }, 220)) expect(r).toBeLessThan(1.5);
+    for (const r of switchRatios([GROWL, SVF, SCREAM, SVF, GROWL], { resonance: 0.5 }, 220)) expect(r).toBeLessThan(1.5);
   });
 
   it('stays smooth where resonance rings, starting the incoming model from rest under an S-curve', () => {
     // At resonance 2 a linear fade's corner (the GROWL <-> SCREAM path) reads 7-12x;
-    // the S-curve into a model at rest keeps every SEM switch under 2x.
-    for (const r of switchRatios([GROWL, SEM, SCREAM, SEM, GROWL], { resonance: 2, cutoffNote: 70 }, 110)) expect(r).toBeLessThan(2);
+    // the S-curve into a model at rest keeps every SVF switch under 2x.
+    for (const r of switchRatios([GROWL, SVF, SCREAM, SVF, GROWL], { resonance: 2, cutoffNote: 70 }, 110)) expect(r).toBeLessThan(2);
   });
 });

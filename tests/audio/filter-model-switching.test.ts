@@ -59,7 +59,7 @@ describe('a switch mid-fade waits for the fade (filter-models.md REQ-a-switch-in
   });
 
   it('ends on the last model asked for', () => {
-    // DIODE -> SEM -> COMB on consecutive blocks settles on COMB, as COMB alone would.
+    // ACID -> SVF -> COMB on consecutive blocks settles on COMB, as COMB alone would.
     const { out } = render([4, 2, 6]);
     const alone = render([6]).out;
     const tail = (a: Float32Array) => a.subarray(a.length - 5 * BLOCK);
