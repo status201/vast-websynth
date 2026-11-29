@@ -80,6 +80,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   corners; each black key shows its bevel — two sloped sides and a longer front
   catching the light from the top left, meeting on soft diagonal corners; and a
   pressed white key sinks deeper, shaded more on its left than its right.
+- **The acid preset is rebuilt on the ACID filter.** One saw sliding between
+  tied notes, a low cutoff with a short, deep filter envelope, resonance that
+  squelches without whistling, and accents (loud notes) that open and drive the
+  filter harder, then overdrive and a dotted-eighth echo. If you have played
+  VAST before, your browser kept the old acid: pick **Delete or revert…** in the
+  Presets manager to get the new one.
 - **The app's start-up download is about 13 kB smaller.** The factory preset
   sounds now load right after start-up instead of with the app. Picking one in
   the first moment waits for them, and if they fail to load, a preset you have

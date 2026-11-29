@@ -115,19 +115,31 @@ export const FACTORY: FactoryBank = {
     'fx.reverb.on': 0,
     'master.volume': 0.75, 'voicing.mode': 0,
   },
+  // The acid line, on the ACID diode ladder (acid-filter.md): one saw an octave
+  // down, mono with a legato slide, so a tied step glides. The cutoff sits low
+  // and a short, deep filter envelope does the talking; RESO squelches without
+  // whistling (self-oscillation starts near 3.9). An accent is a loud note: it
+  // opens the filter further (VEL) and drives it harder (velocity -> DRIVE), the
+  // classic bark. The ladder thins the bass as it resonates, so the drive and an
+  // OVERDRIVE after it bring the level back; a dotted-eighth ping-pong echo.
   acid: {
     ...PLAIN_VOICE,
-    'osc1.wave': 2, 'osc1.octave': -1, 'osc1.level': 0.85,
+    'osc1.wave': 2, 'osc1.octave': -1, 'osc1.level': 1,
     'osc2.wave': 3, 'osc2.octave': -1, 'osc2.detune': 0, 'osc2.level': 0,
-    'mixer.glide': 0.055, 'glide.mode': 2,
-    'filter.cutoff': 60, 'filter.resonance': 3.2, 'filter.drive': 2.5, 'filter.envAmount': 32,
-    'env.amp.attack': 0.001, 'env.amp.decay': 0.25, 'env.amp.sustain': 0.6, 'env.amp.release': 0.08,
-    'env.fil.decay': 0.22, 'env.fil.sustain': 0, 'env.fil.release': 0.18,
-    'fx.dist.on': 1, 'fx.dist.drive': 0.55, 'fx.dist.tone': 3200, 'fx.dist.mix': 0.5,
-    'fx.delay.on': 1, 'fx.delay.time': 0.375, 'fx.delay.feedback': 0.4, 'fx.delay.mix': 0.2, 'fx.delay.sync': 0,
+    'mixer.glide': 0.06, 'glide.mode': 2,
+    'filter.model': 4, 'filter.cutoff': 47, 'filter.resonance': 3.45, 'filter.drive': 2.4,
+    'filter.envAmount': 42, 'filter.keytrack': 0.25, 'filter.velAmount': 0.55,
+    'env.amp.attack': 0.001, 'env.amp.decay': 0.4, 'env.amp.sustain': 0.7, 'env.amp.release': 0.04,
+    'env.fil.attack': 0.001, 'env.fil.decay': 0.19, 'env.fil.sustain': 0, 'env.fil.release': 0.1,
+    'mod.0.src': MOD_SRC.velocity, 'mod.0.dst': MOD_DST.drive, 'mod.0.amt': 0.4,
+    'fx.dist.on': 1, 'fx.dist.type': 1, 'fx.dist.drive': 0.6, 'fx.dist.tone': 3600, 'fx.dist.mix': 0.55,
+    // 1/8 D (SYNC_LABELS)
+    'fx.delay.on': 1, 'fx.delay.type': 1, 'fx.delay.sync': 11, 'fx.delay.time': 0.35,
+    'fx.delay.feedback': 0.32, 'fx.delay.mix': 0.16,
     'fx.reverb.on': 0,
-    'master.volume': 0.7, 'voicing.mode': 0,
+    'master.volume': 0.85, 'voicing.mode': 0,
   },
+
   // Keys — acoustic piano, electric piano, tonewheel organ, bells.
   piano: {
     ...PLAIN_VOICE,
