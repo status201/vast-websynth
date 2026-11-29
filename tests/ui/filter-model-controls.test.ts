@@ -17,7 +17,7 @@ import { openDd } from './open-dropdown';
  * index, so the category logic is pinned before the models behind it ship.
  */
 
-const RESERVED = ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant', 'comb', 'sherman'];
+const RESERVED = ['growl', 'scream', 'svf', 'rasp', 'acid', 'formant', 'comb', 'dual'];
 
 function bus(widen = false): ParamBus {
   const b = new ParamBus();
@@ -123,7 +123,7 @@ describe('the model switch (REQ-the-model-switch-shows-the-category)', () => {
   });
 
   it('shows a one-model category as that model alone, without the switch\'s well', () => {
-    // Today's registry with SEM appended: 2-POLE holds one registered model.
+    // Today's registry with SVF appended: 2-POLE holds one registered model.
     const b = new ParamBus();
     registerDefaults(b);
     b.register({ ...b.def('filter.model')!, max: 2, labels: RESERVED.slice(0, 3) });

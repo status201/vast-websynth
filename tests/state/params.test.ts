@@ -305,7 +305,7 @@ describe('ParamBus', () => {
     expect(model?.taper).toBe('discrete');
     // Append-only and permanent (filter-models.md "The model table"): the
     // registered labels are always a prefix of the table, in its order.
-    const TABLE = ['growl', 'scream', 'sem', 'ms-20', 'diode', 'formant', 'comb', 'sherman'];
+    const TABLE = ['growl', 'scream', 'svf', 'rasp', 'acid', 'formant', 'comb', 'dual'];
     const n = model!.labels!.length;
     expect(n).toBeGreaterThanOrEqual(2);
     expect(model?.labels).toEqual(TABLE.slice(0, n));

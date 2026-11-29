@@ -131,7 +131,7 @@ Scenario: A pitch change glides (REQ-comb-pitch-glides)
 
 Scenario: A switch into and out of COMB does not click (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)
   Given a sine held through the filter
-  When the model flips GROWL -> COMB -> FORMANT -> COMB -> SEM on block edges
+  When the model flips GROWL -> COMB -> FORMANT -> COMB -> SVF on block edges
   Then the output's second difference across each switch stays under 1.5x the settled signal's
 # pinned by: tests/audio/comb-filter-worklet.test.ts
 ```

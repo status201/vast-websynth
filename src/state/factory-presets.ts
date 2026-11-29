@@ -250,7 +250,7 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.7,
   },
 
-  // The SEM showcase (svf-filter.md): a 2-pole pad whose MODE the LFO walks back
+  // The SVF showcase (svf-filter.md): a 2-pole pad whose MODE the LFO walks back
   // and forth through the notch, so the hole in the spectrum sweeps like a slow
   // phaser while the body stays. A ladder has no notch to walk; flip the model
   // to GROWL to hear the movement stop.
@@ -268,7 +268,7 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.75,
   },
 
-  // The MS-20 showcase (ms20-filter.md): a mono lead with the HPF raised towards
+  // The RASP showcase (rasp-filter.md): a mono lead with the HPF raised towards
   // the cutoff, so the pair is a nasal band-pass, and RESO high enough that the
   // clipped feedback rasps on every filter-envelope strike. Drop HPF to OFF for
   // the plain 2-pole underneath; push RESO the last tenth and it whistles.
@@ -287,7 +287,7 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.7, 'voicing.mode': 0,
   },
 
-  // The DIODE showcase (diode-filter.md): one saw, mono with a legato slide, RESO
+  // The ACID showcase (acid-filter.md): one saw, mono with a legato slide, RESO
   // high and a snappy filter envelope, velocity standing in for the accent. The
   // coupled ladder thins the bass as the resonance squelches; flip to GROWL on
   // the same line to hear the body come back and the squelch go round.
@@ -340,7 +340,7 @@ export const FACTORY: FactoryBank = {
     'master.volume': 0.75,
   },
 
-  // The SHERMAN showcase (svf-filter.md): a mono bass between the two band-pass
+  // The DUAL showcase (svf-filter.md): a mono bass between the two band-pass
   // routings, the LFO walking ROUTE slowly so the two peaks move, RESO and DRIVE
   // pushed until the clipped peaks grind. Turn ROUTE to LP-LP for a plain steep
   // low-pass; push RESO past half and the feedback joins in.

@@ -60,12 +60,12 @@ function resolveOrigin(origin?: string): string {
 const FILTER_MODEL_NOTES: Readonly<Record<string, string>> = {
   growl: 'the classic 4-pole ladder (the default): warm and saturated, the bass thins as resonance rises. Low-pass only.',
   scream: 'a cleaner 4-pole ladder that keeps its low end at any resonance. "filter.shape" morphs LP24 (0) > LP12 > BP12 > HP24 (1).',
-  sem: 'a gentle 12 dB state-variable filter. "filter.shape" is MODE: low-pass at 0, notch at 0.5, high-pass at 1.',
-  'ms-20': 'a raw 2-pole low-pass that rasps as resonance rises and self-oscillates at the top. "filter.shape" is a high-pass in front of it: off at 0, a band-pass at 1.',
-  diode: 'a 303-style diode ladder for acid: rounder at low resonance, squelching at high. Low-pass only.',
+  svf: 'a gentle 12 dB state-variable filter. "filter.shape" is MODE: low-pass at 0, notch at 0.5, high-pass at 1.',
+  rasp: 'a raw 2-pole low-pass that rasps as resonance rises and self-oscillates at the top. "filter.shape" is a high-pass in front of it: off at 0, a band-pass at 1.',
+  acid: 'a 303-style diode ladder for acid: rounder at low resonance, squelching at high. Low-pass only.',
   formant: 'four band-passes on a sung vowel. "filter.shape" is the VOWEL (A 0, E 0.25, I 0.5, O 0.75, U 1); "filter.cutoff" SHIFTS every formant by (cutoff - 90) semitones, so keep it near 90 and "filter.envAmount" small; "filter.resonance" sharpens the vowel.',
   comb: 'a tuned comb that rings at a pitch. "filter.cutoff" IS that pitch as a MIDI note: with "filter.keytrack" 1 and cutoff 60 it plays in tune with the keys, and "filter.envAmount" bends it, so keep that 0 for a steady pitch. "filter.resonance" is how long it rings; "filter.shape" damps it (0 metallic, 1 soft).',
-  sherman: 'two filters at once. "filter.shape" is ROUTE: 0 one steep low-pass, 0.33 low-pass into a band-pass, 0.67 two parallel peaks, 1 a low-pass plus high-pass gap. "filter.resonance" past halfway feeds the output back; "filter.drive" grinds.',
+  dual: 'two filters at once. "filter.shape" is ROUTE: 0 one steep low-pass, 0.33 low-pass into a band-pass, 0.67 two parallel peaks, 1 a low-pass plus high-pass gap. "filter.resonance" past halfway feeds the output back; "filter.drive" grinds.',
 };
 
 /** The filter-model note both guides carry: one line per model, by index. */

@@ -10,8 +10,8 @@ import { loadWorklet } from '../worklet-harness';
 const SR = 48000;
 const BLOCK = 128;
 const GROWL = 0;
-const SEM = 2;
-const DIODE = 4;
+const SVF = 2;
+const ACID = 4;
 const FORMANT = 5;
 
 // A's and I's first two formants (the tenor table, formant-filter.md REQ-formant-uses-a-vowel-table).
@@ -139,7 +139,7 @@ describe('FORMANT under modulation (formant-filter.md REQ-formant-is-click-free-
 describe('switching into and out of FORMANT (filter-models.md REQ-a-switch-into-a-model-starts-it-clean)', () => {
   it('does not click on a held note', () => {
     const proc = new Processor();
-    const seq = [GROWL, FORMANT, SEM, FORMANT, DIODE];
+    const seq = [GROWL, FORMANT, SVF, FORMANT, ACID];
     const seg = 30 * BLOCK;
     const all = new Float32Array(seq.length * seg);
     seq.forEach((model, k) => all.set(run(proc, params({ model, resonance: 0.5 }), sine(220, 0.4), 30, k * seg), k * seg));

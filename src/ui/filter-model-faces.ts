@@ -57,11 +57,11 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
   0: { 'filter.shape': { unused: true } },
   // SCREAM: every knob as registered — fmtFilterShape already names its anchors.
   1: {},
-  // SEM: SHAPE is the LP -> NOTCH -> HP mode morph (svf-filter.md REQ-sem-shape-is-a-mode-morph).
+  // SVF: SHAPE is the LP -> NOTCH -> HP mode morph (svf-filter.md REQ-svf-shape-is-a-mode-morph).
   2: { 'filter.shape': { label: 'MODE', format: (v) => (v < 0.25 ? 'LP' : v < 0.75 ? 'NOTCH' : 'HP') } },
-  // MS-20: SHAPE is the serial high-pass, off to band-pass (ms20-filter.md REQ-ms20-shape-is-a-serial-highpass).
+  // RASP: SHAPE is the serial high-pass, off to band-pass (rasp-filter.md REQ-rasp-shape-is-a-serial-highpass).
   3: { 'filter.shape': { label: 'HPF', format: (v) => (v < 0.005 ? 'OFF' : v > 0.995 ? 'BP' : `${Math.round(v * 100)}%`) } },
-  // DIODE: a fixed low-pass (diode-filter.md REQ-diode-shape-is-unused).
+  // ACID: a fixed low-pass (acid-filter.md REQ-acid-shape-is-unused).
   4: { 'filter.shape': { unused: true } },
   // FORMANT: CUTOFF shifts the vowel, RESO sharpens it, SHAPE picks it (formant-filter.md).
   5: {
@@ -75,11 +75,11 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
     'filter.resonance': { label: 'FDBK', format: (v) => `${Math.round(combFeedback(v) * 100)}%` },
     'filter.shape': { label: 'DAMP', format: (v) => `${Math.round(v * 100)}%` },
   },
-  // SHERMAN: SHAPE morphs the two filters' routing; `-` serial, `+` parallel (svf-filter.md).
+  // DUAL: SHAPE morphs the two filters' routing; `-` serial, `+` parallel (svf-filter.md).
   7: { 'filter.shape': { label: 'ROUTE', format: (v) => ROUTES[Math.min(3, Math.max(0, Math.round(v * 3)))]! } },
 };
 
-/** SHERMAN's routing anchors, in SHAPE order (svf-filter.md REQ-sherman-shape-morphs-the-routing). */
+/** DUAL's routing anchors, in SHAPE order (svf-filter.md REQ-dual-shape-morphs-the-routing). */
 const ROUTES = ['LP-LP', 'LP-BP', 'BP+BP', 'LP+HP'];
 
 /**

@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **SHERMAN, two filters at once.** In the **SPECIAL** family, inspired by the
+- **DUAL, two filters at once.** In the **SPECIAL** family, inspired by the
   Sherman Filterbank: two multimode filters whose SHAPE becomes **ROUTE**, morphing
   smoothly from one steep low-pass, through a band-pass an octave above and two
   parallel peaks, to a gap between a low-pass and a high-pass. Raise RESO past
@@ -37,19 +37,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   talk), CUTOFF becomes **SHIFT**, moving every formant together (0 is a natural
   voice), and RESO becomes **Q**, from breathy to whistling. The new factory
   preset **vox** shows it off.
-- **DIODE, a diode-ladder filter.** In the **LADDER** family beside GROWL and
+- **ACID, a diode-ladder filter.** In the **LADDER** family beside GROWL and
   SCREAM: a 4-pole diode ladder in the manner of the classic acid bass box,
   whose stages pull on one another. It is rounder and darker at low resonance;
   as you raise RESO the bass thins and the resonance squelches, and at the very
   top it sings on its own at the cutoff note. The new factory preset **squelch**
   shows it off.
-- **MS-20, a raw 2-pole filter.** In the **2-POLE** family beside SEM: a
+- **RASP, a raw 2-pole filter.** In the **2-POLE** family beside SVF: a
   Sallen-Key low-pass whose resonance runs through a clipping feedback path, so
   it turns raspy as you push RESO and screams on its own at the very top. Its
   SHAPE knob becomes **HPF**, a high-pass in front of it that turns the pair into
   a nasal band-pass as it meets the cutoff, and DRIVE adds grit without running
   away in level. The new factory preset **rasp** shows it off.
-- **SEM, a 2-pole filter.** Pick the **2-POLE** family from the FILTER panel's
+- **SVF, a 2-pole filter.** Pick the **2-POLE** family from the FILTER panel's
   title: a 12 dB state-variable filter in the Oberheim SEM manner, gentler than
   the ladders, with a round resonance that never takes over. Its SHAPE knob
   becomes **MODE**, sweeping low-pass → notch → high-pass, and an LFO on *shape*
