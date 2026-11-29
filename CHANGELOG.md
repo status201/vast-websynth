@@ -86,6 +86,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A readout near zero no longer flips between +0 and -0.** Semitone and cent
+  knobs (DETUNE, ENV, a drum's TUNE, a sample's PITCH, the pitch bend), the EQ
+  graph's hover readout and the scratch rate's pitch now read **0** for any value
+  that rounds to zero, with no sign, and a sign only once there is a whole step
+  (or a tenth) to show. A knob at 0 reads `0c` where it used to read `+0c`.
 - **A compressor switched off no longer leaves its meter showing a reduction.**
   For a moment after the switch the compressor still runs, and its last reading
   could land on the meter after it had been cleared and stay there.
