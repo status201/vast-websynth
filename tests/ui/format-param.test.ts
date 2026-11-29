@@ -57,8 +57,22 @@ describe('a registered param that a knob has to show (REQ-tune-reads-in-semitone
       const d = bus.def(`drum.t${i}.tune`)!;
       expect(formatParam(d, 7), `drum.t${i}.tune`).toBe('+7st');
       expect(formatParam(d, -12), `drum.t${i}.tune`).toBe('-12st');
-      expect(formatParam(d, 0), `drum.t${i}.tune`).toBe('+0st');
+      expect(formatParam(d, 0), `drum.t${i}.tune`).toBe('0st');
     }
+  });
+
+  // shared-helpers.md REQ-a-signed-readout-is-signed-after-rounding. Regression:
+  // the sign came from the raw value, so a knob a hair below zero read '-0st'.
+  it('signs semitones and cents after rounding', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    const env = bus.def('filter.envAmount')!;
+    expect(formatParam(env, -0.3)).toBe('0st');
+    expect(formatParam(env, 0.4)).toBe('0st');
+    expect(formatParam(env, -0.6)).toBe('-1st');
+    const detune = bus.def('osc1.detune')!;
+    expect(formatParam(detune, -0.2)).toBe('0c');
+    expect(formatParam(detune, 7)).toBe('+7c');
   });
 
   it('formats every sampler slot PITCH the same way', () => {

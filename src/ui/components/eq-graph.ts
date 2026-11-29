@@ -9,6 +9,7 @@ import {
 import { haloText } from './canvas-text';
 import { onPaletteChange, paletteDerived, rgba } from '../theme-colors';
 import { clamp } from '../../utils/math';
+import { signed } from '../../utils/format';
 import styles from '../styles/eq.module.css';
 import { DOUBLE_TAP_MS } from './gesture-timing';
 import { dragStillHeld } from './pointer-drag';
@@ -503,7 +504,7 @@ export class EqGraph {
     const left = this.hoverX > this.cssW / 2;
     ctx.textAlign = left ? 'right' : 'left';
     ctx.textBaseline = 'top';
-    const label = `${formatHzFull(hz)}  ${db >= 0 ? '+' : ''}${db.toFixed(1)} dB`;
+    const label = `${formatHzFull(hz)}  ${signed(db, 1)} dB`;
     haloText(ctx, label, this.hoverX + (left ? -5 : 5), 3, colours().ink);
   }
 

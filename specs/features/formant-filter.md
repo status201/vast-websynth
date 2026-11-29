@@ -52,7 +52,8 @@ choir pad, which no low-pass of any kind can make.
   formant by the same interval: `(cutoff − 90)` semitones, so the registered
   default 90 leaves the table's own frequencies and a default patch switched to
   FORMANT speaks plain vowels. The readout is that interval rounded to a whole
-  semitone, signed after rounding (`+5 st`, `-3 st`, and `0 st` near 90). ENV, the
+  semitone (`+5 st`, `-3 st`, `0 st` near 90; [shared-helpers](shared-helpers.md)
+  REQ-a-signed-readout-is-signed-after-rounding). ENV, the
   filter envelope's velocity amount and KEYTRK add to it in semitones like every
   other model's cutoff (ADR-005). Each formant is clamped to
   `[FORMANT_MIN_HZ (60), 0.45·sr]`.

@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { formatBytes, megabytes, plural } from '../../src/utils/format';
+import { formatBytes, megabytes, plural, signed } from '../../src/utils/format';
+
+// shared-helpers.md REQ-a-signed-readout-is-signed-after-rounding
+describe('signed', () => {
+  it('signs what it shows, so a value that rounds to zero is unsigned', () => {
+    for (const v of [-0.3, -0, 0, 0.4]) expect(signed(v)).toBe('0');
+    for (const v of [-0.04, 0.04]) expect(signed(v, 1)).toBe('0.0');
+    expect(signed(0.6)).toBe('+1');
+    expect(signed(-0.6)).toBe('-1');
+    expect(signed(1.25, 1)).toBe('+1.3');
+    expect(signed(-12, 1)).toBe('-12.0');
+  });
+});
 
 describe('plural', () => {
   it('uses the singular for exactly one', () => {

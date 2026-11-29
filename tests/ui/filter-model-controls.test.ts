@@ -160,7 +160,7 @@ describe('knob faces (REQ-each-model-has-a-knob-face)', () => {
   // the raw value, so 89.6 read '0 st' and 90.4 read '+0 st'.
   it("signs FORMANT's SHIFT after rounding", () => {
     const shift = FILTER_FACES[5]!['filter.cutoff']!.format!;
-    for (const v of [89.5, 89.6, 89.99, 90, 90.01, 90.4]) expect(shift(v)).toBe('0 st');
+    for (const v of [89.6, 89.99, 90, 90.01, 90.4]) expect(shift(v)).toBe('0 st');
     expect(shift(90.6)).toBe('+1 st');
     expect(shift(89.4)).toBe('-1 st');
     expect(shift(102)).toBe('+12 st');

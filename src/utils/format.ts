@@ -18,5 +18,17 @@ export function formatBytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1e3))} kB`;
 }
 
+/**
+ * `+7`, `-3`, `+1.5`: a number to `digits` decimals, signed after rounding
+ * (shared-helpers.md REQ-a-signed-readout-is-signed-after-rounding), so a value
+ * that rounds to zero reads `0` / `0.0` with no sign — never `+0`, never `-0`.
+ */
+export function signed(v: number, digits = 0): string {
+  const shown = v.toFixed(digits);
+  const r = Number(shown);
+  if (r === 0) return (0).toFixed(digits);
+  return r > 0 ? `+${shown}` : shown;
+}
+
 /** Megabytes to one decimal, without the unit — for `3.1 / 7.1 MB` pairs. */
 export const megabytes = (bytes: number): string => (bytes / 1e6).toFixed(1);

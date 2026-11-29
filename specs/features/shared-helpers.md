@@ -3,7 +3,7 @@
 ```yaml
 id: shared-helpers
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture          # the layer rules these helpers live under
@@ -32,6 +32,16 @@ once, where the copies agreed and the risk was that one day they would not. This
 spec is the catalogue: what exists, where it lives, and the rule that lets each
 layer import it. [Architecture](../architecture.md) owns the layer rules themselves.
 
+## Requirements
+
+- **REQ-a-signed-readout-is-signed-after-rounding** — A readout that shows a
+  sign (`+7st`, `-3c`, `+1.5 dB`) goes through `signed(v, digits)`, which rounds
+  first and signs what it shows: a value that rounds to zero reads `0` (or
+  `0.0`) with no sign, never `+0` beside a `-0` a hair away. Signing the raw
+  value made a knob flip between `+0st` and `-0st` as it crossed zero, and a
+  number written out by hand drifts back into that, so every signed readout
+  uses the one helper.
+
 ## Technical design
 
 Pure, side-effect-free helpers under `src/utils/` — importable from **any** layer.
@@ -59,8 +69,9 @@ utils/listeners.ts:  ListenerSet<Args> — add(fn) -> disposer · emit(...args)
 utils/async.ts:      delay(ms, signal?) · withTimeout(p, ms, fallback)   # bounded waits; never reject
                      # the Engine's resume verify, the factory reset's capped wipes,
                      # the offline copy's worker poll
-utils/format.ts:     plural(n, noun) · formatBytes(bytes) · megabytes(bytes)
-                     # every count and size the UI spells out ("3 presets", "7.1 MB", "35 kB")
+utils/format.ts:     plural(n, noun) · formatBytes(bytes) · megabytes(bytes) · signed(v, digits)
+                     # every count and size the UI spells out ("3 presets", "7.1 MB", "35 kB"),
+                     # and every signed readout (REQ-a-signed-readout-is-signed-after-rounding)
 utils/offline-copy.ts: OfflineCopy state machine + the page/worker cache contract
                      # features/play-offline.md — platform code like wake-lock.ts, no UI
 utils/music.ts:      scale tables · buildQuantizeTable · diatonicChord · degreeLabel
@@ -242,6 +253,17 @@ Four smaller bodies follow the same rule:
 - **`scripts/lib/cli.mjs`** — `flag` / `flags` (the scripts' argument parsing),
   `git`, `readStdin` and `parseJson` (what the two hooks, `sdd-guard.mjs` and
   `spec-lint.mjs`, each read their input with).
+
+## Scenarios (BDD)
+
+```gherkin
+Scenario: A value that rounds to zero reads unsigned (regression, REQ-a-signed-readout-is-signed-after-rounding)
+  Given a signed readout with whole-number or one-decimal precision
+  When the value is -0.3, 0 or +0.4 (or -0.04 at one decimal)
+  Then it reads "0" (or "0.0"), never "+0" or "-0"
+  And -0.6 reads "-1" and +0.6 reads "+1"
+# pinned by: tests/utils/format.test.ts, tests/ui/format-param.test.ts, tests/ui/scratch-graph.test.ts
+```
 
 ## Tests & verification
 
