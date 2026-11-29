@@ -80,6 +80,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   corners; each black key shows its bevel — two sloped sides and a longer front
   catching the light from the top left, meeting on soft diagonal corners; and a
   pressed white key sinks deeper, shaded more on its left than its right.
+- **The app's start-up download is about 13 kB smaller.** The factory preset
+  sounds now load right after start-up instead of with the app. Picking one in
+  the first moment waits for them, and if they fail to load, a preset you have
+  stored still plays and the Presets manager still opens.
 - **The synth and effect panels are screwed to the faceplate**, two small
   Phillips screws each: at the top corners of the synth panels and the bottom
   corners of the effects. The WAH has lost one.

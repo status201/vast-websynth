@@ -22,11 +22,11 @@
     <title>VAST G1-J8 — Free Browser Synthesizer, Sequencer &amp; Drum Machine</title>
     <meta
       name="description"
-      content="VAST G1-J8 is a free in-browser polyphonic synthesizer: dual oscillators, a Moog-style 4-pole ladder filter, ADSR + LFO, a 16-step sequencer, drum machine, and mic sampler. No install, no signup — built on the Web Audio API."
+      content="VAST G1-J8 is a free in-browser polyphonic synthesizer: dual oscillators, eight filter models from Moog and 303-style ladders to formant and comb, ADSR + LFOs, a 16-step sequencer, drum machine, and mic sampler. No install, no signup — built on the Web Audio API."
     />
     <meta
       name="keywords"
-      content="web synthesizer, online synth, browser synthesizer, Web Audio API, polyphonic synthesizer, subtractive synthesis, ladder filter, step sequencer, drum machine, sampler, arpeggiator, MIDI synth, free synth online, VAST G1-J8, music maker"
+      content="web synthesizer, online synth, browser synthesizer, Web Audio API, polyphonic synthesizer, subtractive synthesis, ladder filter, formant filter, step sequencer, drum machine, sampler, arpeggiator, MIDI synth, free synth online, VAST G1-J8, music maker"
     />
     <meta name="author" content="Gijs Oliemans" />
     <meta name="application-name" content="VAST G1-J8" />
@@ -39,7 +39,7 @@
     <meta property="og:title" content="VAST G1-J8 — Free Browser Synthesizer" />
     <meta
       property="og:description"
-      content="A polyphonic Web Audio synth with a Moog-style ladder filter, sequencer, drum machine, and mic sampler. Runs in the browser — nothing to install."
+      content="A polyphonic Web Audio synth with eight filter models, sequencer, drum machine, and mic sampler. Runs in the browser — nothing to install."
     />
     <meta property="og:image" content="https://vast.status201.com/og-card.png" />
     <meta property="og:image:type" content="image/png" />
@@ -53,7 +53,7 @@
     <meta name="twitter:title" content="VAST G1-J8 — Free Browser Synthesizer" />
     <meta
       name="twitter:description"
-      content="A polyphonic Web Audio synth with ladder filter, sequencer, drum machine, and mic sampler. Runs in the browser."
+      content="A polyphonic Web Audio synth with eight filter models, sequencer, drum machine, and mic sampler. Runs in the browser."
     />
     <meta name="twitter:image" content="https://vast.status201.com/og-card.png" />
     <meta name="twitter:image:alt" content="VAST G1-J8 synthesizer card" />
@@ -66,7 +66,7 @@
         "alternateName": "WebSynth",
         "url": "https://vast.status201.com/",
         "image": "https://vast.status201.com/og-card.png",
-        "description": "A free browser-based polyphonic subtractive synthesizer with a Moog-style 4-pole ladder filter, dual oscillators, sub oscillator, unison, two ADSR envelopes, LFO, an FX chain (dirt: overdrive, distortion and fuzz; wah, phaser, delay, reverb), a 16-step note sequencer, an 8-track drum machine, an 8-slot mic/file sampler, song-chain arrangement, live DJ FX, and WAV/MP3 export. Built on the Web Audio API in vanilla TypeScript.",
+        "description": "A free browser-based polyphonic subtractive synthesizer with eight filter models (Moog and 303-style ladders, SEM, MS-20, formant, comb and a dual filter), dual oscillators, sub oscillator, unison, two ADSR envelopes, two LFOs, an FX chain (EQ; dirt: overdrive, distortion and fuzz; wah, phaser, flanger, chorus, delay, reverb), a 16-step note sequencer, an 8-track drum machine, an 8-slot mic/file sampler, song-chain arrangement, live DJ FX, a master limiter, and WAV/MP3 export. Built on the Web Audio API in vanilla TypeScript.",
         "applicationCategory": "MultimediaApplication",
         "applicationSubCategory": "Music Synthesizer",
         "operatingSystem": "Any (modern web browser with Web Audio API)",
@@ -85,9 +85,10 @@
           "8-voice polyphony with mono/poly and glide",
           "Dual oscillators plus noise and a sub oscillator",
           "Unison voice-stacking with detune spread",
-          "Moog-style 4-pole ladder filter (AudioWorklet)",
-          "Two ADSR envelopes and a routable LFO",
-          "FX chain: dirt (overdrive, distortion, fuzz), wah, phaser, delay, reverb",
+          "Eight filter models: Moog and 303-style ladders, SEM, MS-20, formant, comb and a dual filter (AudioWorklet)",
+          "Two ADSR envelopes and two routable LFOs",
+          "FX chain: EQ, dirt (overdrive, distortion, fuzz), wah, phaser, flanger, chorus, delay, reverb",
+          "Lookahead master limiter",
           "Arpeggiator, 16-step sequencer, drum machine",
           "8-slot sampler with in-app mic recording and editing",
           "Song-chain arrangement and live DJ FX",
@@ -128,9 +129,9 @@
         <h2>What it does</h2>
         <ul>
           <li>8-voice polyphonic synth: dual oscillators, sub oscillator, noise, and unison.</li>
-          <li>Moog-style 4-pole ladder filter with resonance and drive.</li>
-          <li>Two ADSR envelopes and an LFO routable to cutoff, pitch, amp, or pulse width.</li>
-          <li>FX chain: dirt (overdrive, distortion, fuzz), wah, phaser, delay, and reverb.</li>
+          <li>Eight filter models, from Moog and 303-style ladders to SEM, MS-20, formant, comb and a dual filter.</li>
+          <li>Two ADSR envelopes and two LFOs routable to cutoff, pitch, amp, pulse width, pan and more.</li>
+          <li>FX chain: EQ, dirt (overdrive, distortion, fuzz), wah, phaser, flanger, chorus, delay, and reverb, ending in a master limiter.</li>
           <li>Arpeggiator, 16-step note sequencer, 8-track drum machine, and an 8-slot sampler.</li>
           <li>Record and edit samples from your microphone, build song-chain arrangements, and apply live DJ FX.</li>
           <li>Export to WAV/MP3 and save/load songs as portable JSON files. Play with the on-screen keyboard, your computer keyboard, or Web MIDI.</li>

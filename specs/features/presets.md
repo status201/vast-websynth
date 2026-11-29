@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 20
+version: 21
 owner: core
 related:
   - architecture
@@ -38,9 +38,8 @@ Save/recall of a **sound** (the scalar param snapshot only) — distinct from a
 
 A preset is just the sound's slice of a `ParamBus.snapshot()` (a `Record<string, number>`), so saving
 and loading are trivial bus operations and any new sound param is captured automatically.
-Factory presets are seeded into `localStorage` on first boot so the dropdown is
-never empty. Presets deliberately **do not** include pattern/song state — that is
-what songs are for.
+The factory names ship at boot, so the dropdown is never empty. A preset is
+only a sound (REQ-a-preset-is-only-a-sound).
 
 Two files let a sound leave the browser, with the vintage naming: a **preset** is
 one sound, a **bank** a collection (Roland JX/Juno: PATCH + BANK; Yamaha DX7:
@@ -60,27 +59,18 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   pedal left heel-down or a wheel held off-centre never saves into a sound.
 - **REQ-factory-presets-span-the-instrument-families** — The factory presets
   (`FACTORY_NAMES`) are seeded by `ensureFactoryPresets()` after boot (if absent,
-  or an older seed — REQ-an-older-factory-seed-is-refreshed). Sixteen cover
+  or an older seed — REQ-an-older-factory-seed-is-refreshed). Seventeen cover
   the core instrument families: basses (`bass`, `upright`, `pbass`, `reese`,
   `acid`), keys (`piano`, `rhodes`, `b3`, `bells`), ensemble/poly (`pad`,
-  `solina`, `brass`), leads/plucks (`lead`, `pluck`) and FX basses (`wobble`).
-  `summer` is a mid-70s lead in the ARP 2600 manner: one saw in mono, a slow
-  glide that is always on, and a long tail made of the SPACE ECHO's spring
-  ([delay-types](delay-types.md)) into the reverb. `rhodes` is a suitcase
-  electric piano: LFO 1 auto-pans the synth bus at 1/8 (the amp's "vibrato") and
-  LFO 2 adds a light 1/16 tremolo, both tempo-locked. Velocity drives the filter,
-  its envelope peak through `filter.velAmount` and its saturation through a
-  matrix route to `drive`, so a hard note barks and a soft one stays round.
-  The remaining three — `ember`, `vellum`, `prism` — are the SCREAM-model
-  showcases that arrived with [filter-models](filter-models.md); each leans on
-  something GROWL cannot do, so flipping the model switch on one is the A/B.
-  Each later model has one, in model order: `hollow`, `rasp`, `squelch`,
-  `vox`, `breath`, `tank`.
-  Five more are the [cross-modulation](cross-modulation.md) and
-  [oscillator-sync](oscillator-sync.md) showcases — FM (`tines`, `chime`,
-  `growl`), ring mod (`clang`) and hard sync (`tear`) — each built on something
-  the plain oscillators cannot do, and each one's A/B a single knob turned to 0
-  (each described in `factory-presets.ts`).
+  `solina`, `brass`), leads/plucks (`lead`, `pluck`, `summer`), FX basses
+  (`wobble`) and the boot patch `basic`. The rest are **showcases**, each built
+  on something the plain synth cannot do, so its A/B is one switch or knob:
+  three for SCREAM (`ember`, `vellum`, `prism`) and one for each later filter
+  model, in model order (`hollow`, `rasp`, `squelch`, `vox`, `breath`, `tank`;
+  [filter-models](filter-models.md)), and five for FM (`tines`, `chime`,
+  `growl`), ring mod (`clang`) and hard sync (`tear`)
+  ([cross-modulation](cross-modulation.md), [oscillator-sync](oscillator-sync.md)).
+  Each sound's character is written beside it in `factory-presets.ts`.
 - **REQ-a-factory-preset-sets-the-full-sound** — Every factory preset sets the
   **full sound** (all osc/sub/unison/ drift/mixer/glide/filter/env/LFO params —
   *both* LFOs, including their `.sync` — plus every synth-FX `.on` flag), so
@@ -88,14 +78,13 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   patch leaks through (per the
   [add-a-factory-preset](../recipes/add-a-factory-preset.md) recipe).
   - The loader also resets what a preset omits
-    (REQ-loading-a-preset-starts-from-the-default-sound), but complete banks still
-    matter: a bank file must stand on its own. The invariant is pinned by a test,
-    not by the recipe's prose, because every new param can slip it.
+    (REQ-loading-a-preset-starts-from-the-default-sound), but a bank file must
+    stand on its own, and every new param can slip it, so a test pins it.
   - Every bank pins `osc1.fm`, `osc1.ring`, `osc2.sync`, both `pulseWidth`s and the
     six `mod.N.src` unconditionally, from one shared `PLAIN_VOICE` baseline each
     bank spreads first (it also carries the values most banks share: no sub, one
     unison voice, both LFOs parked), so each bank lists only what defines it and
-    the entry chunk stays small ([runtime-performance](runtime-performance.md)).
+    the bank stays small (REQ-the-factory-bank-loads-after-boot).
     `fx.reverb.on` is kept in every bank: an effect on by default would switch on,
     unasked, in a bank that forgot it.
   - **Engaged-only sub-params.** `osc2.syncPitch`, a matrix row's `dst` / `amt`,
@@ -111,9 +100,8 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   sounds wrong (a newer factory value is not the default the loader fills in),
   shows as modified and exports stale. So once the bank is in, `load()` serves
   the current definition over an older seed even before (or without) the rewrite.
-  - A slot that differs on any value is left alone. An edit and a factory value
-    retuned between releases cannot be told apart, and keeping a user's sound
-    wins.
+  - A slot that differs on any value is kept: an edit and a factory value
+    retuned between releases look alike, and the user's sound wins.
   - A seed the storage refuses is skipped, never thrown out of the boot
     ([storage-failures](storage-failures.md) REQ-seeding-never-fails-the-boot).
 - **REQ-list-merges-factory-and-user-names** — `list()` merges factory names
@@ -679,16 +667,12 @@ Scenario: An import does not relabel the selector (REQ-rebuilding-options-never-
   `tests/state/song-pin.test.ts`, `tests/ui/preset-manager-modal.test.ts`,
   `tests/ui/preset-pick.test.ts` — `npm test`
 - E2E: `e2e/presets.spec.ts` — `npm run e2e`
-- Typecheck: `npm run typecheck`
 
 ## Open questions / future
 
-- New sound params join presets automatically via `snapshot()`; their **no-op defaults**
-  keep old presets sounding the same (see [add-a-parameter](../recipes/add-a-parameter.md)).
-- **Promoting the pinned song sound** to a stored preset (REQ-a-songs-sound-is-a-selectable-entry) has no button.
-  It needs none — Save already stores the live patch, and while the pinned sound
-  is selected the live patch *is* it. A dedicated "keep this" action would be a
-  second door to the same result ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1).
+- **Promoting the pinned song sound** to a stored preset needs no button: while
+  it is selected the live patch *is* it, and Save stores the live patch. A "keep
+  this" action would be a second door ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1).
 - Bank files carry no `version` migration path beyond the tag; if the `Snapshot`
   shape ever stops being flat `Record<string, number>` this needs
   [ADR-007](../decisions/adr-007-songfile-additive-versioning.md)-style additive

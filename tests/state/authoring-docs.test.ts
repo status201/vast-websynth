@@ -20,8 +20,8 @@ import {
 } from '../../src/state/patterns';
 import { SONG_VERSION } from '../../src/state/song';
 import { KNOWN_SONG_VERSIONS } from '../../src/state/song-version';
-import { ParamBus, registerDefaults } from '../../src/state/params';
-import { buildAuthoringGuide, paramTable } from '../../src/state/authoring-guide';
+import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
+import { buildAuthoringGuide, buildPresetGuide, paramTable } from '../../src/state/authoring-guide';
 import { PRESET_FORMAT, BANK_FORMAT } from '../../src/state/preset-validate';
 import { isPatchParam } from '../../src/state/preset-session';
 import { buildParamCatalog, PARAMS_FORMAT, PARAMS_VERSION } from '../../src/state/param-catalog';
@@ -202,6 +202,27 @@ describe('the published canonical version', () => {
  * The preset schemas are the machine-readable mirror of `preset-validate.ts`
  * (preset-authoring.md REQ-preset-schemas-are-published) — the same drift risk as the song pair.
  */
+// preset-authoring.md REQ-preset-guide-is-generated. Regression: the guides named
+// the eight filter models only as labels in the PARAMS table, so an agent had
+// no way to know that FORMANT's and COMB's cutoff is not a cutoff.
+describe('the filter-model note', () => {
+  const bus = new ParamBus();
+  registerDefaults(bus);
+  const guides = { song: buildAuthoringGuide(bus, ''), preset: buildPresetGuide(bus, '') };
+
+  for (const [name, text] of Object.entries(guides)) {
+    it(`explains every filter model in the ${name} guide`, () => {
+      FILTER_MODEL_LABELS.forEach((label, i) => {
+        const line = text.split(/\r?\n/).find((l) => l.startsWith(`  ${i} ${label.toUpperCase()}: `));
+        expect(line, `${label} (filter.model ${i})`).toBeDefined();
+        expect(line!.length, `${label} has a note, not just a name`).toBeGreaterThan(`  ${i} ${label}: `.length + 20);
+      });
+      expect(text).toMatch(/FORMANT: .*SHIFTS every formant by \(cutoff - 90\)/);
+      expect(text).toMatch(/COMB: .*"filter\.cutoff" IS that pitch/);
+    });
+  }
+});
+
 describe('the published preset schemas', () => {
   const preset = JSON.parse(read('schema/websynth-preset.schema.json')) as Record<string, any>;
   const bank = JSON.parse(read('schema/websynth-preset-bank.schema.json')) as Record<string, any>;

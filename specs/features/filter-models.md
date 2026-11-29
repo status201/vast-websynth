@@ -205,9 +205,9 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   `g ∈ (0,1)` are strictly stable, so no state can exceed it. Measured worst
   case — full-scale noise × `drive 8` × `resonance 4.2` × HP24 — peaks near 13,
   inside the ceiling GROWL's own boundedness test already uses. Stable also
-  means cheap at rest: both models flush a pole state below 1e-20 (−400 dB) to 0
-  at block end, so a silent voice's decaying poles never run through the slow
-  subnormal range.
+  means cheap at rest: every model flushes a state below 1e-20 (−400 dB) to 0
+  at block end (COMB also each sample it writes to its delay line), so a silent
+  voice's decaying states never run through the slow subnormal range.
 - **REQ-shape-morphs-the-pole-mix** — `filter.shape` (`[0, 1]`, **default `0`**)
   morphs the pole mix across four anchors — **LP24 → LP12 → BP12 → HP24** — as a
   linear crossfade between adjacent anchors. `0` is LP24, so the default is a

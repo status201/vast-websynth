@@ -3,7 +3,7 @@
 ```yaml
 id: preset-authoring
 status: implemented
-version: 5
+version: 6
 owner: tooling
 related:
   - presets
@@ -99,7 +99,11 @@ passes it.
   QUICKSTART preset that is valid as written, both file shapes, SOUND DESIGN
   NOTES (cutoff is a MIDI note; the envelope shapes that make a pluck vs a pad;
   mono/glide; unison/drift/sub; **every FX has an `.on` flag**;
-  acid/reese/rhodes recipes), and the live PARAMS table. Both the song and
+  acid/reese/rhodes recipes; **every filter model**, with what it is for and
+  what CUTOFF, RESO and SHAPE mean under it), and the live PARAMS table. The
+  filter-model note is one table in `authoring-guide.ts`, keyed by
+  `FILTER_MODEL_LABELS` and shared with the song guide, so a model added
+  without a note fails the docs test rather than reaching an agent unexplained. Both the song and
   preset guides render that table through the shared `paramTable(bus, filter?)`;
   the preset guide passes `isPatchParam`, so a sound's table lists only a
   sound's parameters.
@@ -266,6 +270,12 @@ Scenario: The preset guide is a sound's guide, not a song's
   Then its PARAMS table holds "filter.cutoff" but not "transport.bpm"
   And it cites both published preset schema URLs absolutely
 # pinned by: tests/mcp/tools.test.ts
+
+Scenario: Both guides explain every filter model (regression, REQ-preset-guide-is-generated)
+  When buildPresetGuide(bus) and buildAuthoringGuide(bus) are generated
+  Then each names every FILTER_MODEL_LABELS entry with its "filter.model" index
+  And says what "filter.cutoff" means under FORMANT (a shift around 90) and COMB (a pitch)
+# pinned by: tests/state/authoring-docs.test.ts
 ```
 
 ## Tests & verification

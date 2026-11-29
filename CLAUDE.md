@@ -114,7 +114,7 @@ material keyed by feature name).
 | `src/state/patterns.ts`, `src/state/pattern-model.ts` (the step/track types and factories `patterns.ts` re-exports) | `features/banks.md`, `features/step-settings.md`, ADR-004 |
 | `src/state/song*.ts`, `src/state/serialize.ts` | `features/song-mode.md`, `features/song-file.md` (the format), `recipes/evolve-the-song-format.md`, ADR-007/011/013 |
 | the **Song panel** (`ui/panels/song-panel.ts`, `song-session.ts`, `song-io.ts`, `demo-loader.ts`) | `features/song-mode.md`, `features/session-autosave.md`, `features/demo-library.md` — the panel keeps the DOM; the loaded song's state is `SongSession`, and every demo comes through `demo-loader.ts` |
-| `src/state/preset*.ts` | `features/presets.md`, `features/preset-authoring.md`, `recipes/add-a-factory-preset.md` |
+| `src/state/preset*.ts`, `factory-presets.ts` (the sounds) | `features/presets.md`, `features/preset-authoring.md`, `recipes/add-a-factory-preset.md` |
 | `src/state/demos/` | `recipes/add-a-demo-song.md` (data drop-in — SDD-exempt) |
 | `src/audio/engine.ts`, `engine-params.ts` | `specs/architecture.md`, ADR-008, ADR-009 — the binders in `engine-params.ts` subscribe in boot order, so moving a subscription between them is a behaviour change |
 | the **version** a build shows or compares — `__APP_VERSION__` / `__APP_BUILD__` (`vite.config.ts`, `scripts/lib/build-id.mjs`) | `features/build-id.md` — compare and key on `__APP_VERSION__` (version-skew, the worker's `?v=`, the offline manifest); `__APP_BUILD__` (`2.22.1+7.c09145c`, git-derived) is display only, for the About card and the copied reports |

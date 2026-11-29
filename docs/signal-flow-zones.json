@@ -42,7 +42,7 @@
     {
       "id": "master",
       "title": "Master & output",
-      "blurb": "The three buses sum, pass the DJ FILTER, the MASTER COMP and the MASTER VOL, and leave as stereo.",
+      "blurb": "The three buses sum, pass the DJ FILTER, the MASTER COMP, the MASTER VOL and the LIMITER, and leave as stereo.",
       "x": 5740,
       "y": 250,
       "w": 1520,

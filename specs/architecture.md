@@ -502,16 +502,16 @@ into the committed demos and share links.)
 - **Filter cutoff is a MIDI note number, not Hz.** The ladder filter worklet takes
   `cutoffNote` so envelope/LFO modulators sum in **semitones** via Web Audio's
   native `AudioParam` input summation. Keep modulation additive in semitone space.
-- **AudioWorklets** (`ladder-filter`, `hardware-compressor`, `recorder`, `sync-osc`,
-  `flanger`, `reverse-delay`) live as plain JS in `public/worklets/` and must be
-  `loadModule()`-ed (awaited) before the nodes that use them are created.
-  `Engine.init()` is async for this reason. Three load in `init()`; the other three
+- **AudioWorklets** (`ladder-filter`, `hardware-compressor`, `recorder`, `limiter`,
+  `sync-osc`, `flanger`, `reverse-delay`) live as plain JS in `public/worklets/` and
+  must be `loadModule()`-ed (awaited) before the nodes that use them are created.
+  `Engine.init()` is async for this reason. Four load in `init()`; the other three
   load on first use — `sync-osc` when sync is first engaged
   ([`features/oscillator-sync.md`](features/oscillator-sync.md)
   REQ-the-pair-is-built-on-first-use), `flanger` with the flanger's lazy DSP
   ([`features/flanger.md`](features/flanger.md)) and `reverse-delay` with the
   delay's REVERSE type ([`features/delay-types.md`](features/delay-types.md)).
-  All six are precached by the service worker (`CORE_ASSETS` in `public/sw.js`).
+  All seven are precached (`CORE_ASSETS` in the service worker, `public/sw.js`).
 - **DSP worklets favour _musical, stable, cheap_ over physical accuracy** —
   perceived behaviour first, bounded/no-NaN output always, minimal per-sample
   cost. The multiplier differs per worklet and it is worth being exact about

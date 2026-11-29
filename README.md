@@ -274,6 +274,8 @@ npm run check:params # fail if a parameter was added without regenerating
 npm run clean:demos  # rewrite src/state/demos/ to canonical form + reindex
 npm run check:demos  # fail if the demo index drifted
                      # (prebuild runs clean:demos + gen:params automatically)
+npm run docs:diagram # redraw the signal-flow posters (docs/) from scripts/diagram/
+npm run check:diagram # measure them in Chromium: text in its box, labels clear (e2e runs it too)
 
 # Build budget and CSS (CI's build job runs check:bundle after the build)
 npm run check:bundle        # fail if the entry chunk is over 500 kB (run after build)
@@ -463,7 +465,8 @@ src/
     pattern-model.ts the step and track types, machine constants, factories and clamps
                      (re-exported by patterns.ts)
     meter.ts         the bar, the grid and each lane's window (see specs ADR-019)
-    preset.ts        factory bank + localStorage persistence
+    preset.ts        the factory names, localStorage persistence and the door to the bank
+    factory-presets.ts  the factory sounds, loaded right after boot (not in the entry chunk)
     preset-file.ts   preset/bank file build, parse + import planning (pure)
     song.ts          full-song build/apply + localStorage slots + the demo list
     song-validate.ts, song-version.ts, serialize.ts
@@ -510,6 +513,7 @@ public/              static files served as-is: sw.js (offline), theme-boot.js, 
 public/worklets/     ladder-filter.js, compressor.js, limiter.js, recorder.js, sync-osc.js, flanger.js, reverse-delay.js (audio thread)
 specs/               the architecture: architecture.md, features/, recipes/, decisions/ (ADRs)
 docs/                the signal-flow poster (light + dark SVG) and its zone manifest — generated
+                     by npm run docs:diagram
 scripts/             build and dev tooling: release, benches, generators, spec-lint, sdd-guard,
                      css-cascade/, diagram/ (the signal-flow poster) and mcp/ (the MCP server)
 tests/               Vitest unit tests, mirroring src/ (outside src/ on purpose)

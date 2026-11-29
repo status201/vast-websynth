@@ -19,7 +19,7 @@
  * now fails on any canonical example that names a different version.
  */
 import type { ParamBus } from './params';
-import { DRUM_TRACK_LABELS, NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS } from './params';
+import { DRUM_TRACK_LABELS, NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, FILTER_MODEL_LABELS } from './params';
 import { isPatchParam } from './preset-session';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-validate';
 import { SONG_VERSION } from './song-version';
@@ -48,6 +48,30 @@ const REQUEST_PLACEHOLDER =
 function resolveOrigin(origin?: string): string {
   if (origin !== undefined) return origin;
   return typeof window !== 'undefined' && window.location ? window.location.origin : '';
+}
+
+/**
+ * What each filter model is for and what its knobs mean, keyed by
+ * `FILTER_MODEL_LABELS` (preset-authoring.md REQ-preset-guide-is-generated). An
+ * agent reads only the label from the PARAMS table, and under FORMANT and COMB
+ * "filter.cutoff" is not a cutoff at all. A model added without a line here
+ * fails tests/state/authoring-docs.test.ts.
+ */
+const FILTER_MODEL_NOTES: Readonly<Record<string, string>> = {
+  growl: 'the classic 4-pole ladder (the default): warm and saturated, the bass thins as resonance rises. Low-pass only.',
+  scream: 'a cleaner 4-pole ladder that keeps its low end at any resonance. "filter.shape" morphs LP24 (0) > LP12 > BP12 > HP24 (1).',
+  sem: 'a gentle 12 dB state-variable filter. "filter.shape" is MODE: low-pass at 0, notch at 0.5, high-pass at 1.',
+  'ms-20': 'a raw 2-pole low-pass that rasps as resonance rises and self-oscillates at the top. "filter.shape" is a high-pass in front of it: off at 0, a band-pass at 1.',
+  diode: 'a 303-style diode ladder for acid: rounder at low resonance, squelching at high. Low-pass only.',
+  formant: 'four band-passes on a sung vowel. "filter.shape" is the VOWEL (A 0, E 0.25, I 0.5, O 0.75, U 1); "filter.cutoff" SHIFTS every formant by (cutoff - 90) semitones, so keep it near 90 and "filter.envAmount" small; "filter.resonance" sharpens the vowel.',
+  comb: 'a tuned comb that rings at a pitch. "filter.cutoff" IS that pitch as a MIDI note: with "filter.keytrack" 1 and cutoff 60 it plays in tune with the keys, and "filter.envAmount" bends it, so keep that 0 for a steady pitch. "filter.resonance" is how long it rings; "filter.shape" damps it (0 metallic, 1 soft).',
+  sherman: 'two filters at once. "filter.shape" is ROUTE: 0 one steep low-pass, 0.33 low-pass into a band-pass, 0.67 two parallel peaks, 1 a low-pass plus high-pass gap. "filter.resonance" past halfway feeds the output back; "filter.drive" grinds.',
+};
+
+/** The filter-model note both guides carry: one line per model, by index. */
+function filterModelNote(): string {
+  const rows = FILTER_MODEL_LABELS.map((l, i) => `  ${i} ${l.toUpperCase()}: ${FILTER_MODEL_NOTES[l] ?? ''}`);
+  return `- "filter.model" picks the filter; switching keeps the loudness. Each uses the same six knobs:\n${rows.join('\n')}`;
 }
 
 /**
@@ -247,6 +271,7 @@ KEY — four params in "params", all off by default. Set them when they describe
 
 NOTES
 - "filter.cutoff" is a MIDI NOTE NUMBER, not Hz. Filter env/LFO modulate it additively in semitones.
+${filterModelNote()}
 - Machines with hits turn on automatically ("seq.on"/"drum.on"/"sampler.on"/"motion.on" are set to 1
   when a bank has steps and you didn't set the param yourself); set e.g. "seq.on": 0 to keep one silent on load.
 - For a resonant, moving filter (acid/disco bass), use high "filter.resonance", a fast "env.fil.decay",
@@ -472,6 +497,7 @@ Names (the file's and each preset's) are up to ${MAX_NAME_CHARS} characters; a l
 SOUND DESIGN NOTES
 - "filter.cutoff" is a MIDI NOTE NUMBER (30..130), NOT Hz — 60 is middle C, +12 is an octave up. The
   filter envelope ("filter.envAmount", in semitones) and the LFO add to it in the same semitone space.
+${filterModelNote()}
 - The shape of a sound is mostly: waveforms + octaves, cutoff/resonance, and the two envelopes.
   Percussive (pluck/bass stab): tiny attack, short "env.fil.decay", "env.fil.sustain" 0, high
   "filter.envAmount". Sustained (pad/strings): long attacks and releases, sustain near 1, low envAmount.
