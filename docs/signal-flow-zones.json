@@ -145,7 +145,7 @@
       "blurb": "The STEP SEQUENCER plays four tracks of notes; the MOTION SEQUENCER automates knobs. POLYPHONY hands each note to a free voice, with unison, glide and voice stealing.",
       "x": 1258,
       "y": 288,
-      "w": 864,
+      "w": 844,
       "h": 650
     },
     {
@@ -521,7 +521,7 @@
       "zone": "seqs",
       "x": 1800,
       "y": 300,
-      "w": 310,
+      "w": 290,
       "h": 360
     },
     {
@@ -582,18 +582,18 @@
       "id": "filter",
       "title": "FILTER",
       "zone": "voice",
-      "x": 2900,
+      "x": 2884,
       "y": 470,
-      "w": 250,
+      "w": 292,
       "h": 300
     },
     {
       "id": "spread",
       "title": "SPREAD",
       "zone": "voice",
-      "x": 3480,
+      "x": 3504,
       "y": 545,
-      "w": 180,
+      "w": 166,
       "h": 150
     },
     {

@@ -3,7 +3,7 @@
 ```yaml
 id: signal-flow-map
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture          # "Audio graph" — the source of truth the poster illustrates
@@ -59,6 +59,17 @@ the diagram, and the viewer knows nothing about synths.
   posters print `package.json`'s version, so `npm run release` redraws them
   with the bump (before its build), and `tests/signal-flow/assets.test.ts`
   fails a committed poster that differs from a fresh draw.
+- **REQ-the-poster-text-fits-and-labels-sit-clear** — In both posters, every
+  block's text stays inside its box, and every wire label's text stays on its
+  plate. No label sits on a block, a Σ / × node or its caption, another label or
+  a note, or straddles a dashed frame or band, or covers a wire of another kind.
+  A note may sit wholly inside a block (the MIXER's Σ) but not half over one.
+  The generator has no font metrics, so this is measured in a real browser, as
+  shipped and again in Arial: viewers without Segoe UI, CI's Linux among them,
+  get Arial's metrics, and a line can fit one face and not the other. Where a
+  bus runs through a gap too narrow for a level label, the label reads along
+  the wire instead. The rules are `scripts/diagram/signal-flow/audit.mjs`, run
+  by `npm run check:diagram` and in CI by `e2e/signal-flow-poster.spec.ts`.
 - **REQ-the-poster-is-csp-safe** — Both posters carry no `<style>` element, no
   `style=""` attribute and no external reference, and every `id` starts `sf-`:
   the shipped policy drops inline styles (untrusted-input.md
@@ -209,6 +220,13 @@ Scenario: The committed posters stay inside the CSP (REQ-the-poster-is-csp-safe)
   And the generator still writes exactly the committed zone manifest
 # pinned by: tests/signal-flow/assets.test.ts
 
+Scenario: The posters' text fits and their labels sit clear (regression, REQ-the-poster-text-fits-and-labels-sit-clear)
+  Given docs/signal-flow-light.svg and docs/signal-flow-dark.svg, each rendered as shipped and in Arial
+  When every block's text, wire label, note and node is measured
+  Then no text leaves its block or its label plate
+  And no label sits on a block, a node, another label or a note, across a dashed frame, or over a wire of another kind
+# pinned by: e2e/signal-flow-poster.spec.ts
+
 Scenario: Opening shows the overview (REQ-the-map-opens-on-the-overview)
   Given the map mounted from a poster and its manifest
   Then the hotspots are the top-level areas and the panel shows the intro
@@ -270,7 +288,8 @@ Scenario: It reads and moves well (REQ-the-map-can-be-explored-freely)
   `tests/signal-flow/help-links.test.ts`, `tests/signal-flow/assets.test.ts`
   (node), `tests/ui/signal-flow-map.test.ts` and `tests/ui/signal-flow-open.test.ts`
   (jsdom) — `npm test`.
-- `e2e/signal-flow.spec.ts` — `npm run e2e`.
+- `e2e/signal-flow.spec.ts`, `e2e/signal-flow-poster.spec.ts` — `npm run e2e`.
+  The poster's layout alone, without the app: `npm run check:diagram`.
 - The shipped CSP: `npm run build && npx vite preview`, open the map, and see
   styled text with no `securitypolicyviolation` (`vite dev` relaxes the policy).
 

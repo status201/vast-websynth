@@ -6,7 +6,7 @@
 // legend. Within a layer, elements stack in the order they were drawn.
 
 import { HEAD, LINE, MONO, TEXT_STYLES, WIRE_TYPES } from './theme.mjs';
-import { dedupe, esc, midOfLongest, n, rpath, shorten, textW } from './geometry.mjs';
+import { boldW, dedupe, esc, midOfLongest, n, rpath, shorten, textW } from './geometry.mjs';
 import { createZones } from './zones.mjs';
 
 // A block's ports: a point on its edge, by default the edge's midpoint, else
@@ -158,8 +158,8 @@ export function createCanvas(P) {
   // ── wires ──
   // o.arrow false → no arrowhead · o.from 'bus' → starts on a bus (dot, no gap)
   // · o.dot1 → a junction dot at the far end · o.h0 / o.h1 → the gap left
-  // at each end · o.label (+ o.at, o.anchor) → a label, by default mid-way
-  // along the longest run.
+  // at each end · o.label (+ o.at, o.anchor, o.vertical) → a label, by
+  // default mid-way along the longest run.
   function wire(type, pts, o = {}) {
     pts = dedupe(pts);
     const wt = WIRE_TYPES[type];
@@ -184,14 +184,22 @@ export function createCanvas(P) {
     L.wires.push(s);
     if (o.label) {
       const [lx, ly] = o.at ?? midOfLongest(pts);
-      label(lx, ly, o.label, type, o.anchor ?? 'middle');
+      label(lx, ly, o.label, type, o.anchor ?? 'middle', o.vertical);
     }
   }
 
-  function label(x, y, t, type, anchor = 'middle') {
+  // A wire's label on a paper-coloured plate. `vertical` turns it to read up
+  // a vertical wire, centred on (x, y): for a bus in a gap too narrow to
+  // hold the label across it. `anchor` places a horizontal label's plate.
+  function label(x, y, t, type, anchor = 'middle', vertical = false) {
     const c = P.wire[type];
     const fs = 12;
-    const w = textW(t, fs) * 0.9 + 14;
+    const w = boldW(t, fs, TEXT_STYLES.wl.ls) + 16;
+    if (vertical) {
+      L.over.push(`<g transform="translate(${n(x)} ${n(y)}) rotate(-90)"><rect x="${n(-w / 2)}" y="-10" width="${n(w)}" height="20" rx="4" fill="${P.bg}" fill-opacity="0.92"/>`
+        + `<text x="0" y="4.2" ${st('wl')} text-anchor="middle" fill="${c}">${esc(t)}</text></g>`);
+      return;
+    }
     const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
     L.over.push(`<g><rect x="${n(x0)}" y="${n(y - 10)}" width="${n(w)}" height="20" rx="4" fill="${P.bg}" fill-opacity="0.92"/>`
       + `<text x="${n(x0 + w / 2)}" y="${n(y + 4.2)}" ${st('wl')} text-anchor="middle" fill="${c}">${esc(t)}</text></g>`);
