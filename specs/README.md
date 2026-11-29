@@ -4,7 +4,7 @@ This folder is the **architectural source of truth** for the synth. Specs are
 written for both humans and AI agents to read, so an agent can act from a current,
 authoritative description instead of re-deriving intent from stale code snapshots.
 
-We are trying **Spec-Driven Development (SDD)**: the spec comes first and the code
+**Spec-Driven Development (SDD)**: the spec comes first and the code
 is treated as a (re-generatable) consequence of it. In practice that means two
 things in this repo:
 
@@ -13,7 +13,7 @@ things in this repo:
 2. **Spec-first for new work** — write/review the spec for a new feature *before*
    generating the code that implements it.
 
-> The package/repo is `websynth`; the product is presented in-app as
+> The package/repo is `vast-websynth` or `websynth`; the product is presented in-app as
 > **VAST G1-J8**. Same thing.
 
 ## What a good spec contains
