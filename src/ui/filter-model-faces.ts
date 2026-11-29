@@ -50,6 +50,16 @@ export const FILTER_KNOB_IDS = [
 ] as const;
 export type FilterKnobId = (typeof FILTER_KNOB_IDS)[number];
 
+/**
+ * FORMANT's SHIFT readout (formant-filter.md REQ-formant-cutoff-shifts): the
+ * interval in whole semitones, signed after rounding, so 89.6 and 90.4 both read
+ * `0 st` rather than one of them `+0 st`.
+ */
+function fmtShift(v: number): string {
+  const st = Math.round(v - 90) || 0; // never -0
+  return `${st > 0 ? '+' : ''}${st} st`;
+}
+
 /** Per model, the knobs whose face differs from the registered knob (filter-models.md "Knob faces"). */
 export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, KnobFace>>>> = {
   // GROWL: SHAPE belongs to SCREAM (REQ-shape-is-scream-only).
@@ -64,7 +74,7 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
   4: { 'filter.shape': { unused: true } },
   // FORMANT: CUTOFF shifts the vowel, RESO sharpens it, SHAPE picks it (formant-filter.md).
   5: {
-    'filter.cutoff': { label: 'SHIFT', format: (v) => `${v >= 90 ? '+' : ''}${Math.round(v - 90)} st` },
+    'filter.cutoff': { label: 'SHIFT', format: fmtShift },
     'filter.resonance': { label: 'Q' },
     'filter.shape': { label: 'VOWEL', format: (v) => VOWELS[Math.min(4, Math.max(0, Math.round(v * 4)))]! },
   },

@@ -3,7 +3,7 @@
 ```yaml
 id: formant-filter
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - filter-models
@@ -51,7 +51,8 @@ choir pad, which no low-pass of any kind can make.
 - **REQ-formant-cutoff-shifts** — CUTOFF, labelled **SHIFT**, moves every
   formant by the same interval: `(cutoff − 90)` semitones, so the registered
   default 90 leaves the table's own frequencies and a default patch switched to
-  FORMANT speaks plain vowels. The readout is that interval (`+5 st`). ENV, the
+  FORMANT speaks plain vowels. The readout is that interval rounded to a whole
+  semitone, signed after rounding (`+5 st`, `-3 st`, and `0 st` near 90). ENV, the
   filter envelope's velocity amount and KEYTRK add to it in semitones like every
   other model's cutoff (ADR-005). Each formant is clamped to
   `[FORMANT_MIN_HZ (60), 0.45·sr]`.
@@ -118,6 +119,13 @@ Scenario: SHIFT moves every formant by the same interval (REQ-formant-cutoff-shi
   When SHIFT is +12 semitones
   Then a tone an octave above A's first formant passes as loudly as A's first formant did unshifted
 # pinned by: tests/audio/formant-filter-worklet.test.ts
+
+Scenario: The SHIFT readout's sign follows the semitones it shows (regression, REQ-formant-cutoff-shifts)
+  Given FORMANT is the filter model
+  When CUTOFF is anywhere that rounds to 0 semitones, either side of 90
+  Then the readout is "0 st", never "+0 st"
+  And a value that rounds to +1 reads "+1 st", one that rounds to -1 reads "-1 st"
+# pinned by: tests/ui/filter-model-controls.test.ts
 
 Scenario: A fast vowel sweep stays smooth (REQ-formant-is-click-free-under-modulation)
   Given a held sine and an LFO sweeping VOWEL end to end at 8 Hz
