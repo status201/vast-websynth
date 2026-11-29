@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ParamBus, registerDefaults } from '../../src/state/params';
-import { FILTER_CATEGORIES } from '../../src/ui/filter-model-faces';
+import { FILTER_CATEGORIES, FILTER_FACES } from '../../src/ui/filter-model-faces';
 import { CHORUS_MODES } from '../../src/state/chorus';
 import { DRUM_KITS } from '../../src/audio/drums/drum-kits';
 import { EQ_PRESETS } from '../../src/state/eq-presets';
@@ -36,7 +36,7 @@ const brandIn = (label: string): string | undefined => {
   return BRANDS.find((b) => l === b || new RegExp(`(^|[^a-z0-9])${escape(b)}([^a-z0-9]|$)`).test(l));
 };
 
-/** Every label the panels can show, with where it comes from. */
+/** Every label in the tables the guard reads (control-labels.md "Technical design"), with its source. */
 function allLabels(): { label: string; from: string }[] {
   const bus = new ParamBus();
   registerDefaults(bus);
@@ -45,6 +45,9 @@ function allLabels(): { label: string; from: string }[] {
     for (const l of bus.def(id)?.labels ?? []) out.push({ label: String(l), from: id });
   }
   for (const c of FILTER_CATEGORIES) out.push({ label: c.name, from: 'FILTER_CATEGORIES' });
+  for (const faces of Object.values(FILTER_FACES)) {
+    for (const f of Object.values(faces)) if (f?.label) out.push({ label: f.label, from: 'FILTER_FACES' });
+  }
   for (const m of CHORUS_MODES) out.push({ label: m.label, from: 'CHORUS_MODES' });
   for (const k of Object.keys(DRUM_KITS)) out.push({ label: k, from: 'DRUM_KITS' });
   for (const k of Object.keys(EQ_PRESETS)) out.push({ label: k, from: 'EQ_PRESETS' });

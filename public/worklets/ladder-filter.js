@@ -281,12 +281,12 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       formNodes: new Float64Array(12 * 9), formFlat: true,
       formState: new Float64Array(8), formCoef: new Float64Array(24),
       combResConst: true, combBuf: null,
-      sherConst: true, sherMixConst: true, sherCoef: new Float64Array(18), sherTmp: new Float64Array(18),
+      dualConst: true, dualMixConst: true, dualCoef: new Float64Array(18), dualTmp: new Float64Array(18),
     };
     // DUAL's block-constant coefficient cache (svf-filter.md REQ-dual-coefficients-hoist-per-block).
-    this.sherCut = NaN;
-    this.sherRes = NaN;
-    this.sherShape = NaN;
+    this.dualCut = NaN;
+    this.dualRes = NaN;
+    this.dualShape = NaN;
     // COMB's delay lines, one per channel (comb-filter.md REQ-comb-delay-covers-every-note):
     // the first allocated here, with the processor, so selecting COMB never
     // allocates on the audio thread for the mono voice.
@@ -540,13 +540,13 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
 
     // DUAL (svf-filter.md REQ-dual-coefficients-hoist-per-block): cutoff + resonance + SHAPE.
     if (model === 7 || (fading && this.xfFrom === 7)) {
-      k.sherConst = cutoffConst && resConst && shapeConst;
-      k.sherMixConst = resConst && shapeConst;
-      if (k.sherConst && (c0 !== this.sherCut || r0 !== this.sherRes || sh0 !== this.sherShape)) {
-        this.sherCut = c0;
-        this.sherRes = r0;
-        this.sherShape = sh0;
-        dualSolve(c0, r0, sh0, sampleRate, k.sherCoef);
+      k.dualConst = cutoffConst && resConst && shapeConst;
+      k.dualMixConst = resConst && shapeConst;
+      if (k.dualConst && (c0 !== this.dualCut || r0 !== this.dualRes || sh0 !== this.dualShape)) {
+        this.dualCut = c0;
+        this.dualRes = r0;
+        this.dualShape = sh0;
+        dualSolve(c0, r0, sh0, sampleRate, k.dualCoef);
       }
     }
 
@@ -1222,11 +1222,11 @@ function dualBlock(s, inCh, outCh, k) {
   const sr = k.sr;
   const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
   const drive0 = k.drive0, dStep = k.dStep;
-  const perSample = !k.sherConst;
+  const perSample = !k.dualConst;
   // Only the cutoff moving (a filter envelope, the common case): the morph and Q
   // are solved once, and each sample only re-tunes the two filters.
-  const retuneOnly = perSample && k.sherMixConst;
-  const c = perSample ? k.sherTmp : k.sherCoef;
+  const retuneOnly = perSample && k.dualMixConst;
+  const c = perSample ? k.dualTmp : k.dualCoef;
   if (retuneOnly) dualSolve(cutoffArr[0], resArr[0], shapeArr[0], sr, c);
   let p1 = s[DUAL_AT], q1 = s[DUAL_AT + 1], p2 = s[DUAL_AT + 2], q2 = s[DUAL_AT + 3];
   let prev = s[DUAL_AT + 4];

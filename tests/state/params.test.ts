@@ -303,8 +303,9 @@ describe('ParamBus', () => {
 
     const model = bus.def('filter.model');
     expect(model?.taper).toBe('discrete');
-    // Append-only and permanent (filter-models.md "The model table"): the
-    // registered labels are always a prefix of the table, in its order.
+    // Append-only, with permanent indices (filter-models.md "The model table"):
+    // the registered labels are always a prefix of the table, in its order. A
+    // label may be renamed (control-labels.md); its index never moves.
     const TABLE = ['growl', 'scream', 'svf', 'rasp', 'acid', 'formant', 'comb', 'dual'];
     const n = model!.labels!.length;
     expect(n).toBeGreaterThanOrEqual(2);

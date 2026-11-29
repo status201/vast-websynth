@@ -59,18 +59,20 @@ test.describe('control surface (testids + debug bridge)', () => {
 
   test('double-tapping a knob resets it to the loaded preset value, not the global default', async ({ page }) => {
     await gotoAndStart(page);
-    // Load "acid" (filter.cutoff 60) so the reset baseline differs from the
-    // registered default (90).
+    // Load "acid", whose cutoff is not the registered default (90), so the
+    // reset baseline differs from it. The value is read, not written here: the
+    // preset is data and may be retuned.
     const select = page.getByTestId('preset-select');
     await select.click();
     await select.getByText('acid', { exact: true }).click();
-    await expect.poll(() => busGet(page, 'filter.cutoff')).toBeCloseTo(60, 1);
+    await expect.poll(() => busGet(page, 'filter.cutoff')).not.toBeCloseTo(90, 1);
+    const loaded = await busGet(page, 'filter.cutoff');
 
-    await dragKnobUp(page, 'knob-filter.cutoff'); // move it away from 60
-    expect(await busGet(page, 'filter.cutoff')).toBeGreaterThan(60);
+    await dragKnobUp(page, 'knob-filter.cutoff'); // move it away from the preset's value
+    expect(await busGet(page, 'filter.cutoff')).toBeGreaterThan(loaded);
 
     await page.getByTestId('knob-filter.cutoff').dblclick(); // two pointerdowns < 300 ms
-    await expect.poll(() => busGet(page, 'filter.cutoff')).toBeCloseTo(60, 1);
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBeCloseTo(loaded, 1);
   });
 
   test('the filter model switch selects SCREAM and enables SHAPE', async ({ page }) => {

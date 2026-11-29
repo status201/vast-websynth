@@ -31,10 +31,11 @@ reference belongs, in prose.
 - **REQ-a-label-describes-never-brands** — Every name the instrument shows on a
   control is a description of what it does or how it sounds: a param's value
   labels (a model, type, mode or shape), a category, a mode, a kit, an EQ preset.
-  It is never a company's name or a product's name or model number. Filter models
-  are GROWL, SCREAM, SVF, RASP, ACID, FORMANT, COMB and DUAL; the compressors'
-  tags are FET and VCA. A new label that names a brand is refused by the guard
-  test, not left to review.
+  It is never a company's name or a product's name or model number: the filter
+  models are GROWL, SCREAM, SVF, RASP, ACID, FORMANT, COMB and DUAL. A brand in
+  one of the label tables the guard reads (below) is refused by the test; a label
+  written straight into UI code (a panel or knob caption) is held to the same
+  rule in review.
 - **REQ-brands-live-in-prose** — The hardware may be named where a reader
   expects a reference: help text, README, CHANGELOG, specs and comments, written
   as a reference ("in the Oberheim SEM manner", "1176-style", "inspired by the
@@ -55,9 +56,9 @@ reference belongs, in prose.
 
 ## Technical design
 
-The guard collects every label the panels can show — each registered param's
-`labels`, `FILTER_CATEGORIES`, `CHORUS_MODES`, the `DRUM_KITS` keys and the
-`EQ_PRESETS` keys — and checks each, case-folded, against a list of makers and
+The guard collects the label tables — each registered param's `labels`,
+`FILTER_CATEGORIES`, the knob labels in `FILTER_FACES`, `CHORUS_MODES`, the
+`DRUM_KITS` keys and the `EQ_PRESETS` keys — and checks each, case-folded, against a list of makers and
 products. A label matches when it equals a listed name or contains one as a
 whole word. The list is the test's own, not the app's: it guards the labels
 and ships nothing.
@@ -66,7 +67,7 @@ and ships nothing.
 
 ```gherkin
 Scenario: No control is named after a brand (REQ-a-label-describes-never-brands)
-  Given every label the panels can show
+  Given every label in the tables the guard reads
   When each is checked against the list of makers and products
   Then none matches, apart from the listed exceptions
 # pinned by: tests/state/control-labels.test.ts
