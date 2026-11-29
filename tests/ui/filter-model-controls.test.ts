@@ -156,6 +156,17 @@ describe('knob faces (REQ-each-model-has-a-knob-face)', () => {
     expect(shape.hidden).toBe(false);
   });
 
+  // formant-filter.md REQ-formant-cutoff-shifts. Regression: the sign came from
+  // the raw value, so 89.6 read '0 st' and 90.4 read '+0 st'.
+  it("signs FORMANT's SHIFT after rounding", () => {
+    const shift = FILTER_FACES[5]!['filter.cutoff']!.format!;
+    for (const v of [89.6, 89.99, 90, 90.01, 90.4]) expect(shift(v)).toBe('0 st');
+    expect(shift(90.6)).toBe('+1 st');
+    expect(shift(89.4)).toBe('-1 st');
+    expect(shift(102)).toBe('+12 st');
+    expect(shift(78)).toBe('-12 st');
+  });
+
   it('relabels and reformats a knob per model, and restores it after', () => {
     // A face only this test defines: the mechanism, not a shipped model's face.
     const faces = FILTER_FACES as Record<number, Record<string, unknown>>;

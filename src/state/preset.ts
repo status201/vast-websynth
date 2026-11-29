@@ -69,6 +69,11 @@ let pending: Promise<FactoryBank> | null = null;
 function isOlderSeed(raw: string, current: Snapshot): boolean {
   let stored: unknown;
   try { stored = JSON.parse(raw); } catch { return false; }
+  return isOlderSeedValue(stored, current);
+}
+
+/** {@link isOlderSeed} on an already-parsed slot. */
+function isOlderSeedValue(stored: unknown, current: Snapshot): boolean {
   if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return false;
   const entries = Object.entries(stored as Record<string, unknown>);
   if (entries.length >= Object.keys(current).length) return false;
@@ -87,6 +92,11 @@ export const Presets = {
       (e: unknown) => { pending = null; throw e; },
     );
     return pending;
+  },
+
+  /** Whether `ready()` has resolved, so `factory()` and `load()` know every factory sound. */
+  bankLoaded(): boolean {
+    return FACTORY !== null;
   },
 
   /** The factory sounds. Only after `ready()` has resolved — before that it is a bug, and throws. */
@@ -136,7 +146,9 @@ export const Presets = {
   /**
    * A stored snapshot, else the factory one of that name — once the bank has
    * loaded; before that, the boot patch for `basic` and `null` for the rest
-   * (presets.md REQ-the-factory-bank-loads-after-boot).
+   * (presets.md REQ-the-factory-bank-loads-after-boot). Once the bank is in, an
+   * older factory seed gives way to the current definition, whether or not the
+   * refresh has written it yet (REQ-an-older-factory-seed-is-refreshed).
    *
    * Validated, not cast (untrusted-input.md REQ-deserialized-state-is-validated-never-cast). The *import* path already
    * validates, so this only guards tampered/corrupt storage — but a string value
@@ -150,6 +162,8 @@ export const Presets = {
     if (!raw) return FACTORY?.[name] ?? (name === 'basic' ? BASIC_PRESET : null);
     try {
       const parsed: unknown = JSON.parse(raw);
+      const current = FACTORY?.[name];
+      if (current && isOlderSeedValue(parsed, current)) return current;
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
       const snap: Snapshot = {};
       for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {

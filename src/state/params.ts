@@ -5,6 +5,7 @@ import {
   BEAT_UNIT_LABELS, MIN_BEATS, MAX_BEATS, DEFAULT_BEATS, DEFAULT_BEAT_UNIT,
 } from './meter';
 import { clamp, midiToHz } from '../utils/math';
+import { signed } from '../utils/format';
 import { masterLevel } from './master-level';
 import { SYNC_LABELS } from '../utils/tempo';
 import { NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, CHORD_LABELS } from '../utils/music';
@@ -273,10 +274,10 @@ export class ParamBus {
 const fmtHz = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(2)}k` : v.toFixed(0)) + 'Hz';
 const fmtMs = (v: number) => (v >= 1 ? `${v.toFixed(2)}s` : `${(v * 1000).toFixed(0)}ms`);
 const fmtPct = (v: number) => `${Math.round(v * 100)}%`;
-const fmtSemi = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}st`;
+const fmtSemi = (v: number) => `${signed(v)}st`;
 const fmtPan = (v: number) =>
   Math.abs(v) < 0.005 ? 'C' : `${v < 0 ? 'L' : 'R'}${Math.round(Math.abs(v) * 100)}`;
-const fmtCent = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}c`;
+const fmtCent = (v: number) => `${signed(v)}c`;
 /** The dB of the gain the volume applies, not of the knob position — the law is
  *  squared (midi-input.md REQ-the-volume-knob-reads-the-gain-it-applies). The
  *  1e-6 floor is the old 0.001-of-travel floor in gain terms: 0 reads −120 dB. */

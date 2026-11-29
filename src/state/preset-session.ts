@@ -25,6 +25,7 @@ export class PresetSession {
   private _label = '';
   private _dirty = false;
   private _songSound: SongSound | null = null;
+  private _generation = 0;
   private readonly listeners = new Set<() => void>();
 
   get label(): string {
@@ -33,6 +34,15 @@ export class PresetSession {
 
   get dirty(): boolean {
     return this._dirty;
+  }
+
+  /**
+   * Bumped by every {@link setActive}, so a header pick that waited for the
+   * factory bank can tell another route made a sound active meanwhile (presets.md
+   * REQ-the-factory-bank-loads-after-boot). An edit (`markDirty`) leaves it alone.
+   */
+  get generation(): number {
+    return this._generation;
   }
 
   /** Text for the selector: the label, with a `*` marker once edited. */
@@ -52,6 +62,7 @@ export class PresetSession {
     // autosave restore or a legacy stored name still shows at most 50.
     this._label = cleanName(name);
     this._dirty = false;
+    this._generation++;
     this.emit();
   }
 

@@ -1,4 +1,5 @@
 import { noteName } from '../utils/music';
+import { signed } from '../utils/format';
 
 /**
  * The filter models as the player sees them (filter-models.md): the categories
@@ -64,7 +65,7 @@ export const FILTER_FACES: Readonly<Record<number, Partial<Record<FilterKnobId, 
   4: { 'filter.shape': { unused: true } },
   // FORMANT: CUTOFF shifts the vowel, RESO sharpens it, SHAPE picks it (formant-filter.md).
   5: {
-    'filter.cutoff': { label: 'SHIFT', format: (v) => `${v >= 90 ? '+' : ''}${Math.round(v - 90)} st` },
+    'filter.cutoff': { label: 'SHIFT', format: (v) => `${signed(v - 90)} st` },
     'filter.resonance': { label: 'Q' },
     'filter.shape': { label: 'VOWEL', format: (v) => VOWELS[Math.min(4, Math.max(0, Math.round(v * 4)))]! },
   },

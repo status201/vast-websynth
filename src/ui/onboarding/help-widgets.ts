@@ -12,6 +12,7 @@ import {
   type TempoQuantity,
 } from '../../utils/tempo';
 import { midiToHz } from '../../utils/math';
+import { signed } from '../../utils/format';
 import { syncIdFor, tempoLockFor } from '../../state/tempo-lock';
 import { PHASE_TIME_CONSTANTS, type Adsr } from '../../utils/envelope-curve';
 import { envelopeGraph } from './envelope-graph';
@@ -256,7 +257,7 @@ export function renderFilterEnvAmount(ctx: HelpContext): HTMLElement {
       'p',
       undefined,
       `From the current cutoff (~<strong>${fromHz}</strong>) a full envelope sweeps ${dir} ` +
-        `<strong>${toHz}</strong> (${env >= 0 ? '+' : ''}${env.toFixed(0)} st). ` +
+        `<strong>${toHz}</strong> (${signed(env)} st). ` +
         `The A/D/S/R knobs shape <em>how</em> it gets there.`,
     ),
   );

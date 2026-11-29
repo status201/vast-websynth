@@ -117,7 +117,12 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
   const scopeSel = document.createElement('div');
   scopeSel.className = segmentedStyles.root!;
   const scopeBtns: HTMLButtonElement[] = [];
-  const bankNames = (s: BankScope): string[] => (s === 'all' ? Presets.list() : Presets.modified());
+  // 'All' is what can actually be read: without the factory bank (it failed to
+  // load) its unstored sounds are missing, and the note says so rather than
+  // listing names the file will not hold (presets.md REQ-the-factory-bank-loads-after-boot).
+  const readable = (n: string): boolean => Presets.load(n) !== null;
+  const bankNames = (s: BankScope): string[] =>
+    (s === 'all' ? Presets.list().filter(readable) : Presets.modified());
   ([['modified', 'Mine'], ['all', 'All']] as [BankScope, string][]).forEach(([value, label]) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -156,10 +161,12 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
 
   function renderHome(): void {
     const names = bankNames(scope);
+    const missing = scope === 'all' ? Presets.list().length - names.length : 0;
     exportBankRow.disabled = names.length === 0;
-    scopeNote.textContent = names.length === 0
+    scopeNote.textContent = (names.length === 0
       ? 'Nothing to export yet — save a sound, or switch to All for the factory set.'
-      : `${plural(names.length, 'preset')}: ${names.slice(0, 6).join(', ')}${names.length > 6 ? '…' : ''}`;
+      : `${plural(names.length, 'preset')}: ${names.slice(0, 6).join(', ')}${names.length > 6 ? '…' : ''}`)
+      + (missing > 0 ? ` (${plural(missing, 'preset')} could not be loaded and ${missing === 1 ? 'is' : 'are'} left out.)` : '');
   }
 
   // ---- actions ----
@@ -405,7 +412,11 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
   let plan: ImportPlan = { rows: [], writes: [], counts: { new: 0, identical: 0, conflict: 0, writes: 0 } };
 
   function renderReview(): void {
-    plan = planImport(incoming, Presets.entries(Presets.list()), policy);
+    // A listed name whose sound cannot be read is still taken: a conflict, never
+    // `new` (REQ-preset-import-is-a-two-step-wizard).
+    const names = Presets.list();
+    const existing = Presets.entries(names);
+    plan = planImport(incoming, existing, policy, names.filter((n) => !Object.hasOwn(existing, n)));
     list.innerHTML = '';
     for (const row of plan.rows) {
       const el = document.createElement('div');

@@ -7,6 +7,7 @@ import {
 import { MAX_SCRATCH_POINTS, MAX_SCRATCH_RATE } from '../../state/limits';
 import { DOUBLE_TAP_MS } from './gesture-timing';
 import { clamp01 } from '../../utils/math';
+import { signed } from '../../utils/format';
 import { onPaletteChange, paletteDerived, rgba } from '../theme-colors';
 import { backingScale, onUiScaleChange, toLocal } from '../ui-scale';
 
@@ -609,5 +610,5 @@ export function rateLabel(v: number): string {
   if (mag < 0.005) return 'stopped';
   const st = 12 * Math.log2(mag);
   const dir = v < 0 ? '← ' : '';
-  return `${dir}${mag.toFixed(2)}x · ${st >= 0 ? '+' : ''}${st.toFixed(1)} st`;
+  return `${dir}${mag.toFixed(2)}x · ${signed(st, 1)} st`;
 }

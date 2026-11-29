@@ -177,12 +177,15 @@ function buildPresetGroup(
   session.subscribe(syncSelector);
 
   // A factory sound may still be loading (presets.md REQ-the-factory-bank-loads-after-boot):
-  // the picker waits only for an unstored factory name, and the latest pick wins.
+  // a factory pick waits for it, and yields to a later pick or another route's sound.
   const pickPreset = createPresetPicker({
     songSound: () => session.songSound,
     load: (name) => Presets.load(name),
     isFactory: (name) => Presets.isFactory(name),
+    bankLoaded: () => Presets.bankLoaded(),
     loadBank: (retry) => loadSurface('the factory presets', () => Presets.ready(), retry),
+    settleBank: () => Presets.ready().catch(() => null),
+    generation: () => session.generation,
     apply: (snap) => Presets.apply(bus, snap),
     setActive: (name) => session.setActive(name),
     restoreDisplay: () => showDisplay(),

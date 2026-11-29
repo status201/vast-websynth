@@ -233,7 +233,8 @@ describe('ScratchGraph', () => {
 
 describe('rateLabel', () => {
   it('reads a rate as a pitch a musician can act on', () => {
-    expect(rateLabel(1)).toContain('+0.0 st');
+    expect(rateLabel(1)).toContain('· 0.0 st');
+    expect(rateLabel(0.999)).toContain('· 0.0 st'); // -0.02 st: no '-0.0'
     expect(rateLabel(2)).toContain('+12.0 st');
     expect(rateLabel(0.5)).toContain('-12.0 st');
   });
