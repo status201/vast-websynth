@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-11-29
+
 ### Added
 
 - **DUAL, two filters at once.** In the **SPECIAL** family, inspired by the
@@ -3783,7 +3785,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   in-app sample recorder/editor. See the git history prior to this changelog
   for the detailed evolution.
 
-[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.23.0...HEAD
+[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.24.0...HEAD
+[2.24.0]: https://github.com/status201/vast-websynth/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/status201/vast-websynth/compare/v2.22.2...v2.23.0
 [2.22.2]: https://github.com/status201/vast-websynth/compare/v2.22.1...v2.22.2
 [2.22.1]: https://github.com/status201/vast-websynth/compare/v2.22.0...v2.22.1
