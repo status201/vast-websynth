@@ -150,18 +150,6 @@
       "motion"
     ]
   },
-  "Fat.websynth.json": {
-    "name": "Fat",
-    "bpm": 127,
-    "bars": 16,
-    "uses": [
-      "seq",
-      "drums"
-    ],
-    "armed": [
-      "arp"
-    ]
-  },
   "First_Light.websynth.json": {
     "name": "First Light",
     "bpm": 112,
@@ -460,6 +448,9 @@
     "uses": [
       "seq",
       "drums"
+    ],
+    "armed": [
+      "arp"
     ]
   },
   "hacienda_neworder.json": {
