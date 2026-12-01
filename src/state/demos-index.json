@@ -439,6 +439,9 @@
       "seq",
       "drums",
       "sampler"
+    ],
+    "armed": [
+      "arp"
     ]
   },
   "fat.json": {
