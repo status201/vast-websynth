@@ -1031,8 +1031,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'It records only while this tab is open, into the bank you can see: leaving the tab switches ' +
       'it back off, and arming it turns <strong>Follow</strong> off so the song can\'t move your ' +
       'take to another bank. ' +
-      'Or <strong>scroll</strong> a step to change its pitch, and <strong>Shift</strong>+click ± / ' +
-      'Shift+scroll to jump a whole octave.</p>' +
+      'Or point at a step and <strong>scroll</strong> to change its pitch, and <strong>Shift</strong>+click ± / ' +
+      'Shift+scroll to jump a whole octave. The step shows a faint ring once it will take the wheel; ' +
+      'scrolling the page past the grid leaves every step alone.</p>' +
       '<p><strong>Four tracks</strong> share each bank, so you can stack a chord or run a ' +
       'counter-line under the melody. Tracks 2–4 need <strong>Poly</strong> voicing — in Mono they ' +
       'dim and say so, and flipping back to Poly brings them straight back; nothing is ever ' +
@@ -1382,7 +1383,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'into. ' + g('triangleLeft', 'Move left') + ' and ' + g('triangleRight', 'Move right') +
       ' do the same one place at a time. On the ' +
       'sequencer lane a chip can also be <strong>transposed</strong>: select it and use ' +
-      '<strong>−</strong> / <strong>+</strong> (or the mouse wheel over the chip), and it reads ' +
+      '<strong>−</strong> / <strong>+</strong> (or point at the chip and scroll), and it reads ' +
       '<strong>A+5</strong> in its own colour — one bank becomes a whole progression.</p>' +
       '<p>Not sure what a button does? <strong>Save</strong>, <strong>Export</strong> and the ' +
       'audio <strong>Export Song</strong> are easy to mix up — each file button has its own (i) ' +

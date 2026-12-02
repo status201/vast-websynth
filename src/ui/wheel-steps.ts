@@ -54,3 +54,120 @@ export function createWheelStepper(now: () => number = () => performance.now()):
     return d;
   };
 }
+
+/*
+ * Aim, then wheel (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture).
+ *
+ * A page scroll slid the step grid under a resting pointer, which then caught the
+ * wheel: the page stopped and a step changed pitch unseen (issue #138). So a
+ * control takes the wheel only once a REAL pointer move has landed on it — one at
+ * new coordinates; a hover update the browser makes after a scroll keeps the old
+ * ones — and any wheel event nobody consumed (the page scrolling) drops the arm
+ * and holds re-arming off for `WHEEL_IDLE_MS`. `scroll` events are deliberately
+ * not listened to: a programmatic scroll (a selection brought into view) fires
+ * them too and would cut an edit off mid-gesture; a keyboard or scrollbar scroll
+ * moves a control under a pointer at rest, which the coordinate rule already
+ * refuses.
+ *
+ * The state is module-level because "was the page scrolling" is one fact for the
+ * whole window, and only one control can be under the pointer.
+ */
+
+/** The global state class on the armed control — the ring the user sees. */
+export const WHEEL_ARMED_CLASS = 'wheel-armed';
+
+let clock: () => number = () => performance.now();
+let armedEl: HTMLElement | null = null;
+let lastX = Number.NaN;
+let lastY = Number.NaN;
+/** Whether the latest pointermove came to new coordinates (a real move). */
+let lastMoveWasReal = false;
+/** When a wheel event last went unconsumed — the page (or another scroller) scrolling. */
+let lastPageWheelAt = -Infinity;
+let installed = false;
+
+function arm(el: HTMLElement): void {
+  if (armedEl === el) return;
+  armedEl?.classList.remove(WHEEL_ARMED_CLASS);
+  armedEl = el;
+  el.classList.add(WHEEL_ARMED_CLASS);
+}
+
+function disarm(): void {
+  armedEl?.classList.remove(WHEEL_ARMED_CLASS);
+  armedEl = null;
+}
+
+function installWindowListeners(): void {
+  if (installed || typeof window === 'undefined') return;
+  installed = true;
+  // Capture, so the position is judged before any control's own listener reads it.
+  window.addEventListener('pointermove', (e) => {
+    lastMoveWasReal = e.clientX !== lastX || e.clientY !== lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  }, { capture: true, passive: true });
+  // Bubble, so a control that consumed the event has already said so.
+  window.addEventListener('wheel', (e) => {
+    if (e.defaultPrevented) return;
+    lastPageWheelAt = clock();
+    disarm();
+  }, { passive: true });
+}
+
+/**
+ * A control that rebuilds its own element as it steps (a chain chip relabelled
+ * by its nudge) hands the arm to the replacement: the pointer has not moved, so
+ * without this the next notch would find a fresh, unarmed element and scroll
+ * the page. A no-op unless `from` holds the arm.
+ */
+export function handOverWheelArm(from: HTMLElement, to: HTMLElement): void {
+  if (armedEl === from) arm(to);
+}
+
+export interface WheelStepsOptions {
+  /** Share one stepper across elements that are one control (rebuilt chips). */
+  stepper?: (e: WheelEvent) => WheelStep;
+  /** The intent clock — one for the whole window; injectable for tests. */
+  now?: () => number;
+}
+
+/**
+ * Wire a stepped wheel control: it takes a wheel gesture only once aimed at,
+ * then steps by distance (`createWheelStepper`). Owns the `preventDefault`, so an
+ * unaimed wheel scrolls the page as if the control were not there. Returns a
+ * disposer.
+ */
+export function attachWheelSteps(
+  el: HTMLElement,
+  onStep: (dir: 1 | -1, e: WheelEvent) => void,
+  opts: WheelStepsOptions = {},
+): () => void {
+  if (opts.now) clock = opts.now;
+  installWindowListeners();
+  const step = opts.stepper ?? createWheelStepper(() => clock());
+
+  const onMove = (e: PointerEvent): void => {
+    if (!lastMoveWasReal || e.pointerType === 'touch') return;
+    // Moving the mouse while the page is still scrolling is not aiming.
+    if (clock() - lastPageWheelAt < WHEEL_IDLE_MS) return;
+    arm(el);
+  };
+  const onLeave = (): void => { if (armedEl === el) disarm(); };
+  const onWheel = (e: WheelEvent): void => {
+    if (armedEl !== el) return; // not aimed at: let the page scroll
+    e.preventDefault();
+    const dir = step(e);
+    if (dir !== 0) onStep(dir, e);
+  };
+
+  el.addEventListener('pointermove', onMove, { passive: true });
+  el.addEventListener('pointerleave', onLeave, { passive: true });
+  el.addEventListener('wheel', onWheel, { passive: false });
+  return () => {
+    el.removeEventListener('pointermove', onMove);
+    el.removeEventListener('pointerleave', onLeave);
+    el.removeEventListener('wheel', onWheel);
+    if (armedEl === el) disarm();
+  };
+}

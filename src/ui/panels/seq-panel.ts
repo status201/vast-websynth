@@ -36,7 +36,7 @@ import {
   type SeqStep,
 } from '../../state/patterns';
 import { ALL_CELLS, bindLaneGrid, laneGrid } from '../lane-grid';
-import { createWheelStepper } from '../wheel-steps';
+import { attachWheelSteps } from '../wheel-steps';
 import { clamp } from '../../utils/math';
 import { MIDI_NOTE_MAX } from '../../state/limits';
 
@@ -281,14 +281,12 @@ export function buildSeqPanel(
       paintStep(sb, cell);
       // By scroll distance, not per event (wheel-steps.md REQ-a-wheel-gesture-steps-by-distance): a
       // touchpad swipe is dozens of events and used to leap the note to the clamp.
-      const wheelStep = createWheelStepper();
-      sb.el.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const dir = wheelStep(e);
-        if (dir === 0) return;
+      // And only once aimed at (REQ-a-wheel-control-takes-only-an-aimed-gesture): a
+      // page scroll that slides the grid under the pointer must not retune a step.
+      attachWheelSteps(sb.el, (dir, e) => {
         setSelected(track, index);
         bumpNote(dir * (e.shiftKey ? 12 : 1), track, index);
-      }, { passive: false });
+      });
       btns.push(sb);
       stepRowEl.appendChild(sb.el);
     }
@@ -394,12 +392,8 @@ export function buildSeqPanel(
   const noteDisplay = document.createElement('div');
   noteDisplay.className = styles.noteDisplay!;
   noteDisplay.title = 'Scroll to change pitch — Shift+scroll for octaves';
-  const noteWheelStep = createWheelStepper(); // wheel-steps.md REQ-a-wheel-gesture-steps-by-distance
-  noteDisplay.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const dir = noteWheelStep(e);
-    if (dir !== 0) bumpNote(dir * (e.shiftKey ? 12 : 1));
-  }, { passive: false });
+  // wheel-steps.md REQ-a-wheel-gesture-steps-by-distance, REQ-a-wheel-control-takes-only-an-aimed-gesture
+  attachWheelSteps(noteDisplay, (dir, e) => bumpNote(dir * (e.shiftKey ? 12 : 1)));
   noteCtrl.appendChild(noteDisplay);
   const upBtn = document.createElement('button');
   upBtn.className = switchStyles.root!;

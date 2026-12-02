@@ -20,7 +20,7 @@ import bankStyles from '../styles/bank-bar.module.css';
 import styles from '../styles/song-panel.module.css';
 import { UI_ICONS } from './ui-icons';
 import { plural } from '../../utils/format';
-import { createWheelStepper } from '../wheel-steps';
+import { attachWheelSteps, createWheelStepper, handOverWheelArm } from '../wheel-steps';
 import { el } from '../dom';
 
 export function buildChainLane(
@@ -283,6 +283,7 @@ export function buildChainLane(
     detachReorder?.();
     detachReorder = null;
     chips.innerHTML = '';
+    const oldChips = chipEls;
     chipEls = lane.steps.map((b, idx) => {
       const isRest = b === REST;
       const c = el('button', isRest ? `${styles.chip!} ${styles.rest!}` : styles.chip!);
@@ -308,14 +309,16 @@ export function buildChainLane(
       }
       c.addEventListener('click', () => { sel = idx === sel ? -1 : idx; renderPlayState(); });
       if (pitched && !isRest) {
-        // Wheel = ±1 semitone. `passive: false` because the gesture is the
-        // transpose, not a scroll — without preventDefault the Song panel
-        // scrolls out from under the chip you are editing.
-        c.addEventListener('wheel', (e) => {
-          e.preventDefault();
-          const dir = chipWheelStep(e);
-          if (dir !== 0) nudgeSlot(idx, dir);
-        }, { passive: false });
+        // Wheel = ±1 semitone, once the chip is aimed at
+        // (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture): a page
+        // scroll passing over the lane scrolls on, and an aimed gesture keeps the
+        // Song panel still under the chip you are editing — across the rebuild
+        // each nudge triggers, which is why the stepper is the lane's and the
+        // arm is handed over below.
+        attachWheelSteps(c, (dir) => nudgeSlot(idx, dir), { stepper: chipWheelStep });
+        // The pointer has not moved: the chip in this place is still the one aimed at.
+        const old = oldChips[idx];
+        if (old) handOverWheelArm(old, c);
         // Double-click resets to +0, matching the knob double-tap idiom.
         c.addEventListener('dblclick', () => { setSlotTranspose(idx, 0); });
       }

@@ -173,6 +173,14 @@
 
   .chip:global(.sel) { border-color: var(--accent-secondary); }
 
+  /* The wheel will transpose this chip — it was aimed at, not scrolled under the
+     pointer (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture). An
+     outline, so neither the selection border nor the layout moves. */
+  .chip:global(.wheel-armed) {
+    outline: 1px solid color-mix(in srgb, var(--accent-secondary) 60%, transparent);
+    outline-offset: 1px;
+  }
+
   /* Playing owns the fill outright — including on a transposed chip, whose wash
      and label colour it overrides here rather than blending with (a green-on-
      orange numeral is unreadable, and "playing" is the fact that matters most in
