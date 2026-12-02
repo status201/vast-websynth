@@ -236,7 +236,12 @@ click through it area by area.
   on *BAR* follows the meter, anything else pins a step count and sets that lane
   against the bar on purpose
 - **Double-tap a knob**: reset it to the loaded preset/song's value (or the
-  factory default if none set it); Shift-drag for fine adjustment
+  factory default if none set it); Shift-drag for fine adjustment, or on a touch
+  screen rest a second finger on the knob while you drag
+- **Mutes** — tap: mute or unmute · hold longer than half a second: mute only
+  until you let go, for a drop-out that comes back on the beat
+- **Touch**: hold a chord on the keyboard and every knob, switch and button
+  still answers your other hand
 - **Step grids** — tap: toggle a step · drag across cells: paint them on/off in
   one gesture · press-and-hold (or right-click): select a step to edit without
   toggling it · **Delete** / **Backspace**: clear the selected step

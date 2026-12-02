@@ -159,6 +159,7 @@ is a decision rather than an oversight.
 | --- | --- | --- |
 | Drag (vertical) | Sets the value across the **full** registered range, ceiling or not | This knob, unchanged |
 | Shift + drag | Same, fine (600 px full travel) | This knob, unchanged |
+| A second finger resting on the knob while dragging | Same as Shift ([knob-drag](knob-drag.md) REQ-a-second-finger-makes-the-drag-fine) | This knob, unchanged |
 | Double-tap | Reset to baseline (`param-reset-baseline` REQ-ceiling-exposes-a-data-attribute) | This knob, unchanged |
 | Tap on the dead region | — no snap-to-ceiling, no toast, no resistance | Deliberate: see below |
 | Hover / long-press | — | The panel hint already carries the explanation |

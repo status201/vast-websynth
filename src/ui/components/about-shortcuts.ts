@@ -75,7 +75,8 @@ const SHORTCUTS: Array<[Combo, string]> = [
   [['Delete'], 'Clear the selected step'],
   [['Ctrl/Cmd', t(' + '), 'Z'], 'Undo the last grid edit'],
   [['?'], 'Show / hide the info badges'],
-  [['Shift', t(' + drag')], 'Fine knob control'],
+  // knob-drag.md: touch has no Shift, so there it is a second finger on the knob.
+  [['Shift', t(' + drag')], 'Fine knob control (on touch: rest a second finger on the knob)'],
   // knob-keyboard-access.md — every knob is a focusable slider.
   [['Tab', t(' to a knob, then '), k('arrowLeft', 'Left arrow'), k('arrowRight', 'Right arrow')], 'Turn a knob from the keyboard (Shift = fine)'],
   // step-grid-editing.md — the drum and sampler grids are keyboard-reachable too.

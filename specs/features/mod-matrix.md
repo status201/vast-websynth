@@ -190,6 +190,7 @@ Each row is `[source ▾] → [dest ▾] [amount] [range]`. Rows 0–1 show `LFO
 | pick a destination | cross-fades the route onto it | LFO `DEST` dropdown |
 | drag the amount | bipolar depth, in the destination's unit (`+14 st`, `−25 ¢`) | every `Knob` |
 | Shift + drag the amount | fine adjust | app-wide knob convention |
+| a second finger resting on the amount while dragging | fine adjust, as Shift | [knob-drag](knob-drag.md) REQ-a-second-finger-makes-the-drag-fine |
 | double-click the amount | back to `0`, keeping src and dst | knob double-tap reset |
 | hover a disabled destination | its `title` says why | the dropdown disabled idiom |
 | drag the title bar | move the window | [floating-window](floating-window.md) REQ-dragged-by-its-title-bar |
