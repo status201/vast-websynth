@@ -56,7 +56,8 @@ touch-first) is why it is a rule, not a per-control patch.
   chord held on the keyboard, a knob held by a third finger, or a second tap on
   another control changes nothing. Every control in `source:` goes through it,
   and so does anything built from `Switch`, `Segmented` or `createButton`,
-  wherever it sits. A `click` listener wired directly on a dialog or file-chore
+  wherever it sits — except a mute switch, which acts on press so a drop-out can
+  land on the beat ([mute-hold](mute-hold.md) REQ-a-mute-acts-on-press). A `click` listener wired directly on a dialog or file-chore
   button (sampler Load / Del / Edit / Fit / Rec, the preset manager, the XY pad's
   gear, a modal's own buttons) stays `click`: nobody holds a chord while picking a
   file.

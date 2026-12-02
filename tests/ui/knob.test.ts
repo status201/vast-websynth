@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { Knob } from '../../src/ui/components/knob';
+import { Knob, KNOB_DRAG_PX, KNOB_FINE_DRAG_PX } from '../../src/ui/components/knob';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import styles from '../../src/ui/styles/knob.module.css';
 import { toNorm, fromNorm } from '../../src/utils/taper';
@@ -673,6 +673,86 @@ describe('Knob drag vs a second finger (regression)', () => {
     expect(b.get('filter.cutoff')).toBeGreaterThan(80); // finger 2 drives it
     window.dispatchEvent(finger('pointerup', 2, { clientY: 60 }));
     knob.destroy();
+  });
+
+  // knob-drag.md: a second finger has no Shift to press, so resting it on the
+  // knob makes the drag fine — and no change of sensitivity may move the value.
+  describe('a second finger makes the drag fine (knob-drag.md)', () => {
+    const setup = () => {
+      vi.spyOn(performance, 'now').mockReturnValue(10_000);
+      const b = bus();
+      const knob = new Knob({ bus: b, paramId: 'filter.cutoff' });
+      const dial = knob.el.querySelector('.' + styles.dial!) as HTMLElement;
+      const def = b.def('filter.cutoff')!;
+      b.set('filter.cutoff', fromNorm(def, 0.5));
+      const norm = (): number => toNorm(def, b.get('filter.cutoff'));
+      return { b, knob, dial, norm };
+    };
+
+    it('a resting finger turns the drag fine, and the knob shows it (REQ-a-second-finger-makes-the-drag-fine)', () => {
+      const { knob, dial, norm } = setup();
+      dial.dispatchEvent(finger('pointerdown', 1, { clientY: 300 }));
+      window.dispatchEvent(finger('pointermove', 1, { clientY: 280 }));
+      const coarse = norm() - 0.5; // 20 px coarse
+      expect(coarse).toBeCloseTo(20 / KNOB_DRAG_PX, 6);
+      dial.dispatchEvent(finger('pointerdown', 2, { clientY: 300 })); // rests on the dial
+      expect(knob.el.classList.contains(styles.fine!)).toBe(true);
+      const at = norm();
+      window.dispatchEvent(finger('pointermove', 1, { clientY: 220 })); // 60 px more
+      expect(norm() - at).toBeCloseTo(60 / KNOB_FINE_DRAG_PX, 6); // as 20 px did coarse
+      expect(norm() - at).toBeCloseTo(coarse, 6);
+      knob.destroy();
+    });
+
+    it('lifting it brings coarse back without a jump (REQ-a-change-of-sensitivity-never-jumps)', () => {
+      const { knob, dial, norm } = setup();
+      dial.dispatchEvent(finger('pointerdown', 1, { clientY: 300 }));
+      dial.dispatchEvent(finger('pointerdown', 2, { clientY: 300 }));
+      window.dispatchEvent(finger('pointermove', 1, { clientY: 240 }));
+      const before = norm();
+      window.dispatchEvent(finger('pointerup', 2, { clientY: 300 }));
+      expect(norm()).toBe(before); // no jump at the lift
+      expect(knob.el.classList.contains(styles.fine!)).toBe(false);
+      window.dispatchEvent(finger('pointermove', 1, { clientY: 220 })); // 20 px coarse
+      expect(norm() - before).toBeCloseTo(20 / KNOB_DRAG_PX, 6);
+      knob.destroy();
+    });
+
+    it('two resting fingers keep it fine until both lift', () => {
+      const { knob, dial } = setup();
+      dial.dispatchEvent(finger('pointerdown', 1, { clientY: 300 }));
+      dial.dispatchEvent(finger('pointerdown', 2, { clientY: 300 }));
+      dial.dispatchEvent(finger('pointerdown', 3, { clientY: 300 }));
+      window.dispatchEvent(finger('pointercancel', 2, { clientY: 300 }));
+      expect(knob.el.classList.contains(styles.fine!)).toBe(true);
+      window.dispatchEvent(finger('pointerup', 3, { clientY: 300 }));
+      expect(knob.el.classList.contains(styles.fine!)).toBe(false);
+      knob.destroy();
+    });
+
+    it('the resting finger never drives the knob, and is no double-tap', () => {
+      const { b, knob, dial, norm } = setup();
+      dial.dispatchEvent(finger('pointerdown', 1, { clientY: 300 }));
+      dial.dispatchEvent(finger('pointerdown', 2, { clientY: 300 })); // within the double-tap window
+      expect(norm()).toBeCloseTo(0.5, 6); // not reset to the default
+      window.dispatchEvent(finger('pointermove', 2, { clientY: 0 }));
+      expect(norm()).toBeCloseTo(0.5, 6);
+      window.dispatchEvent(finger('pointerup', 1, { clientY: 300 }));
+      expect(knob.el.classList.contains(styles.fine!)).toBe(false); // the drag's end clears it
+      expect(b.get('filter.cutoff')).toBeGreaterThan(0);
+      knob.destroy();
+    });
+
+    it('Shift pressed mid-drag does not jump (REQ-a-change-of-sensitivity-never-jumps, regression)', () => {
+      const { knob, dial, norm } = setup();
+      dial.dispatchEvent(finger('pointerdown', 1, { clientY: 300 }));
+      window.dispatchEvent(finger('pointermove', 1, { clientY: 250 })); // 50 px coarse
+      const at = norm();
+      window.dispatchEvent(finger('pointermove', 1, { clientY: 249, shiftKey: true }));
+      // The bug: re-scaling the whole 51 px to fine dropped the value by ~2/3 of it.
+      expect(norm() - at).toBeCloseTo(1 / KNOB_FINE_DRAG_PX, 6);
+      knob.destroy();
+    });
   });
 
   it('a live drag, still holding capture, keeps ignoring a second finger', () => {

@@ -165,7 +165,9 @@ so a reviewer has something concrete to hold a new feature against.
   gesture (REQ-global-listeners-live-only-for-a-gesture) hears every pointer on
   the page, so the control records the starting `pointerId`. It ignores
   `pointermove`, `pointerup` and `pointercancel` from any other pointer, and a
-  further `pointerdown` while the stroke is live. This applies to `Knob`,
+  further `pointerdown` while the stroke is live (on a `Knob` that finger makes
+  the drag fine, and moves nothing: [knob-drag](knob-drag.md)
+  REQ-a-second-finger-makes-the-drag-fine). This applies to `Knob`,
   `Strip`, the EQ graph and the step-settings slider. Without the filter, on a
   touch screen, a second finger playing the keyboard or holding another knob
   either drove the first knob to its own Y or ended the first finger's drag when

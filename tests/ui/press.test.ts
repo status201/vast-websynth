@@ -195,14 +195,16 @@ describe('a Switch under a held chord (touch-press.md, regression #136)', () => 
   it('toggles once from a touch tap while another pointer is down', () => {
     const b = new ParamBus();
     registerDefaults(b);
-    const sw = new Switch(b, 'seq.t0.mute', 'mute');
+    // A plain switch; a mute has its own press-time gesture (mute-hold.md).
+    const sw = new Switch(b, 'fx.delay.on', 'Delay');
     document.body.appendChild(sw.el);
     hit = () => sw.el;
-    const before = b.get('seq.t0.mute');
+    const before = b.get('fx.delay.on');
     document.body.dispatchEvent(ptr('pointerdown', 1, 300, 300)); // the chord
     sw.el.dispatchEvent(ptr('pointerdown', 2));
+    expect(b.get('fx.delay.on')).toBe(before); // on release, not on press
     sw.el.dispatchEvent(ptr('pointerup', 2));
-    expect(b.get('seq.t0.mute')).toBe(before >= 0.5 ? 0 : 1);
+    expect(b.get('fx.delay.on')).toBe(before >= 0.5 ? 0 : 1);
   });
 });
 
@@ -229,8 +231,11 @@ describe('the live controls go through onPress (touch-press.md)', () => {
       // Not presses: document-level listeners (a menu's outside-click dismissal),
       // and a listener that only stops the click (the dropdown's filter field,
       // which must not close its own menu).
+      // And the mute's own keyboard path, which swallows the click after a pointer
+      // press (mute-hold.md REQ-a-mute-acts-on-press).
       const raw = [...s.matchAll(/(\S+)\.addEventListener\(\s*'click',\s*([^\n]*)/g)]
         .filter((m) => m[1] !== 'document' && !/^\(e\) => e\.stopPropagation\(\)\);/.test(m[2]!))
+        .filter((m) => !(file.endsWith('switch.ts') && m[2]!.startsWith('onClick);')))
         .map((m) => m[1]!);
       expect(raw).toEqual([]);
     });

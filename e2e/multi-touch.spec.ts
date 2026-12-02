@@ -139,3 +139,70 @@ test('a lone touch tap still toggles exactly once', async ({ page }) => {
   await page.waitForTimeout(400); // the synthesised click must not undo it
   expect(await param(page, 'seq.t0.mute')).toBe(before >= 0.5 ? 0 : 1);
 });
+
+/**
+ * mute-hold.md REQ-a-held-mute-is-momentary: under a held chord, a mute held past
+ * MUTE_HOLD_MS drops the part out and brings it back on release.
+ */
+test('a mute held under a chord drops out and comes back on release', async ({ page }) => {
+  const { cdp, key } = await setup(page);
+  const mute = await pointOf(page, 'switch-seq.t0.mute', null, 2);
+  const keyEl = page.locator('[data-testid="keyboard"] [data-note]').first();
+  expect(await param(page, 'seq.t0.mute')).toBe(0);
+
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [key] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [key, mute] });
+  expect(await param(page, 'seq.t0.mute')).toBe(1); // at press: the drop-out starts on the beat
+  await page.waitForTimeout(700); // past MUTE_HOLD_MS (500 ms)
+  expect(await param(page, 'seq.t0.mute')).toBe(1);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [mute] });
+  await expect.poll(() => param(page, 'seq.t0.mute')).toBe(0); // back on release
+  await expect(keyEl).toHaveClass(/active/); // the chord never stopped
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+});
+
+/**
+ * knob-drag.md REQ-a-second-finger-makes-the-drag-fine, through real touch
+ * points: a second finger resting on the dial makes the next 90 px move the value
+ * as 30 px did before it landed. `filter.cutoff` is linear (30–130).
+ */
+test('a second finger resting on a knob makes its drag fine', async ({ page }) => {
+  await gotoAndStart(page);
+  const cdp = await page.context().newCDPSession(page);
+  const dial = page.getByTestId('knob-filter.cutoff').locator('.knob-dial');
+  await dial.scrollIntoViewIfNeeded();
+  const b = (await dial.boundingBox())!;
+  const cx = Math.round(b.x + b.width / 2);
+  const cy = Math.round(b.y + b.height / 2);
+  // Low, so the whole test's travel (about 40 units) stays clear of the 130 ceiling.
+  await page.evaluate(() => (window as any).__synth.bus.set('filter.cutoff', 40));
+  const start = await param(page, 'filter.cutoff');
+
+  const drag = (y: number): Promise<unknown> =>
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx, y, id: 1 }, ...rest] });
+  let rest: Pt[] = [];
+  // Chromium swallows the first pixels of a touch sequence (its slop), so each
+  // phase is measured from its second move on: value per pixel, not per gesture.
+  const slope = async (from: number, to: number): Promise<number> => {
+    await drag(cy - from);
+    const v0 = await param(page, 'filter.cutoff');
+    for (let dy = from + 5; dy <= to; dy += 5) await drag(cy - dy);
+    return ((await param(page, 'filter.cutoff')) - v0) / (to - from);
+  };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] });
+  for (let dy = 5; dy <= 30; dy += 5) await drag(cy - dy); // clear of Chromium's touch slop
+  const coarse = await slope(35, 55); // coarse, per px
+  expect(coarse).toBeGreaterThan(0);
+
+  // The finger has slid up off the dial; a second one rests on it.
+  rest = [{ x: cx, y: cy, id: 2 }];
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x: cx, y: cy - 55, id: 1 }, ...rest],
+  });
+  await expect(page.getByTestId('knob-filter.cutoff')).toHaveClass(/fine/);
+  const fine = await slope(60, 120); // fine, per px
+  expect(fine / coarse).toBeCloseTo(1 / 3, 2); // KNOB_DRAG_PX / KNOB_FINE_DRAG_PX
+  expect(start).toBeLessThan(await param(page, 'filter.cutoff'));
+
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+});

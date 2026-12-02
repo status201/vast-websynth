@@ -16,6 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Hold a mute for a drop-out.** Every mute now changes the moment you press
+  it, so a drop-out lands on the beat. Tap it and it stays; hold it longer than
+  half a second and it springs back when you let go: hold the drums across the
+  end of a bar and release on the one. A held mute shows a dashed outline until
+  release (#136).
+- **A second finger makes a knob fine.** Touch screens have no Shift, so while
+  you drag a knob, rest a second finger on it and the drag slows to a third for
+  precise moves; lift it and full speed returns. The value never jumps when
+  the speed changes, and that now holds for Shift pressed mid-drag too (#136).
+
 ### Fixed
 
 - **Scrolling the page no longer retunes the sequencer.** A mouse-wheel scroll
