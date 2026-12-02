@@ -67,9 +67,12 @@ touch-first) is why it is a rule, not a per-control patch.
   desktop behaviour and focus handling are unchanged. After a touch or pen press
   has fired, the click the browser may still send for a lone tap is handled like
   this:
-  - **It is swallowed at the control, not cancelled.** A non-mouse `click` within
-    `PRESS_CLICK_GUARD_MS` (600 ms) of the press does not run the handler again,
-    but it still bubbles. An open menu's outside-click dismissal
+  - **It is swallowed at the control, not cancelled.** A pointer's `click`
+    (`detail` above 0, not a mouse) within `PRESS_CLICK_GUARD_MS` (600 ms) of the
+    press does not run the handler again, but it still bubbles. A click with no
+    pointer gesture behind it, the keyboard's Enter / Space or a script's
+    `el.click()` (`detail` 0), is never swallowed: a tap under a chord gets no
+    click of its own, and the guard must not eat the next real press instead. An open menu's outside-click dismissal
     ([dropdown](dropdown.md) REQ-the-menu-closes-on-outside-click) therefore sees
     a tap exactly as it did before. If the handler stopped its pointer event's
     propagation (a dropdown toggle does), the swallowed click is stopped too, so
@@ -77,12 +80,23 @@ touch-first) is why it is a rule, not a per-control patch.
   - **A ghost click is cancelled.** If, after the handler ran, the element under
     the finger is no longer the control (a closed menu, a switched tab, a rebuilt
     chip), the browser would deliver its click to whatever is there now. The press
-    then calls `preventDefault()` on its `touchend`, which cancels that click.
+    then calls `preventDefault()` on its `touchend`, which cancels that click, and
+    the guard is cleared since no click will come. A pen has no `touchend`, so a
+    pen's ghost click is not caught; the cancel is armed for touch only, and a new
+    touch starts with it disarmed.
 
   A tap made while other fingers are down gets no click from the browser at all.
   An open menu therefore stays open across such a tap, which is a small price,
   and nothing in the app relies on it. The handler receives the event, so
   `e.shiftKey` still selects a control's coarse step.
+
+- **REQ-a-disabled-control-never-presses** — **A disabled control does nothing
+  on touch, as on click.** A browser stops only the `click` of a disabled
+  `<button>`: its pointer events still arrive. So a press that listens to them
+  checks first, and a control that is `disabled` or `aria-disabled="true"` (a
+  bank's − while the Song chain uses that bank, a dimmed `Segmented`, a
+  dropdown's unreachable option) is inert to a touch too. `isInert()` is the one
+  test, shared with the mute's press-time gesture.
 
 - **REQ-a-drag-or-scroll-is-not-a-press** — **Only a tap presses.** A touch does
   not fire if it moves `PRESS_SLOP_PX` (6 px) or more from where it went down, if
@@ -97,6 +111,8 @@ touch-first) is why it is a rule, not a per-control patch.
 // src/ui/press.ts
 export const PRESS_SLOP_PX = 6;
 export const PRESS_CLICK_GUARD_MS = 600;
+export function mayEchoTouch(e: MouseEvent): boolean;  // a pointer's click: detail > 0, not a mouse
+export function isInert(el: Element): boolean;         // disabled or aria-disabled
 export function onPress(
   el: HTMLElement,
   handler: (e: MouseEvent) => void,   // a PointerEvent on touch, a MouseEvent on click
@@ -130,6 +146,19 @@ Scenario: A press that replaces the control cancels its ghost click (REQ-a-press
   Given a tap whose press removes the control from under the finger
   Then its touchend is cancelled, so no click lands on what took its place
   And a press that leaves the control in place lets the click bubble, swallowed
+# pinned by: tests/ui/press.test.ts
+
+Scenario: A disabled control is inert to a touch (REQ-a-disabled-control-never-presses, regression)
+  Given a disabled button, and a Segmented dimmed with aria-disabled
+  When a finger taps it
+  Then nothing happens, as with a click
+# pinned by: tests/ui/press.test.ts
+
+Scenario: The guard never eats a keyboard or scripted click (REQ-a-press-fires-exactly-once, regression)
+  Given a touch press made while a chord is held, so no click of its own follows
+  When Enter, Space or a script's el.click() reaches the control within 600 ms
+  Then it presses
+  And a pen press leaves no touchend cancel armed for the next touch
 # pinned by: tests/ui/press.test.ts
 
 Scenario: Mouse and keyboard still press through click (REQ-a-press-fires-exactly-once)

@@ -25,11 +25,24 @@ type PressHandler = (e: MouseEvent) => void;
 
 const isTouchLike = (e: PointerEvent): boolean => e.pointerType === 'touch' || e.pointerType === 'pen';
 
-/** A mouse click is never a touch press's echo; a keyboard or Safari click has no type to tell by. */
-const mayEchoTouch = (e: MouseEvent): boolean => {
+/**
+ * Could this click be the echo of a touch press? A mouse click never is. Nor is
+ * a click with no pointer gesture behind it — the keyboard's Enter / Space and a
+ * script's `el.click()` both arrive with `detail` 0 — so those are never
+ * swallowed (REQ-a-press-fires-exactly-once).
+ */
+export const mayEchoTouch = (e: MouseEvent): boolean => {
   const type = (e as Partial<PointerEvent>).pointerType;
-  return type !== 'mouse';
+  return type !== 'mouse' && e.detail > 0;
 };
+
+/**
+ * A disabled control presses nothing. A browser stops only the `click` of a
+ * disabled `<button>`; its pointer events still arrive, so a press that listens to
+ * them must ask (REQ-a-disabled-control-never-presses).
+ */
+export const isInert = (el: Element): boolean =>
+  (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true';
 
 /**
  * Wire `handler` as `el`'s press. Returns a disposer. The handler gets the
@@ -44,6 +57,7 @@ export function onPress(el: HTMLElement, handler: PressHandler): () => void {
 
   const onDown = (e: PointerEvent): void => {
     if (!isTouchLike(e)) return;
+    cancelTouchEnd = false; // a new gesture starts clean
     // A nested control that stops its pointerup (a collapse toggle inside its
     // header trigger) leaves this map an entry no pointerup will clear. Pointer
     // ids are never reused, so a full hand's worth is the most worth keeping.
@@ -64,19 +78,22 @@ export function onPress(el: HTMLElement, handler: PressHandler): () => void {
     // Released outside the control: no press. Touch captures to the control, so
     // the target cannot tell — the point can.
     const under = document.elementFromPoint(e.clientX, e.clientY);
-    if (!under || !el.contains(under)) return;
+    if (!under || !el.contains(under) || isInert(el)) return;
     handler(e);
     firedAt = performance.now();
     firedStopped = e.cancelBubble;
     // Did the press change what is under the finger? Then the browser's click
     // would land on that instead — cancel it at the touchend that follows.
+    // Only a touch has a touchend to cancel it at; a pen's ghost click is not
+    // caught (it has no such event), which is rare enough to leave.
     const after = document.elementFromPoint(e.clientX, e.clientY);
-    cancelTouchEnd = !el.isConnected || !after || !el.contains(after);
+    cancelTouchEnd = e.pointerType === 'touch' && (!el.isConnected || !after || !el.contains(after));
   };
   const onTouchEnd = (e: TouchEvent): void => {
     if (!cancelTouchEnd) return;
     cancelTouchEnd = false;
     if (e.cancelable) e.preventDefault();
+    firedAt = -Infinity; // no click will follow now: nothing left to swallow
   };
   const onClick = (e: MouseEvent): void => {
     if (mayEchoTouch(e) && performance.now() - firedAt < PRESS_CLICK_GUARD_MS) {

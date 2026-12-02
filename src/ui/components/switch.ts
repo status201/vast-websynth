@@ -1,6 +1,7 @@
 import styles from '../styles/switch.module.css';
 import type { ParamBus } from '../../state/params';
-import { onPress, PRESS_CLICK_GUARD_MS } from '../press';
+import { onPress, PRESS_CLICK_GUARD_MS, isInert } from '../press';
+import { dragStillHeld } from './pointer-drag';
 
 /** Held this long, a mute springs back on release (mute-hold.md REQ-a-held-mute-is-momentary). */
 export const MUTE_HOLD_MS = 500;
@@ -24,7 +25,12 @@ function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => vo
   const flip = (v: number): number => (v >= 0.5 ? 0 : 1);
 
   const onDown = (e: PointerEvent): void => {
-    if (e.button !== 0 || hold) return; // a second finger on a held mute changes nothing
+    if (e.button !== 0 || isInert(el)) return;
+    // A hold whose pointer no longer holds capture lost its release (the switch
+    // was detached mid-hold, an OS gesture): end it as a release, or the mute
+    // would ignore every later press (REQ-a-held-mute-is-momentary).
+    if (hold && !dragStillHeld(el, hold.pointerId)) release(hold);
+    if (hold) return; // a second finger on a held mute changes nothing
     el.setPointerCapture?.(e.pointerId); // its release reaches us wherever the finger goes
     const before = bus.get(paramId);
     const set = flip(before);
@@ -37,7 +43,9 @@ function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => vo
   };
   const onUp = (e: PointerEvent): void => {
     if (!hold || e.pointerId !== hold.pointerId) return;
-    const h = hold;
+    release(hold);
+  };
+  function release(h: NonNullable<typeof hold>): void {
     hold = null;
     clearTimeout(h.timer);
     el.classList.remove(styles.held!);
@@ -47,9 +55,11 @@ function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => vo
     swallowClick = true;
     clearTimeout(swallowTimer);
     swallowTimer = setTimeout(() => { swallowClick = false; }, PRESS_CLICK_GUARD_MS);
-  };
-  const onClick = (): void => {
-    if (swallowClick) { swallowClick = false; return; }
+  }
+  const onClick = (e: MouseEvent): void => {
+    // Only a pointer's own click is swallowed: Enter / Space and a script's
+    // el.click() carry detail 0 and always toggle.
+    if (swallowClick && e.detail > 0) { swallowClick = false; return; }
     bus.set(paramId, flip(bus.get(paramId)));
   };
 

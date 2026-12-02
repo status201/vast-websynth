@@ -32,19 +32,30 @@ function momentary(label: string, on: () => void, off: () => void, testid: strin
   b.textContent = label;
   b.dataset.testid = testid;
   const held = new Set<number>();
+  // A finger's release is heard on the window, live only while a finger is held
+  // (runtime-performance.md REQ-global-listeners-live-only-for-a-gesture): if the
+  // button leaves the DOM mid-hold (its window closes), the release no longer
+  // reaches it, and a release it never heard would keep the effect on for good.
+  const end = (e: PointerEvent): void => {
+    if (!held.delete(e.pointerId ?? 0) || held.size > 0) return;
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    if (b.classList.contains('on')) { b.classList.remove('on'); off(); }
+  };
   const start = (e: PointerEvent): void => {
     e.preventDefault();
+    if (held.size === 0) {
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    }
     held.add(e.pointerId ?? 0);
     if (!b.classList.contains('on')) { b.classList.add('on'); on(); }
   };
-  const end = (e: PointerEvent): void => {
-    held.delete(e.pointerId ?? 0);
-    if (held.size > 0) return;
-    if (b.classList.contains('on')) { b.classList.remove('on'); off(); }
-  };
   b.addEventListener('pointerdown', start);
-  b.addEventListener('pointerup', end);
   b.addEventListener('pointerleave', end);
+  // On the button too, for a release dispatched to it outside any document; the
+  // second hearing of one release is a no-op, since `end` acts once per finger.
+  b.addEventListener('pointerup', end);
   b.addEventListener('pointercancel', end);
   return b;
 }

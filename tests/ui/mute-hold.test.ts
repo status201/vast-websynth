@@ -89,6 +89,39 @@ describe('a mute switch (mute-hold.md)', () => {
     expect(bus.get('drum.t0.mute')).toBe(0);
   });
 
+  it('a lost release does not leave the mute deaf (REQ-a-held-mute-is-momentary, regression)', () => {
+    const sw = mk();
+    let captured = -1;
+    sw.el.setPointerCapture = (id: number) => { captured = id; };
+    sw.el.hasPointerCapture = (id: number) => id === captured;
+    sw.el.dispatchEvent(finger('pointerdown', 1));
+    vi.advanceTimersByTime(MUTE_HOLD_MS);
+    expect(bus.get('drum.t0.mute')).toBe(1);
+    captured = -1; // detached mid-hold: the capture and the release are gone
+    sw.el.dispatchEvent(finger('pointerdown', 2));
+    // The old hold ended as a release (springs back to 0), then this press toggled.
+    expect(bus.get('drum.t0.mute')).toBe(1);
+    expect(sw.el.classList.contains(styles.held!)).toBe(false);
+    sw.el.dispatchEvent(finger('pointerup', 2));
+    expect(bus.get('drum.t0.mute')).toBe(1); // a tap: it stays
+  });
+
+  it('a disabled mute is inert to a press (touch-press.md REQ-a-disabled-control-never-presses)', () => {
+    const sw = mk();
+    sw.el.disabled = true;
+    sw.el.dispatchEvent(finger('pointerdown'));
+    sw.el.dispatchEvent(finger('pointerup'));
+    expect(bus.get('drum.t0.mute')).toBe(0);
+  });
+
+  it('Enter straight after a pointer press still toggles: only a pointer click is swallowed', () => {
+    const sw = mk();
+    sw.el.dispatchEvent(finger('pointerdown'));
+    sw.el.dispatchEvent(finger('pointerup')); // under a chord: no click follows
+    sw.el.click(); // Enter / Space / a script, detail 0, at once
+    expect(bus.get('drum.t0.mute')).toBe(0);
+  });
+
   it('a right-button press does nothing', () => {
     const sw = mk();
     sw.el.dispatchEvent(finger('pointerdown', 1, 2));

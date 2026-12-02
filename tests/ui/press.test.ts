@@ -177,6 +177,56 @@ describe('onPress (touch-press.md)', () => {
     expect(presses).toEqual([1]);
   });
 
+  it('a disabled control is inert to a touch (REQ-a-disabled-control-never-presses, regression)', () => {
+    const { el, presses } = control();
+    el.disabled = true; // a bank's − while the Song chain still uses that bank
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    el.disabled = false;
+    el.setAttribute('aria-disabled', 'true'); // a dimmed Segmented
+    el.dispatchEvent(ptr('pointerdown', 3));
+    el.dispatchEvent(ptr('pointerup', 3));
+    expect(presses).toEqual([]);
+  });
+
+  it('the guard never eats a keyboard or scripted click after a chord tap (REQ-a-press-fires-exactly-once, regression)', () => {
+    const { el, presses } = control();
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2)); // under a chord: no click of its own follows
+    el.dispatchEvent(click('', 0)); // Space, at once
+    el.click(); // the transport bridge's playBtn.click()
+    expect(presses).toEqual([1, 2, 3]);
+  });
+
+  it('a cancelled ghost click clears the guard: nothing is left to swallow', () => {
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    hit = () => el;
+    const h = vi.fn(() => { hit = () => document.body; }); // the press changes what is under the finger
+    onPress(el, h);
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    el.dispatchEvent(touchEnd()); // cancels the browser's click
+    hit = () => el;
+    el.dispatchEvent(click('touch')); // a later, real tap's click with no pointer path (a11y)
+    expect(h).toHaveBeenCalledTimes(2);
+  });
+
+  it('a pen press leaves no touchend cancel armed for the next touch', () => {
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    hit = () => el;
+    onPress(el, () => { hit = () => document.body; });
+    el.dispatchEvent(ptr('pointerdown', 2, 10, 10, 'pen'));
+    el.dispatchEvent(ptr('pointerup', 2, 10, 10, 'pen'));
+    // A later touch that ends without pressing (released outside).
+    el.dispatchEvent(ptr('pointerdown', 3));
+    el.dispatchEvent(ptr('pointerup', 3)); // hit is body: no press
+    const end = touchEnd();
+    el.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(false);
+  });
+
   it('the disposer removes every listener', () => {
     const el = document.createElement('button');
     document.body.appendChild(el);

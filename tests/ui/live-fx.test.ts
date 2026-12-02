@@ -74,6 +74,25 @@ describe('buildLiveFxControls', () => {
     expect(perf.setFill).toHaveBeenLastCalledWith(false);
   });
 
+  it('a momentary ends even if its button left the page mid-hold (REQ-a-momentary-holds-until-the-last-finger-lifts, regression)', () => {
+    const { engine, perf } = mkEngine();
+    const els = buildLiveFxControls(engine);
+    const host = document.createElement('div');
+    els.forEach((e) => host.appendChild(e));
+    document.body.appendChild(host);
+    const fill = host.querySelector('[data-testid="perf-fill"]') as HTMLElement;
+    const finger = (type: string, id: number): MouseEvent => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'pointerId', { value: id });
+      return e;
+    };
+    fill.dispatchEvent(finger('pointerdown', 7));
+    expect(perf.setFill).toHaveBeenLastCalledWith(true);
+    host.remove(); // the LIVE FX window closes under the finger
+    document.body.dispatchEvent(finger('pointerup', 7)); // its release lands elsewhere
+    expect(perf.setFill).toHaveBeenLastCalledWith(false);
+  });
+
   it('stutter size selects a value on the engine and marks the active button', () => {
     const { engine, perf } = mkEngine();
     const els = buildLiveFxControls(engine);

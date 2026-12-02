@@ -42,14 +42,19 @@ the tap still toggles, and only a gesture that a tap is not — staying down pas
   fingers hold a chord, because it listens to its own pointer. A keyboard or
   assistive-technology `click` (no pointer press before it) toggles as before;
   the `click` that follows a pointer press is swallowed, so a press is never
-  counted twice.
+  counted twice. Only a pointer's click is swallowed (`detail` above 0): Enter,
+  Space and a script's `el.click()` carry `detail` 0 and always toggle. A
+  disabled mute is inert to a press as to a click
+  ([touch-press](touch-press.md) REQ-a-disabled-control-never-presses).
 
 - **REQ-a-held-mute-is-momentary** — **Held past `MUTE_HOLD_MS` (500 ms), a mute
   springs back when released.** A press released sooner is a tap and the mute
   stays where the press put it. A press held longer is a hold: on its
   `pointerup` (or `pointercancel`) the mute returns to the value it had before
   the press. Further fingers on a mute already held change nothing; the first
-  finger owns the gesture. Every switch whose param id ends in `.mute` behaves
+  finger owns the gesture. A hold whose pointer has lost its capture (the switch
+  left the DOM mid-hold, an OS gesture swallowed the release) is ended as a
+  release at the next press, so a lost release can never leave a mute deaf. Every switch whose param id ends in `.mute` behaves
   this way — the seq, drum and sampler tracks, the motion lanes and the lane
   mutes on the Song tab and in the machine header — so no mute can be built
   without it. Solo and the other switches stay tap-only (`touch-press.md`).
@@ -129,6 +134,12 @@ Scenario: Something else changed the mute during the hold (REQ-a-release-undoes-
   Given a mute held down, the param at the hold's value
   When a motion lane writes the mute, then the finger lifts
   Then the release writes nothing, so the lane still owns the mute
+# pinned by: tests/ui/mute-hold.test.ts
+
+Scenario: A lost release does not leave the mute deaf (REQ-a-held-mute-is-momentary, regression)
+  Given a mute held for 500 ms or more whose pointer then lost its capture without a release
+  When the mute is pressed again
+  Then the old hold ends as a release (the mute springs back), and the new press toggles it
 # pinned by: tests/ui/mute-hold.test.ts
 
 Scenario: Only mutes hold (REQ-a-held-mute-is-momentary)

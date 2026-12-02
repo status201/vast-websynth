@@ -51,7 +51,11 @@ shared controller so both launchers toggle one instance (never two).
   It counts the pointers down on it by `pointerId`: the first starts the effect,
   and only the last one's `pointerup`, `pointerleave` or `pointercancel` ends it.
   A second finger landing on a held Fill and lifting again does not cut the fill
-  short. Its other buttons (the stutter size, the launchers) press through
+  short. The releases are heard on the `window`, attached only while a finger is
+  held ([runtime-performance](runtime-performance.md)
+  REQ-global-listeners-live-only-for-a-gesture). A button that leaves the DOM
+  mid-hold (its window closed) no longer hears its finger's release, and a
+  release it never heard would keep the effect on until a reload. Its other buttons (the stutter size, the launchers) press through
   [touch-press](touch-press.md).
 
 - **REQ-live-fx-is-a-floating-window** — **LIVE FX floating window**: a launcher
@@ -197,6 +201,12 @@ Scenario: A momentary holds until the last finger lifts (REQ-a-momentary-holds-u
   Given two fingers down on Fill
   When the second one lifts
   Then the fill keeps playing, and it ends when the first one lifts too
+# pinned by: tests/ui/live-fx.test.ts
+
+Scenario: A momentary ends even if its button left the page mid-hold (REQ-a-momentary-holds-until-the-last-finger-lifts, regression)
+  Given a finger holding Fill in the LIVE FX window
+  When the window closes under it and the finger then lifts elsewhere
+  Then the fill ends
 # pinned by: tests/ui/live-fx.test.ts
 ```
 
