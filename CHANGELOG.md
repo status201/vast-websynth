@@ -30,8 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A sound can bring its own arpeggio.** The arpeggiator's settings are now
   part of the sound: saving a preset keeps them (even with the arp off, as it
   keeps a bypassed effect's), and loading it brings them back. A new factory
-  preset, **cascade**, loads armed: hold a chord and it runs up and down over
-  two octaves. A preset made without arp settings, which is every factory sound
+  preset, **cascade**, loads armed: hold a chord and it scatters the notes at
+  random over two octaves, thrown left and right by a ping-pong echo. A preset made without arp settings, which is every factory sound
   but cascade and every preset saved before this, now switches the arp off when
   picked. Songs keep and restore their arp exactly as before (#133).
 
