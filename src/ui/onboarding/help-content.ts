@@ -992,7 +992,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'as-played).</li>' +
       '<li><strong>Rate</strong> — note speed (1/4 … 1/32).</li>' +
       '<li><strong>Octaves</strong> — how many octaves it climbs through.</li>' +
-      '<li><strong>Gate</strong> — how long each note is held.</li></ul>',
+      '<li><strong>Gate</strong> — how long each note is held.</li></ul>' +
+      '<p>These settings are part of the <strong>sound</strong>: saving a preset keeps them, ' +
+      'and picking a preset brings its own. A preset made without them switches the arp ' +
+      'off; try <strong>cascade</strong> for one that comes armed.</p>',
   },
   key: {
     title: 'Key (scale & chords)',

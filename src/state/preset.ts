@@ -52,6 +52,7 @@ export const FACTORY_NAMES: readonly string[] = [
   'clang',
   'tear',
   'summer',
+  'cascade',
 ];
 
 /** The factory sounds once loaded; `null` until `Presets.ready()` resolves. */

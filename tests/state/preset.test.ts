@@ -10,7 +10,7 @@ beforeAll(() => Presets.ready());
 const PREFIX = 'websynth.preset.';
 const INDEX_KEY = 'websynth.preset.index';
 const FACTORY_NAMES = [
-  'acid', 'b3', 'basic', 'bass', 'bells', 'brass', 'breath', 'chime', 'clang', 'ember',
+  'acid', 'b3', 'basic', 'bass', 'bells', 'brass', 'breath', 'cascade', 'chime', 'clang', 'ember',
   'growl', 'hollow', 'lead', 'pad', 'pbass', 'piano', 'pluck', 'prism', 'rasp', 'reese', 'rhodes',
   'solina', 'squelch', 'summer', 'tank', 'tear', 'tines', 'upright', 'vellum', 'vox', 'wobble',
 ];
@@ -91,6 +91,20 @@ describe('Presets', () => {
     // bypassed effect's sub-params are inert, so only `fx.<name>.on` is pinned
     // unconditionally. An engaged one with no `.sync` would inherit whatever
     // division the previously loaded patch was locked to.
+    // The arp joined the sound (arpeggiator.md REQ-the-arp-is-part-of-the-sound): its switch
+    // is pinned in every bank, its four settings wherever a bank arms it.
+    it('sets arp.on in every bank, and every arp setting where it is armed', () => {
+      const banks = Object.entries(Presets.factory());
+      for (const [name, snap] of banks) {
+        expect(snap['arp.on'], `${name}: 'arp.on' missing`).toBeTypeOf('number');
+        if (snap['arp.on'] !== 1) continue;
+        for (const id of ['arp.pattern', 'arp.rate', 'arp.octaves', 'arp.gate']) {
+          expect(snap[id], `${name}: '${id}' missing`).toBeTypeOf('number');
+        }
+      }
+      expect(banks.some(([, snap]) => snap['arp.on'] === 1), 'no bank shows the arp off').toBe(true);
+    });
+
     it('sets the tempo lock of every effect it engages, in every bank', () => {
       for (const [name, snap] of Object.entries(Presets.factory())) {
         for (const fx of ['wah', 'phaser', 'flanger', 'delay']) {
@@ -378,7 +392,7 @@ describe('Presets', () => {
       const snap = Presets.capture(bus);
       expect(snap['filter.cutoff']).toBe(70);
       for (const id of Object.keys(snap)) {
-        expect(/^(transport|arp|seq|drum|sampler|motion|fx\.drum|fx\.sampler)\./.test(id), id).toBe(false);
+        expect(/^(transport|seq|drum|sampler|motion|fx\.drum|fx\.sampler)\./.test(id), id).toBe(false);
       }
       // A file saved before the fix still carries them: they are ignored.
       bus.set('transport.bpm', 140);
@@ -386,6 +400,40 @@ describe('Presets', () => {
       Presets.apply(bus, { ...snap, 'transport.bpm': 120, 'drum.on': 0, 'motion.on': 0 });
       expect(bus.get('transport.bpm')).toBe(140);
       expect(bus.get('drum.on')).toBe(1);
+      expect(bus.get('filter.cutoff')).toBe(70);
+    });
+
+    // arpeggiator.md REQ-the-arp-is-part-of-the-sound: the arp is the sound's, so Save keeps
+    // all five of its params whether or not it is armed, and a load restores them.
+    it('a preset carries its arp, armed or not', () => {
+      const ARP = { 'arp.pattern': 2, 'arp.rate': 1, 'arp.octaves': 3, 'arp.gate': 0.3 };
+      for (const on of [0, 1]) {
+        const bus = new ParamBus();
+        registerDefaults(bus);
+        for (const [id, v] of Object.entries({ ...ARP, 'arp.on': on })) bus.set(id, v);
+        const snap = Presets.capture(bus);
+        expect(snap).toMatchObject({ ...ARP, 'arp.on': on });
+
+        bus.resetDefaults();
+        expect(bus.get('arp.octaves')).toBe(1);
+        Presets.apply(bus, snap);
+        for (const [id, v] of Object.entries({ ...ARP, 'arp.on': on })) expect(bus.get(id), id).toBe(v);
+      }
+    });
+
+    // The flip side, through REQ-loading-a-preset-starts-from-the-default-sound:
+    // every preset saved before the arp joined the sound holds no arp key, and
+    // loads with the arp off, as an effect it does not mention loads bypassed.
+    it('a preset without arp settings switches the arp off', () => {
+      const bus = new ParamBus();
+      registerDefaults(bus);
+      for (const [id, v] of Object.entries({
+        'arp.on': 1, 'arp.pattern': 4, 'arp.rate': 3, 'arp.octaves': 4, 'arp.gate': 0.9,
+      })) bus.set(id, v);
+      Presets.apply(bus, { 'filter.cutoff': 70 });
+      for (const id of ['arp.on', 'arp.pattern', 'arp.rate', 'arp.octaves', 'arp.gate']) {
+        expect(bus.get(id), id).toBe(bus.def(id)!.default);
+      }
       expect(bus.get('filter.cutoff')).toBe(70);
     });
   });

@@ -107,13 +107,15 @@ export class PresetSession {
  * Whether a param is part of a *sound* (presets.md REQ-a-preset-is-only-a-sound):
  * what a preset Save keeps and a load applies, what marks the selector dirty,
  * what the song pin holds and what the catalogue and guide call a sound. Patch =
- * the synth voice + synth FX + master volume; the song-level machines, the key,
- * the master compressor and transient performance params are excluded so that
- * starting the sequencer, nudging the BPM, or a tape-stop pitch sweep don't
- * masquerade as a sound edit. New osc/filter/FX params count automatically.
+ * the synth voice + synth FX + arpeggiator + master volume; the song-level
+ * machines, the key, the master compressor and transient performance params are
+ * excluded so that starting the sequencer, nudging the BPM, or a tape-stop pitch
+ * sweep don't masquerade as a sound edit. New osc/filter/FX params count
+ * automatically. The arp is a sound's own (arpeggiator.md REQ-the-arp-is-part-of-the-sound),
+ * so a preset can ship with it armed.
  */
 const NON_PATCH_PREFIXES = [
-  'transport.', 'arp.', 'seq.', 'drum.', 'sampler.', 'fx.drum.', 'fx.sampler.',
+  'transport.', 'seq.', 'drum.', 'sampler.', 'fx.drum.', 'fx.sampler.',
   // `motion.` was missing (meter.md REQ-motion-joins-the-non-patch-prefixes): the motion sequencer is a song-level
   // machine exactly like seq/drum/sampler, but `motion.on` / `.mute` / `.slide`
   // were being captured into presets and reapplied on load — so auditioning a

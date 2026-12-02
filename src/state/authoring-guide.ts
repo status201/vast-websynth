@@ -463,7 +463,8 @@ export function buildPresetGuide(bus: ParamBus, origin?: string): string {
 
   return `OUTPUT RULES
 - Respond with exactly ONE JSON object and nothing else — no markdown fences, no commentary, no questions.
-- A preset is a SOUND, not a song: oscillators, filter, envelopes, LFO, voicing and the synth insert FX.
+- A preset is a SOUND, not a song: oscillators, filter, envelopes, LFO, voicing, the synth insert FX and
+  the arpeggiator.
   It carries no notes, no patterns and no tempo — those belong to a song file (ask for the song format).
 - "params" is SPARSE: set only what shapes the sound you were asked for. Everything you omit is filled
   from the synth's own defaults on import, so the patch is always complete and never inherits leftovers
@@ -521,6 +522,10 @@ ${filterModelNote()}
 - EVERY synth insert effect is gated by its own ".on" flag — "fx.delay.time" does nothing while
   "fx.delay.on" is 0. Set the flag AND the parameters, and set unused effects' flags to 0 explicitly
   so the patch sounds the same wherever it is loaded.
+- The arpeggiator ("arp.*") is part of the sound. "arp.on": 1 arms it: holding keys then plays them as a
+  pattern ("arp.pattern", "arp.rate", "arp.octaves", "arp.gate") and starts the transport, so only arm it
+  for a sound meant to be arpeggiated (plucks, sequences), and say so in the preset's name or your reply.
+  A preset without "arp.on" loads with the arp off.
 - Acid: saw osc1, mono, high resonance (2.5+), short filter decay, high envAmount, some Dirt (fx.dist).
   Reese: two detuned saws an octave down + sub. Rhodes/bells: sine osc + long decay, sustain 0.
 - Only the parameters below belong in a preset. Any other id (the song's machines, tempo, key or
