@@ -171,7 +171,7 @@ step 1).
 | Shift + drag | — | fine, relative, unsnapped | this app's knobs |
 | right-click | select only | — | — |
 | double-tap | — (tap already toggles) | clear the anchor | Electribe |
-| wheel | ±1 semitone per notch (seq only, by distance, [wheel-steps](wheel-steps.md)) | — | — |
+| wheel | ±1 semitone per notch, once aimed at — a page scroll passes over (seq only, by distance, [wheel-steps](wheel-steps.md)) | — | — |
 | `Delete` / `Backspace` | clear the selected step | — (no selection cursor) | DAW piano roll |
 | arrows / Home / End / Enter | move the cursor / toggle (drum + sampler) | — | grid widgets |
 | `Clear ▾` → bank | clear the edit bank | clear the edit bank | — |

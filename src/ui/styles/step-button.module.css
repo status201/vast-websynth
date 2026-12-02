@@ -72,6 +72,16 @@
     border-color: var(--accent-secondary);
   }
 
+  /* The wheel will edit this step: it was aimed at, not scrolled under the
+     pointer (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture).
+     Faint and outside the box, so it moves no layout; it stands down for the
+     playhead's and the hold's own outlines, which say more. No transition — it
+     follows the pointer. */
+  .root:global(.wheel-armed):not(.playing):not(.held) {
+    outline: 1px solid color-mix(in srgb, var(--accent-secondary) 60%, transparent);
+    outline-offset: 1px;
+  }
+
   /* A long-press registered: the step is being picked up for editing, NOT
      toggled (specs/features/step-grid-editing.md REQ-hold-to-edit-selects-without-toggling). The ring is the only
      signal that the hold "took", so it must read at a glance without moving

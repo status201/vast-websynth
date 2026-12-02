@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Scrolling the page no longer retunes the sequencer.** A mouse-wheel scroll
+  that carried the step grid under a resting pointer used to catch the wheel,
+  stop the page and change the pitch of the step underneath, unnoticed. A step,
+  a chain chip or the note display now takes the wheel only once you point at
+  it, and shows a faint ring when it will; a page scroll passes over untouched
+  (#138).
+
 ## [2.24.0] - 2026-11-29
 
 ### Added

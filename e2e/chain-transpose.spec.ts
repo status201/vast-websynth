@@ -51,8 +51,13 @@ test.describe('chain slot transpose', () => {
     await page.getByTestId('chain-add-seq-0').click();
 
     const chip = page.getByTestId('chain-chip-seq-1');
-    await chip.hover();
+    await chip.hover(); // aimed at (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture)
     await page.mouse.wheel(0, -100); // up
+    await expect.poll(() => transposeOf(page)).toEqual([0, 1]);
+    // The nudge rebuilt the chip under an unmoved pointer; a later notch must
+    // still land on it rather than scroll the page — the arm is handed over.
+    await page.waitForTimeout(400);
+    await expect(page.getByTestId('chain-chip-seq-1')).toHaveClass(/wheel-armed/);
     await page.mouse.wheel(0, -100);
     await expect.poll(() => transposeOf(page)).toEqual([0, 2]);
 

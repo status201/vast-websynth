@@ -164,7 +164,7 @@ MAX_CHAIN_TRANSPOSE = 24    # ±2 octaves, matching drum.t*.tune's range
 | Gesture | Outcome | Precedent |
 | --- | --- | --- |
 | tap / click | select / deselect the slot (a press under the 6 px slop) | existing |
-| wheel over a chip | ±1 semitone per notch, **seq lane only**, by distance ([wheel-steps](wheel-steps.md) REQ-a-wheel-gesture-steps-by-distance) | Elektron per-pattern transpose |
+| wheel over a chip | ±1 semitone per notch, **seq lane only**, by distance, once aimed at ([wheel-steps](wheel-steps.md) REQ-a-wheel-gesture-steps-by-distance, REQ-a-wheel-control-takes-only-an-aimed-gesture) | Elektron per-pattern transpose |
 | double-click a chip | reset that slot to `+0` | knob double-tap reset |
 | `−` / `+` in the controls row | ±1 semitone on the selected slot; the touch path | the row's `◀ ▶ ✕ Clear` idiom |
 | Shift + wheel | — Shift means *finer* everywhere, and a semitone is already the finest step | — |
