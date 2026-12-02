@@ -57,6 +57,23 @@ describe('buildLiveFxControls', () => {
     expect(perf.setTapeStop).toHaveBeenLastCalledWith(true);
   });
 
+  it('a momentary holds until the last finger lifts (live-fx-window.md REQ-a-momentary-holds-until-the-last-finger-lifts, regression)', () => {
+    const { engine, perf } = mkEngine();
+    const fill = byTestId(buildLiveFxControls(engine), 'perf-fill');
+    const finger = (type: string, id: number): MouseEvent => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'pointerId', { value: id });
+      return e;
+    };
+    fill.dispatchEvent(finger('pointerdown', 1));
+    fill.dispatchEvent(finger('pointerdown', 2));
+    expect(perf.setFill).toHaveBeenCalledTimes(1); // the second finger does not restart it
+    fill.dispatchEvent(finger('pointerup', 2));
+    expect(perf.setFill).toHaveBeenLastCalledWith(true); // the bug: the first lift ended it
+    fill.dispatchEvent(finger('pointercancel', 1));
+    expect(perf.setFill).toHaveBeenLastCalledWith(false);
+  });
+
   it('stutter size selects a value on the engine and marks the active button', () => {
     const { engine, perf } = mkEngine();
     const els = buildLiveFxControls(engine);

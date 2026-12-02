@@ -1,5 +1,6 @@
 import styles from '../styles/switch.module.css';
 import type { ParamBus } from '../../state/params';
+import { onPress } from '../press';
 
 export class Switch {
   readonly el: HTMLButtonElement;
@@ -25,7 +26,9 @@ export class Switch {
     text.textContent = label;
     this.el.appendChild(text);
 
-    this.el.addEventListener('click', () => {
+    // On its own finger's release, so a mute answers while a chord is held
+    // (touch-press.md REQ-a-tap-lands-while-other-fingers-hold).
+    onPress(this.el, () => {
       const cur = bus.get(paramId);
       bus.set(paramId, cur >= 0.5 ? 0 : 1);
     });

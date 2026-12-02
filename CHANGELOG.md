@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   a chain chip or the note display now takes the wheel only once you point at
   it, and shows a faint ring when it will; a page scroll passes over untouched
   (#138).
+- **Buttons answer while you hold a chord.** On a touch screen, holding notes on
+  the keyboard used to leave the mutes, solos, switches, segmented choices, bank
+  letters, transport, tabs, folds, menus, the Live FX launchers and the note
+  − / + dead to a tap with the other hand. Each now acts on its own finger's
+  release, once, whatever else is held (#136).
+- **A Live FX momentary holds until the last finger lifts.** A second finger
+  landing on a held Fill, Stutter, Drop or Tape Stop and lifting again no longer
+  cuts the effect short.
 
 ## [2.24.0] - 2026-11-29
 

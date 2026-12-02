@@ -10,6 +10,7 @@ import { audibleTimeline } from '../audible';
 import {
   TRANSPORT_WIDTH_KEY, readSizePref, writeSizePref, clearSizePref,
 } from '../../state/size-pref';
+import { onPress } from '../press'; // touch-press.md: every transport button answers under a held chord
 
 /**
  * The song-scale transport shared by the Song panel's row and the TRANSPORT
@@ -86,7 +87,7 @@ export function buildTransportControls(
   // spec that drives the transport by that id.
   const play = createDjButton('Play', `${p}-toggle`);
   play.classList.add(styles.playPause!);
-  play.addEventListener('click', () => {
+  onPress(play, () => {
     // Two outcomes, each named by the label the user just read
     // (transport-window.md REQ-pause-and-stop-are-separate-verbs): Pause stays here, Play goes via the header.
     if (engine.clock.playing) engine.clock.pause();
@@ -112,7 +113,7 @@ export function buildTransportControls(
   toStart.innerHTML = UI_ICONS.toStart;
   toStart.title = 'Back to bar 1 (Home)';
   toStart.setAttribute('aria-label', 'Back to the start');
-  toStart.addEventListener('click', () => engine.seekTo(0));
+  onPress(toStart, () => engine.seekTo(0));
   out.push(toStart);
 
   const readout = document.createElement('div');
@@ -124,14 +125,14 @@ export function buildTransportControls(
   // (transport-window.md REQ-loop-lives-on-the-transport-row). Inert while seeking is refused: a wrap is a
   // seek, so an armable loop that cannot wrap would be a lie (transport-loop.md REQ-a-loop-that-cannot-jump-does-not).
   const loopBtn = createDjButton('Loop', `${p}-loop`);
-  loopBtn.addEventListener('click', () => {
+  onPress(loopBtn, () => {
     if (engine.canSeek()) engine.loop.toggle();
   });
   out.push(loopBtn);
 
   // Between Loop and the scrubber it governs (REQ-follow-keeps-the-playhead-in-view).
   const followBtn = createDjButton('Follow', `${p}-follow`);
-  followBtn.addEventListener('click', () => { setFollowing(!following); });
+  onPress(followBtn, () => { setFollowing(!following); });
   out.push(followBtn);
 
   const scrub = document.createElement('div');
@@ -156,7 +157,7 @@ export function buildTransportControls(
       c.className = styles.bar!;
       c.dataset.testid = `${p}-scrub-${i}`;
       c.textContent = String(i + 1);
-      c.addEventListener('click', () => {
+      onPress(c, () => {
         // Loop on turns a click into a pick (transport-loop.md REQ-with-loop-on-a-click-picks-a-bar) — a mode,
         // so its state is drawn on these very cells by paintLoop, not only on
         // the button.
@@ -349,7 +350,7 @@ export function createTransportWindowLauncher(
   b.setAttribute('aria-label', 'Open TRANSPORT window');
 
   let win: FloatingWindow | null = null;
-  b.addEventListener('click', () => {
+  onPress(b, () => {
     if (win?.isOpen) { win.close(); return; }
     if (!win) {
       let controls: HTMLElement[] = [];

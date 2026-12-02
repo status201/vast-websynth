@@ -1,5 +1,6 @@
 import type { ChainLane } from '../../audio/transport/arrangement';
 import switchStyles from '../styles/switch.module.css';
+import { onPress } from '../press'; // touch-press.md
 
 export interface ChainToggleOptions {
   /** The lane whose `enabled` flag this button reflects and flips. */
@@ -38,7 +39,7 @@ export function createChainToggle(opts: ChainToggleOptions): ChainToggle {
   el.innerHTML =
     `<span class="${switchStyles.led!}"></span>` +
     `<span class="${switchStyles.label!} switch-label">Chain</span>`;
-  el.addEventListener('click', () => {
+  onPress(el, () => {
     const lane = opts.getLane();
     if (!lane.enabled) opts.cuePlay(); // enabling is silent until Play
     opts.setChain([...lane.steps], !lane.enabled);

@@ -1,0 +1,243 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { onPress, PRESS_CLICK_GUARD_MS, PRESS_SLOP_PX } from '../../src/ui/press';
+import { Switch } from '../../src/ui/components/switch';
+import { ParamBus, registerDefaults } from '../../src/state/params';
+
+/**
+ * touch-press.md. Browsers turn a touch tap into a `click` only when it is the
+ * only touch, so a click-wired MUTE was dead while the other hand held a chord
+ * (issue #136). jsdom has no gesture pipeline — the dropped click itself is
+ * e2e/multi-touch.spec.ts — so here the browser's part is played by hand: a tap
+ * under a held chord is pointerdown + pointerup and *no* click; a lone tap is the
+ * same plus the click that follows.
+ */
+
+/** jsdom has no layout: `elementFromPoint` answers whatever `hit` says. */
+let hit: () => Element | null = () => null;
+Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => hit() });
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  hit = () => null;
+  vi.useRealTimers();
+});
+
+const ptr = (type: string, id: number, x = 10, y = 10, pointerType = 'touch'): PointerEvent => {
+  const e = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true });
+  Object.defineProperty(e, 'pointerId', { value: id });
+  Object.defineProperty(e, 'pointerType', { value: pointerType });
+  return e as PointerEvent;
+};
+/** The click a browser sends after a lone tap; a mouse or keyboard click otherwise. */
+const click = (pointerType?: string, detail = 1): MouseEvent => {
+  const e = new MouseEvent('click', { bubbles: true, cancelable: true, detail });
+  if (pointerType !== undefined) Object.defineProperty(e, 'pointerType', { value: pointerType });
+  return e;
+};
+const touchEnd = (): Event => new Event('touchend', { bubbles: true, cancelable: true });
+
+function control(): { el: HTMLButtonElement; presses: number[] } {
+  const el = document.createElement('button');
+  document.body.appendChild(el);
+  const presses: number[] = [];
+  onPress(el, () => presses.push(presses.length + 1));
+  hit = () => el;
+  return { el, presses };
+}
+
+describe('onPress (touch-press.md)', () => {
+  it('a tap lands while another finger is held elsewhere (REQ-a-tap-lands-while-other-fingers-hold, regression #136)', () => {
+    const { el, presses } = control();
+    const key = document.createElement('div');
+    document.body.appendChild(key);
+    key.dispatchEvent(ptr('pointerdown', 1, 300, 300)); // the chord's finger, held throughout
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2)); // and the browser sends no click: another touch is down
+    expect(presses).toEqual([1]);
+  });
+
+  it('two fingers tapping the same control at once are two presses', () => {
+    const { el, presses } = control();
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerdown', 3, 12, 12));
+    el.dispatchEvent(ptr('pointerup', 3, 12, 12));
+    el.dispatchEvent(ptr('pointerup', 2));
+    expect(presses.length).toBe(2);
+  });
+
+  it('a lone tap presses once: its own click is swallowed but still bubbles (REQ-a-press-fires-exactly-once)', () => {
+    const { el, presses } = control();
+    const docClicks: Event[] = [];
+    const onDoc = (e: Event): void => { docClicks.push(e); };
+    document.addEventListener('click', onDoc);
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    const end = touchEnd();
+    el.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(false); // the control is still under the finger
+    el.dispatchEvent(click('touch'));
+    document.removeEventListener('click', onDoc);
+    expect(presses).toEqual([1]);
+    // An open menu's outside-click dismissal still hears the tap.
+    expect(docClicks.length).toBe(1);
+  });
+
+  it('a press that stopped its pointer event keeps the swallowed click to itself too', () => {
+    const el = document.createElement('button');
+    const parent = document.createElement('div');
+    parent.appendChild(el);
+    document.body.appendChild(parent);
+    hit = () => el;
+    onPress(el, (e) => e.stopPropagation());
+    const parentClicks = vi.fn();
+    parent.addEventListener('click', parentClicks);
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    el.dispatchEvent(click('touch'));
+    expect(parentClicks).not.toHaveBeenCalled();
+  });
+
+  it('a press that changes what is under the finger cancels its ghost click (edge)', () => {
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    const under = document.createElement('button'); // what the press puts there
+    hit = () => el;
+    onPress(el, () => { hit = () => under; });
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    const end = touchEnd();
+    el.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(true);
+  });
+
+  it('a press that removes the control cancels its ghost click (edge)', () => {
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    hit = () => el;
+    onPress(el, () => el.remove());
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    const end = touchEnd();
+    el.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(true);
+  });
+
+  it('a mouse click and a keyboard click still press (REQ-a-press-fires-exactly-once)', () => {
+    const { el, presses } = control();
+    el.dispatchEvent(ptr('pointerdown', 1, 10, 10, 'mouse'));
+    el.dispatchEvent(ptr('pointerup', 1, 10, 10, 'mouse')); // a mouse pointerup is not a press
+    expect(presses).toEqual([]);
+    el.dispatchEvent(click('mouse'));
+    el.dispatchEvent(click('', 0)); // Enter / Space
+    el.click(); // HTMLElement.click(), as the existing tests do
+    expect(presses).toEqual([1, 2, 3]);
+  });
+
+  it('a mouse click right after a touch press is its own press, not an echo', () => {
+    const { el, presses } = control();
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    el.dispatchEvent(click('mouse'));
+    expect(presses).toEqual([1, 2]);
+  });
+
+  it('the click guard lapses after PRESS_CLICK_GUARD_MS', () => {
+    vi.useFakeTimers();
+    const { el, presses } = control();
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2)); // a tap under a chord: no click follows
+    vi.advanceTimersByTime(PRESS_CLICK_GUARD_MS + 1);
+    el.dispatchEvent(click('', 0)); // a later keyboard press
+    expect(presses).toEqual([1, 2]);
+  });
+
+  it('a drag past the slop, a cancel, or a release outside does not press (REQ-a-drag-or-scroll-is-not-a-press)', () => {
+    const { el, presses } = control();
+    el.dispatchEvent(ptr('pointerdown', 2, 10, 10));
+    el.dispatchEvent(ptr('pointermove', 2, 10, 10 + PRESS_SLOP_PX));
+    el.dispatchEvent(ptr('pointermove', 2, 10, 10)); // coming back does not re-arm it
+    el.dispatchEvent(ptr('pointerup', 2, 10, 10));
+
+    el.dispatchEvent(ptr('pointerdown', 3));
+    el.dispatchEvent(ptr('pointercancel', 3)); // the page took it as a scroll
+    el.dispatchEvent(ptr('pointerup', 3));
+
+    el.dispatchEvent(ptr('pointerdown', 4));
+    hit = () => document.body; // lifted outside the control
+    el.dispatchEvent(ptr('pointerup', 4));
+
+    expect(presses).toEqual([]);
+    // Under the slop is still a tap.
+    hit = () => el;
+    el.dispatchEvent(ptr('pointerdown', 5, 10, 10));
+    el.dispatchEvent(ptr('pointermove', 5, 10 + PRESS_SLOP_PX - 1, 10));
+    el.dispatchEvent(ptr('pointerup', 5, 10 + PRESS_SLOP_PX - 1, 10));
+    expect(presses).toEqual([1]);
+  });
+
+  it('the disposer removes every listener', () => {
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    hit = () => el;
+    const h = vi.fn();
+    const off = onPress(el, h);
+    off();
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    el.click();
+    expect(h).not.toHaveBeenCalled();
+  });
+});
+
+describe('a Switch under a held chord (touch-press.md, regression #136)', () => {
+  it('toggles once from a touch tap while another pointer is down', () => {
+    const b = new ParamBus();
+    registerDefaults(b);
+    const sw = new Switch(b, 'seq.t0.mute', 'mute');
+    document.body.appendChild(sw.el);
+    hit = () => sw.el;
+    const before = b.get('seq.t0.mute');
+    document.body.dispatchEvent(ptr('pointerdown', 1, 300, 300)); // the chord
+    sw.el.dispatchEvent(ptr('pointerdown', 2));
+    sw.el.dispatchEvent(ptr('pointerup', 2));
+    expect(b.get('seq.t0.mute')).toBe(before >= 0.5 ? 0 : 1);
+  });
+});
+
+// The live controls by source: none may wire a raw click listener, or it is dead
+// under a held chord again. A new tappable control belongs in touch-press.md's
+// source list and here.
+describe('the live controls go through onPress (touch-press.md)', () => {
+  const src = (rel: string): string =>
+    readFileSync(fileURLToPath(new URL('../../' + rel, import.meta.url)), 'utf8');
+  const spec = src('specs/features/touch-press.md');
+  const files = [...spec.matchAll(/^ {2}- (src\/\S+\.ts)/gm)].map((m) => m[1]!)
+    .filter((f) => f !== 'src/ui/press.ts');
+  // Panels keep direct click wiring for their dialog and file-chore buttons
+  // (REQ-a-tap-lands-while-other-fingers-hold names them); the components may not.
+  const fullyMigrated = files.filter((f) => f.startsWith('src/ui/components/'));
+
+  it('the spec lists the files', () => {
+    expect(files.length).toBeGreaterThan(15);
+  });
+  for (const file of fullyMigrated) {
+    it(`${file} wires no raw click listener on a control`, () => {
+      const s = src(file);
+      expect(s).toContain('onPress(');
+      // Not presses: document-level listeners (a menu's outside-click dismissal),
+      // and a listener that only stops the click (the dropdown's filter field,
+      // which must not close its own menu).
+      const raw = [...s.matchAll(/(\S+)\.addEventListener\(\s*'click',\s*([^\n]*)/g)]
+        .filter((m) => m[1] !== 'document' && !/^\(e\) => e\.stopPropagation\(\)\);/.test(m[2]!))
+        .map((m) => m[1]!);
+      expect(raw).toEqual([]);
+    });
+  }
+  it('the panels press their note ± and audition labels through onPress', () => {
+    expect(src('src/ui/panels/seq-panel.ts')).toMatch(/onPress\(downBtn,[\s\S]*onPress\(upBtn,/);
+    expect(src('src/ui/panels/drum-panel.ts')).toMatch(/onPress\(label,/);
+    expect(src('src/ui/panels/sampler-panel.ts')).toMatch(/onPress\(label,/);
+  });
+});

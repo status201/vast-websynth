@@ -379,6 +379,7 @@ specs/
     knob-soft-ceiling.md ·  per-knob arc cap: stop drawing where the engine stops acting
     knob-keyboard-access.md ·  every knob is a focusable slider: arrows, Page, Home/End, Delete
     wheel-steps.md ·  a scroll gesture moves a stepped value by notches, not per event
+    touch-press.md ·  a tap acts on its own finger's release, so it lands while a chord is held
     machine-status.md  ·  on/muted/off LEDs in the tab bar + Song-tab title links
     input-control.md   ·  on-screen keyboard, computer-key shortcuts, the note funnel
     midi-input.md      ·  Web MIDI: notes, sustain pedal, channels (10 = sampler), CC11 expression, aftertouch

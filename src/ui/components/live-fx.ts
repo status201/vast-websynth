@@ -9,6 +9,7 @@ import { createDjButton } from './button';
 import segmentedStyles from '../styles/segmented.module.css';
 import styles from '../styles/song-panel.module.css';
 import { UI_ICONS } from './ui-icons';
+import { onPress } from '../press'; // touch-press.md
 
 /**
  * The live "DJ" FX controls (Fill, Stutter + bar size, Drop, Tape Stop) shared by
@@ -19,15 +20,28 @@ import { UI_ICONS } from './ui-icons';
  * `specs/features/live-fx-window.md` and `specs/features/performance.md`.
  */
 
-/** Press-and-hold button: pointerdown -> on(), pointerup/leave/cancel -> off(). */
+/**
+ * Press-and-hold button: on while any finger is on it, off when the last one
+ * lifts (live-fx-window.md REQ-a-momentary-holds-until-the-last-finger-lifts) — a
+ * second finger landing on a held Fill and lifting again must not cut it short.
+ */
 function momentary(label: string, on: () => void, off: () => void, testid: string): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `${switchStyles.root!} ${styles.djBtn!}`;
   b.textContent = label;
   b.dataset.testid = testid;
-  const start = (e: Event): void => { e.preventDefault(); if (!b.classList.contains('on')) { b.classList.add('on'); on(); } };
-  const end = (): void => { if (b.classList.contains('on')) { b.classList.remove('on'); off(); } };
+  const held = new Set<number>();
+  const start = (e: PointerEvent): void => {
+    e.preventDefault();
+    held.add(e.pointerId ?? 0);
+    if (!b.classList.contains('on')) { b.classList.add('on'); on(); }
+  };
+  const end = (e: PointerEvent): void => {
+    held.delete(e.pointerId ?? 0);
+    if (held.size > 0) return;
+    if (b.classList.contains('on')) { b.classList.remove('on'); off(); }
+  };
   b.addEventListener('pointerdown', start);
   b.addEventListener('pointerup', end);
   b.addEventListener('pointerleave', end);
@@ -60,7 +74,7 @@ export function buildLiveFxControls(engine: StudioApi, opts: { testIdPrefix?: st
     sb.textContent = lbl;
     sb.dataset.testid = `${p}-stutter-size-${n}`;
     if (i === 1) sb.classList.add('active');
-    sb.addEventListener('click', () => {
+    onPress(sb, () => {
       engine.perf.setStutterSize(n);
       for (const c of Array.from(sizes.children)) c.classList.remove('active');
       sb.classList.add('active');
@@ -83,7 +97,7 @@ export function buildLiveFxControls(engine: StudioApi, opts: { testIdPrefix?: st
  */
 export function xyPadLaunchButton(win: XyPadWindowController, testId: string): HTMLButtonElement {
   const b = createDjButton('XY Pad', testId);
-  b.addEventListener('click', () => win.toggle());
+  onPress(b, () => win.toggle());
   win.onChange((open) => b.classList.toggle('on', open));
   return b;
 }
@@ -109,7 +123,7 @@ export function createLiveFxWindowLauncher(
   b.appendChild(glyph);
   b.setAttribute('aria-label', 'Open LIVE FX window');
   let win: FloatingWindow | null = null;
-  b.addEventListener('click', () => {
+  onPress(b, () => {
     if (win?.isOpen) { win.close(); return; }
     if (!win) {
       win = new FloatingWindow({
@@ -143,7 +157,7 @@ export function modMatrixLaunchButton(
 ): HTMLButtonElement {
   const b = createDjButton('MOD', testId);
   b.title = 'Modulation matrix';
-  b.addEventListener('click', () => win.toggle());
+  onPress(b, () => win.toggle());
   win.onChange((open) => b.classList.toggle('on', open));
   return b;
 }

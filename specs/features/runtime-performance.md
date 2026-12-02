@@ -174,7 +174,8 @@ so a reviewer has something concrete to hold a new feature against.
   old one has lost capture, its `pointerup` was lost (an OS gesture, an app
   switch with no `pointercancel`), and the new pointer takes the control over.
   Without that check, a single lost `pointerup` would leave the control
-  ignoring every later touch.
+  ignoring every later touch. A *tap* has the same rule from the other side:
+  [touch-press](touch-press.md) REQ-a-tap-lands-while-other-fingers-hold.
 
 - **REQ-no-work-for-offscreen-dom** — **No work for DOM that is not on screen.**
   `TabContainer` hides inactive panels with a class, so they stay live and

@@ -1,5 +1,6 @@
 import { ListenerSet } from '../../utils/listeners';
 import panelStyles from '../styles/panel.module.css';
+import { onPress } from '../press'; // touch-press.md
 
 /** One page of a tabbed panel. `id` is the testid suffix, not a param. */
 export interface PanelTabPage {
@@ -88,7 +89,7 @@ export function createPanelTabs(opts: PanelTabsOptions): PanelTabs {
     const text = document.createElement('span');
     text.textContent = page.label;
     b.append(lamp, text);
-    b.addEventListener('click', () => activate(page.id));
+    onPress(b, () => activate(page.id));
     bar.appendChild(b);
     buttons.set(page.id, b);
 

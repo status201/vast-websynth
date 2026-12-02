@@ -3,6 +3,7 @@ import { createCollapseToggle } from './collapse-toggle';
 import { ListenerSet } from '../../utils/listeners';
 import type { MachineState } from '../machine-status';
 import { createSectionTitle, type SectionTitleOptions } from './section-title';
+import { onPress } from '../press'; // touch-press.md
 
 export interface Tab {
   id: string;
@@ -84,7 +85,7 @@ export class TabContainer {
         b.textContent = t.label;
       }
       // Clicking a tab while collapsed expands first, then activates it.
-      b.addEventListener('click', () => {
+      onPress(b, () => {
         this.expand?.();
         this.activate(t.id);
       });

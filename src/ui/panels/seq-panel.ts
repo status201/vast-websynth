@@ -39,6 +39,7 @@ import { ALL_CELLS, bindLaneGrid, laneGrid } from '../lane-grid';
 import { attachWheelSteps } from '../wheel-steps';
 import { clamp } from '../../utils/math';
 import { MIDI_NOTE_MAX } from '../../state/limits';
+import { onPress } from '../press';
 
 /** One labelled control of the edit row: the label, ready for its control. */
 function labelledCtrl(label: string): HTMLDivElement {
@@ -387,7 +388,7 @@ export function buildSeqPanel(
   downBtn.innerHTML = UI_ICONS.minus; // a drawn glyph (iconography.md)
   downBtn.title = 'Lower pitch — Shift+click for a full octave';
   downBtn.setAttribute('aria-label', 'Lower pitch');
-  downBtn.addEventListener('click', (e) => bumpNote(e.shiftKey ? -12 : -1));
+  onPress(downBtn, (e) => bumpNote(e.shiftKey ? -12 : -1)); // touch-press.md
   noteCtrl.appendChild(downBtn);
   const noteDisplay = document.createElement('div');
   noteDisplay.className = styles.noteDisplay!;
@@ -400,7 +401,7 @@ export function buildSeqPanel(
   upBtn.innerHTML = UI_ICONS.plus;
   upBtn.title = 'Raise pitch — Shift+click for a full octave';
   upBtn.setAttribute('aria-label', 'Raise pitch');
-  upBtn.addEventListener('click', (e) => bumpNote(e.shiftKey ? 12 : 1));
+  onPress(upBtn, (e) => bumpNote(e.shiftKey ? 12 : 1));
   noteCtrl.appendChild(upBtn);
   edit.insertBefore(noteCtrl, edit.firstChild); // note picker leads the row
 

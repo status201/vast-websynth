@@ -33,6 +33,7 @@ import drumStyles from '../styles/drum.module.css';
 import samplerStyles from '../styles/sampler.module.css';
 import editStyles from '../styles/step-settings.module.css';
 import { UI_ICONS, iconLabel } from '../components/ui-icons';
+import { onPress } from '../press';
 
 /**
  * The sample studio (recorder, editor, metronome) is a large modal that a player reaching for the sampler
@@ -430,7 +431,7 @@ export function buildSamplerPanel(
     label.dataset.testid = `sampler-name-${slot}`;
     // A name with audio auditions; one without opens the picker — the reload
     // its .needs-reload title promises (REQ-a-filled-slot-offers-del-not-load).
-    label.addEventListener('click', () => {
+    onPress(label, () => { // touch-press.md: audition under a held chord too
       if (engine.sampler.buffers[slot] != null) engine.sampler.triggerSlot(slot, 0.9);
       else fileInput.click();
     });

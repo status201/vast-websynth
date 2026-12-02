@@ -1,6 +1,7 @@
 import styles from '../styles/dropdown.module.css';
 import { UI_ICONS } from './ui-icons';
 import { anchorMenu, menuClosed, menuOpened } from './menu-anchor';
+import { onPress } from '../press'; // touch-press.md
 
 /**
  * Option count at which the menu grows a live filter row (dropdown.md REQ-a-long-list-carries-a-filter).
@@ -76,7 +77,7 @@ export class Dropdown {
     this.toggle = document.createElement('button');
     this.toggle.type = 'button';
     this.toggle.className = styles.toggle!;
-    this.toggle.addEventListener('click', (e) => {
+    onPress(this.toggle, (e) => {
       e.stopPropagation();
       this.setOpen(!this.open);
     });
@@ -150,7 +151,7 @@ export class Dropdown {
       if (i === dividerAt) item.classList.add(styles.divider!);
       if (opt === this._value) item.classList.add('active');
       this.paintDisabled(item);
-      item.addEventListener('click', (e) => {
+      onPress(item, (e) => {
         e.stopPropagation();
         this.setValue(opt);
         this.setOpen(false);

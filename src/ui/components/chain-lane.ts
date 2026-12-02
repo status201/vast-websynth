@@ -22,6 +22,7 @@ import { UI_ICONS } from './ui-icons';
 import { plural } from '../../utils/format';
 import { attachWheelSteps, createWheelStepper, handOverWheelArm } from '../wheel-steps';
 import { el } from '../dom';
+import { onPress } from '../press'; // touch-press.md
 
 export function buildChainLane(
   title: string,
@@ -74,7 +75,7 @@ export function buildChainLane(
   arrow.innerHTML = UI_ICONS.launch;
   arrow.setAttribute('aria-hidden', 'true');
   titleBtn.append(el('span', '', title), arrow);
-  titleBtn.addEventListener('click', () => { bridge.showTab(MACHINE_TAB[prefix]); });
+  onPress(titleBtn, () => { bridge.showTab(MACHINE_TAB[prefix]); });
   head.appendChild(titleBtn);
 
   // Shared with the machine headers' Chain button (machine-status.md REQ-lane-controls-live-on-both-surfaces), so
@@ -127,7 +128,7 @@ export function buildChainLane(
       a.dataset.testid = `chain-add-${prefix}-${i}`;
       a.title = `Add bank ${label}`;
       a.innerHTML = `<span class="${bankStyles.letter!}">${label}</span>`;
-      a.addEventListener('click', () => { setChain([...lane.steps, i], lane.enabled, undefined, [...slotIds(), -1]); });
+      onPress(a, () => { setChain([...lane.steps, i], lane.enabled, undefined, [...slotIds(), -1]); });
       addRow.appendChild(a);
     });
     // Rest: an always-empty bar. Appends the REST sentinel instead of a bank
@@ -138,7 +139,7 @@ export function buildChainLane(
     rest.dataset.testid = `chain-add-rest-${prefix}`;
     rest.title = 'Add a rest (an empty bar)';
     rest.innerHTML = restIcon();
-    rest.addEventListener('click', () => {
+    onPress(rest, () => {
       setChain([...lane.steps, REST], lane.enabled, undefined, [...slotIds(), -1]);
     });
     addRow.appendChild(rest);
@@ -149,7 +150,7 @@ export function buildChainLane(
 
   const mk = (label: string, fn: () => void) => {
     const b = el('button', `${switchStyles.root!} ${styles.ctl!}`, label);
-    b.addEventListener('click', fn);
+    onPress(b, fn);
     return b;
   };
   /** As `mk`, for a button whose label is a drawn glyph (iconography.md). */
@@ -307,7 +308,7 @@ export function buildChainLane(
           : `Bank ${label}, ${semis > 0 ? 'up' : 'down'} ${plural(Math.abs(semis), 'semitone')}${DRAG_HINT}`;
         if (semis !== 0) c.dataset.transposed = 'true';
       }
-      c.addEventListener('click', () => { sel = idx === sel ? -1 : idx; renderPlayState(); });
+      onPress(c, () => { sel = idx === sel ? -1 : idx; renderPlayState(); });
       if (pitched && !isRest) {
         // Wheel = ±1 semitone, once the chip is aimed at
         // (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture): a page
