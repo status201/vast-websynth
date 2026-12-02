@@ -68,6 +68,15 @@ Assert engine state through the dev-only bridge `window.__synth =
   `context.grantPermissions(['microphone'])`, so `getUserMedia` resolves with a
   synthetic stream — and a secure context, which `localhost` satisfies.
 - Shared fixtures (WAV builders etc.) live in `e2e/helpers.ts`.
+- **Multi-touch is CDP `Input.dispatchTouchEvent`** under `test.use({ hasTouch: true })`
+  — synthetic pointer events never reach Chromium's gesture detector, which is
+  where a tap's click gets dropped (`multi-touch.spec.ts` is the model). Three
+  traps:
+  - A `touchStart` lists every point down; the new one is pressed.
+  - A `touchEnd` naming one point lifts that point alone. A `touchMove` that
+    drops a point lifts the *wrong* finger.
+  - The first pixels of a touch drag are swallowed by Chromium's touch slop
+    (roughly 10–15 px), so measure a drag's rate after that, not from its start.
 - **Never spell a demo song's name.** `src/state/demos/` is a drop-in directory,
   so naming one couples the spec to data — and to the demo *row position* that
   decides whether its button is inline or hidden behind "All Demos". Pick by kind

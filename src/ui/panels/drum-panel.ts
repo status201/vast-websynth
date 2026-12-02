@@ -25,6 +25,7 @@ import panelStyles from '../styles/panel.module.css';
 import styles from '../styles/drum.module.css';
 import editStyles from '../styles/step-settings.module.css';
 import { UI_ICONS } from '../components/ui-icons';
+import { onPress } from '../press';
 
 export function buildDrumPanel(
   bus: ParamBus,
@@ -130,7 +131,8 @@ export function buildDrumPanel(
     label.dataset.testid = `drum-track-${t}`;
     label.textContent = DRUM_TRACK_LABELS[t] ?? `T${t}`;
     label.title = 'Click to audition + edit its sound';
-    label.addEventListener('click', () => {
+    // Tap to audition, under a held chord too (touch-press.md).
+    onPress(label, () => {
       setSelected(t, cursor.selCol);
       engine.drums.triggerTrack(t, 0.9);
     });

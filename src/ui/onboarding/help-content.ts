@@ -92,7 +92,8 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Shape the sound',
     body:
       'While it plays, drag the <strong>CUTOFF</strong> knob up and down — that bright/dark ' +
-      'sweep is the filter, the heart of a synth. Drag any knob to explore; double-click resets it.',
+      'sweep is the filter, the heart of a synth. Drag any knob to explore; double-click resets it. ' +
+      'For fine moves hold Shift, or on a touch screen rest a second finger on the knob.',
     placement: 'right',
   },
   {
@@ -135,7 +136,8 @@ export const TOUR_STEPS: TourStep[] = [
       'Each machine gets a <strong>chain</strong> — a running order of banks (A B C D), one bar ' +
       'each, so your patterns become a track with an intro, a drop and a breakdown. Mute, solo ' +
       'and level every lane right here, like a DJ mixer. Mute silences a lane\'s pattern, not ' +
-      'what you play by hand.',
+      'what you play by hand. Tap a mute to toggle it; hold it to drop the lane out only until ' +
+      'you let go.',
     placement: 'top',
     precondition: () => clickTestId('tab-song'),
   },
@@ -1038,7 +1040,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'counter-line under the melody. Tracks 2–4 need <strong>Poly</strong> voicing — in Mono they ' +
       'dim and say so, and flipping back to Poly brings them straight back; nothing is ever ' +
       'rewritten. An empty track folds away to its header until you open it, and each has its own ' +
-      '<strong>mute</strong> and <strong>PAN</strong> — pan them apart and a four-track bank ' +
+      '<strong>mute</strong> (tap to toggle, hold to drop the track out until you let go) and ' +
+      '<strong>PAN</strong> — pan them apart and a four-track bank ' +
       'spreads right across the stereo field instead of stacking up in the middle. Panning is ' +
       'constant power, so a track does not get louder as you move it, and an auto-pan LFO still ' +
       'sweeps the whole picture over the top. Double-tap PAN to recentre it, or ' +
@@ -1136,7 +1139,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     title: 'Drum Machine',
     body:
       '<p>A classic 16-step drum grid with eight tracks (kick, snare, hats, toms, clap). Click ' +
-      'cells to place hits; each track has a <strong>mute</strong> and you can audition a sound ' +
+      'cells to place hits; each track has a <strong>mute</strong> (hold it for a drop-out that ' +
+      'ends when you let go) and you can audition a sound ' +
       'by clicking its name, even while the drum lane is muted or another lane is soloed. Runs ' +
       'while the transport plays.</p>' +
       GRID_GESTURES +

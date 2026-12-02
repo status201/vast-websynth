@@ -33,6 +33,11 @@ export interface KnobOptions {
 }
 
 const SWEEP_DEG = 280; // Knob sweeps from -140° to +140°
+
+/** A drag covers the whole travel in this many pixels (knob-drag.md REQ-a-knob-drag-is-coarse-or-fine)… */
+export const KNOB_DRAG_PX = 200;
+/** …or in this many when fine: Shift, or a second finger resting on the knob. */
+export const KNOB_FINE_DRAG_PX = 600;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
@@ -69,7 +74,13 @@ export class Knob {
   private captureEl: Element | null = null;
   private startY = 0;
   private startValue = 0;
-  private fine = false;
+  /** The dragging pointer's last Y — where the drag re-anchors when its sensitivity changes. */
+  private lastY = 0;
+  /** The pixels-per-travel the drag was last measured at (knob-drag.md REQ-a-change-of-sensitivity-never-jumps). */
+  private dragPx = KNOB_DRAG_PX;
+  /** Further fingers resting on the dial: while any is down the drag is fine
+   *  (knob-drag.md REQ-a-second-finger-makes-the-drag-fine). */
+  private readonly fineFingers = new Set<number>();
   private lastTap = 0;
   private disabled = false;
   private circumference: number;
@@ -556,7 +567,15 @@ export class Knob {
   private onPointerDown = (e: PointerEvent): void => {
     if (this.disabled) return; // blocks drag AND double-tap reset
     if (this.dragging && e.pointerId !== this.dragPointer) {
-      if (dragStillHeld(this.captureEl, this.dragPointer)) return; // a second finger on a knob already held
+      if (dragStillHeld(this.captureEl, this.dragPointer)) {
+        // A second finger on a knob already held: it drives nothing, but makes
+        // the drag fine until it lifts (knob-drag.md REQ-a-second-finger-makes-the-drag-fine).
+        e.preventDefault();
+        this.fineFingers.add(e.pointerId);
+        this.el.classList.add(styles.fine!);
+        this.measure(e.shiftKey);
+        return;
+      }
       this.endDrag(); // its pointerup was lost: this touch takes over
     }
     e.preventDefault();
@@ -576,8 +595,9 @@ export class Knob {
     this.dragging = true;
     this.dragPointer = e.pointerId;
     this.startY = e.clientY;
+    this.lastY = e.clientY;
     this.startValue = this.opts.bus.get(this.opts.paramId);
-    this.fine = e.shiftKey;
+    this.dragPx = this.sensitivity(e.shiftKey);
     this.el.classList.add('dragging');
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
@@ -621,23 +641,50 @@ export class Knob {
     e.stopPropagation();
   };
 
+  /** Pixels for the whole travel right now: fine with Shift or a resting finger. */
+  private sensitivity(shift: boolean): number {
+    return shift || this.fineFingers.size > 0 ? KNOB_FINE_DRAG_PX : KNOB_DRAG_PX;
+  }
+
+  /**
+   * Re-anchor the drag where it is when its sensitivity changes, so switching
+   * between coarse and fine moves the value by nothing
+   * (knob-drag.md REQ-a-change-of-sensitivity-never-jumps).
+   */
+  private measure(shift: boolean): void {
+    const px = this.sensitivity(shift);
+    if (px === this.dragPx) return;
+    this.dragPx = px;
+    this.startY = this.lastY;
+    this.startValue = this.opts.bus.get(this.opts.paramId);
+  }
+
   private onPointerMove = (e: PointerEvent): void => {
     if (!this.dragging || e.pointerId !== this.dragPointer) return;
-    const dy = this.startY - e.clientY;
-    const sensitivity = this.fine || e.shiftKey ? 600 : 200;
-    const deltaNorm = dy / sensitivity;
+    this.measure(e.shiftKey);
+    this.lastY = e.clientY;
+    const deltaNorm = (this.startY - e.clientY) / this.dragPx;
     const startNorm = this.normalize(this.startValue);
     const newValue = this.denormalize(startNorm + deltaNorm);
     this.opts.bus.set(this.opts.paramId, newValue);
   };
 
   private onPointerUp = (e: PointerEvent): void => {
-    if (this.dragging && e.pointerId !== this.dragPointer) return; // another finger lifted
+    if (this.dragging && e.pointerId !== this.dragPointer) {
+      // Another finger lifted. A resting one takes its fine mode with it.
+      if (this.fineFingers.delete(e.pointerId)) {
+        if (this.fineFingers.size === 0) this.el.classList.remove(styles.fine!);
+        this.measure(e.shiftKey);
+      }
+      return;
+    }
     this.endDrag();
   };
 
   private endDrag(): void {
     this.detachDragListeners();
+    this.fineFingers.clear();
+    this.el.classList.remove(styles.fine!);
     if (!this.dragging) return;
     this.dragging = false;
     this.el.classList.remove('dragging');

@@ -109,6 +109,10 @@ REQ-every-colour-is-a-token); a canvas reads its colours from `ui/theme-colors.t
   or lifting it ends the first finger's drag
   ([runtime-performance](../features/runtime-performance.md)
   REQ-a-drag-follows-only-its-own-pointer).
+- **A tappable control uses `onPress()` (`src/ui/press.ts`), not `click`.** A
+  browser drops the click of a tap made while another finger is down, so a
+  click-wired button is dead while the player holds a chord
+  ([touch-press](../features/touch-press.md) REQ-a-tap-lands-while-other-fingers-hold).
 - **Measure layout once per gesture, not once per move.** Read
   `getBoundingClientRect()` on `pointerdown` and reuse it for the stroke — the
   control cannot move mid-drag, and reading it per move forces a layout on every

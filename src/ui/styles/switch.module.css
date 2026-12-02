@@ -75,6 +75,19 @@
     letter-spacing: 0.1em;
   }
 
+  /* A mute acts on press (mute-hold.md REQ-a-mute-acts-on-press): a finger that
+     lands on it is a press, never the start of a page scroll — as on a key. */
+  .mute {
+    touch-action: none;
+  }
+
+  /* Held past MUTE_HOLD_MS: it will spring back on release
+     (mute-hold.md REQ-the-hold-is-seen-and-said). An outline, so nothing moves. */
+  .held {
+    outline: 1px dashed var(--accent-secondary);
+    outline-offset: 2px;
+  }
+
   /* Icon-only buttons (the header's Save/Perf/About/Help/Full): glyphs from
      header-icons.ts, drawn in currentColor so state classes (Perf tier colours,
      .on) tint them. `.fill` marks solid sub-shapes (the ⓘ / ? dots). */

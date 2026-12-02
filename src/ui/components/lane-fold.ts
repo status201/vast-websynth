@@ -18,6 +18,7 @@
  */
 import { iconLabel } from './ui-icons';
 import { readStoredCollapse, writeStoredCollapse } from './collapse-toggle';
+import { onPress } from '../press'; // touch-press.md
 
 export interface LaneFoldOptions {
   /** Drawn beside the caret — the lane's letter or number. */
@@ -91,7 +92,7 @@ export function createLaneFold(opts: LaneFoldOptions): LaneFold {
     // than a boolean: it is what separates a default from a choice.
     const stored = readStoredCollapse(storeKey);
     setFolded(stored ?? opts.defaultFolded(), false);
-    el.addEventListener('click', () => setFolded(!folded, true));
+    onPress(el, () => setFolded(!folded, true));
   }
 
   return {

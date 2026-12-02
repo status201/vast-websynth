@@ -3,7 +3,7 @@
 ```yaml
 id: live-fx-window
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - performance
@@ -45,6 +45,18 @@ shared controller so both launchers toggle one instance (never two).
   instance can coexist without id collisions. The Song panel keeps `perf-*`; the
   LIVE FX window uses `livefx-*`. The DJ Filter knob is NOT part of the builder
   (it needs `bus`); each caller adds its own one-liner.
+
+- **REQ-a-momentary-holds-until-the-last-finger-lifts** — **A momentary DJ
+  control (Fill, Stutter, Drop, Tape Stop) stays on while any finger is on it.**
+  It counts the pointers down on it by `pointerId`: the first starts the effect,
+  and only the last one's `pointerup`, `pointerleave` or `pointercancel` ends it.
+  A second finger landing on a held Fill and lifting again does not cut the fill
+  short. The releases are heard on the `window`, attached only while a finger is
+  held ([runtime-performance](runtime-performance.md)
+  REQ-global-listeners-live-only-for-a-gesture). A button that leaves the DOM
+  mid-hold (its window closed) no longer hears its finger's release, and a
+  release it never heard would keep the effect on until a reload. Its other buttons (the stutter size, the launchers) press through
+  [touch-press](touch-press.md).
 
 - **REQ-live-fx-is-a-floating-window** — **LIVE FX floating window**: a launcher
   button (`livefx-open`) toggles a `FloatingWindow` (`title: 'LIVE FX'`,
@@ -184,6 +196,18 @@ Scenario: The row carries a help badge on its launcher (REQ-live-fx-row-carries-
   Then a `song.fx` badge anchors to the LIVE FX launcher
   And its topic names every control in the row and what the window adds
 # pinned by: tests/ui/help-content.test.ts, e2e/onboarding.spec.ts
+
+Scenario: A momentary holds until the last finger lifts (REQ-a-momentary-holds-until-the-last-finger-lifts, regression)
+  Given two fingers down on Fill
+  When the second one lifts
+  Then the fill keeps playing, and it ends when the first one lifts too
+# pinned by: tests/ui/live-fx.test.ts
+
+Scenario: A momentary ends even if its button left the page mid-hold (REQ-a-momentary-holds-until-the-last-finger-lifts, regression)
+  Given a finger holding Fill in the LIVE FX window
+  When the window closes under it and the finger then lifts elsewhere
+  Then the fill ends
+# pinned by: tests/ui/live-fx.test.ts
 ```
 
 ## Tests & verification

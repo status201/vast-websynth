@@ -165,7 +165,9 @@ so a reviewer has something concrete to hold a new feature against.
   gesture (REQ-global-listeners-live-only-for-a-gesture) hears every pointer on
   the page, so the control records the starting `pointerId`. It ignores
   `pointermove`, `pointerup` and `pointercancel` from any other pointer, and a
-  further `pointerdown` while the stroke is live. This applies to `Knob`,
+  further `pointerdown` while the stroke is live (on a `Knob` that finger makes
+  the drag fine, and moves nothing: [knob-drag](knob-drag.md)
+  REQ-a-second-finger-makes-the-drag-fine). This applies to `Knob`,
   `Strip`, the EQ graph and the step-settings slider. Without the filter, on a
   touch screen, a second finger playing the keyboard or holding another knob
   either drove the first knob to its own Y or ended the first finger's drag when
@@ -174,7 +176,8 @@ so a reviewer has something concrete to hold a new feature against.
   old one has lost capture, its `pointerup` was lost (an OS gesture, an app
   switch with no `pointercancel`), and the new pointer takes the control over.
   Without that check, a single lost `pointerup` would leave the control
-  ignoring every later touch.
+  ignoring every later touch. A *tap* has the same rule from the other side:
+  [touch-press](touch-press.md) REQ-a-tap-lands-while-other-fingers-hold.
 
 - **REQ-no-work-for-offscreen-dom** — **No work for DOM that is not on screen.**
   `TabContainer` hides inactive panels with a class, so they stay live and

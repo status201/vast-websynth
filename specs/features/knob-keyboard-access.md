@@ -7,6 +7,7 @@ version: 1
 owner: core
 related:
   - architecture
+  - knob-drag                   # the pointer half of the knob's inventory (drag, Shift, a second finger)
   - input-control               # REQ-octave-shift-is-minus-and-equal — why the bare arrows are free
   - param-reset-baseline        # REQ-double-tap-and-reset-share-one-path — the reset the Delete key reuses
   - knob-soft-ceiling           # the other per-knob option; paint only, untouched here

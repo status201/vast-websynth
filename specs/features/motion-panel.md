@@ -247,10 +247,11 @@ every track mute:
 
 | Gesture | Outcome | Precedent |
 | --- | --- | --- |
-| tap / click | mute or unmute this lane | drum/seq/sampler track mutes; Elektron track mute |
+| tap / click | mute or unmute this lane, at press | drum/seq/sampler track mutes; Elektron track mute |
+| press and hold ≥ 500 ms | mute only while held ([mute-hold](mute-hold.md) REQ-a-held-mute-is-momentary) | Ableton Push, Maschine |
 | `Enter` / `Space` | same as tap | native |
 | double-tap | — a second tap toggles back | — |
-| long-press / right-click / drag / wheel | — nothing to inspect or scrub on a two-state switch | — |
+| right-click / drag / wheel | — nothing to inspect or scrub on a two-state switch | — |
 
 ## Scenarios (BDD)
 

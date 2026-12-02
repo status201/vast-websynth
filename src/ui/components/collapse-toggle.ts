@@ -1,6 +1,7 @@
 import tabStyles from '../styles/tabs.module.css';
 import { UI_ICONS } from './ui-icons';
 import { readPref, writePref } from '../../state/prefs';
+import { onPress } from '../press'; // touch-press.md
 
 /**
  * Reusable fold/unfold chevron. Toggles a `.collapsed` class on `target`
@@ -82,14 +83,14 @@ export function createCollapseToggle(
 
   const toggle = (): void => set(!target.classList.contains('collapsed'));
 
-  el.addEventListener('click', (e) => {
+  onPress(el, (e) => {
     e.stopPropagation();
     toggle();
   });
 
   if (opts?.trigger) {
     const ignore = opts.ignoreSelector;
-    opts.trigger.addEventListener('click', (e) => {
+    onPress(opts.trigger, (e) => {
       if (ignore && (e.target as Element | null)?.closest(ignore)) return;
       toggle();
     });

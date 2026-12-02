@@ -378,7 +378,10 @@ specs/
     responsive-synth-panels.md ·  4-knob panels: 2x2 desktop, single row on tablets
     knob-soft-ceiling.md ·  per-knob arc cap: stop drawing where the engine stops acting
     knob-keyboard-access.md ·  every knob is a focusable slider: arrows, Page, Home/End, Delete
+    knob-drag.md ·  the knob's pointer gestures: coarse/fine drag, a second finger = fine, no jumps
     wheel-steps.md ·  a scroll gesture moves a stepped value by notches, not per event
+    touch-press.md ·  a tap acts on its own finger's release, so it lands while a chord is held
+    mute-hold.md ·  a mute toggles on press; held past 500 ms it springs back on release
     machine-status.md  ·  on/muted/off LEDs in the tab bar + Song-tab title links
     input-control.md   ·  on-screen keyboard, computer-key shortcuts, the note funnel
     midi-input.md      ·  Web MIDI: notes, sustain pedal, channels (10 = sampler), CC11 expression, aftertouch

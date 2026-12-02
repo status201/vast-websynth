@@ -114,6 +114,12 @@ npm run e2e         # the gesture on the real panel
 
 ## Gotchas
 
+- **A `click` never comes for a tap made while another finger is down.** A
+  player holding a chord on the keyboard taps with the other hand, and a
+  click-wired button does nothing. A tap goes through `onPress()`
+  ([touch-press](../features/touch-press.md)); a control that must act at the
+  instant of contact (a mute, a pad, a key) listens to `pointerdown` itself and
+  swallows the click that may follow ([mute-hold](../features/mute-hold.md)).
 - **`dblclick` is unreliable on touch.** Detect double-tap by hand off
   `pointerdown` timestamps (`MotionStepPad` does, with a 350 ms window). Also
   check double-tap is not already taken: knobs use it for reset-to-baseline

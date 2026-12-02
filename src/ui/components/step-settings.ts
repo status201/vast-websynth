@@ -8,6 +8,7 @@ import { plural } from '../../utils/format';
 import { clamp01 } from '../../utils/math';
 import { dragStillHeld } from './pointer-drag';
 import { UI_ICONS } from './ui-icons';
+import { onPress } from '../press'; // touch-press.md
 
 /**
  * Per-step settings edit row shared by the sequencer, drum and sampler
@@ -98,7 +99,7 @@ export class StepSettingsEditor {
       b.textContent = String(n);
       b.dataset.testid = `${prefix}-ratchet-${n}`;
       b.title = `${plural(n, 'hit')} per step`;
-      b.addEventListener('click', () => set({ ratchet: n }));
+      onPress(b, () => set({ ratchet: n }));
       ratchetBtns.push(b);
       ratchetCtrl.appendChild(b);
     }
@@ -153,7 +154,7 @@ export class StepSettingsEditor {
       b.textContent = shape === 'scoop' ? 'Scoop' : 'Fall';
       b.dataset.testid = `${prefix}-bend-${shape}`;
       b.title = shapeTitles[shape];
-      b.addEventListener('click', () => bend.set({ bendShape: shape }));
+      onPress(b, () => bend.set({ bendShape: shape }));
       shapeCtrl.appendChild(b);
       return b;
     });
@@ -305,7 +306,7 @@ function makeSlider(
     if (titles) b.title = dir > 0 ? titles[1] : titles[0];
     b.setAttribute('aria-label', titles ? b.title : dir > 0 ? 'Increase' : 'Decrease');
     if (opts.testid) b.dataset.testid = `${opts.testid}-${tid}`;
-    b.addEventListener('click', () => write(get() + dir * (opts.keyStep ?? 1)));
+    onPress(b, () => write(get() + dir * (opts.keyStep ?? 1)));
     return b;
   };
 

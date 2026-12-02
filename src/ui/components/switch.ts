@@ -1,9 +1,90 @@
 import styles from '../styles/switch.module.css';
 import type { ParamBus } from '../../state/params';
+import { onPress, PRESS_CLICK_GUARD_MS, isInert } from '../press';
+import { dragStillHeld } from './pointer-drag';
+
+/** Held this long, a mute springs back on release (mute-hold.md REQ-a-held-mute-is-momentary). */
+export const MUTE_HOLD_MS = 500;
+
+/** Whether a switch on this param takes the mute gesture — every mute, by its id. */
+export function isMuteParam(paramId: string): boolean {
+  return /\.mute$/.test(paramId);
+}
+
+/**
+ * A mute: toggles on press, springs back on release if held past
+ * `MUTE_HOLD_MS` (mute-hold.md). It acts on `pointerdown`, not on release, so a
+ * drop-out lands on the beat (REQ-a-mute-acts-on-press); the click that follows a
+ * pointer press is swallowed, and a click with no press before it (Enter, Space,
+ * assistive technology) toggles. Returns a disposer.
+ */
+function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => void {
+  let hold: { pointerId: number; before: number; set: number; long: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
+  let swallowClick = false;
+  let swallowTimer: ReturnType<typeof setTimeout> | undefined;
+  const flip = (v: number): number => (v >= 0.5 ? 0 : 1);
+
+  const onDown = (e: PointerEvent): void => {
+    if (e.button !== 0 || isInert(el)) return;
+    // A hold whose pointer no longer holds capture lost its release (the switch
+    // was detached mid-hold, an OS gesture): end it as a release, or the mute
+    // would ignore every later press (REQ-a-held-mute-is-momentary).
+    if (hold && !dragStillHeld(el, hold.pointerId)) release(hold);
+    if (hold) return; // a second finger on a held mute changes nothing
+    el.setPointerCapture?.(e.pointerId); // its release reaches us wherever the finger goes
+    const before = bus.get(paramId);
+    const set = flip(before);
+    bus.set(paramId, set);
+    const h = { pointerId: e.pointerId, before, set, long: false, timer: setTimeout(() => {
+      h.long = true;
+      el.classList.add(styles.held!);
+    }, MUTE_HOLD_MS) };
+    hold = h;
+  };
+  const onUp = (e: PointerEvent): void => {
+    if (!hold || e.pointerId !== hold.pointerId) return;
+    release(hold);
+  };
+  function release(h: NonNullable<typeof hold>): void {
+    hold = null;
+    clearTimeout(h.timer);
+    el.classList.remove(styles.held!);
+    // REQ-a-release-undoes-only-the-hold: spring back only over the hold's own value.
+    if (h.long && (bus.get(paramId) >= 0.5) === (h.set >= 0.5)) bus.set(paramId, h.before);
+    // The browser's click for this press, if one comes, is not a second toggle.
+    swallowClick = true;
+    clearTimeout(swallowTimer);
+    swallowTimer = setTimeout(() => { swallowClick = false; }, PRESS_CLICK_GUARD_MS);
+  }
+  const onClick = (e: MouseEvent): void => {
+    // Only a pointer's own click is swallowed: Enter / Space and a script's
+    // el.click() carry detail 0 and always toggle.
+    if (swallowClick && e.detail > 0) { swallowClick = false; return; }
+    bus.set(paramId, flip(bus.get(paramId)));
+  };
+
+  el.classList.add(styles.mute!);
+  el.title = 'Tap to mute, hold to mute only while held';
+  el.addEventListener('pointerdown', onDown);
+  el.addEventListener('pointerup', onUp);
+  el.addEventListener('pointercancel', onUp);
+  el.addEventListener('lostpointercapture', onUp);
+  el.addEventListener('click', onClick);
+  return () => {
+    if (hold) clearTimeout(hold.timer);
+    clearTimeout(swallowTimer);
+    el.removeEventListener('pointerdown', onDown);
+    el.removeEventListener('pointerup', onUp);
+    el.removeEventListener('pointercancel', onUp);
+    el.removeEventListener('lostpointercapture', onUp);
+    el.removeEventListener('click', onClick);
+  };
+}
 
 export class Switch {
   readonly el: HTMLButtonElement;
   private unsub: () => void = () => {};
+  private unwire: () => void = () => {};
 
   /**
    * `testId` overrides the default `switch-<paramId>`. Needed where the SAME
@@ -25,10 +106,15 @@ export class Switch {
     text.textContent = label;
     this.el.appendChild(text);
 
-    this.el.addEventListener('click', () => {
-      const cur = bus.get(paramId);
-      bus.set(paramId, cur >= 0.5 ? 0 : 1);
-    });
+    // A mute toggles on press and holds for a drop-out (mute-hold.md); every
+    // other switch acts on its own finger's release, so it answers while a
+    // chord is held (touch-press.md REQ-a-tap-lands-while-other-fingers-hold).
+    this.unwire = isMuteParam(paramId)
+      ? wireMuteHold(this.el, bus, paramId)
+      : onPress(this.el, () => {
+        const cur = bus.get(paramId);
+        bus.set(paramId, cur >= 0.5 ? 0 : 1);
+      });
 
     this.unsub = bus.subscribe(paramId, (v) => {
       if (v >= 0.5) this.el.classList.add('on');
@@ -38,5 +124,6 @@ export class Switch {
 
   destroy(): void {
     this.unsub();
+    this.unwire();
   }
 }

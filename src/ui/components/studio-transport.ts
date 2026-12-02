@@ -18,6 +18,7 @@ import type { Beat, Metronome } from '../../audio/metronome';
 import { audibleTimeline } from '../audible';
 import { createButton } from './button';
 import { UI_ICONS } from './ui-icons';
+import { onPress } from '../press'; // touch-press.md
 
 export interface StudioTransportOptions {
   engine: StudioApi;
@@ -49,7 +50,7 @@ export function createStudioTransport(opts: StudioTransportOptions): StudioTrans
 
   const play = createButton({ label: 'Play', iconBefore: UI_ICONS.play, testId: 'rec-transport-toggle' });
   play.title = 'Start or stop the song — the header’s own Play';
-  play.addEventListener('click', () => opts.toggleTransport());
+  onPress(play, () => opts.toggleTransport());
 
   const led = document.createElement('span');
   led.className = recStyles.led!;
@@ -81,7 +82,7 @@ export function createStudioTransport(opts: StudioTransportOptions): StudioTrans
     click.classList.toggle('on', metronome.click);
     click.setAttribute('aria-pressed', String(metronome.click));
   };
-  click.addEventListener('click', () => {
+  onPress(click, () => {
     metronome.setClick(!metronome.click);
     syncClick();
     opts.onClickChange?.(metronome.click);

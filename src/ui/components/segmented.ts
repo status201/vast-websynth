@@ -1,5 +1,6 @@
 import styles from '../styles/segmented.module.css';
 import type { ParamBus } from '../../state/params';
+import { onPress } from '../press';
 
 export class Segmented {
   readonly el: HTMLElement;
@@ -24,7 +25,7 @@ export class Segmented {
       } else {
         b.textContent = label;
       }
-      b.addEventListener('click', () => bus.set(paramId, idx));
+      onPress(b, () => bus.set(paramId, idx)); // touch-press.md
       this.el.appendChild(b);
       this.buttons.push(b);
     });

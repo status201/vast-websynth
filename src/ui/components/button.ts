@@ -1,5 +1,6 @@
 import styles from '../styles/switch.module.css';
 import djStyles from '../styles/song-panel.module.css';
+import { onPress } from '../press';
 
 /**
  * Shared button factory. Every button in the app is a switch-styled
@@ -67,7 +68,8 @@ export function createButton(opts: ButtonOptions): HTMLButtonElement {
   const ariaLabel = opts.ariaLabel ?? (opts.icon ? opts.label : undefined);
   if (ariaLabel) btn.setAttribute('aria-label', ariaLabel);
   if (opts.testId) btn.dataset.testid = opts.testId;
-  if (opts.onClick) btn.addEventListener('click', opts.onClick);
+  // touch-press.md REQ-a-tap-lands-while-other-fingers-hold — the header Play included.
+  if (opts.onClick) onPress(btn, opts.onClick);
   return btn;
 }
 

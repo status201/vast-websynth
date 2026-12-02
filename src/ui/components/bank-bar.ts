@@ -3,6 +3,7 @@ import switchStyles from '../styles/switch.module.css';
 import { BANK_LABELS, MAX_BANK_COUNT } from '../../state/patterns';
 import { UI_ICONS } from './ui-icons';
 import { ListenerSet } from '../../utils/listeners';
+import { onPress } from '../press'; // touch-press.md: a bank switch is a live move
 
 export interface BankBarOptions {
   getEdit(): number;
@@ -61,7 +62,7 @@ export class BankBar {
     if (opts.testidPrefix) this.followBtn.dataset.testid = `bank-${opts.testidPrefix}-follow`;
     this.followBtn.textContent = 'Follow';
     this.followBtn.title = 'Follow the playing bank — the view switches banks with the song';
-    this.followBtn.addEventListener('click', () => this.setFollowing(!this._following));
+    onPress(this.followBtn, () => this.setFollowing(!this._following));
     this.el.appendChild(this.followBtn);
 
     // Created here for document order; filled after copyBtn exists, because
@@ -76,7 +77,7 @@ export class BankBar {
     if (opts.testidPrefix) this.copyBtn.dataset.testid = `bank-${opts.testidPrefix}-copy`;
     this.copyBtn.textContent = 'Copy';
     this.copyBtn.title = 'Copy this bank into another (click Copy, then a slot)';
-    this.copyBtn.addEventListener('click', () => this.setArmed(!this.copyArmed));
+    onPress(this.copyBtn, () => this.setArmed(!this.copyArmed));
     this.el.appendChild(this.copyBtn);
 
     this.renderSegment();
@@ -107,7 +108,7 @@ export class BankBar {
       b.className = styles.btn!;
       if (this.opts.testidPrefix) b.dataset.testid = `bank-${this.opts.testidPrefix}-${i}`;
       b.innerHTML = `<span class="${styles.letter!}">${label}</span><span class="${styles.dot!}"></span>`;
-      b.addEventListener('click', () => {
+      onPress(b, () => {
         // A manual pick of a non-playing bank means editing intent — stop
         // following so the arrangement can't yank the view back next bar.
         if (this._following && i !== this.opts.getPlay()) this.setFollowing(false);
@@ -126,7 +127,7 @@ export class BankBar {
     this.minusBtn = null;
     if (this.opts.removeBank) {
       const minus = this.arm('remove', UI_ICONS.minus!, `Remove bank ${BANK_LABELS[count - 1]}`);
-      minus.addEventListener('click', () => this.opts.removeBank?.());
+      onPress(minus, () => this.opts.removeBank?.());
       this.minusBtn = minus;
       this.seg.appendChild(minus);
     }
@@ -134,7 +135,7 @@ export class BankBar {
       // Hidden rather than disabled at the ceiling: a dead control at the end of
       // a row reads as broken (ADR-014).
       const plus = this.arm('add', UI_ICONS.plus!, `Add bank ${BANK_LABELS[count]}`);
-      plus.addEventListener('click', () => this.opts.addBank?.());
+      onPress(plus, () => this.opts.addBank?.());
       this.seg.appendChild(plus);
     }
     // The row was rebuilt, so re-apply the state the old nodes carried.

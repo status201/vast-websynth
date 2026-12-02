@@ -151,6 +151,14 @@
     text-shadow: 0 0 6px var(--accent-glow);
   }
 
+  /* A finger resting on the knob has made the drag fine
+     (knob-drag.md REQ-a-second-finger-makes-the-drag-fine): the readout is
+     underlined while it lasts. */
+  .root.fine .num {
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
+
   /*
    * A knob carrying a tempo lock (tempo-lock.md REQ-the-lock-glyph-hangs-out-of-flow). The glyph hangs to the
    * LEFT of the cell, out of flow, rather than flowing inline before the label,
