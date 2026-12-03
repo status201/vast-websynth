@@ -35,10 +35,18 @@ export class Arpeggiator {
   private readonly lane: LaneMeter;
   private octaves = 1;
   private gate = 0.5;
-  private heldOrder: number[] = []; // in press order
+  /**
+   * The held keys, in press order. Tracked whether the arp is on or off, and
+   * played only while it is on, so switching it mid-hold hands the chord over
+   * rather than dropping it (arpeggiator.md REQ-a-held-chord-changes-hands).
+   */
+  private heldOrder: number[] = [];
   /** Who holds each note: it leaves the pool when the last of them lets go
    *  (REQ-held-notes-keep-press-order, voicing.md REQ-a-note-sounds-while-any-source-holds-it). */
   private readonly heldBy = new Map<number, Set<NoteSource>>();
+  /** Each held key's latest press velocity, for the passthrough to sound it with
+   *  when the arp goes off mid-hold. The arp's own notes keep their fixed level. */
+  private readonly heldVelocity = new Map<number, number>();
   private direction = 1; // for up-down
   private cursor = 0;
 
@@ -55,8 +63,9 @@ export class Arpeggiator {
   ) {
     this.lane = new LaneMeter(clock);
     this.setRate(2); // 1/16, the param's default
-    bus.onNote((on, note, _velocity, source) => {
-      if (!this.enabled) return;
+    bus.onNote((on, note, velocity, source) => {
+      // Tracked on or off (REQ-a-held-chord-changes-hands); only the transport
+      // ownership below is the engaged arp's business.
       if (on) {
         const holders = this.heldBy.get(note);
         if (holders) {
@@ -65,21 +74,23 @@ export class Arpeggiator {
           this.heldOrder.push(note);
           this.heldBy.set(note, new Set([source]));
         }
+        this.heldVelocity.set(note, velocity);
         // Holding a key with the arp engaged starts the transport itself, so
         // you hear the arpeggio without separately pressing Play.
-        this.maybeStartTransport();
+        if (this.enabled) this.maybeStartTransport();
       } else {
         const holders = this.heldBy.get(note);
         if (holders) {
           holders.delete(source);
           if (holders.size > 0) return; // another source still holds it
           this.heldBy.delete(note);
+          this.heldVelocity.delete(note);
           const idx = this.heldOrder.indexOf(note);
           if (idx >= 0) this.heldOrder.splice(idx, 1);
         }
         if (this.heldOrder.length === 0) {
           this.cursor = 0;
-          this.maybeStopTransport();
+          if (this.enabled) this.maybeStopTransport();
         }
       }
     });
@@ -104,17 +115,44 @@ export class Arpeggiator {
     this.clock.stop();
   }
 
+  /**
+   * Engage or release the note stream. The held keys stay tracked either way:
+   * handing them to or from the passthrough is `Engine.setArpEnabled`'s job,
+   * the one place that owns both paths (REQ-a-held-chord-changes-hands).
+   */
   setEnabled(on: boolean): void {
     if (this.enabled === on) return;
     this.enabled = on;
     // While arp is on, the engine ignores direct key presses;
     // arp will drive playback itself.
     this.passthroughSuppressed = on;
-    if (!on) {
-      this.heldOrder = [];
-      this.heldBy.clear();
+    this.cursor = 0;
+    this.direction = 1;
+    if (on) {
+      // Keys already held start it as a fresh press would (REQ-a-held-key-starts-the-transport).
+      if (this.heldOrder.length > 0) this.maybeStartTransport();
+    } else {
       this.maybeStopTransport(); // relinquish a transport the arp auto-started
     }
+  }
+
+  /** The held keys in press order, with their holders and press velocity
+   *  (REQ-a-held-chord-changes-hands). Copies: the caller may keep them. */
+  heldKeys(): { note: number; velocity: number; holders: NoteSource[] }[] {
+    return this.heldOrder.map((note) => ({
+      note,
+      velocity: this.heldVelocity.get(note) ?? 0.8,
+      holders: [...(this.heldBy.get(note) ?? [])],
+    }));
+  }
+
+  /** Panic: forget every held key, so one whose note-off was lost cannot come
+   *  back at the next switch (REQ-a-held-chord-changes-hands). */
+  forgetHeld(): void {
+    this.heldOrder = [];
+    this.heldBy.clear();
+    this.heldVelocity.clear();
+    this.cursor = 0;
   }
 
   setPattern(p: number): void { this.pattern = Math.round(p); }

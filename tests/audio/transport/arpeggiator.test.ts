@@ -32,6 +32,48 @@ function played(playNote: ReturnType<typeof vi.fn>): number[] {
   return playNote.mock.calls.map((c) => c[0] as number);
 }
 
+// arpeggiator.md REQ-a-held-chord-changes-hands (regression): the arp only
+// listened while it was on, so a chord held as it came on was ignored until
+// re-pressed, and switching it off threw the held keys away.
+describe('Arpeggiator held keys across the switch', () => {
+  it('picks up a chord held before it came on, in press order, and starts the transport', () => {
+    const { clock, bus, arp, playNote } = setup();
+    bus.noteOn(64, 0.6);
+    bus.noteOn(60, 0.7);
+    expect(clock.playing).toBe(false);   // off: nothing of its own
+
+    arp.setEnabled(true);
+    expect(clock.playing).toBe(true);
+    arp.setPattern(4);                    // as played
+    clock.fireTick(0);
+    clock.fireTick(1);
+    expect(played(playNote)).toEqual([64, 60]);
+  });
+
+  it('keeps the held keys, holders and velocities when switched off', () => {
+    const { bus, arp } = setup();
+    arp.setEnabled(true);
+    bus.noteOn(60, 0.5, 'keys');
+    bus.noteOn(60, 0.9, 'pointer:1');
+    bus.noteOn(67, 0.4, 'midi');
+    arp.setEnabled(false);
+    expect(arp.heldKeys()).toEqual([
+      { note: 60, velocity: 0.9, holders: ['keys', 'pointer:1'] },
+      { note: 67, velocity: 0.4, holders: ['midi'] },
+    ]);
+    bus.noteOff(60, 'keys');
+    bus.noteOff(60, 'pointer:1');
+    expect(arp.heldKeys().map((k) => k.note)).toEqual([67]);
+  });
+
+  it('forgetHeld empties the held set', () => {
+    const { bus, arp } = setup();
+    bus.noteOn(60);
+    arp.forgetHeld();
+    expect(arp.heldKeys()).toEqual([]);
+  });
+});
+
 describe('Arpeggiator auto-start', () => {
   it('starts the transport when a key is held while engaged', () => {
     const { clock, bus, arp, playNote } = setup();

@@ -285,7 +285,8 @@ bus.onNote ─→ Engine.playNote / releaseNote ─→ Polyphony
 The arp sets `passthroughSuppressed` when it takes ownership of held notes, and
 `Engine.handleNote` reads it (`arpPassthroughSuppressed`), so raw key passthrough
 is gated while the arp drives the voices. The sequencer never gates it: a key
-played over a running pattern sounds alongside it.
+played over a running pattern sounds alongside it. Switching the arp mid-hold hands the held
+keys from one path to the other ([arpeggiator](features/arpeggiator.md) REQ-a-held-chord-changes-hands).
 
 **4 — Machine automation** (the motion sequencer; Tape Stop's ramp is the same
 shape)

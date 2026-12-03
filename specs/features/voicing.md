@@ -106,7 +106,9 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   map is bounded (128 keys × ≤4 notes) and cleared with `killAll`.
   **A note the passthrough played is always released, arp or no arp**: the arp
   gate applies to note-on only. A note-off for a key the passthrough never played
-  (pressed while the arp owned the stream) is ignored. *Accepted:* two
+  (pressed while the arp owned the stream) is ignored. Switching the arp mid-hold
+  moves the held keys between the two paths ([arpeggiator](arpeggiator.md)
+  REQ-a-held-chord-changes-hands). *Accepted:* two
   *different* keys can quantize onto one note, so releasing either stops it.
   That is how hardware quantizers behave.
 - **REQ-a-note-sounds-while-any-source-holds-it** — One raw key can be held by
