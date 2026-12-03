@@ -20,6 +20,7 @@
  */
 import type { ParamBus } from './params';
 import { DRUM_TRACK_LABELS, NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, FILTER_MODEL_LABELS } from './params';
+import { SHAPE_POINTS, isDrawPoint } from './osc-waves';
 import { isPatchParam } from './preset-session';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-validate';
 import { SONG_VERSION } from './song-version';
@@ -83,9 +84,11 @@ function filterModelNote(): string {
 export function paramTable(bus: ParamBus, filter?: (id: string) => boolean): string {
   return bus
     .ids()
-    .filter((id) => (filter ? filter(id) : true))
+    .filter((id) => (filter ? filter(id) : true) && (!isDrawPoint(id) || id.endsWith('.draw.0')))
     .map((id) => {
       const d = bus.def(id);
+      // One line for a drawing's points, not 32 (custom-waves.md REQ-the-prose-table-folds-a-drawing).
+      if (isDrawPoint(id)) id = `${id}" to "${id.slice(0, -1)}${SHAPE_POINTS - 1}`;
       if (!d) return `- "${id}"`;
       const range = `${d.min}..${d.max}`;
       const parts = [`range ${range}`, `default ${d.default}`];

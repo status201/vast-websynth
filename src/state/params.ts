@@ -15,6 +15,7 @@ import { CHORUS_MODE_LABELS } from './chorus';
 // One table for TYPE's labels (delay-types.md REQ-the-delay-type-is-one-append-only-table).
 import { DELAY_TYPE_LABELS } from './delay';
 import { DIRT_TYPE_LABELS } from './dirt';
+import { OSC_WAVE_LABELS, DRAW_EDGE_LABELS, FIRST_CUSTOM_WAVE, SHAPE_POINTS, drawPointId, type DrawOsc } from './osc-waves';
 // `eq.ts` imports only the `ParamBus` *type* back from here, so this pair is a
 // type-only cycle and erases at compile time — no runtime import loop.
 import {
@@ -289,7 +290,8 @@ const fmtNoteFromCutoff = (note: number) => fmtHz(midiToHz(note));
  *  by reference as well as by value (lfo.md REQ-there-are-two-lfos). */
 const fmtLfoRate = (v: number) => v.toFixed(2) + 'Hz';
 
-export const WAVE_LABELS = ['sine', 'triangle', 'saw', 'square'];
+/** The basic waves: all of them for the sub-oscillator and the LFOs, the first four of OSC 1 and 2's. */
+export const WAVE_LABELS = OSC_WAVE_LABELS.slice(0, FIRST_CUSTOM_WAVE);
 /** Append-only: an index here is a stored value in every preset, song and share
  *  link, so reordering silently rewrites saved patches (lfo.md REQ-destination-is-one-of-the-labels). */
 export const LFO_DEST_LABELS = ['off', 'cutoff', 'pitch', 'amp', 'pulse', 'pan', 'shape', 'sync'];
@@ -361,7 +363,7 @@ export function registerDefaults(bus: ParamBus): void {
     { id: 'voicing.mode', min: 0, max: 1, default: 1, step: 1, taper: 'discrete', labels: VOICING_LABELS },
 
     // ----- OSC 1 -----
-    { id: 'osc1.wave', min: 0, max: 3, default: 2, step: 1, taper: 'discrete', labels: WAVE_LABELS },
+    { id: 'osc1.wave', min: 0, max: OSC_WAVE_LABELS.length - 1, default: 2, step: 1, taper: 'discrete', labels: OSC_WAVE_LABELS },
     { id: 'osc1.octave', min: -2, max: 2, default: 0, step: 1, unit: 'oct' },
     { id: 'osc1.detune', min: -50, max: 50, default: 0, unit: 'c', format: fmtCent },
     { id: 'osc1.level', min: 0, max: 1, default: 0.7, format: fmtPct },
@@ -374,7 +376,7 @@ export function registerDefaults(bus: ParamBus): void {
     { id: 'osc1.ring', min: 0, max: 1, default: 0, format: fmtPct },
 
     // ----- OSC 2 -----
-    { id: 'osc2.wave', min: 0, max: 3, default: 2, step: 1, taper: 'discrete', labels: WAVE_LABELS },
+    { id: 'osc2.wave', min: 0, max: OSC_WAVE_LABELS.length - 1, default: 2, step: 1, taper: 'discrete', labels: OSC_WAVE_LABELS },
     { id: 'osc2.octave', min: -2, max: 2, default: 0, step: 1, unit: 'oct' },
     { id: 'osc2.detune', min: -50, max: 50, default: 7, unit: 'c', format: fmtCent },
     { id: 'osc2.level', min: 0, max: 1, default: 0.5, format: fmtPct },
@@ -384,6 +386,10 @@ export function registerDefaults(bus: ParamBus): void {
     // default can be the audible octave rather than 0 (REQ-sync-pitch-is-the-sweep).
     { id: 'osc2.sync', min: 0, max: OSC_SYNC_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: OSC_SYNC_LABELS },
     { id: 'osc2.syncPitch', min: 0, max: 48, default: 12, unit: 'st', format: fmtSemi },
+
+    // ----- Drawn waves (custom-waves.md) -----
+    ...drawParams('osc1'),
+    ...drawParams('osc2'),
 
     // ----- Sub oscillator -----
     { id: 'sub.wave', min: 0, max: 3, default: 0, step: 1, taper: 'discrete', labels: WAVE_LABELS },
@@ -709,6 +715,18 @@ function modMatrixParams(): ParamDef[] {
     );
   }
   return out;
+}
+
+/**
+ * One oscillator's drawn wave (custom-waves.md REQ-a-shape-is-points-and-an-edge):
+ * plain scalars, so every preset, song and share link carries it. All zero is an
+ * empty drawing, which plays as a sine, and is inert until the wave is `draw`.
+ */
+function drawParams(osc: DrawOsc): ParamDef[] {
+  return [
+    { id: `${osc}.drawEdge`, min: 0, max: DRAW_EDGE_LABELS.length - 1, default: 1, step: 1, taper: 'discrete', labels: DRAW_EDGE_LABELS },
+    ...Array.from({ length: SHAPE_POINTS }, (_, i): ParamDef => ({ id: drawPointId(osc, i), min: -1, max: 1, default: 0 })),
+  ];
 }
 
 /**

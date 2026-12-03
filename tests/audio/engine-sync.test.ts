@@ -255,7 +255,7 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
     expect(engine).toContain('pwmOwned: () => this.pwm.pwmOwner !== null');
     expect(engine).toMatch(/bus\.subscribe\('osc2\.pulseWidth', \(x\) => \{[^}]*this\.pairs\.setOsc2Width\(x\);\s+this\.pwm\.setBase\(1, x\);/);
     expect(src('audio/engine-params.ts')).toMatch(
-      /bus\.subscribe\('osc2\.wave', \(x\) => \{[^}]*pairs\.setOsc2Wave\(x\);\s+for \(const v of voices\) v\.osc2\.setWave\(x\);/,
+      /bus\.subscribe\('osc2\.wave', \(x\) => \{[^}]*pairs\.setOsc2Wave\(x\);\s+waves\.setWave\('osc2', x\);/,
     );
   });
 });

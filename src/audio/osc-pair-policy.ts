@@ -1,7 +1,8 @@
 import { SyncOscNode } from './sync-osc/node';
 import type { Voice } from './voice';
 import { PWM_MIN_WIDTH } from './oscillator';
-import { SQUARE_WAVE, waveIndex } from './waves';
+import { SQUARE_WAVE } from './waves';
+import { oscWaveIndex } from '../state/osc-waves';
 import { PAIR_RELEASE_HOLD_MS } from './cross-mod';
 
 /** What the policy asks of each voice. */
@@ -76,9 +77,9 @@ export class OscPairPolicy {
     this.refreshFm();
   }
 
-  /** `osc2.wave`, as the waves.ts index. */
+  /** `osc2.wave`, as the `OSC_WAVE_LABELS` index. */
   setOsc2Wave(x: number): void {
-    this.osc2Wave = waveIndex(x);
+    this.osc2Wave = oscWaveIndex(x);
     this.refreshPairFree();
   }
 

@@ -106,6 +106,9 @@ export class Osc {
   private pulseWidth = PWM_MIN_WIDTH;
   /** The wave index the native node is showing — the constructor's sawtooth. */
   private appliedWave = 2;
+  /** A custom wave (custom-waves.md), while `waveIdx` is past the native types. */
+  private shape: PeriodicWave | null = null;
+  private appliedShape: PeriodicWave | null = null;
   /** The bank entry currently applied, or -1 when the native type is in use.
    *  Lets the control loop call `setPulseWidth` at will and only touch the node
    *  when the duty actually moves to a new entry. */
@@ -210,6 +213,18 @@ export class Osc {
     this.mirror?.wave(i);
   }
 
+  /**
+   * Play a custom wave: `idx` is its `OSC_WAVE_LABELS` index and `wave` the shared
+   * shape (custom-waves.md REQ-one-wave-serves-every-voice). Deferred while unheard,
+   * like every wave write.
+   */
+  setShape(idx: number, wave: PeriodicWave): void {
+    this.waveIdx = idx;
+    this.shape = wave;
+    this.applyShape();
+    this.mirror?.wave(idx);
+  }
+
   /** Pulse width (duty cycle), `0.5`..`0.95` — `0.5` is a plain square wave.
    *  Ignored unless this oscillator's wave is square (oscillators.md REQ-oscillators-have-a-pulse-width).
    *  Called from the PWM control loop at `PWM_CONTROL_HZ`, so it must stay cheap
@@ -225,6 +240,14 @@ export class Osc {
   private applyShape(): void {
     // Unheard: leave the applied state alone, so the node catches up when it is heard.
     if (!this.awake || !this.nativeOn) return;
+    if (this.shape && this.waveIdx >= WAVE_TYPES.length) {
+      if (this.appliedWave === this.waveIdx && this.appliedShape === this.shape) return;
+      this.osc.setPeriodicWave(this.shape);
+      this.appliedWave = this.waveIdx;
+      this.appliedShape = this.shape;
+      this.appliedIdx = -1;
+      return;
+    }
     if (this.waveIdx !== SQUARE) {
       if (this.appliedWave === this.waveIdx) return;
       this.osc.type = WAVE_TYPES[this.waveIdx]!;

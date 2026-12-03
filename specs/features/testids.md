@@ -362,6 +362,7 @@ shared UI:
     dropdown-fx.sampler.delay.type                  # features/delay-types.md (v34)
   dropdown-fx.dist.type ·
     dropdown-fx.sampler.dist.type                   # features/dirt-types.md (v35)
+  dropdown-osc1.family / dropdown-osc2.family       # features/custom-waves.md REQ-the-osc-title-is-the-family-dropdown
   dropdown-filter.category                          # features/filter-models.md REQ-the-filter-title-is-the-category-dropdown
   meter-picker                                      # features/meter.md (v10)
   toast · toast-host · toast-action · toast-dismiss # `toast` is showToast's DEFAULT

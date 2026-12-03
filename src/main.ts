@@ -389,6 +389,8 @@ async function boot() {
       () => import('./audio/effects/delay-switch'),
       // Dirt's other types, imported on their first choice (dirt-types.md REQ-the-other-dirt-types-load-on-first-use).
       () => import('./audio/effects/dirt-switch'),
+      // The wave shapes, imported on the first custom oscillator wave (custom-waves.md REQ-shapes-load-on-first-use).
+      () => import('./state/wave-shapes'),
       // Sync works offline (MIDI; WiFi on a LAN), so its lazy halves are warmed too
       // (midi-clock-sync.md REQ-the-sync-roles-load-with-the-mode, webrtc-sync.md REQ-the-wifi-transport-loads-at-pairing).
       () => import('./audio/transport/sync/sync-roles'),

@@ -14,3 +14,21 @@ export const WAVE_ICONS: string[] = [
   icon('M3 13 L13 3 L13 13 L23 3 L23 13'),            // saw
   icon('M2 13 L2 3 L9 3 L9 13 L16 13 L16 3 L23 3 L23 13 L26 13'), // square
 ];
+
+/**
+ * `OSC_WAVE_LABELS`' glyphs: the basic four, none for `draw`, then each built-in
+ * shape's harmonics as `shapeIconPath` draws them. Written out because the recipes load later;
+ * `osc-wave-families.test.ts` fails if one drifts (custom-waves.md).
+ */
+export const OSC_WAVE_ICONS: string[] = [
+  ...WAVE_ICONS,
+  '',
+  icon('M3.5 14V2M6.5 14V3M9.5 14V4.1M12.5 14V3.8M18.5 14V6.2M24.5 14V5.2'), // organ
+  icon('M3.5 14V2M6.5 14V3.2M12.5 14V4.1M24.5 14V5.2'), // octaves
+  icon('M3.5 14V3.8M6.5 14V5.2M9.5 14V2M12.5 14V6.2M18.5 14V4.1'), // quint
+  icon('M3.5 14V2M6.5 14V8.3M9.5 14V4.5M12.5 14V7.9M15.5 14V2.8M18.5 14V6.7M21.5 14V3.1M24.5 14V8.7'), // reed
+  icon('M3.5 14V4.3M6.5 14V6.1M9.5 14V3.7M12.5 14V2M15.5 14V4.2M18.5 14V8.8M21.5 14V10.9M24.5 14V10.2'), // vowel
+  icon('M3.5 14V2M12.5 14V3.8M21.5 14V4.4'), // bell
+  icon('M3.5 14V2M6.5 14V11.8M9.5 14V11.5M12.5 14V10.6M15.5 14V11.1M21.5 14V9.4M24.5 14V7.5'), // grit
+  icon('M3.5 14V2M6.5 14V2M9.5 14V2M12.5 14V2M15.5 14V2M18.5 14V2M21.5 14V2M24.5 14V2'), // buzz
+];

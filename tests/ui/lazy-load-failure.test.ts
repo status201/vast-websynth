@@ -272,6 +272,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
     ['src/state/song.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the dialect expander mid-parse, a refused parse (song-authoring-dialect.md)'],
     ['src/state/project.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the zip codec mid-import/export (project-export.md)'],
     ['src/audio/effects/flanger.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the flanger DSP on its first switch-on; a failure leaves a wire and retries (flanger.md)'],
+    ['src/audio/custom-waves.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the wave shapes on the first custom wave; a failure leaves the wave it was and the next choice retries (custom-waves.md)'],
     ['src/ui/panels/fx-rack.ts', 'REQ-lazy-report-is-the-backstop — the dormant patch-cable scenery at its mount; not a gesture, and a failure leaves an empty cell (fx-patch-decoration.md)'],
     ['src/audio/effects/delay.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the delay-type switch on the first non-digital choice; a failure leaves the delay DIGITAL and the next choice or switch-on retries (delay-types.md)'],
     ['src/audio/effects/dirt.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the other Dirt voicings on their first choice; a failure leaves the type it was and the next choice or switch-on retries (dirt-types.md)'],

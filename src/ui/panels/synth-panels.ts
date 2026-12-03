@@ -4,7 +4,10 @@ import {
 } from '../../state/params';
 import { Knob } from '../components/knob';
 import { Segmented } from '../components/segmented';
-import { WAVE_ICONS } from '../components/wave-icons';
+import { WAVE_ICONS, OSC_WAVE_ICONS } from '../components/wave-icons';
+import { familySwitch, familyTitle } from '../components/family-picker';
+import { OSC_WAVE_FAMILIES } from '../osc-wave-families';
+import { OSC_WAVE_LABELS, type DrawOsc } from '../../state/osc-waves';
 import { createPanel, knobRow, panelZones } from '../components/panel';
 import { buildLfoPanel } from './lfo-panel';
 import { applyFilterFaces, filterCategoryTitle, filterModelSwitch } from '../components/filter-model-controls';
@@ -34,13 +37,13 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
   // Each body is three zones — selector on top, knobs centred, mode control at the
   // bottom — so the selectors line up across the faceplate whatever each panel
   // holds (responsive-synth-panels.md REQ-selectors-pin-to-the-panel-edges).
-  main.appendChild(panel('OSC 1', (b) => {
+  main.appendChild(panel(oscTitle(bus, 'osc1', 'OSC 1'), (b) => {
     // OSC 1 is the modulator, so the two cross-mods live here as its outputs:
     // LEVEL to the mixer, FM into OSC 2's pitch, RING (1×2) into the mixer
     // (cross-modulation.md REQ-the-modulator-controls-live-on-osc-1). Sync stays on
     // OSC 2 — it is something the slave does to itself.
     panelZones(b, {
-      top: new Segmented(bus, 'osc1.wave', WAVE_LABELS, WAVE_ICONS).el,
+      top: oscWaveSwitch(bus, 'osc1'),
       knobs: [knobRow([
         knob('osc1.octave', 'OCT'),
         knob('osc1.detune', 'TUNE'),
@@ -54,9 +57,9 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
     });
   }, 'oscillators', 'osc'));
 
-  main.appendChild(panel('OSC 2', (b) => {
+  main.appendChild(panel(oscTitle(bus, 'osc2', 'OSC 2'), (b) => {
     panelZones(b, {
-      top: new Segmented(bus, 'osc2.wave', WAVE_LABELS, WAVE_ICONS).el,
+      top: oscWaveSwitch(bus, 'osc2'),
       knobs: [knobRow([
         knob('osc2.octave', 'OCT'),
         knob('osc2.detune', 'TUNE'),
@@ -164,6 +167,16 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
 }
 
 const SQUARE_WAVE = WAVE_LABELS.indexOf('square');
+
+/** OSC 1 / OSC 2's title: the wave family dropdown (custom-waves.md REQ-the-osc-title-is-the-family-dropdown). */
+function oscTitle(bus: ParamBus, osc: DrawOsc, name: string): HTMLElement {
+  return familyTitle(bus, `${osc}.wave`, OSC_WAVE_FAMILIES, name, `dropdown-${osc}.family`);
+}
+
+/** The current family's shapes, as glyphs. */
+function oscWaveSwitch(bus: ParamBus, osc: DrawOsc): HTMLElement {
+  return familySwitch(bus, `${osc}.wave`, OSC_WAVE_FAMILIES, OSC_WAVE_LABELS, OSC_WAVE_ICONS).el;
+}
 
 /** The glide switch's button text: OFF / ON / LEGATO. Derived, so it cannot drift
  *  from the param, whose labels stay `always` for presets, songs and the MCP

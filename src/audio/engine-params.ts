@@ -15,6 +15,7 @@ import type { Voice } from './voice';
 import type { Polyphony } from './polyphony';
 import type { ScaleQuantizer } from './transport/scale-quantizer';
 import type { OscPairPolicy } from './osc-pair-policy';
+import type { CustomWaves } from './custom-waves';
 import type { Arpeggiator } from './transport/arpeggiator';
 import type { StepSequencer } from './transport/sequencer';
 import type { DrumMachine } from './transport/drum-machine';
@@ -23,12 +24,14 @@ import type { MotionMachine } from './transport/motion-machine';
 import type { LaneMixer } from './lane-mixer';
 import { DRUM_TRACK_COUNT, SEQ_TRACK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT } from '../state/patterns';
 import { MOTION_LANE_COUNT, motionLaneMuteId } from '../state/motion-lanes';
+import { DRAW_OSCS, SHAPE_POINTS, drawPointId } from '../state/osc-waves';
 
 export interface VoiceParamTargets {
   voices: readonly Voice[];
   polyphony: Polyphony;
   scale: ScaleQuantizer;
   pairs: OscPairPolicy;
+  waves: CustomWaves;
 }
 
 /**
@@ -36,7 +39,7 @@ export interface VoiceParamTargets {
  * sync, sub, unison, drift, glide, triggers, mixer, filter and both envelopes.
  */
 export function bindVoiceParams(bus: ParamBus, t: VoiceParamTargets): void {
-  const { voices, polyphony, scale, pairs } = t;
+  const { voices, polyphony, scale, pairs, waves } = t;
   const all = (fn: (v: Voice, value: number) => void) =>
     (value: number) => { for (const v of voices) fn(v, value); };
 
@@ -50,7 +53,7 @@ export function bindVoiceParams(bus: ParamBus, t: VoiceParamTargets): void {
   bus.subscribe('voicing.mode', (v) => scale.setPoly(v >= 0.5));
 
   // OSC 1
-  bus.subscribe('osc1.wave', all((v, x) => v.osc1.setWave(x)));
+  bus.subscribe('osc1.wave', (x) => waves.setWave('osc1', x));
   bus.subscribe('osc1.octave', all((v, x) => v.setOscOctave(1, x)));
   bus.subscribe('osc1.detune', all((v, x) => v.setOscTune(1, x)));
   bus.subscribe('osc1.level', all((v, x) => v.osc1.setLevel(x)));
@@ -63,11 +66,18 @@ export function bindVoiceParams(bus: ParamBus, t: VoiceParamTargets): void {
     // The predicate first, as for the width: switching to square under FM frees
     // the pair before the natives would pick up the standing width.
     pairs.setOsc2Wave(x);
-    for (const v of voices) v.osc2.setWave(x);
+    waves.setWave('osc2', x);
   });
   bus.subscribe('osc2.octave', all((v, x) => v.setOscOctave(2, x)));
   bus.subscribe('osc2.detune', all((v, x) => v.setOscTune(2, x)));
   bus.subscribe('osc2.level', all((v, x) => v.osc2.setLevel(x)));
+
+  // Drawn waves (custom-waves.md). A point of a drawing that is not playing costs a compare.
+  for (const osc of DRAW_OSCS) {
+    const redraw = (): void => waves.redraw(osc);
+    bus.subscribe(`${osc}.drawEdge`, redraw);
+    for (let i = 0; i < SHAPE_POINTS; i++) bus.subscribe(drawPointId(osc, i), redraw);
+  }
 
   // Oscillator sync (oscillator-sync.md). Every voice is told the mode even
   // before its pair exists: it stores it, and `attachSync` applies it once the

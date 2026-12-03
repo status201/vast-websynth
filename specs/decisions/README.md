@@ -46,6 +46,7 @@ the old one rather than rewriting it. An ADR's `status` is its own lifecycle —
 | [028](adr-028-a-tie-never-re-strikes.md) | A tie never re-strikes; the old sound is a song setting, not a version gate | accepted |
 | [029](adr-029-the-master-limiter-is-on-by-default.md) | The master limiter is on by default, at a 0 dBFS ceiling after the volume | accepted |
 | [030](adr-030-filter-models-own-their-state.md) | Filter models own their state, and categories exist only in the UI | accepted |
+| [031](adr-031-a-custom-wave-is-native-until-it-must-move.md) | A custom wave plays on the native oscillator until it must move | accepted |
 
 New ADRs copy [`_adr-template.md`](_adr-template.md) to `adr-NNN-<slug>.md`, numbered
 contiguously. Keep this index and the folder map in [`../README.md`](../README.md) in
