@@ -34,7 +34,8 @@ const t = (text: string): { text: string } => ({ text });
 const k = (icon: IconName, name: string): { icon: IconName; name: string } => ({ icon, name });
 
 /** A keycap for a *physical* key, labelled by the active layout like the note
- *  caps — the fill is the KeyF position, which prints U on Dvorak
+ *  caps — the fill is the KeyF position, which prints U on Dvorak, and the
+ *  pitch bend the KeyP / KeyL pair
  *  (keyboard-layout.md REQ-layout-scope-is-note-keys-only). */
 const at = (code: string): { code: string } => ({ code });
 
@@ -60,9 +61,9 @@ const SHORTCUTS: Array<[Combo, string]> = [
   // are navigation, owned by a focused knob or list.
   [['-', '='], 'Shift keyboard octave down / up'],
   // Two rows, not one: the keys are stacked vertically on the board, so the
-  // list stacks them too (input-control.md REQ-pitch-bend-is-quote-and-slash).
-  [["'"], 'Pitch bend up'],
-  [['/'], 'Pitch bend down'],
+  // list stacks them too (input-control.md REQ-pitch-bend-is-p-and-l).
+  [[at('KeyP')], 'Pitch bend up'],
+  [[at('KeyL')], 'Pitch bend down'],
   [['Space'], 'Play / stop transport'],
   // ---- folded by default; everything above ends at Space (REQ-the-key-list-folds-to-six-rows) ----
   [['Home'], 'Move the playhead to bar 1'],

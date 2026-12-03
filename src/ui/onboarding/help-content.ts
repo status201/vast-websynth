@@ -1590,8 +1590,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     body:
       '<p>Drag up or down to bend the pitch of held notes, then release — it springs back to ' +
       'centre, just like the wheel on a hardware synth. Great for expressive lead lines. The ' +
-      '<strong>\'</strong> key bends it up and <strong>/</strong>, the key below it, bends it ' +
-      'down.</p>',
+      '<strong>P</strong> key bends it up and <strong>L</strong>, on the row below, bends it ' +
+      'down (on Dvorak, the same two keys type L and N).</p>',
   },
   transpose: {
     title: 'Octave',

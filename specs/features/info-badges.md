@@ -103,9 +103,9 @@ where a badge may show, and which controls carry one.
     (`../recipes/design-an-interaction.md` step 1).
   - No gesture's outcome depends on state
     ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 2).
-  - `?` reaches the app because `e.key` for Shift+`/` is `?`, so the `/`
-    pitch-bend branch never sees it, and the `ctrl/meta/alt` bail-out in
-    `installShortcuts` does not test `shiftKey`. It routes through
+  - `?` reaches the app because `installShortcuts` matches it on `e.key`, above
+    the branches that match a key's position, and the `ctrl/meta/alt` bail-out
+    does not test `shiftKey`. It routes through
     `UiBridge.toggleInfoBadges` rather than importing onboarding into
     `shortcuts.ts` (the `toggleTransport`/`undoActiveMachine` precedent), and it
     is suppressed inside editable fields like every other key
@@ -470,7 +470,7 @@ Scenario: The ? key toggles the badges (REQ-the-info-button-gesture-inventory)
   Given no editable field has focus
   When the user presses ?
   Then the badges toggle
-  And master.pitchBend stays 0 — the '/' pitch-bend branch never sees it
+  And no other shortcut on that key fires
   And pressing ? inside a textarea does nothing
 # pinned by: tests/ui/shortcuts.test.ts
 

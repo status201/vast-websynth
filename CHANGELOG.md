@@ -35,8 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   but cascade and every preset saved before this, now switches the arp off when
   picked. Songs keep and restore their arp exactly as before (#133).
 
+### Changed
+
+- **Pitch bend moved to P (up) and L (down).** Firefox opens its page search on
+  the old keys, `'` and `/`. The new ones are free in every browser and sit in the
+  same place on every keyboard layout. Shift + L is still Loop (#142).
+
 ### Fixed
 
+- **Switching windows leaves the pitch wheel alone.** Clicking another window used
+  to reset a bend held by a MIDI wheel or Tape Stop. Now it only releases a bend
+  held on the computer keyboard (#142).
 - **A held chord survives the arp switching.** Turning the arpeggiator off
   while holding a chord, by its switch or by picking a preset without it, used
   to silence the chord until the keys were pressed again. Now the chord keeps

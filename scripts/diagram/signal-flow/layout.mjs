@@ -120,7 +120,7 @@ function drawPlay({ stack }) {
     ['kbd', { cat: 'input', title: 'ON-SCREEN KEYBOARD', icon: 'piano', iconW: 250, iconH: 62,
       lines: ['C3–B5 · more octaves on wider screens', 'TRANSPOSE ±2 octaves', 'velocity 0.8 · glide across the keys'] }],
     ['qwerty', { cat: 'input', title: 'COMPUTER KEYBOARD', icon: 'qwerty', iconW: 250, iconH: 62,
-      lines: ['Z S X D C V G B H N J M ,  →  C4 – C5', 'Q 2 W 3 E R 5 T 6 Y 7 U I  →  C5 – C6', '−  /  =  octave  ·  \'  /  /  pitch bend', 'Space play · F fill · Esc panic'] }],
+      lines: ['Z S X D C V G B H N J M ,  →  C4 – C5', 'Q 2 W 3 E R 5 T 6 Y 7 U I  →  C5 – C6', '−  /  =  octave  ·  P  /  L  pitch bend', 'Space play · F fill · Esc panic'] }],
     ['midi', { cat: 'input', title: 'MIDI IN', icon: 'din', iconW: 60, iconH: 52, tag: 'Web MIDI',
       lines: ['NOTES · velocity · chosen channel (not 10)', 'PITCH BEND · CC1 MOD · aftertouch', 'CC7 VOLUME · CC11 EXPRESSION', 'CC64 SUSTAIN · CC71 RES · CC74 CUTOFF', 'CHANNEL 10 · notes 36–43 → S1–S8', 'CLOCK · START / STOP · SONG POSITION'] }],
     ['wheels', { cat: 'input', title: 'BEND & MOD WHEELS', icon: 'wheels', iconW: 66, iconH: 46,

@@ -282,14 +282,14 @@ describe('help-content transport-position topics', () => {
 });
 
 /** The scale/chord badges (onboarding.md REQ-about-is-the-single-door-for-help). */
-// input-control.md REQ-pitch-bend-is-quote-and-slash (v15, regression) — the topic taught `.` for five
-// versions after the key was unbound; nothing held it to the real binding.
+// input-control.md REQ-pitch-bend-is-p-and-l (regression) — the topic once taught a
+// key for five versions after it was unbound; nothing held it to the real binding.
 describe('help-content pitchBend topic', () => {
-  it("names ' (up) and / (down) — never the unbound .", () => {
+  it('names P (up) and L (down), never an unbound key', () => {
     const body = bodyOf('pitchBend');
-    expect(body).toContain("<strong>'</strong>");
-    expect(body).toContain('<strong>/</strong>');
-    expect(body).not.toContain('<strong>.</strong>');
+    expect(body).toContain('<strong>P</strong>');
+    expect(body).toContain('<strong>L</strong>');
+    for (const key of ["'", '/', '.']) expect(body).not.toContain(`<strong>${key}</strong>`);
   });
 });
 

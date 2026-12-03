@@ -64,7 +64,12 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
   /** The physical key, or the case-folded character where a browser reports no code. */
   const holdId = (e: KeyboardEvent): string => e.code || keyId(e.key);
   let fillHeld = false;
-  let bendHeld = false;
+  /** The bend keys held, oldest first: the last one decides the bend. */
+  const bendKeys = new Set<string>();
+  const applyBend = (): void => {
+    const last = [...bendKeys].pop();
+    bus.set('master.pitchBend', last === undefined ? 0 : last === 'KeyP' ? 1 : -1);
+  };
 
   /** The fill key: the key that prints F — unless the layout puts `f` on a note
    *  key (Dvorak), when the note wins and the fill takes the KeyF position, free
@@ -115,10 +120,8 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     held.clear();
   }
 
-  // A layout switch re-keys `held` out from under itself: an entry stored under
-  // the old character can never match a future keyup, so it would hang exactly
-  // like the octave shift in input-control.md REQ-a-note-off-names-the-pressed-note. Release everything first, then remap —
-  // same rule the `blur` handler follows (input-control.md REQ-note-keys-follow-the-layout).
+  // Release everything before remapping, so no note outlives the mapping that
+  // played it — the rule the `blur` handler follows (input-control.md REQ-note-keys-follow-the-layout).
   onLayoutChange(() => {
     releaseAll();
     rebuildNoteMaps();
@@ -131,7 +134,12 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     // transport instead of pressing the focused button. keyup and blur stay
     // ungated, so a key held when the dialog opened is still released.
     if (anyModalOpen()) return;
-    if (e.repeat) return;
+    if (e.repeat) {
+      // A held key's repeats are cancelled like its press, or Firefox's
+      // search-as-you-type opens on them (input-control.md REQ-pitch-bend-is-p-and-l).
+      if (bendKeys.has(e.code) || held.has(holdId(e)) || (fillHeld && isFillKey(e))) e.preventDefault();
+      return;
+    }
 
     // Ctrl/Cmd+Z — undo on the active machine tab (pattern-undo.md REQ-ctrl-z-undoes-the-active-machine).
     // Must run before the generic modifier bail-out; Shift/Alt variants
@@ -175,7 +183,7 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     }
 
     // Shift+L — Loop on/off (transport-loop.md REQ-shift-l-toggles-the-loop). Shift
-    // like Shift+R: bare letters are left to the note rows. Consumed even when
+    // like Shift+R: a bare letter is for playing (L bends the pitch). Consumed even when
     // refused, exactly like the button going inert.
     if (e.shiftKey && (k === 'L' || k === 'l')) {
       e.preventDefault();
@@ -192,27 +200,25 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     }
 
     // `?` — show/hide the info badges (input-control.md REQ-question-mark-toggles-the-badges). Ordered ABOVE
-    // the pitch-bend branch below: `e.key` for Shift+/ is '?', so '/' never
-    // matches today, but a layout quirk must not turn a help request into a bend.
+    // the positional branches below: on QWERTZ `?` is Shift on the `Minus` key,
+    // and a help request must not shift the octave.
     if (k === '?') {
       e.preventDefault();
       bridge.toggleInfoBadges();
       return;
     }
 
-    // Pitch bend, springs back on release (input-control.md REQ-pitch-bend-is-quote-and-slash). `'` sits
-    // directly above `/` on the board, so the keys state which way is up — `.`
-    // and `/` were side by side, which made the mapping pure memorisation. `.`
-    // is deliberately left unbound rather than kept as an alias.
-    //
-    // Matched on `e.code`, the only branch here that is: the pair is chosen for
-    // *where the keys sit*, so position is what to match. `e.key` broke three
-    // ways — a dead-key layout reports `Dead` for `'`, QWERTZ/AZERTY put neither
-    // character where the diagram draws it, and Shift mid-hold flipped the
-    // keyup's `e.key` to `?`/`"` so the release below missed and the bend stuck.
-    // `?` is handled above and returns, so Shift+Slash still reaches the badges.
-    if (e.code === 'Quote') { bendHeld = true; bus.set('master.pitchBend', 1); return; }
-    if (e.code === 'Slash') { bendHeld = true; bus.set('master.pitchBend', -1); return; }
+    // Pitch bend, springs back on release (input-control.md REQ-pitch-bend-is-p-and-l). `P` sits on
+    // the row above `L`, so the keys state which way is up. Letters, because
+    // Firefox opens its page search on `'` and `/`; cancelled, because it can be
+    // set to search on any letter. Matched on `e.code`: the pair is chosen for
+    // where the keys sit. Shift+L (loop) is handled above and returns.
+    if (e.code === 'KeyP' || e.code === 'KeyL') {
+      e.preventDefault();
+      bendKeys.add(e.code);
+      applyBend();
+      return;
+    }
 
     // Octave shift — `-` / `=` and the numpad pair, on `e.code` like the bend
     // (input-control.md REQ-octave-shift-is-minus-and-equal): chosen for where the keys sit, the two
@@ -264,11 +270,8 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
   // so its keyup releases nothing (input-control REQ-shortcuts-are-suppressed-in-a-field).
   window.addEventListener('keyup', (e: KeyboardEvent) => {
     // Same `e.code` the press used, so a Shift pressed or released mid-hold
-    // cannot strand the bend (REQ-pitch-bend-is-quote-and-slash; the note-key twin of this is REQ-a-note-off-names-the-pressed-note).
-    if (e.code === 'Quote' || e.code === 'Slash') {
-      if (bendHeld) { bendHeld = false; bus.set('master.pitchBend', 0); }
-      return;
-    }
+    // cannot strand the bend (REQ-pitch-bend-is-p-and-l; the note-key twin of this is REQ-a-note-off-names-the-pressed-note).
+    if (bendKeys.delete(e.code)) { applyBend(); return; }
     if (isFillKey(e)) {
       if (fillHeld) { fillHeld = false; engine.perf.setFill(false); }
       return;
@@ -295,9 +298,9 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     releaseAll();
     // The bend is a held-key state too, so it strands the same way a note does:
     // no keyup arrives once focus is gone, and it springs back only on a key the
-    // user is no longer pressing (REQ-pitch-bend-is-quote-and-slash). Matching
+    // user is no longer pressing (REQ-pitch-bend-is-p-and-l). Matching
     // `e.code` closed every other way this pair could stick; blur was the last.
-    bendHeld = false;
-    bus.set('master.pitchBend', 0);
+    // Only a bend these keys hold: a MIDI wheel or Tape Stop may own it instead.
+    if (bendKeys.size > 0) { bendKeys.clear(); applyBend(); }
   });
 }
