@@ -53,4 +53,5 @@ with the existing residuals applied where sync resets it.
   owns the level for both. Crossing between them on a held note crossfades two
   oscillators that are not in phase.
 - **Good:** a table has no edge to correct, so FM can run it backwards: a custom carrier
-  is through-zero, as a native one is and an FM'd pulse in the pair is not.
+  is through-zero, as a native one is and an FM'd pulse in the pair is not. (A saw or
+  triangle free-running there is too, its edges corrected in reverse.)

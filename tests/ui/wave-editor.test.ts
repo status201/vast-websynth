@@ -51,6 +51,40 @@ describe('drawing', () => {
     expect(points()).toEqual(drawn);
   });
 
+  it('a stroke ends when the editor moves on (REQ-one-gesture-is-one-undo, regression)', () => {
+    pointer('wave-graph', 'pointerdown', 5, 0);
+    $('wave-tab-osc2').click();
+    pointer('wave-graph', 'pointermove', 105, 0);
+    expect(points('osc2')).toEqual(new Array(SHAPE_POINTS).fill(0));
+    pointer('wave-graph', 'pointerup', 105, 0);
+    vi.runOnlyPendingTimers();
+    expect($<HTMLButtonElement>('wave-undo').disabled).toBe(true);
+    $('wave-tab-osc1').click();
+    $('wave-undo').click();
+    expect(points()).toEqual(new Array(SHAPE_POINTS).fill(0));
+  });
+
+  it('draws again after its window closed under the finger (regression)', () => {
+    const graph = $('wave-graph');
+    pointer('wave-graph', 'pointerdown', 5, 0);
+    $('wave-editor').querySelector<HTMLButtonElement>('[aria-label="Close"], [title="Close"]')!.click();
+    vi.runAllTimers();
+    expect(graph.isConnected).toBe(false);
+    openWaveEditor(bus, 'osc1');
+    stroke('wave-graph', [5, 100]);
+    expect(points()[0]).toBe(-1);
+  });
+
+  it('undoing a copy brings the edge back too (regression)', () => {
+    stroke('wave-graph', [5, 100]);
+    bus.set('osc1.drawEdge', 2);
+    $('wave-copy').click();
+    $('wave-tab-osc2').click();
+    $('wave-undo').click();
+    expect(points('osc2')).toEqual(new Array(SHAPE_POINTS).fill(0));
+    expect(bus.get('osc2.drawEdge')).toBe(1);
+  });
+
   it('a loaded preset empties the history', () => {
     stroke('wave-graph', [5, 0]);
     bus.restore({ [drawPointId('osc1', 3)]: 0.5 });

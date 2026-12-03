@@ -48,6 +48,8 @@ class Plot {
   private readonly cursor: SVGRectElement;
   private column = 0;
   private last: { column: number; level: number } | null = null;
+  /** The pointer drawing now. */
+  private pointer: number | null = null;
 
   constructor(private readonly opts: PlotOptions, pathClasses: string[]) {
     const svg = <K extends keyof SVGElementTagNameMap>(tag: K): SVGElementTagNameMap[K] =>
@@ -76,24 +78,25 @@ class Plot {
     });
 
     this.el.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || this.last) return;
+      if (e.button !== 0 || this.pointer !== null) return;
+      this.pointer = e.pointerId;
       this.el.setPointerCapture?.(e.pointerId);
       opts.begin();
       this.draw(e);
-      const move = (m: PointerEvent): void => { if (m.pointerId === e.pointerId) this.draw(m); };
-      const up = (u: PointerEvent): void => {
-        if (u.pointerId !== e.pointerId) return;
-        this.el.removeEventListener('pointermove', move);
-        this.el.removeEventListener('pointerup', up);
-        this.el.removeEventListener('pointercancel', up);
-        this.last = null;
-        opts.end();
-      };
-      this.el.addEventListener('pointermove', move);
-      this.el.addEventListener('pointerup', up);
-      this.el.addEventListener('pointercancel', up);
     });
+    this.el.addEventListener('pointermove', (e) => { if (e.pointerId === this.pointer) this.draw(e); });
+    const up = (e: PointerEvent): void => { if (e.pointerId === this.pointer) this.release(); };
+    this.el.addEventListener('pointerup', up);
+    this.el.addEventListener('pointercancel', up);
     this.el.addEventListener('keydown', (e) => this.onKey(e));
+  }
+
+  /** End the stroke in hand, whether or not its pointer ever reports lifting. */
+  release(): void {
+    if (this.pointer === null) return;
+    this.pointer = null;
+    this.last = null;
+    this.opts.end();
   }
 
   /** Every column between the last event and this one, along a straight line. */
@@ -123,7 +126,7 @@ class Plot {
     e.stopPropagation();
     if (step !== undefined) {
       this.column = (this.column + step + this.opts.columns) % this.opts.columns;
-    } else {
+    } else if (this.pointer === null) {
       const to = this.opts.level(this.column) + lift! * (e.shiftKey ? 0.01 : 0.05);
       this.opts.begin();
       this.opts.set(new Map([[this.column, Math.min(1, Math.max(0, to))]]));
@@ -141,17 +144,20 @@ class Plot {
   }
 }
 
+/** A drawing as undo keeps it. */
+interface Drawing { points: number[]; edge: number }
+
 class WaveEditor {
   private readonly win: FloatingWindow;
   private osc: DrawOsc = 'osc1';
   private readonly histories = {
-    osc1: new EditHistory<number[]>({ depth: 50, budget: Infinity, size: () => 1 }),
-    osc2: new EditHistory<number[]>({ depth: 50, budget: Infinity, size: () => 1 }),
+    osc1: new EditHistory<Drawing>({ depth: 50, budget: Infinity, size: () => 1 }),
+    osc2: new EditHistory<Drawing>({ depth: 50, budget: Infinity, size: () => 1 }),
   };
   private points: number[] = [];
   private bars: Bars = barsOf(displayPoints([]));
   /** The drawing as the gesture in hand found it. */
-  private before: number[] | null = null;
+  private before: Drawing | null = null;
   private queued = false;
 
   private readonly graph: Plot;
@@ -165,7 +171,7 @@ class WaveEditor {
   private readonly noteText = document.createElement('span');
 
   constructor(private readonly bus: ParamBus) {
-    this.win = new FloatingWindow({ title: 'Wave editor', testId: 'wave-editor', windowClass: styles.window! });
+    this.win = new FloatingWindow({ title: 'Wave editor', testId: 'wave-editor', windowClass: styles.window!, onClose: () => this.settle() });
 
     const tabs = row(segmentedStyles.root!);
     tabs.setAttribute('role', 'tablist');
@@ -183,7 +189,7 @@ class WaveEditor {
       label: 'Play this drawing', testId: 'wave-play', onClick: () => bus.set(`${this.osc}.wave`, DRAW_WAVE),
     }));
 
-    const begin = (): void => { this.before = [...this.read()]; };
+    const begin = (): void => { this.before = this.drawing(); };
     const end = (): void => this.commit();
     this.graph = new Plot({
       label: 'Wave points', testId: 'wave-graph', columns: SHAPE_POINTS, height: H, begin, end,
@@ -243,6 +249,8 @@ class WaveEditor {
     // A loaded sound brings its own drawing; undo must not put the old one into it.
     bus.onBulkApply(() => {
       for (const osc of DRAW_OSCS) this.histories[osc].clear();
+      this.before = null;
+      this.settle();
       this.refresh();
     });
   }
@@ -252,7 +260,14 @@ class WaveEditor {
     this.show(osc);
   }
 
+  /** End a stroke still in hand, on the oscillator it began on. */
+  private settle(): void {
+    this.graph.release();
+    this.spectrum.release();
+  }
+
   private show(osc: DrawOsc): void {
+    this.settle();
     this.osc = osc;
     this.points = [];
     this.paint();
@@ -260,6 +275,10 @@ class WaveEditor {
 
   private read(osc = this.osc): number[] {
     return Array.from({ length: SHAPE_POINTS }, (_, i) => this.bus.get(drawPointId(osc, i)));
+  }
+
+  private drawing(osc = this.osc): Drawing {
+    return { points: this.read(osc), edge: this.bus.get(`${osc}.drawEdge`) };
   }
 
   private write(points: readonly number[], osc = this.osc): void {
@@ -273,25 +292,31 @@ class WaveEditor {
   private commit(): void {
     const { before } = this;
     this.before = null;
-    if (before && this.read().some((p, i) => p !== before[i])) this.histories[this.osc].record(before);
+    if (before && this.read().some((p, i) => p !== before.points[i])) this.histories[this.osc].record(before);
     this.refresh();
   }
 
   private replace(points: readonly number[]): void {
-    this.before = this.read();
+    this.settle();
+    this.before = this.drawing();
     this.write(points);
     this.commit();
   }
 
   private step(way: 'undo' | 'redo'): void {
-    const to = this.histories[this.osc][way](this.read());
-    if (to) this.write(to);
+    this.settle();
+    const to = this.histories[this.osc][way](this.drawing());
+    if (to) {
+      this.write(to.points);
+      this.bus.set(`${this.osc}.drawEdge`, to.edge);
+    }
     this.refresh();
   }
 
   private copy(): void {
     const to = this.osc === 'osc1' ? 'osc2' : 'osc1';
-    this.histories[to].record(this.read(to));
+    this.settle();
+    this.histories[to].record(this.drawing(to));
     this.write(this.points, to);
     this.bus.set(`${to}.drawEdge`, this.bus.get(`${this.osc}.drawEdge`));
   }
@@ -312,15 +337,16 @@ class WaveEditor {
     error.className = styles.error!;
     error.setAttribute('role', 'status');
     error.dataset.testid = 'wave-formula-error';
-    box.append(input, createButton({ label: 'Apply', type: 'submit', testId: 'wave-formula-apply' }), error);
-    box.addEventListener('submit', (e) => {
-      e.preventDefault();
+    box.append(input, createButton({ label: 'Apply', testId: 'wave-formula-apply', onClick: () => apply() }), error);
+    const apply = (): void => {
       if (!input.value.trim()) return;
       const f = parseFormula(input.value);
       const points = f.fn ? formulaPoints(f.fn) : null;
       error.textContent = f.error ?? (points ? '' : 'This gives no number somewhere in the cycle');
       if (points) this.replace(points);
-    });
+    };
+    // Enter in the field.
+    box.addEventListener('submit', (e) => { e.preventDefault(); apply(); });
     return box;
   }
 

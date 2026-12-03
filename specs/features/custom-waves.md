@@ -78,7 +78,9 @@ and few others: no struck bell, no fixed formant, no digital grit. The Web Audio
   gets the same residuals as any wave's. The shape keeps its level against a saw,
   synced and free-running.
 - **REQ-a-custom-carrier-is-through-zero** — FM may run a custom OSC 2 backwards, as it
-  does a native one. The basic waves in the pair still stop at 0 Hz.
+  does a native one. So does a basic OSC 2 that free-runs in the pair because OSC 1
+  morphs, or touching MORPH would retune it. Two cases still stop at 0 Hz: a basic wave
+  under sync, and a square.
 - **REQ-one-table-serves-every-pair** — The main thread builds an oscillator's tables
   once and posts them once; every pair reads them. Nothing is built before a pair
   exists. A pair asked for a wave whose tables have not landed keeps its wave.
@@ -104,6 +106,11 @@ and few others: no struck bell, no fixed formant, no digital grit. The Web Audio
 - **REQ-draw-points-are-not-targets** — The draw points are sound data, not
   controls. No motion lane and neither XY axis may drive one (`motionTargetAllowed`):
   a write per frame would rebuild the wave per frame.
+- **REQ-automation-keeps-its-range** — A motion lane and the XY pad store a position,
+  0-1 of the param's range, so a list that grows would move every stored position to
+  another entry. `ParamDef.autoMax` holds what they span: the four basic waves on
+  `osc{1,2}.wave`, the destinations up to `fm` on `mod.<n>.dst`. The entries past it are
+  picked by hand.
 - **REQ-the-prose-table-folds-a-drawing** — The authoring guide and `params.md`
   list a drawing's 32 points on one line; `params.json` lists each.
 
@@ -207,6 +214,17 @@ Scenario: A custom wave syncs without aliasing (REQ-the-pair-reads-band-limited-
 Scenario: A pitch sweep does not step (REQ-the-pair-reads-band-limited-tables, edge)
   Given a shape gliding through several table ranges
   Then no sample-to-sample step exceeds what the shape itself makes
+# pinned by: tests/audio/sync-osc-shapes.test.ts
+
+Scenario: A song that automates the wave plays as saved (REQ-automation-keeps-its-range, backward compat)
+  Given a motion lane on osc1.wave at 1 and at 0.667, saved when there were four waves
+  When it plays
+  Then the oscillator is on square and on saw
+# pinned by: tests/ui/taper.test.ts
+
+Scenario: OSC 1's morph leaves an FM'd OSC 2 alone (REQ-a-custom-carrier-is-through-zero, regression)
+  Given FM at index 3 on a sine, triangle or saw free-running in the pair
+  Then it has the sidebands of through-zero FM, as the native oscillator does
 # pinned by: tests/audio/sync-osc-shapes.test.ts
 
 Scenario: FM runs a custom carrier backwards (REQ-a-custom-carrier-is-through-zero)

@@ -25,11 +25,6 @@ export const FILTER_CATEGORIES: readonly FilterCategory[] = [
   { name: 'SPECIAL', models: [5, 6, 7] },
 ];
 
-/** The category a model belongs to. */
-export function categoryOf(model: number): FilterCategory | undefined {
-  return FILTER_CATEGORIES.find((c) => c.models.includes(model));
-}
-
 /** The categories that have a registered model, each listing only those (`count` = registered models). */
 export function offeredCategories(count: number): FilterCategory[] {
   return FILTER_CATEGORIES

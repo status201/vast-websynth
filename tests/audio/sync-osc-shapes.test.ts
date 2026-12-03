@@ -172,6 +172,36 @@ describe('FM on a custom carrier', () => {
     expect(best).toBeGreaterThan(0.99);
   });
 
+  // A basic OSC 2 free-runs here only because OSC 1 morphs, so it must sound as it does natively.
+  for (const [name, wave, f] of [['sine', SINE, (p: number) => Math.sin(2 * Math.PI * p)],
+    ['triangle', 1, (p: number) => (p < 0.5 ? 4 * p - 1 : 3 - 4 * p)], ['saw', SAW, (p: number) => 2 * p - 1]] as const) {
+    it(`a free-running ${name} runs through zero too, its edges band-limited (regression)`, () => {
+      const hz = 220, beta = 3, N = 12000, OS = 16;
+      const { slave } = run(new Processor({}), { frequency: hz, mode: FREE, wave1: SINE, wave2: wave, fm: beta }, N);
+      // The naive wave 16 times oversampled and averaged back: the reference the residuals aim at.
+      const want = new Float32Array(N);
+      let pm = 0, pc = 0;
+      for (let n = 0; n < N; n++) {
+        for (let k = 0; k < OS; k++) {
+          pc += (hz / SR / OS) * (1 + beta * Math.sin(2 * Math.PI * pm));
+          pm += hz / SR / OS;
+          want[n]! += f(pc - Math.floor(pc)) / OS;
+        }
+      }
+      let best = 0;
+      for (let lag = 8; lag <= 24; lag++) {
+        let my = 0, xy = 0, xx = 0, yy = 0;
+        for (let n = 6000; n < N; n++) my += want[n - lag]! / (N - 6000);
+        for (let n = 6000; n < N; n++) {
+          const y = want[n - lag]! - my;
+          xy += slave[n]! * y; xx += slave[n]! ** 2; yy += y * y;
+        }
+        best = Math.max(best, xy / Math.sqrt(xx * yy));
+      }
+      expect(best).toBeGreaterThan(0.98);
+    });
+  }
+
   it('stays bounded whatever the params say', () => {
     const proc = withShape(pointsToHarmonics(POINTS, 2), DRAW, [0, 1]);
     let worst = 0;

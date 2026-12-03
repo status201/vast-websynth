@@ -6,7 +6,8 @@ import { loadWorkletModule } from '../worklet-module';
 /**
  * The oscillator-sync pair (oscillator-sync.md, ADR-026): one worklet per voice
  * that renders osc1 (master) and osc2 (slave) together while sync is engaged, or
- * free-running for an FM'd pulse (REQ-the-pair-free-runs-for-a-pulse-carrier).
+ * free-running for an FM'd pulse (REQ-the-pair-free-runs-for-a-pulse-carrier) or a
+ * custom wave that moves (custom-waves.md REQ-a-custom-wave-moves-into-the-pair).
  *
  * Thin by design, like `LadderFilterNode` — the engagement crossfade belongs to
  * `SyncEngagement` and the modulation wiring to `Voice`. What lives here is the node, its params, the two

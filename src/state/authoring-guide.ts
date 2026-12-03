@@ -79,6 +79,7 @@ function filterModelNote(): string {
 const CUSTOM_WAVE_NOTE = `- "osc1.wave"/"osc2.wave" ${FIRST_CUSTOM_WAVE} and up are richer single-cycle shapes, all as loud as a saw (names in PARAMS).
   "osc1.morph"/"osc2.morph" fade one from a sine (0) to the full shape (1, the default); mod destinations
   "morph 1"/"morph 2" sweep it, e.g. from the filter envelope. Waves 0-3 ignore morph.
+  A motion lane or the XY pad on a wave spans 0-3 only; automate morph instead.
   Wave ${DRAW_WAVE} (draw) plays one cycle you write as ${SHAPE_POINTS} points, "osc1.draw.0" to "osc1.draw.${SHAPE_POINTS - 1}" (-1..1), joined
   as "osc1.drawEdge" says; level and DC are corrected for you.`;
 

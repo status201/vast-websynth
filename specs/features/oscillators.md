@@ -330,13 +330,9 @@ Scenario: The rate cap is shown on the knob, not only in prose (REQ-pwm-rate-is-
 
 ## Open questions / future
 
-- `WAVE_LABELS` is shared with `lfo.wave`, so a 5th *oscillator* wave means
-  splitting it. A 5-option segmented row does not fit a narrow column (hence
-  `param-dropdown.ts`).
 - An audio-rate width `AudioParam` would need a worklet oscillator replacing the
   native ones for every voice. The one worklet oscillator there is, the sync pair
   ([ADR-026](../decisions/adr-026-oscillator-sync-is-a-per-voice-worklet-pair.md)),
-  runs only while sync is engaged or freed for an FM'd pulse
-  ([cross-modulation](cross-modulation.md)
-  REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair), and takes a-rate width as
+  runs only while sync is engaged or freed for an FM'd pulse or a moving custom wave
+  ([custom-waves](custom-waves.md) REQ-a-custom-wave-moves-into-the-pair), and takes a-rate width as
   a side effect. Native PWM is unchanged.

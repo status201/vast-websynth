@@ -68,8 +68,8 @@
     border-radius: 4px;
     background: var(--well);
     color: var(--text);
-    font-family: var(--mono);
-    font-size: 12px;
+    font-family: var(--sans);
+    font-size: 13px;
   }
 
   .error {

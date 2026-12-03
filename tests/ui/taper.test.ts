@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { toNorm, fromNorm } from '../../src/utils/taper';
-import type { ParamDef } from '../../src/state/params';
+import { ParamBus, registerDefaults, type ParamDef } from '../../src/state/params';
+import { MOD_DST } from '../../src/state/mod-routing';
 
 const def = (over: Partial<ParamDef>): ParamDef => ({
   id: 'test', min: 0, max: 1, default: 0, ...over,
@@ -59,5 +60,16 @@ describe('taper mappings', () => {
   it('snaps to step when defined', () => {
     const d = def({ min: 0, max: 4, step: 1 });
     expect(fromNorm(d, 0.4)).toBe(2); // 0.4*4 = 1.6 → round to 2
+  });
+
+  // custom-waves.md REQ-automation-keeps-its-range: a motion lane stores 0..1 of the range.
+  it('a song that automates a list keeps its entries after the list grew', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    for (const osc of ['osc1', 'osc2']) {
+      const wave = bus.def(`${osc}.wave`)!;
+      expect([0, 1 / 3, 0.667, 1].map((n) => fromNorm(wave, n))).toEqual([0, 1, 2, 3]);
+    }
+    expect(fromNorm(bus.def('mod.0.dst')!, 1)).toBe(MOD_DST.fm);
   });
 });

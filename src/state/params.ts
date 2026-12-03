@@ -9,7 +9,7 @@ import { signed } from '../utils/format';
 import { masterLevel } from './master-level';
 import { SYNC_LABELS } from '../utils/tempo';
 import { NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, CHORD_LABELS } from '../utils/music';
-import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS } from './mod-routing';
+import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_DST } from './mod-routing';
 // One table for MODE's labels and values (chorus.md REQ-the-chorus-mode-overrides-rate-and-depth).
 import { CHORUS_MODE_LABELS } from './chorus';
 // One table for TYPE's labels (delay-types.md REQ-the-delay-type-is-one-append-only-table).
@@ -37,6 +37,9 @@ export interface ParamDef {
   unit?: string;
   format?: (v: number) => string;
   labels?: string[]; // for discrete taper
+  /** What a motion lane and the XY pad span instead of `max`: the end of the list as it
+   *  was when songs stored positions on it (custom-waves.md REQ-automation-keeps-its-range). */
+  autoMax?: number;
 }
 
 /**
@@ -363,7 +366,7 @@ export function registerDefaults(bus: ParamBus): void {
     { id: 'voicing.mode', min: 0, max: 1, default: 1, step: 1, taper: 'discrete', labels: VOICING_LABELS },
 
     // ----- OSC 1 -----
-    { id: 'osc1.wave', min: 0, max: OSC_WAVE_LABELS.length - 1, default: 2, step: 1, taper: 'discrete', labels: OSC_WAVE_LABELS },
+    { id: 'osc1.wave', min: 0, max: OSC_WAVE_LABELS.length - 1, default: 2, step: 1, taper: 'discrete', labels: OSC_WAVE_LABELS, autoMax: FIRST_CUSTOM_WAVE - 1 },
     { id: 'osc1.octave', min: -2, max: 2, default: 0, step: 1, unit: 'oct' },
     { id: 'osc1.detune', min: -50, max: 50, default: 0, unit: 'c', format: fmtCent },
     { id: 'osc1.level', min: 0, max: 1, default: 0.7, format: fmtPct },
@@ -376,7 +379,7 @@ export function registerDefaults(bus: ParamBus): void {
     { id: 'osc1.ring', min: 0, max: 1, default: 0, format: fmtPct },
 
     // ----- OSC 2 -----
-    { id: 'osc2.wave', min: 0, max: OSC_WAVE_LABELS.length - 1, default: 2, step: 1, taper: 'discrete', labels: OSC_WAVE_LABELS },
+    { id: 'osc2.wave', min: 0, max: OSC_WAVE_LABELS.length - 1, default: 2, step: 1, taper: 'discrete', labels: OSC_WAVE_LABELS, autoMax: FIRST_CUSTOM_WAVE - 1 },
     { id: 'osc2.octave', min: -2, max: 2, default: 0, step: 1, unit: 'oct' },
     { id: 'osc2.detune', min: -50, max: 50, default: 7, unit: 'c', format: fmtCent },
     { id: 'osc2.level', min: 0, max: 1, default: 0.5, format: fmtPct },
@@ -708,7 +711,7 @@ function modMatrixParams(): ParamDef[] {
   for (let n = 0; n < MOD_ROWS; n++) {
     out.push(
       { id: `mod.${n}.src`, min: 0, max: MOD_SOURCE_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_SOURCE_LABELS },
-      { id: `mod.${n}.dst`, min: 0, max: MOD_DEST_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_DEST_LABELS },
+      { id: `mod.${n}.dst`, min: 0, max: MOD_DEST_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_DEST_LABELS, autoMax: MOD_DST.fm },
       // Bipolar (mod-matrix.md REQ-route-depth-is-bipolar): a negative amount inverts the route, so no source needs an
       // inverted twin. 0 is the no-op.
       { id: `mod.${n}.amt`, min: -1, max: 1, default: 0, format: fmtPct },

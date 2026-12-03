@@ -53,7 +53,9 @@ exact. All three edit the same 32 points, so nothing has to be chosen up front.
   `+ - * / % ^`, parentheses, `3x` and a fixed list of functions, and its input is capped
   at `MAX_FORMULA_CHARS`. Anything else is an error shown beside the field, and the
   drawing stays.
-- **REQ-one-gesture-is-one-undo** — Undo and Redo step through whole gestures. A preset or
+- **REQ-one-gesture-is-one-undo** — Undo and Redo step through whole gestures, points and
+  edge. A stroke ends when anything else happens to the editor (another tab or tool, its
+  window closing), and belongs to the oscillator it began on. A preset or
   song load from outside clears the history: undo never puts an old drawing into a new
   sound.
 
@@ -115,6 +117,12 @@ Scenario: Undo steps over a whole stroke (REQ-one-gesture-is-one-undo)
   When Undo is pressed
   Then all ten return, and Redo draws them again
   And a preset load empties the history
+# pinned by: tests/ui/wave-editor.test.ts
+
+Scenario: A stroke ends when the editor moves on (REQ-one-gesture-is-one-undo, regression)
+  Given a finger drawing on OSC 1
+  When another finger opens the OSC 2 tab, or the window closes
+  Then what it goes on drawing lands nowhere, and the next press draws again
 # pinned by: tests/ui/wave-editor.test.ts
 
 Scenario: The editor says when a drawing is not playing (REQ-one-editor-two-oscillators)

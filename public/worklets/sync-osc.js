@@ -4,7 +4,8 @@
  * Renders osc1 (the master, output 0) and osc2 (the slave, output 1) together, so
  * the phase relation between them is structural rather than two clocks that could
  * drift apart (REQ-the-pair-owns-both-phases). Runs only while sync is engaged, or
- * free-running in mode 0 for an FM'd pulse (REQ-the-pair-free-runs-for-a-pulse-carrier);
+ * free-running in mode 0 for an FM'd pulse (REQ-the-pair-free-runs-for-a-pulse-carrier)
+ * or a custom wave that moves (custom-waves.md REQ-a-custom-wave-moves-into-the-pair);
  * the native oscillators carry the sound otherwise.
  *
  * Every discontinuity — a waveform's own edge, a sync reset, a wave or width
@@ -428,6 +429,27 @@ class SyncOscProcessor extends AudioWorkletProcessor {
     return wrapAt;
   }
 
+  /** `advance` for a whole sample of a free-running basic wave run backwards by FM (`inc` < 0). */
+  retreat(o, acc, inc) {
+    const ib = innerBreak(o.wave, o.width);
+    let t = 0;
+    let guard = 4;
+    while (guard-- > 0) {
+      const bp = ib > 0 && o.p > ib ? ib : 0;
+      const hit = t + (bp - o.p) / inc;
+      if (hit > 1) {
+        o.p += inc * (1 - t);
+        return;
+      }
+      const below = bp > 0 ? bp : 1;
+      const dv = value(o.wave, below - EPS, o.width) - value(o.wave, bp + EPS, o.width);
+      const ds = (slope(o.wave, below - EPS) - slope(o.wave, bp + EPS)) * inc;
+      if (dv > 1e-7 || dv < -1e-7 || ds > 1e-9 || ds < -1e-9) this.edge(acc, hit, dv, ds, 0, false);
+      o.p = below - 1e-12;
+      t = hit;
+    }
+  }
+
   /**
    * A wave or width change between blocks is a jump at the current phase like any
    * other. Only the value is corrected — the slope change of a wave switch is a
@@ -561,6 +583,8 @@ class SyncOscProcessor extends AudioWorkletProcessor {
     this.retarget(this.m, this.acc0, w1, pw1, shapes[0]);
     this.retarget(this.s, this.acc1, w2, pw2, shapes[1]);
     const mTable = this.m.wave >= TABLE, sTable = this.s.wave >= TABLE;
+    // FM may run this slave backwards (custom-waves.md REQ-a-custom-carrier-is-through-zero).
+    const through = sTable || (!synced && this.s.wave !== SQUARE);
 
     // Level gains, ramped linearly across the block from where the last one ended.
     const t0 = synced ? 1 : nativeLevel(this.m.wave, this.m.width);
@@ -598,15 +622,15 @@ class SyncOscProcessor extends AudioWorkletProcessor {
       // Before FM: what a soft glide's width follows (see `edge`).
       const sNom = sInc < maxInc ? sInc : maxInc;
       // Linear FM: the slave's frequency moves by β master-frequencies per unit of
-      // master signal. Not through-zero — the clamp below stops it at 0 Hz. NaN
+      // master signal. Unless `through`, the clamp below stops it at 0 Hz. NaN
       // fails both comparisons and lands on 0, so a bad β is simply no FM.
       let b = fmFull ? fm[i] : fm0;
       b = b > -FM_MAX ? (b < FM_MAX ? b : FM_MAX) : (b <= -FM_MAX ? -FM_MAX : 0);
       if (b !== 0) sInc += b * mInc * this.mPrev;
       mInc = mInc > 0 ? (mInc < maxInc ? mInc : maxInc) : 0;
       sInc = sInc > 0 ? (sInc < maxInc ? sInc : maxInc)
-        // Through zero (custom-waves.md REQ-a-custom-carrier-is-through-zero); NaN is still 0.
-        : sTable && sInc < 0 ? (sInc > -maxInc ? sInc : -maxInc) : 0;
+        // NaN is still 0.
+        : through && sInc < 0 ? (sInc > -maxInc ? sInc : -maxInc) : 0;
       if (mTable) {
         this.m.morph = morphOf(mo1.length > 1 ? mo1[i] : mo1[0]);
         pickTables(this.m, mInc);
@@ -623,6 +647,8 @@ class SyncOscProcessor extends AudioWorkletProcessor {
         this.advance(this.s, this.acc1, 0, reset, sInc, soft);
         this.syncSlave(reset, sInc);
         this.advance(this.s, this.acc1, reset, 1, sInc, soft);
+      } else if (sInc < 0 && !sTable) {
+        this.retreat(this.s, this.acc1, sInc);
       } else {
         this.advance(this.s, this.acc1, 0, 1, sInc, soft);
       }

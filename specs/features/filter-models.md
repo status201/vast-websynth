@@ -300,7 +300,6 @@ LFO:  # src/audio/lfo.ts
   toShape: GainNode    # fed from the SMOOTHED oscillator path (REQ-shape-is-an-lfo-destination)
 UI table:  # src/ui/filter-model-faces.ts (REQ-categories-are-a-ui-table, REQ-each-model-has-a-knob-face)
   FILTER_CATEGORIES: readonly { name: string; models: readonly number[] }[]
-  categoryOf(model) -> name | undefined
   offeredCategories(registered) -> the categories with a registered model
   FILTER_FACES: Record<model, Partial<Record<knob, { label?, format?, unused? }>>>
 FILTER panel wiring:  # src/ui/components/filter-model-controls.ts
