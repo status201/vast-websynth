@@ -2,7 +2,7 @@
 
 ```yaml
 id: custom-waves
-status: active
+status: implemented
 version: 1
 owner: core
 related:

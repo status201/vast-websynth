@@ -30,6 +30,7 @@ source:
   - src/ui/panels/synth-panels.ts          # FILTER panel
   - src/ui/filter-model-faces.ts           # categories + per-model knob faces (UI-only)
   - src/ui/components/filter-model-controls.ts  # category title, model switch, faces wiring
+  - src/ui/components/family-picker.ts          # the title dropdown + segmented switch, shared with the OSC panels
   - scripts/filter-calibrate.ts            # the level-calibration harness
 ```
 

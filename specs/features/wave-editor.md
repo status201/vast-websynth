@@ -2,7 +2,7 @@
 
 ```yaml
 id: wave-editor
-status: active
+status: implemented
 version: 1
 owner: core
 related:

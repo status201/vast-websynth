@@ -20,7 +20,7 @@
  */
 import type { ParamBus } from './params';
 import { DRUM_TRACK_LABELS, NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, FILTER_MODEL_LABELS } from './params';
-import { SHAPE_POINTS, isDrawPoint } from './osc-waves';
+import { DRAW_WAVE, FIRST_CUSTOM_WAVE, SHAPE_POINTS, isDrawPoint } from './osc-waves';
 import { isPatchParam } from './preset-session';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-validate';
 import { SONG_VERSION } from './song-version';
@@ -74,6 +74,13 @@ function filterModelNote(): string {
   const rows = FILTER_MODEL_LABELS.map((l, i) => `  ${i} ${l.toUpperCase()}: ${FILTER_MODEL_NOTES[l] ?? ''}`);
   return `- "filter.model" picks the filter; switching keeps the loudness. Each uses the same six knobs:\n${rows.join('\n')}`;
 }
+
+/** The oscillators' custom waves (custom-waves.md), for both guides. */
+const CUSTOM_WAVE_NOTE = `- "osc1.wave"/"osc2.wave" ${FIRST_CUSTOM_WAVE} and up are richer single-cycle shapes, all as loud as a saw (names in PARAMS).
+  "osc1.morph"/"osc2.morph" fade one from a sine (0) to the full shape (1, the default); mod destinations
+  "morph 1"/"morph 2" sweep it, e.g. from the filter envelope. Waves 0-3 ignore morph.
+  Wave ${DRAW_WAVE} (draw) plays one cycle you write as ${SHAPE_POINTS} points, "osc1.draw.0" to "osc1.draw.${SHAPE_POINTS - 1}" (-1..1), joined
+  as "osc1.drawEdge" says; level and DC are corrected for you.`;
 
 /**
  * The live PARAMS table: one line per registered param with its range, default
@@ -284,6 +291,7 @@ ${filterModelNote()}
 - "lfo.dest": 4 is PWM. It only bites on oscillators set to the square wave ("osc1.wave"/"osc2.wave": 3),
   sweeps "osc1.pulseWidth"/"osc2.pulseWidth" upward from whatever you set them to (0.5 = plain square),
   and follows "lfo.rate" up to 10Hz. Slow rates (0.2-2) give the classic PWM string/pad shimmer.
+${CUSTOM_WAVE_NOTE}
 - "osc2.sync" locks osc2 to osc1: 1 = hard sync, 2 = soft sync (hard with every edge rounded, darker), 0 = off (the default).
   The pitch heard is osc1's; "osc2.syncPitch" (0-48 semitones, default 12) is then TIMBRE, not pitch.
   The classic sync lead sweeps it: "lfo.dest": 7 (sync) for a cycling tear, or a mod route from the
@@ -504,6 +512,7 @@ SOUND DESIGN NOTES
 - "filter.cutoff" is a MIDI NOTE NUMBER (30..130), NOT Hz — 60 is middle C, +12 is an octave up. The
   filter envelope ("filter.envAmount", in semitones) and the LFO add to it in the same semitone space.
 ${filterModelNote()}
+${CUSTOM_WAVE_NOTE}
 - The shape of a sound is mostly: waveforms + octaves, cutoff/resonance, and the two envelopes.
   Percussive (pluck/bass stab): tiny attack, short "env.fil.decay", "env.fil.sustain" 0, high
   "filter.envAmount". Sustained (pad/strings): long attacks and releases, sustain near 1, low envAmount.

@@ -109,7 +109,7 @@ so it snapshots into presets and songs for free.
 ### Data shapes (registry)
 
 ```yaml
-osc1.wave:       { discrete, labels: WAVE_LABELS, range: 0..3, default: 2 }
+osc1.wave:       { discrete, labels: OSC_WAVE_LABELS, range: 0..12, default: 2 }   # 4 and up: custom-waves.md
 osc1.octave:     { range: -2..2, default: 0, unit: oct }
 osc1.detune:     { range: -50..50, default: 0, unit: cents }
 osc1.level:      { range: 0..1, default: 0.7 }

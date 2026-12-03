@@ -57,7 +57,7 @@ reference belongs, in prose.
 ## Technical design
 
 The guard collects the label tables — each registered param's `labels`,
-`FILTER_CATEGORIES`, the knob labels in `FILTER_FACES`, `CHORUS_MODES`, the
+`FILTER_CATEGORIES`, `OSC_WAVE_FAMILIES`, the knob labels in `FILTER_FACES`, `CHORUS_MODES`, the
 `DRUM_KITS` keys and the `EQ_PRESETS` keys — and checks each, case-folded, against a list of makers and
 products. A label matches when it equals a listed name or contains one as a
 whole word. The list is the test's own, not the app's: it guards the labels

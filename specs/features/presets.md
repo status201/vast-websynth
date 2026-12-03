@@ -70,14 +70,13 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   [filter-models](filter-models.md)), and five for FM (`tines`, `chime`,
   `growl`), ring mod (`clang`) and hard sync (`tear`)
   ([cross-modulation](cross-modulation.md), [oscillator-sync](oscillator-sync.md)),
-  and the arp (`cascade`).
+  the arp (`cascade`), and [custom waves](custom-waves.md) (`frost`, `aria`, `pipes`).
   Each sound's character is written beside it in `factory-presets.ts`.
 - **REQ-a-factory-preset-sets-the-full-sound** — Every factory preset sets the
   **full sound** (all osc/sub/unison/ drift/mixer/glide/filter/env/LFO params —
   *both* LFOs, including their `.sync` — plus every synth-FX `.on` flag), so
   switching between factory presets is deterministic: no param from the previous
-  patch leaks through (per the
-  [add-a-factory-preset](../recipes/add-a-factory-preset.md) recipe).
+  patch leaks through.
   - The loader also resets what a preset omits
     (REQ-loading-a-preset-starts-from-the-default-sound), but a bank file must
     stand on its own, and every new param can slip it, so a test pins it.

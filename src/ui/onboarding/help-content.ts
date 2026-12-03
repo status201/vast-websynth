@@ -526,8 +526,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>The two oscillators are the raw tone generators, the source of the sound. ' +
       'They share their basic controls:</p>' +
       '<ul>' +
-      '<li><strong>Wave</strong> — the waveform (sine, triangle, saw, square). Saw is bright and ' +
-      'buzzy; sine is pure and soft.</li>' +
+      '<li><strong>Wave</strong> — the waveform. Saw is bright and buzzy; sine is pure and soft. ' +
+      'Tap the panel’s title for more: <strong>BASIC</strong> has the classic four, ' +
+      '<strong>ORGAN</strong> and <strong>DIGITAL</strong> have four richer shapes each, and ' +
+      '<strong>DRAW</strong> plays a wave of your own.</li>' +
       '<li><strong>OCT</strong> — shifts this oscillator up or down whole octaves.</li>' +
       '<li><strong>TUNE</strong> — fine pitch in cents. Detune OSC 2 a little against OSC 1 ' +
       'for a thick, lively sound.</li>' +
@@ -536,7 +538,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'width. At 50% it is a plain square; narrowing it thins the tone toward a reedy, ' +
       'hollow buzz. Point the LFO at <em>pulse</em> to sweep it for the classic PWM ' +
       'string/pad shimmer.</li>' +
+      '<li><strong>MORPH</strong> — only shown on the ORGAN, DIGITAL and DRAW waves: fades ' +
+      'the shape from a plain sine (0%) to its full colour (100%). Point an envelope or LFO at ' +
+      '<em>morph 1</em> or <em>morph 2</em> in the mod matrix to make the tone open and close.</li>' +
       '</ul>' +
+      '<p><strong>Draw your own:</strong> pick DRAW, then tap the wave button. Draw one cycle by ' +
+      'hand, drag the harmonic bars, or type a formula such as <em>sin(x) + sin(3x)/3</em>. You can ' +
+      'keep playing while you draw, and the wave is saved with your sound.</p>' +
       '<p>OSC 1 can also <em>shape</em> OSC 2. These two knobs are its outputs into OSC 2:</p>' +
       '<ul>' +
       '<li><strong>FM</strong> — OSC 1 wobbles OSC 2’s pitch so fast you hear it as tone, ' +
@@ -550,12 +558,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'alone, and detune OSC 2 off the octave for clangier results.</li>' +
       '</ul>' +
       '<p>Try the <strong>tines</strong>, <strong>chime</strong>, <strong>growl</strong> and ' +
-      '<strong>clang</strong> presets to hear them.</p>',
+      '<strong>clang</strong> presets to hear them, and <strong>frost</strong>, ' +
+      '<strong>aria</strong> and <strong>pipes</strong> for the newer waves.</p>',
   },
   osc2: {
     title: 'OSC 2',
     body:
-      '<p>The second oscillator. Wave, OCT, TUNE, LEVEL and WIDTH work exactly as on ' +
+      '<p>The second oscillator. Wave, OCT, TUNE, LEVEL, WIDTH and MORPH work exactly as on ' +
       'OSC 1 (its own help covers them). What is OSC 2’s alone is <strong>SYNC</strong>:</p>' +
       '<ul>' +
       '<li><strong>SYNC</strong> — locks OSC 2 to OSC 1: every time OSC 1 starts a cycle, ' +
