@@ -343,7 +343,9 @@ ${filterModelNote()}
   and often deliberate to set a param that makes no sound on playback: "arp.on": 1 arms the arpeggiator
   for whoever holds a key over the running song (the arp follows the keyboard/MIDI, never the sequencer),
   and an effect left bypassed or at "mix": 0 is staged for the XY pad or a motion lane to open up. Do not
-  "fix" these by removing them; say in your reply what you armed and how to play it.
+  "fix" these by removing them; say in your reply what you armed and how to play it. The arp belongs to
+  the song's SOUND: picking another preset switches it off, and picking the song's own name in the preset
+  list arms it again.
 - An automation target — "xy", a per-bank "assign", or a "motionTracks" param — must name a REAL param id
   from PARAMS below. An id that does not exist is not an error, but nothing will move: validate_song
   reports it as a warning, so check those before you call a song done.

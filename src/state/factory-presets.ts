@@ -507,8 +507,8 @@ export const FACTORY: FactoryBank = {
   cascade: {
     ...PLAIN_VOICE,
     // A bright pluck: saw plus a quiet square an octave up, a resonant filter
-    // snapped open by a short envelope, and no sustain, so each arp note is a
-    // separate pluck. A ping-pong echo on the dotted 1/8, its stereo spread at
+    // snapped open by a short envelope, and next to no sustain, so each arp note
+    // is a separate pluck. A ping-pong echo on the dotted 1/8, its stereo spread at
     // full CHAR, throws each one across the field into a cascade.
     'osc1.wave': 2, 'osc1.level': 0.7,
     'osc2.wave': 3, 'osc2.octave': 1, 'osc2.detune': 6, 'osc2.level': 0.25,
