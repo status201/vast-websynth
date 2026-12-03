@@ -119,7 +119,7 @@ state: keyboard-layout.ts owns the pref + the tables; no ParamBus involvement â€
   this is device setup, never captured into a preset or song (sync-mode precedent)
 ui/shortcuts.ts: composes NOTE_ROWS (code -> semitone) with the active
   table into LOWER/UPPER (character -> semitone); rebuilds on onLayoutChange and
-  releases every held note first, or a remap strands whatever is down
+  releases every held note first, so none outlives the mapping that played it
 ui/components/about-shortcuts.ts: the gear picker writes the pref; caps carrying data-code
   relabel in place (structure is layout-independent, only labels move)
 ```

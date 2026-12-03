@@ -184,9 +184,10 @@ same grid with nothing left over.
 
 - **REQ-shift-l-toggles-the-loop** (v2) — **`Shift`+`L` toggles Loop** from any
   tab, as the button does, and is refused (still consumed) while seeking is refused.
-  Shift because bare letters belong to the note rows ([keyboard-layout](keyboard-layout.md);
+  Shift because bare letters belong to playing ([keyboard-layout](keyboard-layout.md);
   [record-window](record-window.md) REQ-shift-r-toggles-the-record-window is the
-  precedent). A bare `l` does nothing. The button's `title` and the About shortcut
+  precedent). A bare `L` bends the pitch down instead ([input-control](input-control.md)
+  REQ-pitch-bend-is-p-and-l). The button's `title` and the About shortcut
   list name the key.
 
 - **REQ-loop-costs-nothing-unless-engaged** — **Costs nothing unless engaged.**

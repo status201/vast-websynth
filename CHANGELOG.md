@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Switching windows leaves the pitch wheel alone.** Clicking another window used
+  to reset a bend held by a MIDI wheel or Tape Stop. Now it only releases a bend
+  held on the computer keyboard (#142).
 - **A held chord survives the arp switching.** Turning the arpeggiator off
   while holding a chord, by its switch or by picking a preset without it, used
   to silence the chord until the keys were pressed again. Now the chord keeps

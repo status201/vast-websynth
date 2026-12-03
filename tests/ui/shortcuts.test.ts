@@ -360,6 +360,30 @@ describe('installShortcuts pitch bend keys (input-control.md REQ-pitch-bend-is-p
     expect(bend()).toBe(0);
   });
 
+  it('tapping L under a held P dips and comes back up (regression)', () => {
+    keydown(document.body, 'p', 'KeyP');
+    keydown(document.body, 'l', 'KeyL');
+    keyup('l', 'KeyL');
+    expect(bend()).toBe(1);
+    keyup('p', 'KeyP');
+    expect(bend()).toBe(0);
+  });
+
+  it('a blur leaves a bend the keyboard does not hold (regression)', () => {
+    bus.set('master.pitchBend', 0.5); // a MIDI wheel, held
+    window.dispatchEvent(new Event('blur'));
+    expect(bend()).toBe(0.5);
+    bus.set('master.pitchBend', 0);
+  });
+
+  // Firefox's search-as-you-type opens on any letter it receives, repeats included.
+  it.each([['p', 'KeyP'], ['z', 'KeyZ'], ['f', 'KeyF']])('cancels the auto-repeats of a held %s', (key, code) => {
+    keydown(document.body, key, code);
+    expect(modKeydown(document.body, key, { code, repeat: true })).toBe(false);
+    keyup(key, code);
+    expect(modKeydown(document.body, key, { code, repeat: true })).toBe(true); // not held: not ours
+  });
+
   it('Shift+L loops and leaves a bend held on P alone', () => {
     vi.mocked(engine.loop.toggle).mockClear();
     keydown(document.body, 'p', 'KeyP');

@@ -166,23 +166,27 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   spring back to 0 on keyup. `P` sits on the row **above** `L`, so the arrangement
   states the vertical gesture, and the About list draws them as two stacked rows
   ([onboarding](onboarding.md) REQ-about-key-symbols-are-drawn/REQ-the-key-list-folds-to-six-rows).
-  - **Safe in every browser and layout.** Both are letters, printed the same on
-    QWERTY, AZERTY and QWERTZ, and neither position is a note key. Punctuation is
-    not safe: Firefox opens its on-page search on `'` and `/`, and `'` is a dead key
-    on US-International. Those two and `.` are **unbound** and left to the browser.
+  - **Free in every browser and every tabled layout.** Both are letters, printed
+    the same on QWERTY, AZERTY and QWERTZ, and neither position is a note key. On a
+    layout the app takes for QWERTY (Colemak, or Dvorak before it is picked) a note
+    letter printed there bends instead of playing. `'` and `/` are
+    not safe: Firefox opens its on-page search on both, and `'` is a dead key on
+    US-International. Those two and `.` are **unbound** and left to the browser.
     `O` stays free, as a gap between the top note key (`I`) and the bend.
   - **Matched on `e.code` (`KeyP` / `KeyL`), not `e.key`.** The pair is chosen for
     *position*, so position is what is matched: Dvorak bends on the same two keys,
     which the About list labels L and N there.
-  - **The press is cancelled** (`preventDefault`), like a note key's: Firefox can be
-    set to search as soon as you type, and then any letter opens the search.
-  - **The last key pressed owns the bend**, and only its `keyup` springs it back.
-    Rolling from `P` to `L` bends down until `L` is released.
+  - **The press is cancelled** (`preventDefault`), and so are its auto-repeats, as
+    for a held note or the fill: Firefox can be set to search as soon as you type,
+    and then any letter that reaches it opens the search.
+  - **The last key still held decides the bend.** Rolling from `P` to `L` bends down
+    until `L` is released; tapping `L` under a held `P` dips and comes back up.
   - **`Shift`+`L` is still Loop** ([transport-loop](transport-loop.md)
     REQ-shift-l-toggles-the-loop). Its branch runs first and bends nothing, and its
     `keyup` leaves a bend held on `P` alone.
-  - **Losing the window releases the bend**, in the `blur` handler beside held
-    notes and Fill — a `keyup` never arrives once focus has left.
+  - **Losing the window releases a bend the keyboard holds**, in the `blur` handler
+    beside held notes and Fill — a `keyup` never arrives once focus has left. A bend
+    held by a MIDI wheel or Tape Stop is not the keyboard's to reset.
   - The `pitchBend` help topic names the same two keys, pinned by a test.
 
 - **REQ-note-keys-follow-the-layout** — **The note keys follow a
@@ -190,10 +194,9 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   whenever [keyboard-layout](keyboard-layout.md) reports a change
   (REQ-layout-change-needs-no-reload there), so a pick in the About modal's gear
   takes effect on the next keystroke without a reload. Load-bearing details:
-  - **Held notes are released before the rebuild.** `held` is keyed by
-    *character*, so a remap would leave whatever is down with no key that can
-    ever match its `keyup` — a hung voice, the exact failure REQ-a-note-off-names-the-pressed-note exists to
-    prevent. The `blur` handler is the precedent for the bulk release.
+  - **Held notes are released before the rebuild**, so no note outlives the
+    mapping that played it. The `blur` handler is the precedent for the bulk
+    release.
   - Only the note rows move. `Shift`+`R`, `Shift`+`L` and `Ctrl/Cmd`+`Z` keep
     their `e.key` letters, and the fill is the KeyF position wherever `f` is a
     note ([keyboard-layout](keyboard-layout.md) REQ-layout-scope-is-note-keys-only); the bend
@@ -260,11 +263,11 @@ installShortcuts(engine, bus, bridge: UiBridge): void   # src/ui/shortcuts.ts
   LOWER / UPPER: Record<char, semitone>             # composed with the layout
                                      # (REQ-two-key-rows-an-octave-apart); also the source for About's
                                      # keyboard diagram. Rebuilt on layout change.
-  held: Map<keyId, note>             # the note PRESSED (REQ-a-note-off-names-the-pressed-note)
+  held: Map<e.code, note>            # the note PRESSED (REQ-a-note-off-names-the-pressed-note)
   '?' -> bridge.toggleInfoBadges()   # REQ-question-mark-toggles-the-badges; ordered above the positional branches below
   code 'KeyP' -> master.pitchBend +1    # REQ-pitch-bend-is-p-and-l; matched on e.code, not e.key
   code 'KeyL' -> master.pitchBend -1    # after the Shift+L branch
-  keyup on the code that set it -> 0    # the last key pressed owns the bend
+  keyup -> the other key's bend if still held, else 0
 UiBridge: pressKey(note) / releaseKey(note)             # visual-only -> keyboard.highlight(note, on)
   # never calls bus.noteOn/off; the one note-on per key is installShortcuts' (REQ-a-key-emits-exactly-one-note-on)
   toggleInfoBadges()                 # -> Onboarding.toggleInfoBadges (REQ-question-mark-toggles-the-badges)
@@ -376,7 +379,7 @@ Scenario: Pitch bend sits on the physical P and L keys (REQ-pitch-bend-is-p-and-
   Given no editable field has focus
   When the user holds P, then L, releasing each
   Then master.pitchBend goes to 1, then -1, springing back to 0 each time
-  And the browser's own action for the key is cancelled
+  And the browser's own action for the key is cancelled, auto-repeats included
   And on Dvorak the same two positions bend, though they print L and N
   And losing the window mid-hold returns the bend to 0, with the held notes and Fill
 # pinned by: tests/ui/shortcuts.test.ts
@@ -387,11 +390,18 @@ Scenario: The keys Firefox searches with are left to it (REQ-pitch-bend-is-p-and
   Then master.pitchBend stays 0 and the press is not cancelled
 # pinned by: tests/ui/shortcuts.test.ts
 
-Scenario: Only the key that owns the bend releases it (REQ-pitch-bend-is-p-and-l, regression)
+Scenario: The last bend key still held decides (REQ-pitch-bend-is-p-and-l, regression)
   Given P is held, bending up
   When the user presses L and then releases P
   Then the bend stays down until L is released
+  And releasing L first, with P still held, bends up again
   And Shift+L pressed while P is held toggles the loop and leaves the bend up
+# pinned by: tests/ui/shortcuts.test.ts
+
+Scenario: Losing the window leaves a bend the keyboard does not hold (REQ-pitch-bend-is-p-and-l, regression)
+  Given a MIDI wheel holds master.pitchBend at 0.5 and no bend key is down
+  When the window loses focus
+  Then master.pitchBend is still 0.5
 # pinned by: tests/ui/shortcuts.test.ts
 
 Scenario: The Pitch wheel help names the keys that bend (REQ-pitch-bend-is-p-and-l)

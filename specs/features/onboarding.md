@@ -185,9 +185,9 @@ thing.
     stands for a physical key carries `data-code` and takes its label from
     [keyboard-layout](keyboard-layout.md); switching layout relabels those caps
     **in place**, because the diagram's structure — which rank, which column,
-    where the E–F and B–C gaps fall — is the piano's and never varies. Only the
-    note diagram uses `data-code`: the `F`, `R` and `Z` caps are fixed labels
-    for bindings that do not move (keyboard-layout REQ-layout-scope-is-note-keys-only).
+    where the E–F and B–C gaps fall — is the piano's and never varies. The
+    fill and bend caps carry `data-code` too; letters after `Shift` or `Ctrl` are
+    fixed labels (keyboard-layout REQ-layout-scope-is-note-keys-only).
   - **A gear beside the section title** opens the layout picker (a `Dropdown` in
     a row revealed under the header). It must stop its click from reaching the
     header, which is the fold's `trigger` — otherwise choosing a layout would
