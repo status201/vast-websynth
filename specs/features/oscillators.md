@@ -109,7 +109,7 @@ so it snapshots into presets and songs for free.
 ### Data shapes (registry)
 
 ```yaml
-osc1.wave:       { discrete, labels: WAVE_LABELS, range: 0..3, default: 2 }
+osc1.wave:       { discrete, labels: OSC_WAVE_LABELS, range: 0..12, default: 2 }   # 4 and up: custom-waves.md
 osc1.octave:     { range: -2..2, default: 0, unit: oct }
 osc1.detune:     { range: -50..50, default: 0, unit: cents }
 osc1.level:      { range: 0..1, default: 0.7 }
@@ -330,13 +330,9 @@ Scenario: The rate cap is shown on the knob, not only in prose (REQ-pwm-rate-is-
 
 ## Open questions / future
 
-- `WAVE_LABELS` is shared with `lfo.wave`, so a 5th *oscillator* wave means
-  splitting it. A 5-option segmented row does not fit a narrow column (hence
-  `param-dropdown.ts`).
 - An audio-rate width `AudioParam` would need a worklet oscillator replacing the
   native ones for every voice. The one worklet oscillator there is, the sync pair
   ([ADR-026](../decisions/adr-026-oscillator-sync-is-a-per-voice-worklet-pair.md)),
-  runs only while sync is engaged or freed for an FM'd pulse
-  ([cross-modulation](cross-modulation.md)
-  REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair), and takes a-rate width as
+  runs only while sync is engaged or freed for an FM'd pulse or a moving custom wave
+  ([custom-waves](custom-waves.md) REQ-a-custom-wave-moves-into-the-pair), and takes a-rate width as
   a side effect. Native PWM is unchanged.

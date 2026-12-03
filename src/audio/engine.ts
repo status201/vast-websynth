@@ -4,6 +4,7 @@ import { LFO } from './lfo';
 import { SampleHold } from './sample-hold';
 import { PwmDriver } from './pwm';
 import { OscPairPolicy } from './osc-pair-policy';
+import { CustomWaves } from './custom-waves';
 import { bindVoiceParams, bindMachineParams } from './engine-params';
 import { Compressor } from './effects/compressor';
 import { Limiter } from './effects/limiter';
@@ -201,6 +202,7 @@ export class Engine {
    * once the pool exists.
    */
   private pairs!: OscPairPolicy;
+  private waves!: CustomWaves;
 
   /**
    * Raw key/MIDI note → the notes it actually sounded, so a note-off releases exactly
@@ -457,7 +459,9 @@ export class Engine {
       voices: this.voices,
       fmRouted: () => this.modMatrix.usesDest(MOD_DST.fm),
       pwmOwned: () => this.pwm.pwmOwner !== null,
+      morphRouted: (osc) => this.modMatrix.usesDest(osc === 'osc1' ? MOD_DST.morph1 : MOD_DST.morph2),
     });
+    this.waves = new CustomWaves(this.ctx, this.bus, this.voices, this.pairs);
     this.pwm = new PwmDriver(this.voices, () => this.ctx.currentTime, () => this.pairs.refreshPairFree());
 
     // Arrangement first so its clock tick runs before the machines read
@@ -914,6 +918,7 @@ export class Engine {
     // The synth voice: key/scale through the filter envelope (engine-params.ts).
     bindVoiceParams(bus, {
       voices: this.voices, polyphony: this.polyphony, scale: this.scale, pairs: this.pairs,
+      waves: this.waves,
     });
 
     // The LFOs self-wire their own params (ADR-008), including the tempo lock

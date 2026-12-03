@@ -437,7 +437,7 @@ MAX_SIGNAL_BYTES:     262144      # 256 KB — an SDP blob is ~700 bytes
 MAX_SYNC_JOIN_LEAD_MS: 1000       # 1 s — a real join is at most one look-ahead (~225 ms) ahead
 MAX_CHAIN_STEPS:      1024        # 1024 bars is ~34 min at 120 BPM
 MAX_CHAIN_DEPTH:      8           # {enabled,steps:{...}} nesting
-MAX_PARAM_KEYS:       2048        # >= 4x the registry (~440, public/params.json), pinned by a test
+MAX_PARAM_KEYS:       4096        # >= 4x the registry (~510, public/params.json), pinned by a test
 MAX_CHAIN_TRANSPOSE:  24          # +/- 2 octaves on a chain slot
 
 # REQ-the-public-endpoint-is-bounded: the public MCP endpoint. Sized the OTHER way — tight, because there is

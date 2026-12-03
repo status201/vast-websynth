@@ -254,7 +254,7 @@ describe('get_params', () => {
     expect(cutoff).toMatchObject({ min: 30, max: 130, patch: true });
     // The fields paramTable() drops reach the agent here.
     const wave = cat.params.find((p: { id: string }) => p.id === 'osc1.wave');
-    expect(wave.labels).toEqual(['sine', 'triangle', 'saw', 'square']);
+    expect(wave.labels.slice(0, 5)).toEqual(['sine', 'triangle', 'saw', 'square', 'draw']);
     // Song-level params ARE present (unlike the preset guide's narrowed table).
     expect(cat.params.some((p: { id: string }) => p.id === 'transport.bpm')).toBe(true);
   });

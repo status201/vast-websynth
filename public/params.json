@@ -2,7 +2,7 @@
   "format": "websynth-params",
   "version": 1,
   "songVersion": 9,
-  "count": 448,
+  "count": 516,
   "params": [
     {
       "id": "voicing.mode",
@@ -20,7 +20,7 @@
     {
       "id": "osc1.wave",
       "min": 0,
-      "max": 3,
+      "max": 12,
       "default": 2,
       "patch": true,
       "step": 1,
@@ -29,7 +29,16 @@
         "sine",
         "triangle",
         "saw",
-        "square"
+        "square",
+        "draw",
+        "vowel",
+        "bell",
+        "half",
+        "hollow",
+        "stair",
+        "grit",
+        "buzz",
+        "twin"
       ]
     },
     {
@@ -82,7 +91,7 @@
     {
       "id": "osc2.wave",
       "min": 0,
-      "max": 3,
+      "max": 12,
       "default": 2,
       "patch": true,
       "step": 1,
@@ -91,7 +100,16 @@
         "sine",
         "triangle",
         "saw",
-        "square"
+        "square",
+        "draw",
+        "vowel",
+        "bell",
+        "half",
+        "hollow",
+        "stair",
+        "grit",
+        "buzz",
+        "twin"
       ]
     },
     {
@@ -146,6 +164,496 @@
       "default": 12,
       "patch": true,
       "unit": "st"
+    },
+    {
+      "id": "osc1.morph",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "patch": true
+    },
+    {
+      "id": "osc1.drawEdge",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "patch": true,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "smooth",
+        "line",
+        "step"
+      ]
+    },
+    {
+      "id": "osc1.draw.0",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.1",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.2",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.3",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.4",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.5",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.6",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.7",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.8",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.9",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.10",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.11",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.12",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.13",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.14",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.15",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.16",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.17",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.18",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.19",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.20",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.21",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.22",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.23",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.24",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.25",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.26",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.27",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.28",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.29",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.30",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc1.draw.31",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.morph",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "patch": true
+    },
+    {
+      "id": "osc2.drawEdge",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "patch": true,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "smooth",
+        "line",
+        "step"
+      ]
+    },
+    {
+      "id": "osc2.draw.0",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.1",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.2",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.3",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.4",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.5",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.6",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.7",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.8",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.9",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.10",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.11",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.12",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.13",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.14",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.15",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.16",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.17",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.18",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.19",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.20",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.21",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.22",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.23",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.24",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.25",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.26",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.27",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.28",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.29",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.30",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
+    },
+    {
+      "id": "osc2.draw.31",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "patch": true
     },
     {
       "id": "sub.wave",
@@ -2222,7 +2730,7 @@
     {
       "id": "mod.0.dst",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2237,7 +2745,9 @@
         "drive",
         "pan",
         "sync",
-        "fm"
+        "fm",
+        "morph 1",
+        "morph 2"
       ]
     },
     {
@@ -2270,7 +2780,7 @@
     {
       "id": "mod.1.dst",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2285,7 +2795,9 @@
         "drive",
         "pan",
         "sync",
-        "fm"
+        "fm",
+        "morph 1",
+        "morph 2"
       ]
     },
     {
@@ -2318,7 +2830,7 @@
     {
       "id": "mod.2.dst",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2333,7 +2845,9 @@
         "drive",
         "pan",
         "sync",
-        "fm"
+        "fm",
+        "morph 1",
+        "morph 2"
       ]
     },
     {
@@ -2366,7 +2880,7 @@
     {
       "id": "mod.3.dst",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2381,7 +2895,9 @@
         "drive",
         "pan",
         "sync",
-        "fm"
+        "fm",
+        "morph 1",
+        "morph 2"
       ]
     },
     {
@@ -2414,7 +2930,7 @@
     {
       "id": "mod.4.dst",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2429,7 +2945,9 @@
         "drive",
         "pan",
         "sync",
-        "fm"
+        "fm",
+        "morph 1",
+        "morph 2"
       ]
     },
     {
@@ -2462,7 +2980,7 @@
     {
       "id": "mod.5.dst",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2477,7 +2995,9 @@
         "drive",
         "pan",
         "sync",
-        "fm"
+        "fm",
+        "morph 1",
+        "morph 2"
       ]
     },
     {

@@ -39,6 +39,9 @@ Add a `ParamDef` inside `registerDefaults()`'s `bus.registerMany([...])`:
 - Pick a dotted, namespaced `id` (`fx.…`, `osc1.…`, `env.…`).
 - Set `min/max/default`. **Default to a no-op** so existing presets/songs are
   unaffected (see `architecture.md` → Conventions).
+- Growing a `labels` list later: set `autoMax` to the old last index, or every song that
+  automates it plays other entries ([custom-waves](../features/custom-waves.md)
+  REQ-automation-keeps-its-range).
 - Use `taper: 'discrete'` + `labels: [...]` for switch/segmented params,
   `taper: 'exp'` for wide-range time/frequency knobs (needs `min > 0`),
   `taper: 'power'` + `curve` for a 0-based knob that needs finer resolution at

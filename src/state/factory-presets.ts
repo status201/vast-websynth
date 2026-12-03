@@ -1,5 +1,6 @@
-import type { FactoryBank } from './preset';
+import type { FactoryBank, Snapshot } from './preset';
 import { MOD_SRC, MOD_DST } from './mod-routing';
+import { DRAW_WAVE, drawPointId, type DrawOsc } from './osc-waves';
 import { BASIC_PRESET, PLAIN_VOICE } from './preset-basic';
 
 /**
@@ -8,6 +9,12 @@ import { BASIC_PRESET, PLAIN_VOICE } from './preset-basic';
  * Its keys are `FACTORY_NAMES` in `preset.ts`, in the same order — a test pins
  * the two together.
  */
+
+/** A smooth drawn cycle from its first half, in thousandths: the second half mirrors it. */
+const drawing = (osc: DrawOsc, half: readonly number[]): Snapshot => Object.fromEntries([
+  [`${osc}.drawEdge`, 0],
+  ...[...half, ...half.map((v) => -v).reverse()].map((v, i) => [drawPointId(osc, i), v / 1000]),
+]);
 
 // Every factory preset sets the FULL sound — all osc/sub/unison/drift/mixer/
 // glide/filter/env/LFO params plus every synth-FX `.on` flag, most of them through
@@ -520,5 +527,52 @@ export const FACTORY: FactoryBank = {
     'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.45, 'fx.reverb.mix': 0.2,
     'arp.on': 1, 'arp.pattern': 3, 'arp.rate': 2, 'arp.octaves': 2, 'arp.gate': 0.1,
     'master.volume': 0.8,
+  },
+  // The custom waves' showcases (custom-waves.md): each is played on its MORPH knobs.
+  // A struck bell shape whose partials melt into a sine as it rings.
+  frost: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 6, 'osc1.morph': 0.05, 'osc1.level': 0.95,
+    'osc2.wave': 6, 'osc2.octave': 1, 'osc2.detune': 6, 'osc2.level': 0.4, 'osc2.morph': 0.05,
+    'mod.0.src': MOD_SRC.filEnv, 'mod.0.dst': MOD_DST.morph1, 'mod.0.amt': 0.8,
+    'mod.1.src': MOD_SRC.filEnv, 'mod.1.dst': MOD_DST.morph2, 'mod.1.amt': 0.6,
+    'filter.cutoff': 122, 'filter.resonance': 0.1, 'filter.drive': 1.0, 'filter.envAmount': 0,
+    'env.amp.attack': 0.001, 'env.amp.decay': 2.4, 'env.amp.sustain': 0, 'env.amp.release': 1.4,
+    'env.fil.decay': 0.9, 'env.fil.sustain': 0, 'env.fil.release': 0.9,
+    'fx.delay.on': 1, 'fx.delay.time': 0.375, 'fx.delay.sync': 11, 'fx.delay.feedback': 0.3, 'fx.delay.mix': 0.18,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.32,
+    'master.volume': 0.8,
+  },
+  // A choir pad: two vowel shapes opening from a hum, breathing on LFO 2.
+  aria: {
+    ...PLAIN_VOICE,
+    'osc1.wave': 5, 'osc1.detune': -6, 'osc1.level': 0.65, 'osc1.morph': 0.3,
+    'osc2.wave': 5, 'osc2.octave': 0, 'osc2.detune': 7, 'osc2.level': 0.6, 'osc2.morph': 0.3,
+    'mod.0.src': MOD_SRC.filEnv, 'mod.0.dst': MOD_DST.morph1, 'mod.0.amt': 0.55,
+    'mod.1.src': MOD_SRC.filEnv, 'mod.1.dst': MOD_DST.morph2, 'mod.1.amt': 0.55,
+    'mod.2.src': MOD_SRC.lfo2, 'mod.2.dst': MOD_DST.morph2, 'mod.2.amt': 0.15,
+    'analog.drift': 0.15, 'mixer.noise': 0.01,
+    'filter.cutoff': 104, 'filter.resonance': 0.2, 'filter.drive': 1.0, 'filter.envAmount': 0,
+    'env.amp.attack': 0.5, 'env.amp.decay': 0.8, 'env.amp.sustain': 0.9, 'env.amp.release': 1.4,
+    'env.fil.attack': 1.2, 'env.fil.decay': 1.5, 'env.fil.sustain': 0.7, 'env.fil.release': 1.2,
+    'lfo.rate': 5, 'lfo.amount': 0.06, 'lfo.dest': 2,
+    'lfo2.rate': 0.2, 'lfo2.amount': 0,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.85, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.38,
+    'master.volume': 0.8,
+  },
+  // A church organ: a drawn drawbar cycle and a drawn reed, with no envelope to speak
+  // of, in a big room. Both are drawings, so the wave editor opens on them.
+  pipes: {
+    ...PLAIN_VOICE,
+    'osc1.wave': DRAW_WAVE, 'osc1.level': 0.7,
+    ...drawing('osc1', [479, 1000, 871, 686, 694, 547, 213, 119, 295, 324, 184, 218, 303, 29, -368, -251]),
+    'osc2.wave': DRAW_WAVE, 'osc2.octave': 0, 'osc2.detune': 4, 'osc2.level': 0.3,
+    ...drawing('osc2', [720, 1000, 438, 48, 139, 341, 354, 307, 280, 302, 269, 155, 78, 283, 558, 401]),
+    'sub.level': 0.3,
+    'filter.cutoff': 112, 'filter.resonance': 0.1, 'filter.drive': 1.0, 'filter.envAmount': 0,
+    'env.amp.attack': 0.03, 'env.amp.decay': 0.1, 'env.amp.sustain': 1, 'env.amp.release': 0.18,
+    'env.fil.decay': 0.1, 'env.fil.sustain': 1, 'env.fil.release': 0.2,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.9, 'fx.reverb.damp': 0.45, 'fx.reverb.mix': 0.35,
+    'master.volume': 0.75,
   },
 };

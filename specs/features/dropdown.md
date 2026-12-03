@@ -266,13 +266,7 @@ without anyone remembering to ask.
   the toggle.** The toggle shows the current value and an option *is* that
   value, so the two are buttons with the same accessible name — ambiguous by
   construction, for a test and for anything else walking by role.
-
-  The caret is an aria-hidden SVG ([iconography](iconography.md)
-  REQ-a-control-glyph-is-inline-svg/REQ-an-icon-is-aria-hidden), so the toggle's
-  name is correctly just the value. The class is the fix, not a longer name — padding an accessible name
-  to disambiguate a selector is a test problem solved at the user's expense. A
-  test picks an option by this class; the same bridge-class idiom as
-  `switch-label`.
+  A test picks an option by this class, the same idiom as `switch-label`.
 
 - **REQ-an-open-menu-stays-under-the-sticky-header** (v17) — Every top-level
   `.app` section is its own stacking context at `z-index: 1`, so a later section
@@ -289,6 +283,10 @@ without anyone remembering to ask.
   the first open after `setOptions`**, or at once if open; closed, the labels are
   data. Built eagerly, the closed lists were the largest part of the boot DOM
   ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request).
+- **REQ-an-option-can-carry-a-detail** — `setOptions(options, { details })` prints a
+  sentence or two under an option's label, for a list whose names don't explain themselves
+  (the wave editor's functions). Drawn from a data attribute, so an option's `textContent`
+  stays its label, which is how options are matched. It wraps to the menu's width.
 - **REQ-a-toggle-can-carry-a-legend** (v16) — **`DropdownOptions.legend` turns
   the toggle into a panel title**: a small legend line carrying the caret (as
   tall as the legend's capitals, [iconography](iconography.md) REQ-a-title-caret-is-cap-high),
@@ -314,7 +312,8 @@ without anyone remembering to ask.
   — `DropdownOptions = { filter?: boolean, legend?: string }` (filter omitted ⇒ auto by option count; legend, REQ-a-toggle-can-carry-a-legend)
 - `el: HTMLElement` — root (`styles.root` + global `dropdown` class)
 - `setOptions(options: string[], opts?: SetOptionsOptions): void`
-  — `SetOptionsOptions = { dividerAfter?: number }` (REQ-a-list-can-be-split-by-dividers; omitted ⇒ no divider).
+  — `SetOptionsOptions = { dividerAfter?: number, details?: Record<string, string> }`
+  (REQ-a-list-can-be-split-by-dividers, REQ-an-option-can-carry-a-detail; omitted ⇒ neither).
   Call `setValue` **after** this when the displayed value may not be an option
   (REQ-set-options-never-strands-the-value)
 - `setValue(v: string): void` / `get value(): string`
@@ -597,6 +596,12 @@ Scenario: A divider marks the end of the first group (v7, REQ-a-list-can-be-spli
   And omitting dividerAfter leaves every option without it
 # pinned by: tests/ui/dropdown.test.ts
 
+Scenario: An option with a detail is still its label (REQ-an-option-can-carry-a-detail)
+  Given an option "Swell" whose detail is "warm brass"
+  When it is picked
+  Then the value is "Swell", and the detail was shown under it in the menu
+# pinned by: tests/ui/dropdown.test.ts
+
 Scenario: A rebuild does not repaint a value the list never held (regression, v7, REQ-set-options-never-strands-the-value)
   Given a Dropdown showing "Night Rider" while its options are preset names
   When setOptions runs and the caller re-asserts setValue("Night Rider")
@@ -643,10 +648,7 @@ Scenario: A legend's value is set like a panel title (regression, REQ-a-toggle-c
 
 ## Open questions / future
 
-- ~~Arrow-key navigation between options (Home/End, wrap-around)~~ — done in v3
-  (REQ-arrow-keys-move-the-selection). Still absent: **type-ahead** on an unfiltered dropdown (jump to the
-  next option starting with a typed letter), which the long lists no longer need
-  now that they have a filter.
+- **Type-ahead** on an unfiltered dropdown (jump to the next option starting with a
+  typed letter). The long lists have a filter instead.
 - Fuzzy/subsequence matching instead of substring (`fdc` → `fx.drum.comp`).
   Substring is enough for dotted param ids, where the user knows a fragment.
-- ~~Two menus can be open at once~~: fixed in v13 (REQ-one-menu-is-open-at-a-time).

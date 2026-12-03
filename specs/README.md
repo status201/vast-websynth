@@ -267,6 +267,8 @@ specs/
     # — synth sound engine —
     oscillators.md     ·  osc1/osc2/sub + noise mixer (sound sources)
     oscillator-sync.md ·  hard + soft (every slave edge rounded) sync: a per-voice worklet pair, band-limited, built on first use
+    custom-waves.md   ·  built-in and drawn shapes for OSC 1 / OSC 2, picked by family from the panel title
+    wave-editor.md    ·  where a drawn wave is drawn: by hand, by harmonic, by formula
     cross-modulation.md · ring mod + linear FM, OSC 1 modulating OSC 2; native, disconnected while unused, FM reaches the sync pair
     ladder-filter.md   ·  the resonant ladder filter (canonical scalar example)
     filter-models.md   ·  the filter model table, categories, knob faces, switching + level match; the SCREAM DSP
@@ -464,6 +466,7 @@ specs/
     adr-028-a-tie-never-re-strikes.md  ·  a tie continues its note; the old re-pluck is seq.tieMode Re-strike, not a version gate
     adr-029-the-master-limiter-is-on-by-default.md  ·  a 0 dBFS ceiling after the volume is an identity in range, so ON is no ADR-006 break
     adr-030-filter-models-own-their-state.md  ·  N filter models, disjoint state per model; a category is UI-only
+    adr-031-a-custom-wave-is-native-until-it-must-move.md  ·  a still custom wave is a PeriodicWave; sync, morph and FM move it into the pair
 ```
 
 > Coverage note: the feature set above documents the current system. New features

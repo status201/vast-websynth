@@ -183,10 +183,16 @@ test('a second finger resting on a knob makes its drag fine', async ({ page }) =
   let rest: Pt[] = [];
   // Chromium swallows the first pixels of a touch sequence (its slop), so each
   // phase is measured from its second move on: value per pixel, not per gesture.
+  // It also delivers touch moves once a frame, after the CDP call has resolved: read
+  // the value only once the page has seen the move, or it is a step or more behind.
+  await page.evaluate(() => window.addEventListener('pointermove', (e) => { (window as any).__lastY = e.clientY; }));
+  const arrived = (y: number) => page.waitForFunction((want) => Math.round((window as any).__lastY) === want, y);
   const slope = async (from: number, to: number): Promise<number> => {
     await drag(cy - from);
+    await arrived(cy - from);
     const v0 = await param(page, 'filter.cutoff');
     for (let dy = from + 5; dy <= to; dy += 5) await drag(cy - dy);
+    await arrived(cy - to);
     return ((await param(page, 'filter.cutoff')) - v0) / (to - from);
   };
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] });

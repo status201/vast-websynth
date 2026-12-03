@@ -27,6 +27,7 @@ source:
   - src/ui/components/ai-prompt.ts         # trigger: the authoring guide
   - src/ui/components/lazy-load-toast.ts   # loadSurface: import-or-report, for the triggers below
   - src/ui/components/perf-settings.ts     # trigger: the Performance settings
+  - src/ui/components/draw-wave-button.ts  # trigger: the wave editor
   - src/main.ts                            # the idle warms (prevention)
 ```
 

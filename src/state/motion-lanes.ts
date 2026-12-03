@@ -1,4 +1,5 @@
 import { MOTION_TRACK_COUNT } from './patterns';
+import { isDrawPoint } from './osc-waves';
 
 /**
  * Motion lane identity (motion-lane-mute.md): lane 0 is the XY
@@ -44,8 +45,10 @@ export function motionLaneMuteId(lane: number): string {
  * The machine switch, the machine-wide mute and the lane's own mute are
  * refused: writing any of them triggers a restore that undoes the write, which
  * the next frame repeats — an oscillation at frame rate. Every other lane's
- * mute stays a target; that is REQ-a-lane-can-mute-another-lane.
+ * mute stays a target; that is REQ-a-lane-can-mute-another-lane. A drawn wave's
+ * points are refused too: data, whose every write rebuilds the wave
+ * (custom-waves.md REQ-draw-points-are-not-targets).
  */
 export function motionTargetAllowed(lane: number, id: string): boolean {
-  return id !== 'motion.on' && id !== 'motion.mute' && id !== MUTE_IDS[lane];
+  return id !== 'motion.on' && id !== 'motion.mute' && id !== MUTE_IDS[lane] && !isDrawPoint(id);
 }

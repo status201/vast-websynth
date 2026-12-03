@@ -362,6 +362,10 @@ shared UI:
     dropdown-fx.sampler.delay.type                  # features/delay-types.md (v34)
   dropdown-fx.dist.type ·
     dropdown-fx.sampler.dist.type                   # features/dirt-types.md (v35)
+  dropdown-osc1.family / dropdown-osc2.family       # features/custom-waves.md REQ-the-osc-title-is-the-family-dropdown
+  wave-editor · wave-tab-<osc> · wave-note · wave-play · wave-graph · wave-bars · wave-start ·
+    wave-undo · wave-redo · wave-smooth · wave-copy · wave-formula(-apply|-error) ·
+    wave-functions · wave-tip                       # features/wave-editor.md
   dropdown-filter.category                          # features/filter-models.md REQ-the-filter-title-is-the-category-dropdown
   meter-picker                                      # features/meter.md (v10)
   toast · toast-host · toast-action · toast-dismiss # `toast` is showToast's DEFAULT

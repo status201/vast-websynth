@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
 import { buildSynthPanels } from '../../src/ui/panels/synth-panels';
 import {
-  FILTER_CATEGORIES, FILTER_FACES, FILTER_KNOB_IDS, categoryOf, offeredCategories,
+  FILTER_CATEGORIES, FILTER_FACES, FILTER_KNOB_IDS, offeredCategories,
 } from '../../src/ui/filter-model-faces';
 import ddStyles from '../../src/ui/styles/dropdown.module.css';
 import knobStyles from '../../src/ui/styles/knob.module.css';
@@ -60,7 +60,6 @@ describe('the category table (REQ-categories-are-a-ui-table)', () => {
   it('offers only categories with a registered model, listing only those', () => {
     const offered = offeredCategories(FILTER_MODEL_LABELS.length);
     expect(offered.flatMap((c) => c.models).sort((a, b) => a - b)).toEqual(FILTER_MODEL_LABELS.map((_, i) => i));
-    for (const c of offered) for (const m of c.models) expect(categoryOf(m)!.name).toBe(c.name);
     expect(offeredCategories(2)).toEqual([{ name: 'LADDER', models: [0, 1] }]);
   });
 

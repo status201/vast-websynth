@@ -93,6 +93,19 @@ describe('Dropdown', () => {
   // the fixed-position menu with it (transparent options) and opens a stacking
   // context that buries the menu under later siblings. jsdom can't see the real
   // CSS, but it can prove the class never reaches the root — which is the bug.
+  it('an option with a detail is still its label (REQ-an-option-can-carry-a-detail)', () => {
+    dd = new Dropdown([]);
+    document.body.appendChild(dd.el);
+    dd.setOptions(['Swell', 'Plain'], { details: { Swell: 'warm brass' } });
+    dd.setValue('pick one');
+    openMenu(dd);
+    const [swell, plain] = [...dd.el.querySelectorAll<HTMLButtonElement>('.dropdown-option')];
+    expect([swell!.dataset.detail, plain!.dataset.detail]).toEqual(['warm brass', undefined]);
+    swell!.click();
+    expect(dd.value).toBe('Swell');
+    expect(swell!.classList.contains('active')).toBe(true);
+  });
+
   describe('dimmed state (REQ-a-dropdown-can-be-dimmed)', () => {
     it('marks the toggle and leaves the root untouched', () => {
       dd = new Dropdown(['A', 'B'], 'A');

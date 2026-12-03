@@ -188,7 +188,7 @@ Scenario: the published catalogue matches the live registry
 # pinned by: tests/state/authoring-docs.test.ts
 
 Scenario: a discrete parameter publishes its value map
-  Given "osc1.wave" is registered with labels sine/triangle/saw/square
+  Given "osc1.wave" is registered with its wave labels
   When the catalogue entry for it is read
   Then labels lists them in index order and taper is "discrete"
 # pinned by: tests/state/authoring-docs.test.ts

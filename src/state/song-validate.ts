@@ -67,7 +67,7 @@ export function unresolvedTargets(file: Pick<SongFile, 'xy' | 'motionAssigns' | 
     if (typeof id !== 'string' || id.length === 0) return;
     if (!known.has(id)) out.push(`${path}: unknown parameter "${id}" — that lane will not move`);
     else if (!motionTargetAllowed(lane, id)) {
-      out.push(`${path}: "${id}" is off limits to this lane (motion.on, motion.mute and its own mute are) — it will not move`);
+      out.push(`${path}: "${id}" is off limits to this lane (motion.on, motion.mute, its own mute and a drawn wave's points are) — it will not move`);
     }
   };
 

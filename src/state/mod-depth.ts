@@ -28,6 +28,8 @@ const DEST_PARAM: Record<number, string> = {
   [MOD_DST.drive]: 'filter.drive',
   [MOD_DST.sync]: 'osc2.syncPitch',
   [MOD_DST.fm]: 'osc1.fm',
+  [MOD_DST.morph1]: 'osc1.morph',
+  [MOD_DST.morph2]: 'osc2.morph',
 };
 
 /**

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { FILTER_CATEGORIES, FILTER_FACES } from '../../src/ui/filter-model-faces';
+import { OSC_WAVE_FAMILIES } from '../../src/ui/osc-wave-families';
 import { CHORUS_MODES } from '../../src/state/chorus';
 import { DRUM_KITS } from '../../src/audio/drums/drum-kits';
 import { EQ_PRESETS } from '../../src/state/eq-presets';
@@ -48,6 +49,7 @@ function allLabels(): { label: string; from: string }[] {
   for (const faces of Object.values(FILTER_FACES)) {
     for (const f of Object.values(faces)) if (f?.label) out.push({ label: f.label, from: 'FILTER_FACES' });
   }
+  for (const f of OSC_WAVE_FAMILIES) out.push({ label: f.name, from: 'OSC_WAVE_FAMILIES' });
   for (const m of CHORUS_MODES) out.push({ label: m.label, from: 'CHORUS_MODES' });
   for (const k of Object.keys(DRUM_KITS)) out.push({ label: k, from: 'DRUM_KITS' });
   for (const k of Object.keys(EQ_PRESETS)) out.push({ label: k, from: 'EQ_PRESETS' });

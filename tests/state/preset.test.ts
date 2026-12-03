@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
 import { Presets } from '../../src/state/preset';
 import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
 import { installLocalStorageMock } from '../storage-mock';
+import { FIRST_CUSTOM_WAVE } from '../../src/state/osc-waves';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../../src/state/mod-routing';
 
 // The factory sounds load lazily (presets.md REQ-the-factory-bank-loads-after-boot).
@@ -10,8 +11,8 @@ beforeAll(() => Presets.ready());
 const PREFIX = 'websynth.preset.';
 const INDEX_KEY = 'websynth.preset.index';
 const FACTORY_NAMES = [
-  'acid', 'b3', 'basic', 'bass', 'bells', 'brass', 'breath', 'cascade', 'chime', 'clang', 'ember',
-  'growl', 'hollow', 'lead', 'pad', 'pbass', 'piano', 'pluck', 'prism', 'rasp', 'reese', 'rhodes',
+  'acid', 'aria', 'b3', 'basic', 'bass', 'bells', 'brass', 'breath', 'cascade', 'chime', 'clang', 'ember',
+  'frost', 'growl', 'hollow', 'lead', 'pad', 'pbass', 'piano', 'pipes', 'pluck', 'prism', 'rasp', 'reese', 'rhodes',
   'solina', 'squelch', 'summer', 'tank', 'tear', 'tines', 'upright', 'vellum', 'vox', 'wobble',
 ];
 
@@ -121,7 +122,7 @@ describe('Presets', () => {
     // that is ON pins what it routes, and a bank that engages sync pins its pitch.
     it('sets the oscillators\' cross-mod, sync, widths and every mod row in every bank', () => {
       const ids = [
-        'osc1.fm', 'osc1.ring', 'osc2.sync', 'osc1.pulseWidth', 'osc2.pulseWidth',
+        'osc1.fm', 'osc1.ring', 'osc2.sync', 'osc1.pulseWidth', 'osc2.pulseWidth', 'osc1.morph', 'osc2.morph',
         ...Array.from({ length: MOD_ROWS }, (_, n) => `mod.${n}.src`),
       ];
       for (const [name, snap] of Object.entries(Presets.factory())) {
@@ -152,6 +153,17 @@ describe('Presets', () => {
       expect(f['clang']!['osc1.ring']).toBeGreaterThan(0);
       expect(f['tear']!['osc2.sync']).toBe(1);
       expect(routesTo('tear', MOD_DST.sync), 'tear routes to sync').toBe(true);
+    });
+
+    it('the custom-wave showcases play a custom wave, two of them morphing (custom-waves.md)', () => {
+      const f = Presets.factory();
+      for (const name of ['frost', 'aria', 'pipes']) {
+        expect(f[name]!['osc1.wave'], name).toBeGreaterThanOrEqual(FIRST_CUSTOM_WAVE);
+      }
+      for (const name of ['frost', 'aria']) {
+        expect(f[name]!['osc1.morph'], name).toBeLessThan(1);
+        expect(f[name]!['mod.0.dst'], name).toBe(MOD_DST.morph1);
+      }
     });
 
     it('loading a plain bank after a showcase leaves no FM or route behind', () => {

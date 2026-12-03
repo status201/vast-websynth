@@ -55,8 +55,9 @@ windowed-sinc residual reaches the floor in band.
 - **REQ-sync-off-is-the-native-path** — `osc2.sync` defaults to `off`. While off,
   the native oscillators feed the mixer through `Osc`'s unity fade gain, the
   worklet is absent or disconnected and idle, and nothing existing sounds
-  different (ADR-006). There is one exception: a pair freed for a pulse carrier
-  (REQ-the-pair-free-runs-for-a-pulse-carrier).
+  different (ADR-006). The exception is a freed pair: for a pulse carrier
+  (REQ-the-pair-free-runs-for-a-pulse-carrier), or for a custom wave
+  ([custom-waves](custom-waves.md) REQ-a-custom-wave-moves-into-the-pair).
 - **REQ-the-pair-free-runs-for-a-pulse-carrier** — The pair also engages while its
   voice is freed (`setFree(true)`, [cross-modulation](cross-modulation.md)
   REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair). It runs in mode 0,
@@ -434,6 +435,6 @@ Scenario: The SYNC knob is only on show while sync is engaged
   carrier has the same step. The gap is in the native path. Settle it by ear before
   compensating either side.
 - Threshold ("weak") sync is the cheapest next mode: the same DSP behind a gate.
-- FM inside the pair is not through-zero yet ([cross-modulation](cross-modulation.md)).
+- FM on a synced basic wave is not through-zero yet ([cross-modulation](cross-modulation.md)).
 - The sub-oscillator could join the pair as a third phase if a locked sub matters
   by ear.

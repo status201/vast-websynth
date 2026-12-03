@@ -80,8 +80,9 @@ help badges ([info-badges](info-badges.md) REQ-each-oscillator-carries-its-own-b
   (the same β signal) and adds `β · masterInc · master(t)` to the slave's
   increment. The master value is the previous sample's naive value, a one-sample
   delay. The index means the same thing on both paths, so engaging sync does not
-  re-scale FM. Inside the pair FM is **not** through-zero: the slave increment
-  keeps its `[0, 0.45]` clamp (oscillator-sync.md REQ-the-pair-is-bounded). FM at
+  re-scale FM. Under sync a basic wave's FM is **not** through-zero: the slave increment
+  keeps its `[0, 0.45]` clamp (oscillator-sync.md REQ-the-pair-is-bounded;
+  [custom-waves](custom-waves.md) REQ-a-custom-carrier-is-through-zero has the rest). FM at
   0 leaves the worklet's output identical.
 - **REQ-fm-is-a-modulation-destination** — `fm` is appended to `MOD_DEST_LABELS`
   (full scale 8 index units). A per-voice junction (`fmMod`, offset = the knob)
@@ -110,7 +111,9 @@ help badges ([info-badges](info-badges.md) REQ-each-oscillator-carries-its-own-b
   Disengaging cuts the connections `DISCONNECT_DELAY_MS` after the gain reached 0. A re-engage inside
   that window cancels the cut instead of racing it. While FM is disengaged,
   OSC 2's `frequency` has no input and keeps the browser's k-rate fast path.
-- **REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair** — Each voice plays
+- **REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair** — (A custom OSC 2 joins
+  it for its own reason: [custom-waves](custom-waves.md)
+  REQ-a-custom-wave-moves-into-the-pair.) Each voice plays
   through its sync pair in **free-running** mode ([oscillator-sync](oscillator-sync.md)
   REQ-the-pair-free-runs-for-a-pulse-carrier) instead of its native nodes while
   three things hold:
@@ -125,7 +128,7 @@ help badges ([info-badges](info-badges.md) REQ-each-oscillator-carries-its-own-b
   measurements). So FM plus PWM overran the render callback until the stream died.
   The pair takes width as a k-rate param and swaps nothing. Every engine behaves the
   same way, because the predicate checks the patch, not the browser. The trade-off:
-  FM inside the pair is not through-zero (REQ-fm-reaches-the-sync-pair), so above
+  FM on a square inside the pair is not through-zero, so above
   β ≈ 1 these patches sound different from the native path. A square at width 0.5
   with no PWM keeps the native, through-zero path. Freeing is immediate. The
   predicate is asked before a new wave or width is written, so once the pairs exist

@@ -186,9 +186,9 @@ function drawSynth({ P, L, B, mk, st, note, frame }) {
   mk('pitch', { x: 2170, y: 300, w: 120, h: 490, cat: 'mod', title: 'PITCH',
     lines: ['note', '+ glide', '+ unison', '+ bend', '+ drift', '+ LFO', '+ matrix', '+ step', '  bend', '', 'Σ → every', 'oscillator', '+ sync pair'] });
   mk('osc1', { x: OX, y: 300, w: OW, h: 154, cat: 'voice', title: 'OSC 1', icon: 'waves4', iconW: 200, iconH: 40,
-    lines: ['OCTAVE ±2 · TUNE ±50¢', 'WIDTH 50–95% (square)', '~FM and RING source'] });
+    lines: ['13 waves, one drawn · MORPH', 'OCTAVE ±2 · TUNE ±50¢ · WIDTH', '~FM and RING source'] });
   mk('osc2', { x: OX, y: 500, w: OW, h: 172, cat: 'voice', title: 'OSC 2', icon: 'waves4', iconW: 200, iconH: 40, tag: 'sync worklet',
-    lines: ['OCTAVE ±2 · TUNE ±50¢ · WIDTH', 'SYNC off · HARD · SOFT', 'SYNC PITCH 0–48 st'] });
+    lines: ['waves and tuning as OSC 1', 'SYNC off · HARD · SOFT', 'SYNC PITCH 0–48 st'] });
   mk('sub', { x: OX, y: 700, w: OW, h: 72, cat: 'voice', title: 'SUB', lines: ['−1 or −2 octaves · 4 waves'] });
   mk('noise', { x: OX, y: 800, w: OW, h: 118, cat: 'voice', title: 'NOISE', icon: 'noise', iconH: 36,
     lines: ['white · one shared loop'] });

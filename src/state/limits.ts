@@ -64,17 +64,20 @@ export const MAX_STEP = 2 ** 31;
 
 /**
  * Keys in a `params` map. `Song.capture` writes every registered param, so this is
- * also the registry's ceiling: kept at >= 4× the ~440 registered (unknown ids from a
+ * also the registry's ceiling: kept at >= 4× the ~510 registered (unknown ids from a
  * newer build are kept too, ADR-007). `tests/state/param-key-headroom.test.ts`
  * fails at a quarter — raise this then (untrusted-input.md REQ-payload-values-are-bounded).
  */
-export const MAX_PARAM_KEYS = 2048;
+export const MAX_PARAM_KEYS = 4096;
 
 /**
  * A song, preset or bank title, in code points (untrusted-input.md
  * REQ-names-are-capped). Enough for any real title; shortened, never refused.
  */
 export const MAX_NAME_CHARS = 50;
+
+/** The wave editor's formula field, which also bounds its parser's recursion (wave-editor.md REQ-a-formula-fills-the-points). */
+export const MAX_FORMULA_CHARS = 200;
 
 /**
  * The `version` the version-skew probe reads from the build's file list

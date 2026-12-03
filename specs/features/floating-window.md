@@ -89,7 +89,8 @@ matrix) reuse it.
   `orientationchange` listener re-clamps on every viewport change (added on
   `open()`, removed on `close()`, mirroring `Dropdown`'s reposition listeners).
   Restoring from minimised also re-clamps (the body re-grows `offsetHeight`,
-  which could otherwise overflow the bottom edge). All clamping shares one
+  which could otherwise overflow the bottom edge), and so does `refreshSize()`, which a
+  consumer calls when its content has grown. All clamping shares one
   helper with the drag so the bounds are identical.
 - **REQ-a-window-may-veto-its-close** (a window may veto its own close, v4) —
   Optional `opts.confirmClose?: () => Promise<boolean>`; when present, `close()`

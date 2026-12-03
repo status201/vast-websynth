@@ -22,7 +22,7 @@ export function toNorm(def: ParamDef, v: number): number {
     const c = (v - def.min) / (def.max - def.min);
     return Math.pow(Math.max(0, c), 1 / (def.curve ?? 1));
   }
-  return (v - def.min) / (def.max - def.min);
+  return (v - def.min) / ((def.autoMax ?? def.max) - def.min);
 }
 
 /** Normalized position → value (clamped to [0, 1], then snapped to step). */
@@ -34,7 +34,7 @@ export function fromNorm(def: ParamDef, n: number): number {
   } else if (def.taper === 'power') {
     v = def.min + Math.pow(c, def.curve ?? 1) * (def.max - def.min);
   } else {
-    v = def.min + c * (def.max - def.min);
+    v = def.min + c * ((def.autoMax ?? def.max) - def.min);
   }
   if (def.step) v = Math.round(v / def.step) * def.step;
   return v;

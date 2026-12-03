@@ -285,7 +285,7 @@ describe('the published parameter reference', () => {
   it('carries the fields the prose table drops', () => {
     const wave = catalog.params.find((p) => p.id === 'osc1.wave');
     expect(wave?.taper).toBe('discrete');
-    expect(wave?.labels).toEqual(['sine', 'triangle', 'saw', 'square']);
+    expect(wave?.labels?.slice(0, 5)).toEqual(['sine', 'triangle', 'saw', 'square', 'draw']);
     // At least one param exercises each of the fields paramTable() omits.
     expect(catalog.params.some((p) => p.taper === 'exp' || p.taper === 'power')).toBe(true);
     expect(catalog.params.some((p) => p.curve !== undefined)).toBe(true);
