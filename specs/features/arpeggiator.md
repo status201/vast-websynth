@@ -3,7 +3,7 @@
 ```yaml
 id: arpeggiator
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - architecture
@@ -81,6 +81,25 @@ releasing the last key stops it again (only if the arp was what started it).
   it (`startedTransport`).
 - **REQ-an-external-stop-clears-ownership** — If the transport stops by other
   means (Play, panic, export), the arp resets its auto-start ownership.
+- **REQ-a-held-chord-changes-hands** — **Switching the arp while keys are held
+  hands them over; it never drops them.** The arp tracks the held keys (press
+  order, holders, each key's velocity) whether it is on or off, and plays them
+  only while on. `arp.on` is applied by `Engine.setArpEnabled`, the one place
+  that owns both note paths:
+  - **On:** the voices the passthrough is sounding for held keys are released,
+    and the keys are already in the arp's pool in press order. A held key starts
+    the transport as a fresh press would (REQ-a-held-key-starts-the-transport),
+    so the arpeggio begins at once.
+  - **Off:** every key still held sounds through the passthrough at once, at the
+    velocity it was pressed with, through chord memory and the key as a fresh
+    press would. Its holders carry over, so each source's note-off still ends its
+    own hold ([voicing](voicing.md) REQ-a-note-sounds-while-any-source-holds-it).
+    A transport the arp auto-started stops, as before.
+
+  This matters now that a preset can switch the arp (REQ-the-arp-is-part-of-the-sound):
+  auditioning sounds over a held chord is ordinary playing. Panic forgets the
+  arp's held keys as it forgets the passthrough's, so a key whose note-off was
+  lost cannot come back at the next switch.
 - **REQ-armed-arp-is-visible-outside-the-tab** (armed is visible from outside
   the tab, v2) — The Arpeggiator tab carries a status LED lit by `arp.on`.
   Because REQ-arp-takes-over-the-note-stream means an engaged arp takes the
@@ -169,8 +188,8 @@ releasing the last key stops it again (only if the arp was what started it).
   A preset holding no arp settings, which is every preset saved before this,
   loads with the arp **off** and its settings at their defaults
   ([presets](presets.md) REQ-loading-a-preset-starts-from-the-default-sound).
-  That goes through `setEnabled(false)`, which hands back a transport the arp
-  auto-started (REQ-a-held-key-starts-the-transport).
+  A chord held across that switch keeps sounding
+  (REQ-a-held-chord-changes-hands).
 
 ## Technical design
 
@@ -180,7 +199,10 @@ releasing the last key stops it again (only if the arp was what started it).
 Arpeggiator:  # src/audio/transport/arpeggiator.ts
   passthroughSuppressed: boolean      # engine reads this to gate note passthrough
   setEnabled(on) / setPattern(i) / setRate(i) / setOctaves(n) / setGate(g)
+  heldKeys(): { note, velocity, holders }[]   # press order, tracked on or off (REQ-a-held-chord-changes-hands)
+  forgetHeld()                        # panic
   # subscribes to bus.onNote (held set) and clock.onTick (schedule)
+Engine.setArpEnabled(on)  # the hand-over between the passthrough and the arp (REQ-a-held-chord-changes-hands)
 ARP_LANE_RATE: arp.rate index -> LANE_RATES index, by label (1/4, 1/8, 1/16, 1/32)
 lane: LaneMeter                     # the arp's onsets, swing and cell length (REQ-the-arp-runs-on-a-lanes-grid)
 # The label arrays live in src/state/params.ts, not on Arpeggiator:
@@ -202,7 +224,8 @@ arp.gate:    { range: 0.05..1, default: 0.5 }
 
 ```yaml
 engine (subscribeParams → bindMachineParams, engine-params.ts):
-  arp.on -> arp.setEnabled(v >= 0.5); arp.pattern/rate/octaves/gate -> setters
+  arp.on -> engine.setArpEnabled(v >= 0.5) -> hand-over + arp.setEnabled
+  arp.pattern/rate/octaves/gate -> setters
 note ownership: when enabled, engine routes nothing from bus.onNote to voices;
   the arp's own bus.onNote listener fills the held set
 ui: src/ui/panels/arp-panel.ts
@@ -327,7 +350,35 @@ Scenario: Every factory bank pins the arp switch (REQ-the-arp-is-part-of-the-sou
   Given every factory bank
   Then each one sets arp.on, and one that arms the arp sets all four settings
 # pinned by: tests/state/preset.test.ts
+Scenario: Switching the arp off mid-hold keeps the chord sounding (REQ-a-held-chord-changes-hands, regression)
+  Given the arp is on and C-E-G are held
+  When the arp is switched off, by its switch or by a preset without it
+  Then C, E and G sound at once through the passthrough, at their press velocity
+  And each is released when its key is let go
+  # the bug: the held set was emptied and the chord fell silent until re-pressed
+# pinned by: tests/audio/engine-arp-handover.test.ts
+
+Scenario: Switching the arp on mid-hold arpeggiates the held chord (REQ-a-held-chord-changes-hands, regression)
+  Given C-E-G are held and sounding through the passthrough, with the arp off
+  When the arp is switched on
+  Then the passthrough's three voices are released
+  And the transport starts and the arp plays C, E and G in press order
+  # the bug: the arp ignored keys pressed before it came on
+# pinned by: tests/audio/engine-arp-handover.test.ts, tests/audio/transport/arpeggiator.test.ts
+
+Scenario: A key two sources hold keeps both holds across the switch (REQ-a-held-chord-changes-hands)
+  Given the arp is on and C4 is held by a finger and by the computer key
+  When the arp is switched off and the finger lifts
+  Then C4 keeps sounding until the computer key lets go too
+# pinned by: tests/audio/engine-arp-handover.test.ts
+
+Scenario: Panic forgets what the arp holds (REQ-a-held-chord-changes-hands, edge)
+  Given the arp is on and a key's note-off was lost
+  When Panic is pressed and the arp is then switched off
+  Then nothing starts sounding
+# pinned by: tests/audio/engine-arp-handover.test.ts
 ```
+
 
 
 ## Tests & verification

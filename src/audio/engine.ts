@@ -738,6 +738,35 @@ export class Engine {
     for (const n of notes) this.releaseNote(n);
   }
 
+  /**
+   * Apply `arp.on`, handing the held keys over between the passthrough and the
+   * arp rather than dropping them (arpeggiator.md REQ-a-held-chord-changes-hands).
+   * The arp tracks held keys whether or not it is on; this is the one place that
+   * owns both note paths, so it moves them.
+   *
+   * - **On:** release what the passthrough is sounding. The keys are already in
+   *   the arp's pool, in press order, and it starts from the next hit.
+   * - **Off:** sound every key still held through the passthrough, as a fresh
+   *   press would (key, chord memory), carrying its holders over so each
+   *   source's note-off still ends its own hold.
+   */
+  setArpEnabled(on: boolean): void {
+    if (this.arp.passthroughSuppressed === on) return;
+    if (on) {
+      for (const { notes } of this.heldIn.values()) for (const n of notes) this.releaseNote(n);
+      this.heldIn.clear();
+      this.arp.setEnabled(true);
+      return;
+    }
+    this.arp.setEnabled(false);
+    for (const { note, velocity, holders } of this.arp.heldKeys()) {
+      if (this.heldIn.has(note)) continue;
+      const notes = this.scale.chord(note);
+      this.heldIn.set(note, { notes, holders: new Set(holders) });
+      for (const n of notes) this.playNote(n, velocity);
+    }
+  }
+
   /** Stop the transport AND silence everything (Panic button / Esc). */
   panic(): void {
     this.clock.stop();
@@ -745,6 +774,9 @@ export class Engine {
     // The map names voices that no longer exist; leaving entries would make the next
     // note-off release notes that were already killed (voicing.md REQ-passthrough-remembers-what-it-played).
     this.heldIn.clear();
+    // And the arp's held keys, or one whose note-off was lost would sound again at
+    // the next switch (arpeggiator.md REQ-a-held-chord-changes-hands).
+    this.arp.forgetHeld();
   }
 
   // ---------- Transport position (transport-position.md) ----------
@@ -972,6 +1004,7 @@ export class Engine {
     bindMachineParams(bus, {
       arp: this.arp, seq: this.seq, drums: this.drums, sampler: this.sampler,
       motion: this.motion, laneMixer: this.laneMixer, polyphony: this.polyphony,
+      setArpEnabled: (on) => this.setArpEnabled(on),
       onSeqPan: (track, v) => { this.seqPans[track] = v; this.updateSpread(); },
       setSynthBusLevel: (v) => rampTo(this.voiceBus.gain, v, this.ctx, RAMP_MEDIUM),
     });

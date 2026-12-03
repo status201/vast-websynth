@@ -129,6 +129,8 @@ export interface MachineParamTargets {
   motion: MotionMachine;
   laneMixer: LaneMixer;
   polyphony: Polyphony;
+  /** `arp.on`, with the held-key hand-over (arpeggiator.md REQ-a-held-chord-changes-hands). */
+  setArpEnabled(on: boolean): void;
   /** A seq track's pan moved — the engine stores it and decides the spread stage. */
   onSeqPan(track: number, v: number): void;
   /** `seq.master`: the synth voice bus level. */
@@ -140,7 +142,7 @@ export function bindMachineParams(bus: ParamBus, t: MachineParamTargets): void {
   const { arp, seq, drums, sampler, motion, laneMixer, polyphony } = t;
 
   // ----- Arpeggiator -----
-  bus.subscribe('arp.on', (v) => arp.setEnabled(v >= 0.5));
+  bus.subscribe('arp.on', (v) => t.setArpEnabled(v >= 0.5));
   bus.subscribe('arp.pattern', (v) => arp.setPattern(v));
   bus.subscribe('arp.rate', (v) => arp.setRate(v));
   bus.subscribe('arp.octaves', (v) => arp.setOctaves(v));

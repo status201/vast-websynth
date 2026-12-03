@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A held chord survives the arp switching.** Turning the arpeggiator off
+  while holding a chord, by its switch or by picking a preset without it, used
+  to silence the chord until the keys were pressed again. Now the chord keeps
+  sounding. Turning the arp on over a held chord arpeggiates it at once instead
+  of waiting for the keys to be pressed again (#145).
 - **Scrolling the page no longer retunes the sequencer.** A mouse-wheel scroll
   that carried the step grid under a resting pointer used to catch the wheel,
   stop the page and change the pitch of the step underneath, unnoticed. A step,
