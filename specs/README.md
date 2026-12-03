@@ -268,6 +268,7 @@ specs/
     oscillators.md     ·  osc1/osc2/sub + noise mixer (sound sources)
     oscillator-sync.md ·  hard + soft (every slave edge rounded) sync: a per-voice worklet pair, band-limited, built on first use
     custom-waves.md   ·  built-in and drawn shapes for OSC 1 / OSC 2, picked by family from the panel title
+    wave-editor.md    ·  where a drawn wave is drawn: by hand, by harmonic, by formula
     cross-modulation.md · ring mod + linear FM, OSC 1 modulating OSC 2; native, disconnected while unused, FM reaches the sync pair
     ladder-filter.md   ·  the resonant ladder filter (canonical scalar example)
     filter-models.md   ·  the filter model table, categories, knob faces, switching + level match; the SCREAM DSP

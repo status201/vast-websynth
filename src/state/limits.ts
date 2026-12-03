@@ -76,6 +76,9 @@ export const MAX_PARAM_KEYS = 4096;
  */
 export const MAX_NAME_CHARS = 50;
 
+/** The wave editor's formula field, which also bounds its parser's recursion (wave-editor.md REQ-a-formula-fills-the-points). */
+export const MAX_FORMULA_CHARS = 200;
+
 /**
  * The `version` the version-skew probe reads from the build's file list
  * (version-skew.md REQ-the-version-probe-is-bounded). Ours are `x.y.z`; anything longer

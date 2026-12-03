@@ -5,6 +5,7 @@ import {
 import { Knob } from '../components/knob';
 import { Segmented } from '../components/segmented';
 import { WAVE_ICONS, OSC_WAVE_ICONS } from '../components/wave-icons';
+import { drawWaveButton } from '../components/draw-wave-button';
 import { familySwitch, familyTitle } from '../components/family-picker';
 import { OSC_WAVE_FAMILIES } from '../osc-wave-families';
 import { FIRST_CUSTOM_WAVE, OSC_WAVE_LABELS, type DrawOsc } from '../../state/osc-waves';
@@ -174,9 +175,9 @@ function oscTitle(bus: ParamBus, osc: DrawOsc, name: string): HTMLElement {
   return familyTitle(bus, `${osc}.wave`, OSC_WAVE_FAMILIES, name, `dropdown-${osc}.family`);
 }
 
-/** The current family's shapes, as glyphs. */
+/** The current family's shapes, as glyphs; DRAW's is the door to its editor. */
 function oscWaveSwitch(bus: ParamBus, osc: DrawOsc): HTMLElement {
-  return familySwitch(bus, `${osc}.wave`, OSC_WAVE_FAMILIES, OSC_WAVE_LABELS, OSC_WAVE_ICONS).el;
+  return drawWaveButton(bus, osc, familySwitch(bus, `${osc}.wave`, OSC_WAVE_FAMILIES, OSC_WAVE_LABELS, OSC_WAVE_ICONS).el);
 }
 
 /** The glide switch's button text: OFF / ON / LEGATO. Derived, so it cannot drift

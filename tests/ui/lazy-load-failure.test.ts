@@ -312,6 +312,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/components/sync-section.ts',
       'src/ui/components/ai-prompt.ts',
       'src/ui/components/perf-settings.ts',
+      'src/ui/components/draw-wave-button.ts',
       // The signal-flow map (signal-flow-map.md REQ-the-map-costs-nothing-until-opened):
       // its one opener (About and the help topics), then the dialog's one poster.
       'src/ui/signal-flow/open.ts',
