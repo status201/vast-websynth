@@ -1,5 +1,7 @@
 import type { ParamBus } from '../state/params';
 import type { Voice } from './voice';
+import type { OscPairPolicy } from './osc-pair-policy';
+import type { Harmonics } from '../state/wave-shapes';
 import {
   DRAW_WAVE, FIRST_CUSTOM_WAVE, SHAPE_POINTS, drawPointId, oscWaveIndex, type DrawOsc,
 } from '../state/osc-waves';
@@ -18,6 +20,12 @@ interface Slot {
   drawnAt: number;
 }
 
+/** A built shape: what the native nodes play, and what the pair's tables are made from. */
+interface Shape {
+  native: PeriodicWave;
+  harmonics: Harmonics;
+}
+
 const newSlot = (): Slot => ({ wave: 2, queued: false, timer: null, drawnAt: -Infinity });
 
 /**
@@ -27,13 +35,14 @@ const newSlot = (): Slot => ({ wave: 2, queued: false, timer: null, drawnAt: -In
  */
 export class CustomWaves {
   private readonly slots: Record<DrawOsc, Slot> = { osc1: newSlot(), osc2: newSlot() };
-  private readonly builtIn = new Map<number, PeriodicWave>();
+  private readonly builtIn = new Map<number, Shape>();
   private loading: Promise<Shapes> | null = null;
 
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly bus: Pick<ParamBus, 'get'>,
     private readonly voices: readonly WaveVoice[],
+    private readonly pairs: Pick<OscPairPolicy, 'setShape'>,
     private readonly importShapes: () => Promise<Shapes> = () => import('../state/wave-shapes'),
   ) {}
 
@@ -76,17 +85,19 @@ export class CustomWaves {
     const s = this.slots[osc];
     // Left for a basic wave while this was loading.
     if (s.wave < FIRST_CUSTOM_WAVE) return;
-    const wave = s.wave === DRAW_WAVE ? this.drawn(osc, shapes) : this.shared(s.wave, shapes);
-    if (wave) for (const v of this.voices) v[osc].setShape(s.wave, wave);
+    const shape = s.wave === DRAW_WAVE ? this.drawn(osc, shapes) : this.shared(s.wave, shapes);
+    if (!shape) return;
+    this.pairs.setShape(osc, s.wave, () => shapes.shapeTables(shape.harmonics));
+    for (const v of this.voices) v[osc].setShape(s.wave, shape.native);
   }
 
-  private drawn(osc: DrawOsc, shapes: Shapes): PeriodicWave {
+  private drawn(osc: DrawOsc, shapes: Shapes): Shape {
     this.slots[osc].drawnAt = performance.now();
     const points = Array.from({ length: SHAPE_POINTS }, (_, i) => this.bus.get(drawPointId(osc, i)));
     return this.build(shapes.pointsToHarmonics(points, Math.round(this.bus.get(`${osc}.drawEdge`))));
   }
 
-  private shared(wave: number, shapes: Shapes): PeriodicWave | null {
+  private shared(wave: number, shapes: Shapes): Shape | null {
     let w = this.builtIn.get(wave);
     if (!w) {
       const h = shapes.builtInShape(wave);
@@ -97,7 +108,7 @@ export class CustomWaves {
   }
 
   /** Normalization off: the shape already has its level (REQ-every-shape-is-levelled). */
-  private build(h: { re: Float32Array; im: Float32Array }): PeriodicWave {
-    return this.ctx.createPeriodicWave(h.re, h.im, { disableNormalization: true });
+  private build(h: Harmonics): Shape {
+    return { native: this.ctx.createPeriodicWave(h.re, h.im, { disableNormalization: true }), harmonics: h };
   }
 }

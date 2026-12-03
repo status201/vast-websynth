@@ -1,4 +1,5 @@
 import type { OscMirror } from '../oscillator';
+import type { ShapeTables } from '../../state/wave-shapes';
 import { FrequencyLine } from '../frequency-line';
 import { loadWorkletModule } from '../worklet-module';
 
@@ -75,6 +76,12 @@ export class SyncOscNode {
 
   setMode(m: number): void {
     this.mode.value = m;
+  }
+
+  /** What `osc` (0 master, 1 slave) plays as `wave`, for every pair of the context at once
+   *  (custom-waves.md REQ-one-table-serves-every-pair). */
+  postShape(osc: 0 | 1, wave: number, { tops, data }: ShapeTables): void {
+    this.node.port.postMessage({ osc, wave, tops, data }, [data.buffer]);
   }
 
   static create(ctx: BaseAudioContext): SyncOscNode {

@@ -110,7 +110,9 @@ help badges ([info-badges](info-badges.md) REQ-each-oscillator-carries-its-own-b
   Disengaging cuts the connections `DISCONNECT_DELAY_MS` after the gain reached 0. A re-engage inside
   that window cancels the cut instead of racing it. While FM is disengaged,
   OSC 2's `frequency` has no input and keeps the browser's k-rate fast path.
-- **REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair** — Each voice plays
+- **REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair** — (A custom OSC 2 joins
+  it for its own reason: [custom-waves](custom-waves.md)
+  REQ-a-custom-wave-moves-into-the-pair.) Each voice plays
   through its sync pair in **free-running** mode ([oscillator-sync](oscillator-sync.md)
   REQ-the-pair-free-runs-for-a-pulse-carrier) instead of its native nodes while
   three things hold:

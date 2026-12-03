@@ -100,6 +100,19 @@ describe('the pairs are built on first use (REQ-the-pair-is-built-on-first-use)'
     warn.mockRestore();
   });
 
+  it('a custom wave builds its tables once, when there is a pair to read them (custom-waves.md REQ-one-table-serves-every-pair)', async () => {
+    const { policy } = policyWith();
+    const build = vi.fn(() => ({ tops: [1], data: new Float32Array(2) }));
+    policy.setShape('osc2', 7, build);
+    expect(build).not.toHaveBeenCalled();
+    await policy.ensureSync();
+    const posts = () => MockAudioWorkletNode.instances.flatMap((n) => n.port.postMessage.mock.calls.map((c: any[]) => c[0]));
+    expect(posts()).toEqual([{ osc: 1, wave: 7, tops: [1], data: expect.any(Float32Array) }]);
+    policy.setShape('osc1', 4, build);
+    expect(build).toHaveBeenCalledTimes(2);
+    expect(posts()).toHaveLength(2);
+  });
+
   it('only a mode other than off asks for the pairs', () => {
     // The subscriber is the one seam a stub cannot reach without booting every
     // other subscription, so its shape is pinned on the source.
@@ -207,6 +220,17 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
 
     policy.setFmIndex(0);
     expect(freed()).toEqual([true, true]); // held: a release waits
+    vi.advanceTimersByTime(PAIR_RELEASE_HOLD_MS);
+    expect(freed()).toEqual([false, false]);
+  });
+
+  it('a custom OSC 2 frees them under FM (custom-waves.md REQ-a-custom-wave-moves-into-the-pair)', () => {
+    const { policy, freed } = predicate();
+    policy.setOsc2Wave(7);
+    expect(freed()).toEqual([undefined, undefined]);
+    policy.setFmIndex(1);
+    expect(freed()).toEqual([true, true]);
+    policy.setFmIndex(0);
     vi.advanceTimersByTime(PAIR_RELEASE_HOLD_MS);
     expect(freed()).toEqual([false, false]);
   });

@@ -141,6 +141,28 @@ export function builtInShape(wave: number): Harmonics | null {
   return recipe ? levelled(recipe()) : null;
 }
 
+/** Entries per table, and the partials each one keeps: √2 apart, so a pitch always has a full-sounding one. */
+const TABLE_N = 2048;
+const TABLE_TOPS = [512, 362, 256, 181, 128, 90, 64, 45, 32, 23, 16, 11, 8, 6, 4, 3, 2, 1];
+
+export interface ShapeTables {
+  tops: number[];
+  /** `tops.length` tables of `TABLE_N` entries, each with its first one repeated at the end. */
+  data: Float32Array;
+}
+
+/** The shape as the sync pair reads it (REQ-the-pair-reads-band-limited-tables). */
+export function shapeTables(h: Harmonics): ShapeTables {
+  const data = new Float32Array(TABLE_TOPS.length * (TABLE_N + 1));
+  TABLE_TOPS.forEach((top, i) => {
+    const t = synthesize(h, TABLE_N, top);
+    const at = i * (TABLE_N + 1);
+    data.set(t, at);
+    data[at + TABLE_N] = t[0]!;
+  });
+  return { tops: TABLE_TOPS, data };
+}
+
 /** How many harmonics a glyph shows, and the range its bars cover, dB. */
 const ICON_BARS = 8;
 const ICON_RANGE_DB = 30;

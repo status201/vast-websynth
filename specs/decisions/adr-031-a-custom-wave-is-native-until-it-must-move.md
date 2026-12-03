@@ -52,5 +52,5 @@ with the existing residuals applied where sync resets it.
 - **Trade-off:** two renderers of one shape, whose levels must agree; the shape maths
   owns the level for both. Crossing between them on a held note crossfades two
   oscillators that are not in phase.
-- **Trade-off:** FM inside the pair is not through-zero, so strong FM on a custom
-  OSC 2 differs from FM on a saw, as it already does for a pulse.
+- **Good:** a table has no edge to correct, so FM can run it backwards: a custom carrier
+  is through-zero, as a native one is and an FM'd pulse in the pair is not.

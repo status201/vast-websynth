@@ -17,6 +17,8 @@ source:
   - src/state/wave-shapes.ts             # shape maths + the built-in recipes (lazy)
   - src/audio/custom-waves.ts            # which wave each oscillator plays, and when it is rebuilt
   - src/audio/oscillator.ts              # Osc.setShape
+  - src/audio/osc-pair-policy.ts         # when the pair plays a custom wave, and its tables
+  - public/worklets/sync-osc.js          # table playback
   - src/audio/engine-params.ts           # the osc1/osc2 wave subscriptions
   - src/state/params.ts                  # registration
   - src/ui/osc-wave-families.ts          # the family table (UI-only)
@@ -66,6 +68,20 @@ and few others: no organ stack, no fixed formant, no digital grit. The Web Audio
   load writes 32) make one rebuild. During a drag, rebuilds are at least
   `REDRAW_MS` apart and the last one always lands. A write to a drawing that is not
   the selected wave rebuilds nothing.
+- **REQ-a-custom-wave-moves-into-the-pair** — While sync is on, or while OSC 2 is a
+  custom wave and FM is in use, the sync pair plays the shape ([oscillator-sync](oscillator-sync.md),
+  ADR-031). Sync because a native node cannot reset its phase. FM because Gecko builds
+  a custom wave's tables on the audio thread, 15-35 ms per oscillator under FM.
+- **REQ-the-pair-reads-band-limited-tables** — In the pair a shape is one table per
+  pitch range, √2 apart, each holding only partials below Nyquist there, and a
+  continuous blend of two of them plays: nothing steps as the pitch moves. A sync reset
+  gets the same residuals as any wave's. The shape keeps its level against a saw,
+  synced and free-running.
+- **REQ-a-custom-carrier-is-through-zero** — FM may run a custom OSC 2 backwards, as it
+  does a native one. The basic waves in the pair still stop at 0 Hz.
+- **REQ-one-table-serves-every-pair** — The main thread builds an oscillator's tables
+  once and posts them once; every pair reads them. Nothing is built before a pair
+  exists. A pair asked for a wave whose tables have not landed keeps its wave.
 - **REQ-the-osc-title-is-the-family-dropdown** — The OSC 1 and OSC 2 titles are
   family dropdowns like FILTER's ([filter-models](filter-models.md)
   REQ-the-filter-title-is-the-category-dropdown): the oscillator's name as legend
@@ -99,10 +115,13 @@ wave-shapes.ts (pure):
   Harmonics: { re, im }                 # cos / sin amplitudes, index = partial, 0 unused
   pointsToHarmonics(points, edge)       # levelled; a flat drawing gives a sine
   builtInShape(waveIndex)               # levelled harmonics of a built-in, or null
+  shapeTables(harmonics)                # { tops, data }: the pair's tables
   shapeIconPath(harmonics)              # the glyph, in wave-icons' viewBox
 custom-waves.ts:
   CustomWaves.setWave(osc, index)       # every osc{1,2}.wave write goes through here
   CustomWaves.redraw(osc)               # a draw point or the edge moved
+OscPairPolicy.setShape(osc, wave, build)  # kept, and posted as soon as a pair exists
+sync-osc.js port message: { osc: 0 | 1, wave, tops: [partials per table], data: Float32Array }
 Osc:
   setWave(0..3) / setShape(index, PeriodicWave)
 ```
@@ -165,6 +184,34 @@ Scenario: A preset's drawing lands as one wave (REQ-redraws-are-coalesced)
   Then one PeriodicWave is built
   And writing points while osc1.wave is saw builds none
 # pinned by: tests/audio/custom-waves.test.ts
+
+Scenario: A custom wave syncs without aliasing (REQ-the-pair-reads-band-limited-tables)
+  Given a drawn shape as the synced slave at several pitches and ratios
+  Then its aliasing below 10 kHz is at the floor a saw slave is held to
+  And free-running and synced it sits at the saw's level
+# pinned by: tests/audio/sync-osc-shapes.test.ts
+
+Scenario: A pitch sweep does not step (REQ-the-pair-reads-band-limited-tables, edge)
+  Given a shape gliding through several table ranges
+  Then no sample-to-sample step exceeds what the shape itself makes
+# pinned by: tests/audio/sync-osc-shapes.test.ts
+
+Scenario: FM runs a custom carrier backwards (REQ-a-custom-carrier-is-through-zero)
+  Given a custom OSC 2 that is a sine, and a sine OSC 1, at FM index 3
+  Then the output has the sidebands of through-zero FM
+# pinned by: tests/audio/sync-osc-shapes.test.ts
+
+Scenario: A pair waits for its tables (REQ-one-table-serves-every-pair, edge)
+  Given a pair playing a saw
+  When its wave param asks for a custom wave that has not been posted
+  Then it keeps playing the saw, and changes once the tables land
+# pinned by: tests/audio/sync-osc-shapes.test.ts
+
+Scenario: FM on a custom OSC 2 frees the pair (REQ-a-custom-wave-moves-into-the-pair)
+  Given osc2.wave is a custom wave
+  When osc1.fm rises above 0
+  Then every voice frees its pair, and releases it after FM returns to 0
+# pinned by: tests/audio/engine-sync.test.ts
 
 Scenario: The title picks the family (REQ-the-osc-title-is-the-family-dropdown)
   Given osc1.wave is saw

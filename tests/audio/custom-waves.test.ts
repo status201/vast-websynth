@@ -17,11 +17,12 @@ function build(importShapes = vi.fn(async () => shapes)) {
   const osc = () => ({ setWave: vi.fn(), setShape: vi.fn() });
   const voices = [0, 1].map(() => ({ osc1: osc(), osc2: osc() }));
   const ctx = { createPeriodicWave: vi.fn(() => ({})) };
-  const waves = new CustomWaves(ctx as unknown as BaseAudioContext, bus, voices as never, importShapes);
+  const pairs = { setShape: vi.fn() };
+  const waves = new CustomWaves(ctx as unknown as BaseAudioContext, bus, voices as never, pairs, importShapes);
   const draw = (f: (i: number) => number) => {
     for (let i = 0; i < SHAPE_POINTS; i++) { bus.set(drawPointId('osc1', i), f(i)); waves.redraw('osc1'); }
   };
-  return { bus, voices, ctx, waves, importShapes, draw };
+  return { bus, voices, pairs, ctx, waves, importShapes, draw };
 }
 const settle = () => vi.advanceTimersByTimeAsync(0);
 

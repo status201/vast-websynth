@@ -19,6 +19,9 @@
  * every instance. A linear-phase kernel needs lookahead, so both outputs are
  * delayed by its half-length — the same delay on both, so the pair stays aligned.
  *
+ * A custom wave (custom-waves.md) is read from band-limited tables the main thread
+ * posts. It has no edges of its own, so only a sync reset needs a residual.
+ *
  * Musical, stable, cheap (ADR-010): cost follows events per second, not the
  * sample rate; every increment is clamped below Nyquist and every param is
  * guarded against NaN, so the output is bounded for any input.
@@ -30,6 +33,8 @@ const SINE = 0;
 const TRI = 1;
 const SAW = 2;
 const SQUARE = 3;
+/** From here up a wave is a posted shape (custom-waves.md REQ-the-pair-reads-band-limited-tables). */
+const TABLE = 4;
 
 /** `mode`: 0 = free-running (no sync, and the sync offset ignored: the slave is
  *  plain OSC 2 — REQ-the-pair-free-runs-for-a-pulse-carrier), 1 = hard, 2 = soft. */
@@ -176,14 +181,66 @@ function innerBreak(wave, width) {
  *  the overshoot, a saw at 1 plus it, and sine and triangle at 1. */
 function nativeLevel(wave, width) {
   if (wave === SQUARE) return 1 / (2 * width + FREE_OVERSHOOT);
-  if (wave === SAW) return 1 / (1 + FREE_OVERSHOOT);
+  if (wave === SAW || wave >= TABLE) return 1 / (1 + FREE_OVERSHOOT);
   return 1;
 }
 
 const EPS = 1e-9;
+/** Any stored wave index fits: a custom one past it would read as another wave. */
+const WAVE_MAX = 255;
 
+/** `shape`, and where in its tables it reads: `lv` and the next one, mixed by `mix`. */
 function makeOsc() {
-  return { p: 0, wave: SAW, width: 0.5 };
+  return { p: 0, wave: SAW, width: 0.5, shape: null, lv: 0, mix: 0 };
+}
+
+/** The highest partial a table may play, as a fraction of the sample rate. */
+const TABLE_CEIL = 0.45;
+
+/** What osc1 and osc2 may play, shared by every pair of the context
+ *  (custom-waves.md REQ-one-table-serves-every-pair). */
+const shapes = [null, null];
+
+function takeShape({ osc, wave, tops, data }) {
+  shapes[osc] = {
+    wave, data,
+    n: data.length / tops.length - 1,
+    // Table i is free of aliases up to this increment.
+    limit: Float64Array.from(tops, (top) => TABLE_CEIL / top),
+  };
+}
+
+/** Choose the two tables for `inc`. Both are safe there, and the mix is continuous in `inc`. */
+function pickTables(o, inc) {
+  const limit = o.shape.limit;
+  const top = limit.length - 2;
+  let l = o.lv < top ? o.lv : top;
+  while (l < top && inc > limit[l]) l++;
+  while (l > 0 && inc <= limit[l - 1]) l--;
+  const lo = l > 0 ? limit[l - 1] : 0;
+  const mix = (inc - lo) / (limit[l] - lo);
+  o.lv = l;
+  o.mix = mix < 1 ? mix : 1;
+}
+
+/** A posted shape is levelled like a native wave; scaled as the naive saw is, so
+ *  `nativeLevel` brings both back. */
+const TABLE_GAIN = 1 + FREE_OVERSHOOT;
+
+function tableAt(o, p) {
+  const { data, n } = o.shape;
+  const x = (p - Math.floor(p)) * n;
+  const i = x | 0;
+  const f = x - i;
+  const a = o.lv * (n + 1) + i;
+  const b = a + n + 1;
+  const va = data[a] + (data[a + 1] - data[a]) * f;
+  const vb = data[b] + (data[b + 1] - data[b]) * f;
+  return (va + (vb - va) * o.mix) * TABLE_GAIN;
+}
+
+function valueAt(o, p) {
+  return o.wave < TABLE ? value(o.wave, p, o.width) : tableAt(o, p);
 }
 
 class SyncOscProcessor extends AudioWorkletProcessor {
@@ -202,8 +259,8 @@ class SyncOscProcessor extends AudioWorkletProcessor {
       // Linear FM of the slave by the master, as an index relative to the master's
       // frequency — the same β the native path uses (cross-modulation.md REQ-fm-reaches-the-sync-pair).
       { name: 'fm', defaultValue: 0, minValue: -FM_MAX, maxValue: FM_MAX, automationRate: 'a-rate' },
-      { name: 'wave1', defaultValue: SAW, minValue: 0, maxValue: 3, automationRate: 'k-rate' },
-      { name: 'wave2', defaultValue: SAW, minValue: 0, maxValue: 3, automationRate: 'k-rate' },
+      { name: 'wave1', defaultValue: SAW, minValue: 0, maxValue: WAVE_MAX, automationRate: 'k-rate' },
+      { name: 'wave2', defaultValue: SAW, minValue: 0, maxValue: WAVE_MAX, automationRate: 'k-rate' },
       { name: 'width1', defaultValue: 0.5, minValue: 0.5, maxValue: 0.95, automationRate: 'k-rate' },
       { name: 'width2', defaultValue: 0.5, minValue: 0.5, maxValue: 0.95, automationRate: 'k-rate' },
       { name: 'mode', defaultValue: MODE_HARD, minValue: 0, maxValue: 2, automationRate: 'k-rate' },
@@ -252,6 +309,7 @@ class SyncOscProcessor extends AudioWorkletProcessor {
     // read from the `active` param each block; this is what the last block saw,
     // so waking resets the correction rings exactly once.
     this.active = true;
+    this.port.onmessage = (e) => takeShape(e.data);
   }
 
   reset() {
@@ -330,13 +388,15 @@ class SyncOscProcessor extends AudioWorkletProcessor {
       }
       // Crossing: the wrap at 1, or the interior breakpoint.
       const wrap = bp === 1;
-      const before = wrap ? 1 - EPS : bp - EPS;
-      const after = wrap ? EPS : bp + EPS;
-      const dv = value(o.wave, after, o.width) - value(o.wave, before, o.width);
-      const ds = (slope(o.wave, after) - slope(o.wave, before)) * inc;
-      // A sine's wrap is smooth: nothing to correct, so skip the taps.
-      if (dv > 1e-7 || dv < -1e-7 || ds > 1e-9 || ds < -1e-9) {
-        this.edge(acc, tHit, dv, ds, 0, soft);
+      if (o.wave < TABLE) {
+        const before = wrap ? 1 - EPS : bp - EPS;
+        const after = wrap ? EPS : bp + EPS;
+        const dv = value(o.wave, after, o.width) - value(o.wave, before, o.width);
+        const ds = (slope(o.wave, after) - slope(o.wave, before)) * inc;
+        // A sine's wrap is smooth: nothing to correct, so skip the taps.
+        if (dv > 1e-7 || dv < -1e-7 || ds > 1e-9 || ds < -1e-9) {
+          this.edge(acc, tHit, dv, ds, 0, soft);
+        }
       }
       if (wrap) {
         o.p = 0;
@@ -354,13 +414,21 @@ class SyncOscProcessor extends AudioWorkletProcessor {
   /**
    * A wave or width change between blocks is a jump at the current phase like any
    * other. Only the value is corrected — the slope change of a wave switch is a
-   * one-off, far smaller than the step itself.
+   * one-off, far smaller than the step itself. A custom wave whose tables have not
+   * arrived leaves the old one playing (custom-waves.md REQ-one-table-serves-every-pair).
    */
-  retarget(o, acc, wave, width) {
-    if (wave === o.wave && width === o.width) return;
-    const dv = value(wave, o.p, width) - value(o.wave, o.p, o.width);
+  retarget(o, acc, wave, width, posted) {
+    let shape = null;
+    if (wave >= TABLE) {
+      if (posted !== null && posted.wave === wave) shape = posted;
+      else { wave = o.wave; shape = o.shape; }
+    }
+    if (wave === o.wave && width === o.width && shape === o.shape) return;
+    const was = valueAt(o, o.p);
     o.wave = wave;
     o.width = width;
+    o.shape = shape;
+    const dv = valueAt(o, o.p) - was;
     // Just before this block's first sample, so that sample carries the new shape.
     if (dv !== 0) this.emit(acc, 1 - 1e-9, dv, 0);
   }
@@ -373,10 +441,24 @@ class SyncOscProcessor extends AudioWorkletProcessor {
    */
   syncSlave(u, inc) {
     const s = this.s;
+    if (s.wave >= TABLE) { this.syncTable(u, inc); return; }
     const dv = value(s.wave, EPS, s.width) - value(s.wave, s.p, s.width);
     const ds = (slope(s.wave, EPS) - slope(s.wave, s.p)) * inc;
     const dc = (curve(s.wave, EPS) - curve(s.wave, s.p)) * inc * inc;
     this.edge(this.acc1, u, dv, ds, dc, this.soft);
+    s.p = 0;
+  }
+
+  /** `syncSlave` for a posted shape: its slope and curvature are read off the table, one entry apart. */
+  syncTable(u, inc) {
+    const s = this.s;
+    const h = 1 / s.shape.n;
+    const a0 = tableAt(s, -h), a1 = tableAt(s, 0), a2 = tableAt(s, h);
+    const b0 = tableAt(s, s.p - h), b1 = tableAt(s, s.p), b2 = tableAt(s, s.p + h);
+    const k = inc / h;
+    const ds = ((a2 - a0) - (b2 - b0)) * 0.5 * k;
+    const dc = ((a2 - 2 * a1 + a0) - (b2 - 2 * b1 + b0)) * k * k;
+    this.edge(this.acc1, u, a1 - b1, ds, dc, this.soft);
     s.p = 0;
   }
 
@@ -458,8 +540,9 @@ class SyncOscProcessor extends AudioWorkletProcessor {
     const soft = (this.soft = mode === MODE_SOFT);
     const synced = mode === MODE_HARD || soft;
 
-    this.retarget(this.m, this.acc0, w1, pw1);
-    this.retarget(this.s, this.acc1, w2, pw2);
+    this.retarget(this.m, this.acc0, w1, pw1, shapes[0]);
+    this.retarget(this.s, this.acc1, w2, pw2, shapes[1]);
+    const mTable = this.m.wave >= TABLE, sTable = this.s.wave >= TABLE;
 
     // Level gains, ramped linearly across the block from where the last one ended.
     const t0 = synced ? 1 : nativeLevel(this.m.wave, this.m.width);
@@ -503,7 +586,11 @@ class SyncOscProcessor extends AudioWorkletProcessor {
       b = b > -FM_MAX ? (b < FM_MAX ? b : FM_MAX) : (b <= -FM_MAX ? -FM_MAX : 0);
       if (b !== 0) sInc += b * mInc * this.mPrev;
       mInc = mInc > 0 ? (mInc < maxInc ? mInc : maxInc) : 0;
-      sInc = sInc > 0 ? (sInc < maxInc ? sInc : maxInc) : 0;
+      sInc = sInc > 0 ? (sInc < maxInc ? sInc : maxInc)
+        // Through zero (custom-waves.md REQ-a-custom-carrier-is-through-zero); NaN is still 0.
+        : sTable && sInc < 0 ? (sInc > -maxInc ? sInc : -maxInc) : 0;
+      if (mTable) pickTables(this.m, mInc);
+      if (sTable) pickTables(this.s, sInc < 0 ? -sInc : sInc);
       this.wInc = sNom > mInc ? sNom : mInc;
 
       const reset = this.advance(this.m, this.acc0, 0, 1, mInc, false);
@@ -516,11 +603,13 @@ class SyncOscProcessor extends AudioWorkletProcessor {
         this.advance(this.s, this.acc1, 0, 1, sInc, soft);
       }
 
+      if (sTable && this.s.p < 0) this.s.p += 1;
+
       const slot = this.n & RING_MASK;
-      const mv = value(this.m.wave, this.m.p, this.m.width);
+      const mv = mTable ? tableAt(this.m, this.m.p) : value(this.m.wave, this.m.p, this.m.width);
       this.mPrev = mv * mGain;
       this.acc0[slot] += mv;
-      this.acc1[slot] += value(this.s.wave, this.s.p, this.s.width);
+      this.acc1[slot] += sTable ? tableAt(this.s, this.s.p) : value(this.s.wave, this.s.p, this.s.width);
       const outSlot = (this.n - half) & RING_MASK;
       const y0 = this.acc0[outSlot];
       const x1 = this.acc1[outSlot];
@@ -579,7 +668,7 @@ function finiteOr(v, d) {
 
 function waveIndex(v) {
   const i = Math.round(finiteOr(v, SAW));
-  return i < 0 ? 0 : i > 3 ? 3 : i;
+  return i < 0 ? 0 : i > WAVE_MAX ? WAVE_MAX : i;
 }
 
 // 0.5..0.95 mirrors PWM_MIN_WIDTH / PWM_MAX_WIDTH in src/audio/oscillator.ts, which a

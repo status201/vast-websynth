@@ -2,7 +2,8 @@ import { SyncOscNode } from './sync-osc/node';
 import type { Voice } from './voice';
 import { PWM_MIN_WIDTH } from './oscillator';
 import { SQUARE_WAVE } from './waves';
-import { oscWaveIndex } from '../state/osc-waves';
+import { FIRST_CUSTOM_WAVE, oscWaveIndex, type DrawOsc } from '../state/osc-waves';
+import type { ShapeTables } from '../state/wave-shapes';
 import { PAIR_RELEASE_HOLD_MS } from './cross-mod';
 
 /** What the policy asks of each voice. */
@@ -26,6 +27,8 @@ export interface OscPairPolicyDeps {
  *   attaches one pair per voice, once.
  * - **FM is in use** while the OSC 1 FM knob is up or a matrix row targets `fm`
  *   (cross-modulation.md REQ-cross-mod-disconnects-when-unused).
+ * - **An FM'd custom wave runs in the pair** (custom-waves.md
+ *   REQ-a-custom-wave-moves-into-the-pair).
  * - **An FM'd pulse runs in the pair** (cross-modulation.md
  *   REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair): FM onto a square whose
  *   width can move frees the pair, because on Gecko each width swap on an FM'd
@@ -46,6 +49,11 @@ export class OscPairPolicy {
   /** The pending release of a freed pair; a predicate back to true cancels it. */
   private releaseTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Any pair: a shape posted through one reaches them all. */
+  private poster: SyncOscNode | null = null;
+  /** Posts what each oscillator last played, for pairs that come later. */
+  private readonly shapes = new Map<DrawOsc, (to: SyncOscNode) => void>();
+
   constructor(private readonly deps: OscPairPolicyDeps) {}
 
   /**
@@ -58,7 +66,10 @@ export class OscPairPolicy {
     const { ctx, voices } = this.deps;
     this.syncReady ??= SyncOscNode.loadModule(ctx)
       .then(
-        () => { for (const v of voices) v.attachSync(SyncOscNode.create(ctx)); },
+        () => {
+          for (const v of voices) v.attachSync((this.poster = SyncOscNode.create(ctx)));
+          for (const post of this.shapes.values()) post(this.poster!);
+        },
         (err: unknown) => {
           this.syncReady = null;
           console.warn('[sync] the sync worklet failed to load; sync stays off until it is switched on again', err);
@@ -68,6 +79,16 @@ export class OscPairPolicy {
         console.warn('[sync] building the sync pairs failed; sync stays off', err);
       });
     return this.syncReady;
+  }
+
+  /**
+   * A custom wave started playing on `osc`. Its tables are built only once there is a
+   * pair to read them (custom-waves.md REQ-one-table-serves-every-pair).
+   */
+  setShape(osc: DrawOsc, wave: number, build: () => ShapeTables): void {
+    const post = (to: SyncOscNode): void => to.postShape(osc === 'osc1' ? 0 : 1, wave, build());
+    this.shapes.set(osc, post);
+    if (this.poster) post(this.poster);
   }
 
   /** `osc1.fm`: every voice gets the index, then FM's in-use answer is re-asked. */
@@ -103,8 +124,8 @@ export class OscPairPolicy {
    * through 0.5 does not toggle the pair (and pay the natives' catch-up each time).
    */
   refreshPairFree(): void {
-    const want = this.fmInUse && this.osc2Wave === SQUARE_WAVE
-      && (this.osc2Width > PWM_MIN_WIDTH || this.deps.pwmOwned());
+    const want = this.fmInUse && (this.osc2Wave >= FIRST_CUSTOM_WAVE
+      || (this.osc2Wave === SQUARE_WAVE && (this.osc2Width > PWM_MIN_WIDTH || this.deps.pwmOwned())));
     if (want) {
       if (this.releaseTimer !== null) {
         clearTimeout(this.releaseTimer);

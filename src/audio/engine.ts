@@ -460,7 +460,7 @@ export class Engine {
       fmRouted: () => this.modMatrix.usesDest(MOD_DST.fm),
       pwmOwned: () => this.pwm.pwmOwner !== null,
     });
-    this.waves = new CustomWaves(this.ctx, this.bus, this.voices);
+    this.waves = new CustomWaves(this.ctx, this.bus, this.voices, this.pairs);
     this.pwm = new PwmDriver(this.voices, () => this.ctx.currentTime, () => this.pairs.refreshPairFree());
 
     // Arrangement first so its clock tick runs before the machines read
