@@ -131,11 +131,13 @@ describe('patchSnapshot', () => {
 });
 
 describe('isPatchParam', () => {
-  it('treats synth voice + synth FX + master volume as patch edits', () => {
+  it('treats synth voice + synth FX + arp + master volume as patch edits', () => {
     for (const id of [
       'osc1.wave', 'sub.level', 'unison.voices', 'analog.drift', 'mixer.glide',
       'voicing.mode', 'filter.cutoff', 'env.amp.attack', 'lfo.rate',
       'fx.dist.on', 'fx.reverb.mix', 'master.volume',
+      // The arp is part of a sound (arpeggiator.md REQ-the-arp-is-part-of-the-sound).
+      'arp.on', 'arp.pattern', 'arp.rate', 'arp.octaves', 'arp.gate',
     ]) {
       expect(isPatchParam(id), id).toBe(true);
     }
@@ -143,7 +145,7 @@ describe('isPatchParam', () => {
 
   it('excludes song-level machines and transient performance params', () => {
     for (const id of [
-      'transport.bpm', 'arp.on', 'seq.on', 'drum.t0.vol', 'sampler.master',
+      'transport.bpm', 'seq.on', 'drum.t0.vol', 'sampler.master',
       'fx.drum.delay.on', 'fx.sampler.reverb.mix',
       'master.pitchBend', 'master.modWheel', 'fx.djfilter', 'keyboard.transpose',
     ]) {

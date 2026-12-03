@@ -343,7 +343,9 @@ ${filterModelNote()}
   and often deliberate to set a param that makes no sound on playback: "arp.on": 1 arms the arpeggiator
   for whoever holds a key over the running song (the arp follows the keyboard/MIDI, never the sequencer),
   and an effect left bypassed or at "mix": 0 is staged for the XY pad or a motion lane to open up. Do not
-  "fix" these by removing them; say in your reply what you armed and how to play it.
+  "fix" these by removing them; say in your reply what you armed and how to play it. The arp belongs to
+  the song's SOUND: picking another preset switches it off, and picking the song's own name in the preset
+  list arms it again.
 - An automation target — "xy", a per-bank "assign", or a "motionTracks" param — must name a REAL param id
   from PARAMS below. An id that does not exist is not an error, but nothing will move: validate_song
   reports it as a warning, so check those before you call a song done.
@@ -463,7 +465,8 @@ export function buildPresetGuide(bus: ParamBus, origin?: string): string {
 
   return `OUTPUT RULES
 - Respond with exactly ONE JSON object and nothing else — no markdown fences, no commentary, no questions.
-- A preset is a SOUND, not a song: oscillators, filter, envelopes, LFO, voicing and the synth insert FX.
+- A preset is a SOUND, not a song: oscillators, filter, envelopes, LFO, voicing, the synth insert FX and
+  the arpeggiator.
   It carries no notes, no patterns and no tempo — those belong to a song file (ask for the song format).
 - "params" is SPARSE: set only what shapes the sound you were asked for. Everything you omit is filled
   from the synth's own defaults on import, so the patch is always complete and never inherits leftovers
@@ -521,6 +524,10 @@ ${filterModelNote()}
 - EVERY synth insert effect is gated by its own ".on" flag — "fx.delay.time" does nothing while
   "fx.delay.on" is 0. Set the flag AND the parameters, and set unused effects' flags to 0 explicitly
   so the patch sounds the same wherever it is loaded.
+- The arpeggiator ("arp.*") is part of the sound. "arp.on": 1 arms it: holding keys then plays them as a
+  pattern ("arp.pattern", "arp.rate", "arp.octaves", "arp.gate") and starts the transport, so only arm it
+  for a sound meant to be arpeggiated (plucks, sequences), and say so in the preset's name or your reply.
+  A preset without "arp.on" loads with the arp off.
 - Acid: saw osc1, mono, high resonance (2.5+), short filter decay, high envAmount, some Dirt (fx.dist).
   Reese: two detuned saws an octave down + sub. Rhodes/bells: sine osc + long decay, sustain 0.
 - Only the parameters below belong in a preset. Any other id (the song's machines, tempo, key or

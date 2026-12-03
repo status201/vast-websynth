@@ -67,3 +67,22 @@ describe('apply-then-pin (presets.md REQ-a-songs-sound-is-a-selectable-entry)', 
     expect(bus.get(ID)).not.toBe(40);   // never Song A's value
   });
 });
+
+// arpeggiator.md REQ-the-arp-is-part-of-the-sound: the arp is part of the pinned sound,
+// so a demo that ships armed is armed again when its sound is re-selected after
+// a preset without arp settings switched it off.
+describe('the pin carries the arp (arpeggiator.md REQ-the-arp-is-part-of-the-sound)', () => {
+  it('re-selecting an armed song’s sound re-arms the arp', () => {
+    const { bus, session, load } = rig();
+    const f = fixtureSong();
+    const ARP = { 'arp.on': 1, 'arp.pattern': 2, 'arp.rate': 3, 'arp.octaves': 2, 'arp.gate': 0.4 };
+    load({ ...f, name: 'Armed', params: { ...f.params, ...ARP } });
+    expect(session.songSound!.patch).toMatchObject(ARP);
+
+    Presets.apply(bus, { 'filter.cutoff': 70 });   // a preset that holds no arp
+    expect(bus.get('arp.on')).toBe(0);
+
+    Presets.apply(bus, session.songSound!.patch);
+    for (const [id, v] of Object.entries(ARP)) expect(bus.get(id), id).toBe(v);
+  });
+});

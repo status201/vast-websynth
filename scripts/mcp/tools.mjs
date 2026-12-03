@@ -210,7 +210,7 @@ export function makeTools(core, opts = {}) {
         'Get the complete synth parameter catalogue as structured JSON: every parameter id with its ' +
         'min/max/default, its taper/curve/unit, and — for a choice parameter — the value map its ' +
         'stored index refers to. Each entry has patch:true if it belongs to a SOUND (a preset) or ' +
-        'patch:false if it is song-level (transport, arp, sequencer, drums, sampler). Use this when ' +
+        'patch:false if it is song-level (transport, key, sequencer, drums, sampler, motion). Use this when ' +
         'you need ranges to compute against; use get_preset_format / get_song_format for the prose ' +
         'guides that teach how to write a file.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },

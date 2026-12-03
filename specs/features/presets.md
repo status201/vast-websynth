@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 22
+version: 23
 owner: core
 related:
   - architecture
@@ -69,7 +69,8 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   model, in model order (`hollow`, `rasp`, `squelch`, `vox`, `breath`, `tank`;
   [filter-models](filter-models.md)), and five for FM (`tines`, `chime`,
   `growl`), ring mod (`clang`) and hard sync (`tear`)
-  ([cross-modulation](cross-modulation.md), [oscillator-sync](oscillator-sync.md)).
+  ([cross-modulation](cross-modulation.md), [oscillator-sync](oscillator-sync.md)),
+  and the arp (`cascade`).
   Each sound's character is written beside it in `factory-presets.ts`.
 - **REQ-a-factory-preset-sets-the-full-sound** — Every factory preset sets the
   **full sound** (all osc/sub/unison/ drift/mixer/glide/filter/env/LFO params —
@@ -80,14 +81,15 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   - The loader also resets what a preset omits
     (REQ-loading-a-preset-starts-from-the-default-sound), but a bank file must
     stand on its own, and every new param can slip it, so a test pins it.
-  - Every bank pins `osc1.fm`, `osc1.ring`, `osc2.sync`, both `pulseWidth`s and the
-    six `mod.N.src` unconditionally, from one shared `PLAIN_VOICE` baseline each
-    bank spreads first (it also carries the values most banks share: no sub, one
-    unison voice, both LFOs parked), so each bank lists only what defines it and
-    the bank stays small (REQ-the-factory-bank-loads-after-boot).
+  - Every bank pins `osc1.fm`, `osc1.ring`, `osc2.sync`, both `pulseWidth`s, the
+    six `mod.N.src` and `arp.on` unconditionally, from one shared `PLAIN_VOICE`
+    baseline each bank spreads first (with the values most banks share), so each
+    bank lists only what defines it and the bank stays small
+    (REQ-the-factory-bank-loads-after-boot).
     `fx.reverb.on` is kept in every bank: an effect on by default would switch on,
     unasked, in a bank that forgot it.
   - **Engaged-only sub-params.** `osc2.syncPitch`, a matrix row's `dst` / `amt`,
+    the arp's settings,
     and every FX sub-param including its tempo lock (a bank that sets
     `fx.delay.on: 1` also sets `fx.delay.sync`, [tempo-lock](tempo-lock.md)
     REQ-sync-defaults-to-free) are pinned only where the switch is engaged; a
@@ -149,14 +151,15 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   its default.
 - **REQ-a-preset-is-only-a-sound** — **A preset holds a sound and nothing
   else.** One predicate, `isPatchParam` (`preset-session.ts`), decides what a
-  sound is: the synth voice and its FX, not the song's machines, the key or the
+  sound is: the synth voice, its FX and its arp ([arpeggiator](arpeggiator.md)
+  REQ-the-arp-is-part-of-the-sound), not the song's machines, the key or the
   master compressor (REQ-loading-a-preset-starts-from-the-default-sound).
   `Presets.capture` keeps only those (`patchSnapshot`), `Presets.apply` resets
   and applies only those, dropping any other id from the snapshot it is given,
   and expansion fills in only those. The dirty marker, the song pin, the
   parameter catalogue and the preset guide use the same predicate, so they cannot
   disagree. So Save, Export and loading agree, and a preset picked mid-song never
-  moves the tempo or the key, switches the arp, sequencers or motion lanes, or
+  moves the tempo or the key, switches the sequencers or motion lanes, or
   changes the drum and sampler buses' FX. Re-selecting a song's own sound leaves
   its key alone too, as it leaves its tempo. An older or hand-written file may still
   carry song-level keys: they stay in the file, are ignored on load, and the import
@@ -230,11 +233,11 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   ([dropdown](dropdown.md) REQ-a-list-can-be-split-by-dividers). Selecting it re-applies that patch exactly as
   REQ-loading-a-preset-is-a-bulk-apply applies a preset, baselines included.
   - **Patch params only.** What is pinned is `patchSnapshot(bus.snapshot())` —
-    the ids `isPatchParam` accepts (synth voice + synth FX + master volume),
-    already the definition the dirty marker uses. So `transport.bpm`, the drum
-    kit, the sampler and the sequencer are *not* restored: comparing sounds
-    mid-demo must not silently undo a tempo tweak or a drum edit. Returning to
-    the song's **arrangement** is what a song load is for; this is its sound.
+    the ids `isPatchParam` accepts, already the definition the dirty marker
+    uses. So `transport.bpm`, the drum kit, the sampler and the sequencer are
+    *not* restored: comparing sounds mid-demo must not silently undo a tempo
+    tweak or a drum edit. Returning to the song's **arrangement** is what a song
+    load is for; this is its sound.
   - **Captured after the apply, not from `file.params`.** `Song.apply` runs
     `bus.resetDefaults()` then `bus.restore(file.params)`, so the post-apply
     snapshot is the *effective* patch. Reading `file.params` instead would pin a
@@ -261,7 +264,7 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
 
 - **REQ-motion-is-not-part-of-a-sound** — **The motion sequencer is not
   part of a sound.** `motion.` is in `NON_PATCH_PREFIXES` with `transport.`,
-  `arp.`, `seq.`, `drum.` and `sampler.` ([meter](meter.md)
+  `seq.`, `drum.` and `sampler.` ([meter](meter.md)
   REQ-motion-joins-the-non-patch-prefixes), so auditioning a sound never switches a
   song's automation off. An old preset carrying `motion.*` keys keeps them in its
   file; they are ignored on load (REQ-a-preset-is-only-a-sound).
@@ -339,7 +342,7 @@ preset-file.ts:  # PURE: no localStorage, no DOM, no ParamBus
   sameSnapshot(a, b): boolean                 # rounded-value equality (REQ-modified-is-computed-not-tracked)
 
 preset-session.ts:  # PURE: no localStorage, no DOM
-  isPatchParam(id): boolean                   # synth voice + synth FX + master volume; not the key or master compressor
+  isPatchParam(id): boolean                   # what a sound is (REQ-a-preset-is-only-a-sound)
   patchSnapshot(snap): Snapshot               # the isPatchParam half of a snapshot
   PresetSession:
     label / dirty / display                   # display = label + ' *' once dirty
@@ -540,7 +543,7 @@ Scenario: Loading a preset leaves the song alone (regression, REQ-a-preset-is-on
   And the song now plays at 140 BPM with the drum machine on
   When the preset is loaded
   Then the tempo is still 140 BPM and the drum machine still on
-  And a preset saved now holds no transport, arp, seq, drum, sampler or motion key
+  And a preset saved now holds no transport, seq, drum, sampler or motion key
   # Found in the pre-release sweep: capture() took the whole bus and apply()
   # restored every key, so the song snapped back to its state at save time.
 # pinned by: tests/state/preset.test.ts

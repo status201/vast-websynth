@@ -502,4 +502,23 @@ export const FACTORY: FactoryBank = {
     'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.55, 'fx.reverb.mix': 0.32,
     'master.volume': 0.8, 'voicing.mode': 0,
   },
+  // The arp showcase (arpeggiator.md REQ-the-arp-is-part-of-the-sound): it loads armed, so
+  // holding a chord scatters its notes at random over two octaves in short 16ths.
+  cascade: {
+    ...PLAIN_VOICE,
+    // A bright pluck: saw plus a quiet square an octave up, a resonant filter
+    // snapped open by a short envelope, and next to no sustain, so each arp note
+    // is a separate pluck. A ping-pong echo on the dotted 1/8, its stereo spread at
+    // full CHAR, throws each one across the field into a cascade.
+    'osc1.wave': 2, 'osc1.level': 0.7,
+    'osc2.wave': 3, 'osc2.octave': 1, 'osc2.detune': 6, 'osc2.level': 0.25,
+    'filter.cutoff': 80, 'filter.resonance': 1.4, 'filter.drive': 1.2, 'filter.envAmount': 34,
+    'env.amp.attack': 0.001, 'env.amp.decay': 0.22, 'env.amp.sustain': 0.1, 'env.amp.release': 0.18,
+    'env.fil.decay': 0.14, 'env.fil.sustain': 0.0, 'env.fil.release': 0.15,
+    'fx.delay.on': 1, 'fx.delay.type': 1, 'fx.delay.char': 1,
+    'fx.delay.time': 0.375, 'fx.delay.sync': 11, 'fx.delay.feedback': 0.35, 'fx.delay.mix': 0.25,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.45, 'fx.reverb.mix': 0.2,
+    'arp.on': 1, 'arp.pattern': 3, 'arp.rate': 2, 'arp.octaves': 2, 'arp.gate': 0.1,
+    'master.volume': 0.8,
+  },
 };

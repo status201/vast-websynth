@@ -3,7 +3,7 @@
 ```yaml
 id: arpeggiator
 status: implemented
-version: 6
+version: 7
 owner: core
 related:
   - architecture
@@ -20,6 +20,7 @@ source:
   - src/audio/engine-params.ts  # bindMachineParams, called from Engine.subscribeParams
   - src/ui/panels/arp-panel.ts
   - src/ui/machine-status.ts   # readArpStatus / subscribeArpStatus (REQ-armed-arp-is-visible-outside-the-tab)
+  - src/state/preset-session.ts  # isPatchParam: the arp is part of a sound (REQ-the-arp-is-part-of-the-sound)
 ```
 
 A held-note arpeggiator that owns note triggering while engaged and can auto-start
@@ -157,6 +158,20 @@ releasing the last key stops it again (only if the arp was what started it).
   far ([untrusted-input](untrusted-input.md) REQ-payload-values-are-bounded keeps every other
   note path inside 0..127).
 
+- **REQ-the-arp-is-part-of-the-sound** — **The arp is part of the sound**, so
+  a preset can ship with an arp ready to play (the factory `cascade` does). The
+  five `arp.*` params are patch params (`isPatchParam`,
+  [presets](presets.md) REQ-a-preset-is-only-a-sound): Save keeps them even
+  while `arp.on` is 0, as it keeps a bypassed effect's settings; a load applies
+  them; an edit marks the preset selector `*`; and a loaded song's pinned sound
+  holds them, so re-selecting an armed demo's sound re-arms it. A song stores
+  and restores them as it always has, so the song format does not change.
+  A preset holding no arp settings, which is every preset saved before this,
+  loads with the arp **off** and its settings at their defaults
+  ([presets](presets.md) REQ-loading-a-preset-starts-from-the-default-sound).
+  That goes through `setEnabled(false)`, which hands back a transport the arp
+  auto-started (REQ-a-held-key-starts-the-transport).
+
 ## Technical design
 
 ### Contract / public interface
@@ -287,7 +302,33 @@ Scenario: The next arp note does not cut another source's note on the last pitch
   Then the arp releases nothing but the note it just played, at that note's gate end
   And the sequencer's C4 keeps sounding
 # pinned by: tests/audio/transport/arpeggiator.test.ts
+
+Scenario: A preset carries its arp, armed or not (REQ-the-arp-is-part-of-the-sound)
+  Given the arp is set to up-down, 1/8, three octaves, gate 0.3
+  When the sound is saved with the arp off, and again with it on
+  Then each saved preset holds all five arp params
+  And loading either one after another preset restores them exactly
+# pinned by: tests/state/preset.test.ts
+
+Scenario: A preset without arp settings switches the arp off (REQ-the-arp-is-part-of-the-sound, regression)
+  Given the arp is on at 1/32 over four octaves
+  When a preset that holds no arp key is loaded
+  Then arp.on is 0 and the pattern, rate, octaves and gate are at their defaults
+# pinned by: tests/state/preset.test.ts
+
+Scenario: Re-selecting an armed song's sound re-arms the arp (REQ-the-arp-is-part-of-the-sound)
+  Given a song saved with arp.on 1 has been applied and pinned
+  When a preset without arp settings is loaded, switching the arp off
+  And the song's pinned sound is selected again
+  Then arp.on is 1 with the song's arp settings
+# pinned by: tests/state/song-pin.test.ts
+
+Scenario: Every factory bank pins the arp switch (REQ-the-arp-is-part-of-the-sound)
+  Given every factory bank
+  Then each one sets arp.on, and one that arms the arp sets all four settings
+# pinned by: tests/state/preset.test.ts
 ```
+
 
 ## Tests & verification
 

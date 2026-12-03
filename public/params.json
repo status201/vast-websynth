@@ -2145,7 +2145,7 @@
       "min": 0,
       "max": 1,
       "default": 0,
-      "patch": false,
+      "patch": true,
       "step": 1,
       "taper": "discrete",
       "labels": [
@@ -2158,7 +2158,7 @@
       "min": 0,
       "max": 4,
       "default": 0,
-      "patch": false,
+      "patch": true,
       "step": 1,
       "taper": "discrete",
       "labels": [
@@ -2174,7 +2174,7 @@
       "min": 0,
       "max": 3,
       "default": 2,
-      "patch": false,
+      "patch": true,
       "step": 1,
       "taper": "discrete",
       "labels": [
@@ -2189,7 +2189,7 @@
       "min": 1,
       "max": 4,
       "default": 1,
-      "patch": false,
+      "patch": true,
       "step": 1
     },
     {
@@ -2197,7 +2197,7 @@
       "min": 0.05,
       "max": 1,
       "default": 0.5,
-      "patch": false
+      "patch": true
     },
     {
       "id": "mod.0.src",

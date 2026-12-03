@@ -199,6 +199,11 @@ describe('semantic layer (with a bus)', () => {
     expect(res.ok && res.warnings).toBeUndefined();
   });
 
+  it('an arp setting is part of a sound, not a warning (arpeggiator.md REQ-the-arp-is-part-of-the-sound)', () => {
+    const res = validatePresetPayload(PRESET({ 'filter.cutoff': 80, 'arp.on': 1, 'arp.octaves': 2 }), bus());
+    expect(res.ok && res.warnings).toBeUndefined();
+  });
+
   // The strongest pin available: the shipped sounds must satisfy the contract
   // agents are asked to satisfy.
   it('every factory preset validates cleanly', () => {

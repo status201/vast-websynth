@@ -36,6 +36,9 @@ export const PLAIN_VOICE: Snapshot = {
   ...Object.fromEntries(Array.from({ length: MOD_ROWS }, (_, n) => [`mod.${n}.src`, MOD_SRC.off])),
   'fx.eq.on': 0, 'fx.dist.on': 0, 'fx.wah.on': 0, 'fx.phaser.on': 0, 'fx.flanger.on': 0, 'fx.chorus.on': 0,
   'fx.delay.on': 0, 'fx.duck.on': 0,
+  // The arp is part of a sound (arpeggiator.md REQ-the-arp-is-part-of-the-sound): off in
+  // every bank but one that arms it, which then sets its four settings too.
+  'arp.on': 0,
   // Shared
   'osc1.octave': 0, 'osc1.detune': 0,
   'sub.wave': 0, 'sub.octave': -1, 'sub.level': 0,
