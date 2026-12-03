@@ -543,7 +543,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<em>morph 1</em> or <em>morph 2</em> in the mod matrix to make the tone open and close.</li>' +
       '</ul>' +
       '<p><strong>Draw your own:</strong> pick DRAW, then tap the wave button. Draw one cycle by ' +
-      'hand, drag the harmonic bars, or type a formula such as <em>sin(x) + sin(3x)/3</em>. You can ' +
+      'hand, drag the harmonic bars, or type a formula such as <em>sin(x) + sin(3x)/3</em>. <em>Try a ' +
+      'function</em> has ready-made ones that say what they are good for. You can ' +
       'keep playing while you draw, and the wave is saved with your sound.</p>' +
       '<p>OSC 1 can also <em>shape</em> OSC 2. These two knobs are its outputs into OSC 2:</p>' +
       '<ul>' +

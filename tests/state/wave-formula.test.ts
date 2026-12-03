@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { parseFormula, FORMULA_FUNCTIONS } from '../../src/state/wave-formula';
+import { parseFormula, FORMULA_FUNCTIONS, FORMULA_PRESETS } from '../../src/state/wave-formula';
 import { MAX_FORMULA_CHARS } from '../../src/state/limits';
+import { barsOf, formulaPoints } from '../../src/state/wave-edit';
 
 /** specs/features/wave-editor.md REQ-a-formula-fills-the-points. */
 
@@ -56,6 +57,17 @@ describe('parseFormula', () => {
   it('survives the deepest nesting the cap allows', () => {
     expect(at('('.repeat(99) + 'x' + ')'.repeat(99), 2)).toBe(2);
     expect(at('-'.repeat(198) + 'x', 2)).toBe(2);
+  });
+
+  it.each(FORMULA_PRESETS)('$name gives a wave (REQ-ready-made-functions)', ({ formula }) => {
+    const points = formulaPoints(parseFormula(formula).fn!)!;
+    expect(Math.max(...points)).toBeGreaterThan(0.5);
+    expect(Math.min(...points)).toBeLessThan(-0.5);
+    // The tip's promise: the last + turned into a - keeps every harmonic's level.
+    const flipped = formula.replace(/\+(?=[^+]*$)/, '-');
+    expect(flipped).not.toBe(formula);
+    const other = barsOf(formulaPoints(parseFormula(flipped).fn!)!).amps;
+    barsOf(points).amps.forEach((a, i) => expect(other[i]).toBeCloseTo(a, 2));
   });
 
   it('names its functions', () => {

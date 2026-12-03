@@ -167,6 +167,24 @@
     border-radius: 3px;
   }
 
+  /* What an option is for (REQ-an-option-can-carry-a-detail). No width of its own: it wraps
+     to the menu instead of widening it. */
+  .option[data-detail]::after {
+    content: attr(data-detail);
+    display: block;
+    width: 0;
+    min-width: 100%;
+    margin-top: 4px;
+    white-space: pre-line;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text-dim);
+  }
+
   .option:hover {
     background: var(--menu-hover);
     color: var(--accent-secondary);

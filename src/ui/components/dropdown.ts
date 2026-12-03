@@ -35,6 +35,8 @@ export interface SetOptionsOptions {
    * from `options` the way a parallel group list would.
    */
   dividerAfter?: number;
+  /** Text under an option's label, by label (REQ-an-option-can-carry-a-detail). */
+  details?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -54,6 +56,7 @@ export class Dropdown {
   private options: string[] = [];
   /** Where `setOptions` asked for a divider, kept for the build. */
   private dividerAt = -1;
+  private details: SetOptionsOptions['details'];
   /** The option buttons no longer match `options`: built on the next open
    *  (REQ-options-are-built-when-the-menu-opens). */
   private stale = false;
@@ -120,6 +123,7 @@ export class Dropdown {
     // the user saves), so the row is (re)decided on every call.
     this.ensureFilter(this.forceFilter ?? options.length >= FILTER_MIN_OPTIONS);
     this.dividerAt = (opts?.dividerAfter ?? 0) - 1;
+    this.details = opts?.details;
     if (!options.includes(this._value) && options.length > 0) {
       this._value = options[0]!;
     }
@@ -148,6 +152,9 @@ export class Dropdown {
       // the option by this class (dropdown.md REQ-an-option-carries-the-bridge-class).
       item.className = `dropdown-option ${styles.option!}`;
       item.textContent = opt;
+      // An attribute the stylesheet prints: `textContent` stays the label, which identifies the option.
+      const detail = this.details?.[opt];
+      if (detail) item.dataset.detail = detail;
       if (i === dividerAt) item.classList.add(styles.divider!);
       if (opt === this._value) item.classList.add('active');
       this.paintDisabled(item);

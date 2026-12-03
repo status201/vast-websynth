@@ -34,7 +34,8 @@ exact. All three edit the same 32 points, so nothing has to be chosen up front.
   opens the editor on that oscillator. The editor loads on that press; a failure reports
   through `loadSurface`.
 - **REQ-the-editor-floats-beside-the-keys** — It is a `FloatingWindow`: the instrument
-  plays under it, and every stroke is heard as it is drawn.
+  plays under it, and every stroke is heard as it is drawn. On a screen shorter than the
+  editor (a phone on its side) its content scrolls under the title bar.
 - **REQ-one-editor-two-oscillators** — OSC 1 and OSC 2 tabs, each with its own drawing
   and its own undo. When the shown oscillator is not on DRAW the editor says so and
   offers to play the drawing.
@@ -53,6 +54,15 @@ exact. All three edit the same 32 points, so nothing has to be chosen up front.
   `+ - * / % ^`, parentheses, `3x` and a fixed list of functions, and its input is capped
   at `MAX_FORMULA_CHARS`. Anything else is an error shown beside the field, and the
   drawing stays.
+- **REQ-the-field-follows-the-drawing** — The field shows the formula the drawing came
+  from, or nothing. Any other edit of the points empties it, so Apply can never put an old
+  formula over a newer drawing; Apply is disabled while the field holds nothing new. Each
+  oscillator has its own text, Undo and Redo bring it back with its drawing, and *Copy*
+  takes it along. Text typed but not applied is dropped by the next edit or tab change.
+- **REQ-ready-made-functions** — A dropdown under the field lists ready-made functions
+  (`FORMULA_PRESETS`), each with its formula and what makes it worth trying. A pick fills
+  the field and applies it, as one undo step. While the drawing comes from a formula, a tip
+  under the dropdown says how to layer it on the other oscillator.
 - **REQ-one-gesture-is-one-undo** — Undo and Redo step through whole gestures, points and
   edge. A stroke ends when anything else happens to the editor (another tab or tool, its
   window closing), and belongs to the oscillator it began on. A preset or
@@ -75,6 +85,7 @@ exact. All three edit the same 32 points, so nothing has to be chosen up front.
 ```yaml
 wave-formula.ts:
   parseFormula(text): { fn: (x) => number } | { error: string }
+  FORMULA_PRESETS: [{ name, formula, why }]
 wave-edit.ts:
   displayPoints(points)                  # an empty drawing as its sine
   barsOf(points)                         # 15 amplitudes, the loudest 1, and their phases
@@ -98,6 +109,25 @@ Scenario: A bad formula is refused with a reason (REQ-a-formula-fills-the-points
   Given an unknown name, an unclosed bracket, a trailing operator, or text over the cap
   Then the result is an error naming the problem, and nothing is evaluated
 # pinned by: tests/state/wave-formula.test.ts
+
+Scenario: Apply never replaces a newer drawing (REQ-the-field-follows-the-drawing, regression)
+  Given a formula was applied
+  When a stroke is drawn over it
+  Then the field is empty, Apply is disabled, and Enter changes nothing
+  And Undo brings back the formula with its drawing
+# pinned by: tests/ui/wave-editor.test.ts
+
+Scenario: A copied drawing keeps its formula (REQ-the-field-follows-the-drawing)
+  Given OSC 1's drawing came from a formula
+  When it is copied to OSC 2 and the OSC 2 tab is opened
+  Then the field shows the formula, ready to change
+# pinned by: tests/ui/wave-editor.test.ts
+
+Scenario: Every ready-made function works (REQ-ready-made-functions)
+  Given each entry of FORMULA_PRESETS
+  Then it parses, fits the field and gives a wave
+  And picking it fills the field and the points, as one undo step
+# pinned by: tests/state/wave-formula.test.ts, tests/ui/wave-editor.test.ts
 
 Scenario: Bars and points are two views of one drawing (REQ-bars-are-the-first-fifteen-harmonics)
   Given a drawing

@@ -20,8 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Custom oscillator waves.** Tap the OSC 1 or OSC 2 title for new wave
   families: NATURAL and DIGITAL bring eight richer shapes, and DRAW plays a wave
-  of your own. Draw it by hand, drag its harmonic bars or type a formula; it is
-  saved with your sound and travels in songs and share links. The new **MORPH**
+  of your own. Draw it by hand, drag its harmonic bars, type a formula or pick a
+  ready-made one; it is saved with your sound and travels in songs and share links. The new **MORPH**
   knob fades a shape from a sine, and the mod matrix can sweep it. All of them
   work with sync, FM, ring mod and unison. Three new factory presets show them
   off: **frost**, **aria** and **pipes** (#135).

@@ -6,7 +6,7 @@ import { pointsToHarmonics, synthesize } from '../../state/wave-shapes';
 import {
   BARS, barsOf, displayPoints, formulaPoints, pointsOfBars, smoothPoints, startPoints, type Bars,
 } from '../../state/wave-edit';
-import { FORMULA_FUNCTIONS, parseFormula } from '../../state/wave-formula';
+import { FORMULA_FUNCTIONS, FORMULA_PRESETS, parseFormula } from '../../state/wave-formula';
 import { MAX_FORMULA_CHARS } from '../../state/limits';
 import { EditHistory } from '../../state/edit-history';
 import { FloatingWindow } from './floating-window';
@@ -22,6 +22,7 @@ const W = 320;
 const H = 140;
 const BARS_H = 64;
 const START_FROM = 'start from';
+const TRY_FUNCTION = 'try a function';
 const NAMES: Record<DrawOsc, string> = { osc1: 'OSC 1', osc2: 'OSC 2' };
 
 interface PlotOptions {
@@ -145,7 +146,7 @@ class Plot {
 }
 
 /** A drawing as undo keeps it. */
-interface Drawing { points: number[]; edge: number }
+interface Drawing { points: number[]; edge: number; formula: string }
 
 class WaveEditor {
   private readonly win: FloatingWindow;
@@ -154,6 +155,8 @@ class WaveEditor {
     osc1: new EditHistory<Drawing>({ depth: 50, budget: Infinity, size: () => 1 }),
     osc2: new EditHistory<Drawing>({ depth: 50, budget: Infinity, size: () => 1 }),
   };
+  /** The formula each drawing came from, or '' (REQ-the-field-follows-the-drawing). */
+  private readonly formulas: Record<DrawOsc, string> = { osc1: '', osc2: '' };
   private points: number[] = [];
   private bars: Bars = barsOf(displayPoints([]));
   /** The drawing as the gesture in hand found it. */
@@ -167,6 +170,10 @@ class WaveEditor {
   private readonly undoBtn: HTMLButtonElement;
   private readonly redoBtn: HTMLButtonElement;
   private readonly copyBtn: HTMLButtonElement;
+  private readonly formula = document.createElement('input');
+  private readonly formulaError = row(styles.error!);
+  private readonly tip = row(styles.tip!);
+  private readonly applyBtn: HTMLButtonElement;
   private readonly note = document.createElement('div');
   private readonly noteText = document.createElement('span');
 
@@ -238,6 +245,7 @@ class WaveEditor {
       this.copyBtn,
     );
 
+    this.applyBtn = createButton({ label: 'Apply', testId: 'wave-formula-apply', onClick: () => this.applyFormula() });
     this.win.body.append(tabs, this.note, this.graph.el, caption('Harmonics 1-15'), this.spectrum.el, edges, tools, this.formulaRow());
 
     const refresh = (): void => this.refresh();
@@ -248,9 +256,13 @@ class WaveEditor {
     }
     // A loaded sound brings its own drawing; undo must not put the old one into it.
     bus.onBulkApply(() => {
-      for (const osc of DRAW_OSCS) this.histories[osc].clear();
       this.before = null;
       this.settle();
+      for (const osc of DRAW_OSCS) {
+        this.histories[osc].clear();
+        this.formulas[osc] = '';
+      }
+      this.showFormula();
       this.refresh();
     });
   }
@@ -270,7 +282,9 @@ class WaveEditor {
     this.settle();
     this.osc = osc;
     this.points = [];
+    this.showFormula();
     this.paint();
+    this.win.refreshSize(); // the note may have appeared
   }
 
   private read(osc = this.osc): number[] {
@@ -278,7 +292,7 @@ class WaveEditor {
   }
 
   private drawing(osc = this.osc): Drawing {
-    return { points: this.read(osc), edge: this.bus.get(`${osc}.drawEdge`) };
+    return { points: this.read(osc), edge: this.bus.get(`${osc}.drawEdge`), formula: this.formulas[osc] };
   }
 
   private write(points: readonly number[], osc = this.osc): void {
@@ -289,18 +303,22 @@ class WaveEditor {
   }
 
   /** The gesture ended: one undo step, if it changed anything (REQ-one-gesture-is-one-undo). */
-  private commit(): void {
+  private commit(formula = ''): void {
     const { before } = this;
     this.before = null;
-    if (before && this.read().some((p, i) => p !== before.points[i])) this.histories[this.osc].record(before);
+    if (before && this.read().some((p, i) => p !== before.points[i])) {
+      this.histories[this.osc].record(before);
+      this.formulas[this.osc] = formula;
+      this.showFormula();
+    }
     this.refresh();
   }
 
-  private replace(points: readonly number[]): void {
+  private replace(points: readonly number[], formula = ''): void {
     this.settle();
     this.before = this.drawing();
     this.write(points);
-    this.commit();
+    this.commit(formula);
   }
 
   private step(way: 'undo' | 'redo'): void {
@@ -309,6 +327,8 @@ class WaveEditor {
     if (to) {
       this.write(to.points);
       this.bus.set(`${this.osc}.drawEdge`, to.edge);
+      this.formulas[this.osc] = to.formula;
+      this.showFormula();
     }
     this.refresh();
   }
@@ -319,12 +339,13 @@ class WaveEditor {
     this.histories[to].record(this.drawing(to));
     this.write(this.points, to);
     this.bus.set(`${to}.drawEdge`, this.bus.get(`${this.osc}.drawEdge`));
+    this.formulas[to] = this.formulas[this.osc];
   }
 
   private formulaRow(): HTMLElement {
     const box = document.createElement('form');
     box.className = styles.formula!;
-    const input = document.createElement('input');
+    const input = this.formula;
     input.type = 'text';
     input.maxLength = MAX_FORMULA_CHARS;
     input.placeholder = 'sin(x) + sin(3x)/3';
@@ -333,21 +354,58 @@ class WaveEditor {
     input.setAttribute('aria-label', 'Formula');
     input.title = `x runs from 0 to 2pi over one cycle. Functions: ${FORMULA_FUNCTIONS.join(', ')}`;
     input.dataset.testid = 'wave-formula';
-    const error = document.createElement('div');
-    error.className = styles.error!;
-    error.setAttribute('role', 'status');
-    error.dataset.testid = 'wave-formula-error';
-    box.append(input, createButton({ label: 'Apply', testId: 'wave-formula-apply', onClick: () => apply() }), error);
-    const apply = (): void => {
-      if (!input.value.trim()) return;
-      const f = parseFormula(input.value);
-      const points = f.fn ? formulaPoints(f.fn) : null;
-      error.textContent = f.error ?? (points ? '' : 'This gives no number somewhere in the cycle');
-      if (points) this.replace(points);
-    };
+    input.addEventListener('input', () => this.markFormula());
+    this.formulaError.setAttribute('role', 'status');
+    this.formulaError.dataset.testid = 'wave-formula-error';
+    this.tip.dataset.testid = 'wave-tip';
+
+    const functions = new Dropdown([]);
+    functions.el.classList.add(styles.functions!);
+    functions.el.dataset.testid = 'wave-functions';
+    functions.setOptions(FORMULA_PRESETS.map((p) => p.name), {
+      details: Object.fromEntries(FORMULA_PRESETS.map((p) => [p.name, `${p.formula}\n${p.why}`])),
+    });
+    functions.setValue(TRY_FUNCTION);
+    functions.onChange((name) => {
+      input.value = FORMULA_PRESETS.find((p) => p.name === name)!.formula;
+      this.applyFormula();
+      functions.setValue(TRY_FUNCTION);
+    });
+
+    box.append(input, this.applyBtn, this.formulaError, functions.el, this.tip);
     // Enter in the field.
-    box.addEventListener('submit', (e) => { e.preventDefault(); apply(); });
+    box.addEventListener('submit', (e) => { e.preventDefault(); this.applyFormula(); });
     return box;
+  }
+
+  private applyFormula(): void {
+    const text = this.formula.value.trim();
+    if (!text || text === this.formulas[this.osc]) return;
+    const f = parseFormula(text);
+    const points = f.fn ? formulaPoints(f.fn) : null;
+    this.formulaError.textContent = f.error ?? (points ? '' : 'This gives no number somewhere in the cycle');
+    if (!points) return;
+    this.replace(points, text);
+    // Also when the points were that shape already, and nothing had to change.
+    this.formulas[this.osc] = text;
+    this.showFormula();
+  }
+
+  /** Put the shown drawing's own formula in the field (REQ-the-field-follows-the-drawing). */
+  private showFormula(): void {
+    this.formula.value = this.formulas[this.osc];
+    this.formulaError.textContent = '';
+    const other = NAMES[this.osc === 'osc1' ? 'osc2' : 'osc1'];
+    this.tip.textContent = `Tip: press Copy to ${other} and open its tab. Change the last + to a - and apply, then detune `
+      + `${other} slightly. That creates slow, chorus-like movement while keeping the harmonic structure locked together.`;
+    this.tip.hidden = !this.formulas[this.osc];
+    this.markFormula();
+    this.win.refreshSize(); // the tip may have
+  }
+
+  private markFormula(): void {
+    const text = this.formula.value.trim();
+    this.applyBtn.disabled = !text || text === this.formulas[this.osc];
   }
 
   /** Repaint once for any number of changes, and only while there is something to see. */

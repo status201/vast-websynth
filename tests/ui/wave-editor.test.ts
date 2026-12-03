@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { DRAW_WAVE, SHAPE_POINTS, drawPointId, type DrawOsc } from '../../src/state/osc-waves';
+import { FORMULA_PRESETS } from '../../src/state/wave-formula';
 import { openWaveEditor } from '../../src/ui/components/wave-editor';
 
 /** specs/features/wave-editor.md — the window. */
@@ -160,5 +161,59 @@ describe('the formula field (REQ-a-formula-fills-the-points)', () => {
     apply('-square(x)');
     expect($('wave-formula-error').textContent).toBe('');
     expect(points()[0]).toBe(-1);
+  });
+
+  const field = () => [$<HTMLInputElement>('wave-formula').value, $<HTMLButtonElement>('wave-formula-apply').disabled, $('wave-tip').hidden];
+
+  it('never puts an old formula over a newer drawing (REQ-the-field-follows-the-drawing, regression)', () => {
+    expect(field()).toEqual(['', true, true]);
+    apply('square(x)');
+    expect(field()).toEqual(['square(x)', true, false]);
+    stroke('wave-graph', [5, 100]);
+    expect(field()).toEqual(['', true, true]);
+    const drawn = points();
+    $('wave-formula-apply').click();
+    $<HTMLInputElement>('wave-formula').form!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    expect(points()).toEqual(drawn);
+    $('wave-undo').click();
+    expect(field()).toEqual(['square(x)', true, false]);
+    vi.runOnlyPendingTimers();
+    $('wave-redo').click();
+    expect(field()).toEqual(['', true, true]);
+  });
+
+  it('a copied drawing keeps its formula, ready to change', () => {
+    apply('sin(x) + sin(2x)');
+    $('wave-copy').click();
+    $('wave-tab-osc2').click();
+    expect(field()[0]).toBe('sin(x) + sin(2x)');
+    expect($('wave-tip').textContent).toContain('Copy to OSC 1');
+    $<HTMLInputElement>('wave-formula').value = 'sin(x) - sin(2x)';
+    $('wave-formula').dispatchEvent(new Event('input'));
+    expect(field()[1]).toBe(false);
+    $('wave-formula-apply').click();
+    expect(points('osc2')).not.toEqual(points('osc1'));
+    $('wave-tab-osc1').click();
+    expect(field()[0]).toBe('sin(x) + sin(2x)');
+  });
+
+  it('a loaded preset empties the field', () => {
+    apply('square(x)');
+    bus.restore({ [drawPointId('osc1', 3)]: 0.5 });
+    expect(field()).toEqual(['', true, true]);
+  });
+
+  it('picking a ready-made function applies it, as one undo step (REQ-ready-made-functions)', () => {
+    const menu = $('wave-functions');
+    menu.querySelector('button')!.click();
+    const option = menu.querySelector<HTMLButtonElement>('.dropdown-option')!;
+    expect(option.dataset.detail).toContain(FORMULA_PRESETS[0]!.formula);
+    option.click();
+    expect(field()).toEqual([FORMULA_PRESETS[0]!.formula, true, false]);
+    expect(points()).not.toEqual(new Array(SHAPE_POINTS).fill(0));
+    expect(menu.querySelector('button')!.textContent).toBe('try a function');
+    vi.runOnlyPendingTimers();
+    $('wave-undo').click();
+    expect(points()).toEqual(new Array(SHAPE_POINTS).fill(0));
   });
 });

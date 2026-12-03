@@ -3,6 +3,13 @@
 @layer panels {
   .window {
     width: min(420px, calc(94vw / var(--ui-zoom, 1)));
+    max-height: calc(100vh / var(--ui-zoom, 1));
+  }
+
+  /* A screen shorter than the editor (a phone on its side) scrolls it under the title bar. */
+  .window > :last-child {
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .tools,
@@ -71,6 +78,18 @@
     font-family: var(--sans);
     font-size: 13px;
   }
+
+  .functions { flex-basis: 100%; }
+  .functions > button { width: 100%; }
+
+  .tip {
+    flex-basis: 100%;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-dim);
+  }
+  .tip[hidden] { display: none; }
 
   .error {
     flex-basis: 100%;

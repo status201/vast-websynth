@@ -181,14 +181,14 @@ export class FloatingWindow {
   }
 
   /**
-   * Re-check a resizable window's room (REQ-a-window-may-be-resizable) — the
-   * consumer calls it when its content's size changes; the window calls it on
-   * open, a viewport change and a restore. A clamped size is not committed, so
-   * the stored one returns when there is room. No-op for a plain window.
+   * Re-check the window's room — the consumer calls it when its content's size
+   * changes; the window calls it on open, a viewport change and a restore. A
+   * resizable window's clamped size is not committed, so the stored one returns
+   * when there is room (REQ-a-window-may-be-resizable).
    */
   refreshSize(): void {
-    if (!this.resizer || !this._isOpen) return;
-    this.resizer.refresh();
+    if (!this._isOpen) return;
+    this.resizer?.refresh();
     this.clampIntoView();
   }
 

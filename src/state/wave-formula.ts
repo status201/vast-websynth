@@ -24,6 +24,34 @@ const FUNCTIONS = new Map<string, [number, (a: number, b: number) => number]>([
 
 export const FORMULA_FUNCTIONS: readonly string[] = [...FUNCTIONS.keys()];
 
+/** Ready-made functions (wave-editor.md REQ-ready-made-functions). */
+export const FORMULA_PRESETS: ReadonlyArray<{ name: string; formula: string; why: string }> = [
+  {
+    name: 'Organic Swell',
+    formula: 'sin(x + 1.4*sin(x))',
+    why: 'Uses phase modulation to lift the 2nd harmonic above the fundamental, with a smooth roll-off up to the 5th. '
+      + 'Ideal for warm brass, lush pads, and vocal-like filter sweeps.',
+  },
+  {
+    name: 'Fibonacci Ripple',
+    formula: 'sin(x) + sin(2x)/2 + sin(3x)/3 + sin(5x)/5 + sin(8x)/8',
+    why: 'Highlights only Fibonacci harmonics (1, 2, 3, 5, and 8), giving you a bright, woody, chime-like spectrum '
+      + 'with wide open gaps that sound glassy under resonance.',
+  },
+  {
+    name: 'Scalloped Choir',
+    formula: 'sin(x) + 0.6*sin(3x) + 0.4*sin(5x) + 0.3*sin(7x) + 0.2*sin(9x)',
+    why: 'Packs strong odd harmonics up to the 9th, giving you a hollow, clarinet-or-choir texture with plenty of '
+      + 'upper buzz for aggressive filter carving.',
+  },
+  {
+    name: 'Sculpted Pulse',
+    formula: 'sin(x + 0.9*sin(2x)) + 0.3*sin(2x)',
+    why: 'Blends equal 2nd and 3rd harmonics under a strong fundamental, with a touch of the 5th, giving you weight '
+      + 'with a little bite.',
+  },
+];
+
 class Refused extends Error {}
 
 export function parseFormula(text: string): Formula {
