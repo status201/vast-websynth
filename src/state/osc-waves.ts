@@ -11,8 +11,8 @@
  */
 export const OSC_WAVE_LABELS = [
   'sine', 'triangle', 'saw', 'square', 'draw',
-  'organ', 'octaves', 'quint', 'reed',
-  'vowel', 'bell', 'grit', 'buzz',
+  'vowel', 'bell', 'half', 'hollow',
+  'stair', 'grit', 'buzz', 'twin',
 ];
 
 /** The first index that is not a native oscillator type. */

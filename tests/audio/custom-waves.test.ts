@@ -9,7 +9,7 @@ import { makeMockAudioContext } from './mock-audio-context';
 /** specs/features/custom-waves.md — which wave the voices play, and when it is built. */
 
 const SAW = 2;
-const ORGAN = 5;
+const VOWEL = 5;
 
 function build(importShapes = vi.fn(async () => shapes)) {
   const bus = new ParamBus();
@@ -40,32 +40,32 @@ describe('CustomWaves', () => {
 
   it('builds a built-in shape once for every voice and oscillator (REQ-one-wave-serves-every-voice)', async () => {
     const { waves, voices, ctx } = build();
-    waves.setWave('osc1', ORGAN);
-    waves.setWave('osc2', ORGAN);
+    waves.setWave('osc1', VOWEL);
+    waves.setWave('osc2', VOWEL);
     await settle();
     expect(ctx.createPeriodicWave).toHaveBeenCalledTimes(1);
     expect(ctx.createPeriodicWave).toHaveBeenCalledWith(expect.anything(), expect.anything(), { disableNormalization: true });
     const wave = voices[0]!.osc1.setShape.mock.calls[0]![1];
-    for (const v of voices) for (const o of [v.osc1, v.osc2]) expect(o.setShape).toHaveBeenCalledWith(ORGAN, wave);
+    for (const v of voices) for (const o of [v.osc1, v.osc2]) expect(o.setShape).toHaveBeenCalledWith(VOWEL, wave);
   });
 
   it('keeps the old wave when the load fails, and retries (REQ-shapes-load-on-first-use)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const load = vi.fn(async () => shapes).mockRejectedValueOnce(new Error('offline'));
     const { waves, voices } = build(load);
-    waves.setWave('osc1', ORGAN);
+    waves.setWave('osc1', VOWEL);
     await settle();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(voices[0]!.osc1.setShape).not.toHaveBeenCalled();
     expect(voices[0]!.osc1.setWave).not.toHaveBeenCalled();
-    waves.setWave('osc1', ORGAN);
+    waves.setWave('osc1', VOWEL);
     await settle();
     expect(voices[0]!.osc1.setShape).toHaveBeenCalledTimes(1);
   });
 
   it('drops a wave that was left while it loaded', async () => {
     const { waves, voices } = build();
-    waves.setWave('osc1', ORGAN);
+    waves.setWave('osc1', VOWEL);
     waves.setWave('osc1', SAW);
     await settle();
     expect(voices[0]!.osc1.setShape).not.toHaveBeenCalled();
@@ -126,22 +126,22 @@ describe('Osc.setShape', () => {
 
   it('writes the node only when the shape moved, and a basic wave returns after it', () => {
     const { osc, node } = makeOsc();
-    osc.setShape(ORGAN, A);
-    osc.setShape(ORGAN, A);
+    osc.setShape(VOWEL, A);
+    osc.setShape(VOWEL, A);
     expect(node.setPeriodicWave).toHaveBeenCalledTimes(1);
-    osc.setShape(ORGAN, B);
+    osc.setShape(VOWEL, B);
     expect(node.setPeriodicWave).toHaveBeenLastCalledWith(B);
     node.type = 'custom';
     osc.setWave(SAW);
     expect(node.type).toBe('sawtooth');
-    osc.setShape(ORGAN, B);
+    osc.setShape(VOWEL, B);
     expect(node.setPeriodicWave).toHaveBeenCalledTimes(3);
   });
 
   it('waits for the voice to wake (oscillators.md REQ-wave-writes-reach-only-a-heard-oscillator)', () => {
     const { osc, node } = makeOsc();
     osc.setAwake(false);
-    osc.setShape(ORGAN, A);
+    osc.setShape(VOWEL, A);
     expect(node.setPeriodicWave).not.toHaveBeenCalled();
     osc.setAwake(true);
     expect(node.setPeriodicWave).toHaveBeenCalledWith(A);

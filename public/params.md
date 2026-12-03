@@ -20,14 +20,14 @@ Schemas: [`llms.txt`](llms.txt).
 ## Sound parameters (what a preset carries)
 
 - "voicing.mode": number  // range 0..1, default 1, step 1, values 0=mono 1=poly
-- "osc1.wave": number  // range 0..12, default 2, step 1, values 0=sine 1=triangle 2=saw 3=square 4=draw 5=organ 6=octaves 7=quint 8=reed 9=vowel 10=bell 11=grit 12=buzz
+- "osc1.wave": number  // range 0..12, default 2, step 1, values 0=sine 1=triangle 2=saw 3=square 4=draw 5=vowel 6=bell 7=half 8=hollow 9=stair 10=grit 11=buzz 12=twin
 - "osc1.octave": number  // range -2..2, default 0, step 1
 - "osc1.detune": number  // range -50..50, default 0
 - "osc1.level": number  // range 0..1, default 0.7
 - "osc1.pulseWidth": number  // range 0.5..0.95, default 0.5
 - "osc1.fm": number  // range 0..8, default 0
 - "osc1.ring": number  // range 0..1, default 0
-- "osc2.wave": number  // range 0..12, default 2, step 1, values 0=sine 1=triangle 2=saw 3=square 4=draw 5=organ 6=octaves 7=quint 8=reed 9=vowel 10=bell 11=grit 12=buzz
+- "osc2.wave": number  // range 0..12, default 2, step 1, values 0=sine 1=triangle 2=saw 3=square 4=draw 5=vowel 6=bell 7=half 8=hollow 9=stair 10=grit 11=buzz 12=twin
 - "osc2.octave": number  // range -2..2, default 0, step 1
 - "osc2.detune": number  // range -50..50, default 7
 - "osc2.level": number  // range 0..1, default 0.5

@@ -528,7 +528,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<ul>' +
       '<li><strong>Wave</strong> — the waveform. Saw is bright and buzzy; sine is pure and soft. ' +
       'Tap the panel’s title for more: <strong>BASIC</strong> has the classic four, ' +
-      '<strong>ORGAN</strong> and <strong>DIGITAL</strong> have four richer shapes each, and ' +
+      '<strong>NATURAL</strong> and <strong>DIGITAL</strong> have four richer shapes each, and ' +
       '<strong>DRAW</strong> plays a wave of your own.</li>' +
       '<li><strong>OCT</strong> — shifts this oscillator up or down whole octaves.</li>' +
       '<li><strong>TUNE</strong> — fine pitch in cents. Detune OSC 2 a little against OSC 1 ' +
@@ -538,7 +538,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'width. At 50% it is a plain square; narrowing it thins the tone toward a reedy, ' +
       'hollow buzz. Point the LFO at <em>pulse</em> to sweep it for the classic PWM ' +
       'string/pad shimmer.</li>' +
-      '<li><strong>MORPH</strong> — only shown on the ORGAN, DIGITAL and DRAW waves: fades ' +
+      '<li><strong>MORPH</strong> — only shown on the NATURAL, DIGITAL and DRAW waves: fades ' +
       'the shape from a plain sine (0%) to its full colour (100%). Point an envelope or LFO at ' +
       '<em>morph 1</em> or <em>morph 2</em> in the mod matrix to make the tone open and close.</li>' +
       '</ul>' +

@@ -10,8 +10,8 @@ test('the OSC title picks a family and the switch picks its shape', async ({ pag
 
   await expect(title).toContainText('BASIC');
   await title.getByRole('button').click();
-  await page.getByRole('option', { name: 'ORGAN' }).or(page.getByRole('button', { name: 'ORGAN', exact: true })).first().click();
-  await expect(title).toContainText('ORGAN');
+  await page.getByRole('option', { name: 'NATURAL' }).or(page.getByRole('button', { name: 'NATURAL', exact: true })).first().click();
+  await expect(title).toContainText('NATURAL');
   expect(await wave()).toBe(5);
 
   await page.getByTestId('seg-osc1.wave-7').click();

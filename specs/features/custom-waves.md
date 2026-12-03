@@ -33,7 +33,7 @@ and one drawn shape each.
 ## Background / Why
 
 Sine, triangle, saw and square, plus a filter, reach a lot of subtractive sounds
-and few others: no organ stack, no fixed formant, no digital grit. The Web Audio
+and few others: no struck bell, no fixed formant, no digital grit. The Web Audio
 `PeriodicWave` plays any single cycle, band-limited, at the cost of a built-in saw.
 
 ## Requirements

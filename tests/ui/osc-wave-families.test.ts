@@ -45,9 +45,9 @@ describe('the wave families', () => {
     const { bus, family, shown, pick } = mount();
     expect(family('osc1')).toBe('BASIC');
     expect(shown('osc1')).toEqual(['sine', 'triangle', 'saw', 'square']);
-    pick('osc1', 'ORGAN');
+    pick('osc1', 'NATURAL');
     expect(bus.get('osc1.wave')).toBe(5);
-    expect(shown('osc1')).toEqual(['organ', 'octaves', 'quint', 'reed']);
+    expect(shown('osc1')).toEqual(['vowel', 'bell', 'half', 'hollow']);
     expect(family('osc2')).toBe('BASIC');
     pick('osc1', 'BASIC'); // back to the one last used
     expect(bus.get('osc1.wave')).toBe(2);

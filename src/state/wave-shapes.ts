@@ -24,6 +24,7 @@ export const SHAPE_PEAK = 1.2;
 const TABLE = 2048;
 
 const EDGE_SMOOTH = 0;
+const EDGE_LINE = 1;
 const EDGE_STEP = 2;
 
 /** How flat a drawing must be to count as empty (REQ-a-drawing-is-never-silent). */
@@ -125,14 +126,14 @@ const NOISE = [5, -7, 2, 8, -3, -8, 6, 1, -5, 7, -1, 4, -6, 8, -2, 3, -8, 5, 0, 
 
 /** One recipe per built-in wave, in `OSC_WAVE_LABELS` order after `draw`. */
 const RECIPES: ReadonlyArray<() => Harmonics> = [
-  /* organ   */ partials({ 1: 1, 2: 0.75, 3: 0.55, 4: 0.6, 6: 0.3, 8: 0.4 }),
-  /* octaves */ partials({ 1: 1, 2: 0.7, 4: 0.55, 8: 0.4, 16: 0.25 }),
-  /* quint   */ partials({ 1: 0.6, 2: 0.4, 3: 1, 4: 0.3, 6: 0.55, 9: 0.3, 12: 0.2 }),
-  /* reed    */ series(40, (k) => (k % 2 ? 1 : 0.3) * (0.5 / k + 0.35 * bump(k, 6, 2.5))),
-  /* vowel   */ series(40, (k) => 0.35 / k + 0.6 * bump(k, 4, 1.2) + 0.35 * bump(k, 11, 1.8) + 0.15 * bump(k, 20, 2)),
-  /* bell    */ partials({ 1: 1, 4: 0.6, 7: 0.5, 10: 0.35, 13: 0.3, 17: 0.2 }),
-  /* grit    */ drawn(EDGE_STEP, (i) => NOISE[i]! / 8 + 1.2 * Math.sin((2 * Math.PI * i) / 32)),
-  /* buzz    */ series(24, () => 1, (k) => (Math.PI * k * k) / 24),
+  /* vowel  */ series(40, (k) => 0.35 / k + 0.6 * bump(k, 4, 1.2) + 0.35 * bump(k, 11, 1.8) + 0.15 * bump(k, 20, 2)),
+  /* bell   */ partials({ 1: 1, 4: 0.6, 7: 0.5, 10: 0.35, 13: 0.3, 17: 0.2 }),
+  /* half   */ drawn(EDGE_LINE, (i) => Math.sin((Math.PI * (i + 0.5)) / 32)),
+  /* hollow */ series(64, (k) => (k % 2 ? (k === 3 || k === 5 ? 0.05 : 1) / k : 0)),
+  /* stair  */ drawn(EDGE_STEP, (i) => Math.round(2 * Math.sin((2 * Math.PI * (Math.floor(i / 2) + 0.5)) / 16)) / 2),
+  /* grit   */ drawn(EDGE_STEP, (i) => NOISE[i]! / 8 + 1.2 * Math.sin((2 * Math.PI * i) / 32)),
+  /* buzz   */ series(24, () => 1, (k) => (Math.PI * k * k) / 24),
+  /* twin   */ series(PARTIALS, (k) => 1 / k + (k % 3 ? 0 : 2.4 / k)),
 ];
 
 /** The levelled harmonics of built-in wave `wave` (an `OSC_WAVE_LABELS` index); `null` if it has no recipe. */

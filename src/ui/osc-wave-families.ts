@@ -7,7 +7,7 @@ import type { ParamFamily } from './components/family-picker';
  */
 export const OSC_WAVE_FAMILIES: readonly ParamFamily[] = [
   { name: 'BASIC', members: [0, 1, 2, 3] },
-  { name: 'ORGAN', members: [5, 6, 7, 8] },
+  { name: 'NATURAL', members: [5, 6, 7, 8] },
   { name: 'DIGITAL', members: [9, 10, 11, 12] },
   { name: 'DRAW', members: [4] },
 ];
