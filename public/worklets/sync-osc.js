@@ -189,9 +189,9 @@ const EPS = 1e-9;
 /** Any stored wave index fits: a custom one past it would read as another wave. */
 const WAVE_MAX = 255;
 
-/** `shape`, and where in its tables it reads: `lv` and the next one, mixed by `mix`. */
+/** `shape`, where in its tables it reads (`lv` and the next one, mixed by `mix`), and its morph. */
 function makeOsc() {
-  return { p: 0, wave: SAW, width: 0.5, shape: null, lv: 0, mix: 0 };
+  return { p: 0, wave: SAW, width: 0.5, shape: null, lv: 0, mix: 0, morph: 1 };
 }
 
 /** The highest partial a table may play, as a fraction of the sample rate. */
@@ -201,9 +201,9 @@ const TABLE_CEIL = 0.45;
  *  (custom-waves.md REQ-one-table-serves-every-pair). */
 const shapes = [null, null];
 
-function takeShape({ osc, wave, tops, data }) {
+function takeShape({ osc, wave, tops, data, sine, lift }) {
   shapes[osc] = {
-    wave, data,
+    wave, data, sine, lift,
     n: data.length / tops.length - 1,
     // Table i is free of aliases up to this increment.
     limit: Float64Array.from(tops, (top) => TABLE_CEIL / top),
@@ -236,7 +236,21 @@ function tableAt(o, p) {
   const b = a + n + 1;
   const va = data[a] + (data[a + 1] - data[a]) * f;
   const vb = data[b] + (data[b + 1] - data[b]) * f;
-  return (va + (vb - va) * o.mix) * TABLE_GAIN;
+  const v = (va + (vb - va) * o.mix) * TABLE_GAIN;
+  return o.morph < 1 ? morphed(o, p, v) : v;
+}
+
+/** The shape's value `v` faded towards a sine (custom-waves.md REQ-morph-fades-from-a-sine). */
+function morphed(o, p, v) {
+  const { sine, lift } = o.shape;
+  const w = o.morph;
+  const s = (sine[0] * Math.cos(TAU * p) + sine[1] * Math.sin(TAU * p)) * TABLE_GAIN;
+  return (s + (v - s) * w) * (1 + lift * 4 * w * (1 - w));
+}
+
+/** A morph param (an offset from the full shape) as 0..1; NaN reads as the full shape. */
+function morphOf(x) {
+  return x < 0 ? (x > -1 ? 1 + x : 0) : 1;
 }
 
 function valueAt(o, p) {
@@ -263,6 +277,9 @@ class SyncOscProcessor extends AudioWorkletProcessor {
       { name: 'wave2', defaultValue: SAW, minValue: 0, maxValue: WAVE_MAX, automationRate: 'k-rate' },
       { name: 'width1', defaultValue: 0.5, minValue: 0.5, maxValue: 0.95, automationRate: 'k-rate' },
       { name: 'width2', defaultValue: 0.5, minValue: 0.5, maxValue: 0.95, automationRate: 'k-rate' },
+      // Custom waves only: 0 = the full shape, -1 = a sine (REQ-morph-fades-from-a-sine).
+      { name: 'morph1', defaultValue: 0, minValue: -4, maxValue: 4, automationRate: 'a-rate' },
+      { name: 'morph2', defaultValue: 0, minValue: -4, maxValue: 4, automationRate: 'a-rate' },
       { name: 'mode', defaultValue: MODE_HARD, minValue: 0, maxValue: 2, automationRate: 'k-rate' },
       // The idle gate, the ladder filter's (ladder-filter.md REQ-the-gate-is-scheduled-not-messaged):
       // an AudioParam so it wakes on the clock the note's attack opens on. Default 1,
@@ -536,6 +553,7 @@ class SyncOscProcessor extends AudioWorkletProcessor {
     const w2 = waveIndex(params.wave2[0]);
     const pw1 = widthOf(params.width1[0]);
     const pw2 = widthOf(params.width2[0]);
+    const mo1 = params.morph1, mo2 = params.morph2;
     const half = this.half;
     const soft = (this.soft = mode === MODE_SOFT);
     const synced = mode === MODE_HARD || soft;
@@ -589,8 +607,14 @@ class SyncOscProcessor extends AudioWorkletProcessor {
       sInc = sInc > 0 ? (sInc < maxInc ? sInc : maxInc)
         // Through zero (custom-waves.md REQ-a-custom-carrier-is-through-zero); NaN is still 0.
         : sTable && sInc < 0 ? (sInc > -maxInc ? sInc : -maxInc) : 0;
-      if (mTable) pickTables(this.m, mInc);
-      if (sTable) pickTables(this.s, sInc < 0 ? -sInc : sInc);
+      if (mTable) {
+        this.m.morph = morphOf(mo1.length > 1 ? mo1[i] : mo1[0]);
+        pickTables(this.m, mInc);
+      }
+      if (sTable) {
+        this.s.morph = morphOf(mo2.length > 1 ? mo2[i] : mo2[0]);
+        pickTables(this.s, sInc < 0 ? -sInc : sInc);
+      }
       this.wInc = sNom > mInc ? sNom : mInc;
 
       const reset = this.advance(this.m, this.acc0, 0, 1, mInc, false);

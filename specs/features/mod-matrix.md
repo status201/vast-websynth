@@ -115,8 +115,8 @@ lets the player address them.
     **mod wheel**, which adds into its depth ([lfo](lfo.md)
     REQ-mod-wheel-sums-into-lfo-one).
 
-  Six destinations have a knob: cutoff, resonance, shape, drive, `sync`
-  (`osc2.syncPitch`) and `fm` (`osc1.fm`). `pitch`, `amp` and `pan` have no single
+  Eight destinations have a knob: cutoff, resonance, shape, drive, `sync`
+  (`osc2.syncPitch`), `fm` (`osc1.fm`) and the two `morph`s (`osc1.morph`, `osc2.morph`). `pitch`, `amp` and `pan` have no single
   control. Knobs self-wire (ADR-008) and subscribe only when something can
   modulate them.
 - **REQ-a-known-source-shows-its-position** (v2) — A source whose current value the
@@ -177,6 +177,7 @@ drive:     v.filter.drive         k-rate  per-voice   0.5..8,    x4
 pan:       Engine.synthPan.pan    a-rate  BUS-WIDE    -1..1,     x1
 sync:      v.syncTarget           a-rate  per-voice   semitones, x48    # oscillator-sync.md
 fm:        v.fmTarget             a-rate  per-voice   FM index,  x8     # cross-modulation.md
+morph 1:   v.morphTarget(0)       a-rate  per-voice   0..1,      x1     # custom-waves.md (morph 2 likewise)
 ```
 
 ### Gesture inventory — a matrix row (ADR-014)

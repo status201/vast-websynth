@@ -34,8 +34,10 @@ Schemas: [`llms.txt`](llms.txt).
 - "osc2.pulseWidth": number  // range 0.5..0.95, default 0.5
 - "osc2.sync": number  // range 0..2, default 0, step 1, values 0=off 1=hard 2=soft
 - "osc2.syncPitch": number  // range 0..48, default 12
+- "osc1.morph": number  // range 0..1, default 1
 - "osc1.drawEdge": number  // range 0..2, default 1, step 1, values 0=smooth 1=line 2=step
 - "osc1.draw.0" to "osc1.draw.31": number  // range -1..1, default 0
+- "osc2.morph": number  // range 0..1, default 1
 - "osc2.drawEdge": number  // range 0..2, default 1, step 1, values 0=smooth 1=line 2=step
 - "osc2.draw.0" to "osc2.draw.31": number  // range -1..1, default 0
 - "sub.wave": number  // range 0..3, default 0, step 1, values 0=sine 1=triangle 2=saw 3=square
@@ -137,22 +139,22 @@ Schemas: [`llms.txt`](llms.txt).
 - "arp.octaves": number  // range 1..4, default 1, step 1
 - "arp.gate": number  // range 0.05..1, default 0.5
 - "mod.0.src": number  // range 0..8, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key
-- "mod.0.dst": number  // range 0..9, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm
+- "mod.0.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.0.amt": number  // range -1..1, default 0
 - "mod.1.src": number  // range 0..8, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key
-- "mod.1.dst": number  // range 0..9, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm
+- "mod.1.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.1.amt": number  // range -1..1, default 0
 - "mod.2.src": number  // range 0..8, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key
-- "mod.2.dst": number  // range 0..9, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm
+- "mod.2.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.2.amt": number  // range -1..1, default 0
 - "mod.3.src": number  // range 0..8, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key
-- "mod.3.dst": number  // range 0..9, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm
+- "mod.3.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.3.amt": number  // range -1..1, default 0
 - "mod.4.src": number  // range 0..8, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key
-- "mod.4.dst": number  // range 0..9, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm
+- "mod.4.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.4.amt": number  // range -1..1, default 0
 - "mod.5.src": number  // range 0..8, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key
-- "mod.5.dst": number  // range 0..9, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm
+- "mod.5.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.5.amt": number  // range -1..1, default 0
 
 ## Song-only parameters (transport, arpeggiator, sequencer, drums, sampler)

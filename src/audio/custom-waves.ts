@@ -42,7 +42,7 @@ export class CustomWaves {
     private readonly ctx: BaseAudioContext,
     private readonly bus: Pick<ParamBus, 'get'>,
     private readonly voices: readonly WaveVoice[],
-    private readonly pairs: Pick<OscPairPolicy, 'setShape'>,
+    private readonly pairs: Pick<OscPairPolicy, 'setShape' | 'setWave'>,
     private readonly importShapes: () => Promise<Shapes> = () => import('../state/wave-shapes'),
   ) {}
 
@@ -50,6 +50,9 @@ export class CustomWaves {
   setWave(osc: DrawOsc, x: number): void {
     const s = this.slots[osc];
     s.wave = oscWaveIndex(x);
+    // First: a wave that frees the pair must not reach the native nodes on its way there
+    // (cross-modulation.md REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair).
+    this.pairs.setWave(osc, s.wave);
     if (s.wave < FIRST_CUSTOM_WAVE) for (const v of this.voices) v[osc].setWave(s.wave);
     else this.queue(osc);
   }

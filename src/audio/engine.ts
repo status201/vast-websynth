@@ -459,6 +459,7 @@ export class Engine {
       voices: this.voices,
       fmRouted: () => this.modMatrix.usesDest(MOD_DST.fm),
       pwmOwned: () => this.pwm.pwmOwner !== null,
+      morphRouted: (osc) => this.modMatrix.usesDest(osc === 'osc1' ? MOD_DST.morph1 : MOD_DST.morph2),
     });
     this.waves = new CustomWaves(this.ctx, this.bus, this.voices, this.pairs);
     this.pwm = new PwmDriver(this.voices, () => this.ctx.currentTime, () => this.pairs.refreshPairFree());

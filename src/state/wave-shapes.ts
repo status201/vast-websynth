@@ -149,6 +149,10 @@ export interface ShapeTables {
   tops: number[];
   /** `tops.length` tables of `TABLE_N` entries, each with its first one repeated at the end. */
   data: Float32Array;
+  /** Morph's 0%: a sine as loud as the shape, in its fundamental's phase (cos, sin). */
+  sine: [number, number];
+  /** What the midpoint between that sine and the shape needs to keep its level, as `gain - 1`. */
+  lift: number;
 }
 
 /** The shape as the sync pair reads it (REQ-the-pair-reads-band-limited-tables). */
@@ -160,7 +164,11 @@ export function shapeTables(h: Harmonics): ShapeTables {
     data.set(t, at);
     data[at + TABLE_N] = t[0]!;
   });
-  return { tops: TABLE_TOPS, data };
+  const amp = rms(h) * Math.SQRT2;
+  const a1 = Math.hypot(h.re[1]!, h.im[1]!);
+  const sine: [number, number] = a1 > amp * 1e-3 ? [(h.re[1]! * amp) / a1, (h.im[1]! * amp) / a1] : [0, amp];
+  // Two equally loud waves that correlate by a1 / amp, summed at a half each.
+  return { tops: TABLE_TOPS, data, sine, lift: Math.sqrt(2 / (1 + a1 / amp)) - 1 };
 }
 
 /** How many harmonics a glyph shows, and the range its bars cover, dB. */

@@ -17,7 +17,7 @@ function build(importShapes = vi.fn(async () => shapes)) {
   const osc = () => ({ setWave: vi.fn(), setShape: vi.fn() });
   const voices = [0, 1].map(() => ({ osc1: osc(), osc2: osc() }));
   const ctx = { createPeriodicWave: vi.fn(() => ({})) };
-  const pairs = { setShape: vi.fn() };
+  const pairs = { setShape: vi.fn(), setWave: vi.fn() };
   const waves = new CustomWaves(ctx as unknown as BaseAudioContext, bus, voices as never, pairs, importShapes);
   const draw = (f: (i: number) => number) => {
     for (let i = 0; i < SHAPE_POINTS; i++) { bus.set(drawPointId('osc1', i), f(i)); waves.redraw('osc1'); }
@@ -101,6 +101,15 @@ describe('CustomWaves', () => {
     await vi.advanceTimersByTimeAsync(REDRAW_MS);
     expect(importShapes).not.toHaveBeenCalled();
     expect(ctx.createPeriodicWave).not.toHaveBeenCalled();
+  });
+});
+
+describe('the pair policy hears of a wave first (cross-modulation.md REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair)', () => {
+  it('before any voice does', () => {
+    const { waves, pairs, voices } = build();
+    waves.setWave('osc2', 3);
+    expect(pairs.setWave).toHaveBeenCalledWith('osc2', 3);
+    expect(pairs.setWave.mock.invocationCallOrder[0]).toBeLessThan(voices[0]!.osc2.setWave.mock.invocationCallOrder[0]!);
   });
 });
 

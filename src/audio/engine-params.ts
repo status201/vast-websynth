@@ -62,19 +62,15 @@ export function bindVoiceParams(bus: ParamBus, t: VoiceParamTargets): void {
   bus.subscribe('osc1.ring', all((v, x) => v.setRing(x)));
 
   // OSC 2
-  bus.subscribe('osc2.wave', (x) => {
-    // The predicate first, as for the width: switching to square under FM frees
-    // the pair before the natives would pick up the standing width.
-    pairs.setOsc2Wave(x);
-    waves.setWave('osc2', x);
-  });
+  bus.subscribe('osc2.wave', (x) => waves.setWave('osc2', x));
   bus.subscribe('osc2.octave', all((v, x) => v.setOscOctave(2, x)));
   bus.subscribe('osc2.detune', all((v, x) => v.setOscTune(2, x)));
   bus.subscribe('osc2.level', all((v, x) => v.osc2.setLevel(x)));
 
-  // Drawn waves (custom-waves.md). A point of a drawing that is not playing costs a compare.
+  // Custom waves (custom-waves.md). A point of a drawing that is not playing costs a compare.
   for (const osc of DRAW_OSCS) {
     const redraw = (): void => waves.redraw(osc);
+    bus.subscribe(`${osc}.morph`, (x) => pairs.setMorph(osc, x));
     bus.subscribe(`${osc}.drawEdge`, redraw);
     for (let i = 0; i < SHAPE_POINTS; i++) bus.subscribe(drawPointId(osc, i), redraw);
   }

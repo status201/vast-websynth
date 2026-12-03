@@ -27,13 +27,14 @@ const src = (rel: string) =>
 beforeEach(() => { installMockAudioWorkletNode(); });
 afterEach(() => vi.unstubAllGlobals());
 
-const voice = () => ({ attachSync: vi.fn(), setFm: vi.fn(), setFmInUse: vi.fn(), setPairFree: vi.fn() });
+const voice = () => ({ attachSync: vi.fn(), setFm: vi.fn(), setFmInUse: vi.fn(), setPairFree: vi.fn(), setMorph: vi.fn() });
 
 function policyWith(opts: {
   voiceCount?: number;
   addModule?: (...a: unknown[]) => Promise<void>;
   fmRouted?: () => boolean;
   pwmOwned?: () => boolean;
+  morphRouted?: (osc: string) => boolean;
 } = {}) {
   const ctx = makeMockAudioContext();
   const addModule = vi.fn(opts.addModule ?? (async () => {}));
@@ -44,6 +45,7 @@ function policyWith(opts: {
     voices: voices as any,
     fmRouted: opts.fmRouted ?? (() => false),
     pwmOwned: opts.pwmOwned ?? (() => false),
+    morphRouted: opts.morphRouted ?? (() => false),
   });
   return { policy, voices, addModule };
 }
@@ -208,7 +210,7 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
   it('frees every voice only while FM is in use on a square whose width can move', () => {
     const { policy, pwm, ensureSync, freed } = predicate();
     policy.setFmIndex(0.4);
-    policy.setOsc2Wave(SQUARE);
+    policy.setWave('osc2', SQUARE);
     // A square at 0.5 with no PWM swaps nothing: it keeps the native, through-zero path.
     expect(freed()).toEqual([undefined, undefined]);
     expect(ensureSync).not.toHaveBeenCalled();
@@ -226,7 +228,7 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
 
   it('a custom OSC 2 frees them under FM (custom-waves.md REQ-a-custom-wave-moves-into-the-pair)', () => {
     const { policy, freed } = predicate();
-    policy.setOsc2Wave(7);
+    policy.setWave('osc2', 7);
     expect(freed()).toEqual([undefined, undefined]);
     policy.setFmIndex(1);
     expect(freed()).toEqual([true, true]);
@@ -235,10 +237,35 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
     expect(freed()).toEqual([false, false]);
   });
 
+  it('a morph frees them only on a custom wave, by knob or by route (custom-waves.md REQ-morph-costs-nothing-at-rest)', () => {
+    let routed = false;
+    const { policy, voices } = policyWith({ voiceCount: 1, morphRouted: (osc) => routed && osc === 'osc1' });
+    vi.spyOn(policy, 'ensureSync').mockResolvedValue(undefined);
+    const freed = () => voices[0]!.setPairFree.mock.calls.at(-1)?.[0];
+    policy.setWave('osc1', SAW);
+    policy.setMorph('osc1', 0.5);
+    routed = true;
+    policy.refreshFm(); // what a matrix edit calls
+    expect(freed()).toBeUndefined();
+    routed = false;
+    policy.setMorph('osc1', 1);
+    policy.setWave('osc1', 6);
+    expect(freed()).toBeUndefined();
+
+    policy.setMorph('osc1', 0.5);
+    expect(freed()).toBe(true);
+    policy.setMorph('osc1', 1);
+    vi.advanceTimersByTime(PAIR_RELEASE_HOLD_MS);
+    expect(freed()).toBe(false);
+    routed = true;
+    policy.refreshFm();
+    expect(freed()).toBe(true);
+  });
+
   it('a predicate back to true inside the hold cancels the release (a WIDTH drag through 0.5)', () => {
     const { policy, voices } = predicate();
     policy.setFmIndex(2);
-    policy.setOsc2Wave(SQUARE);
+    policy.setWave('osc2', SQUARE);
     policy.setOsc2Width(0.6);
     policy.setOsc2Width(0.5);
     vi.advanceTimersByTime(PAIR_RELEASE_HOLD_MS / 2);
@@ -251,7 +278,7 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
     const { policy, pwm, ensureSync } = predicate();
     policy.setFmIndex(0.4);
     pwm.pwmOwner = 0;
-    policy.setOsc2Wave(SQUARE);
+    policy.setWave('osc2', SQUARE);
     expect(ensureSync).toHaveBeenCalledTimes(1);
     policy.refreshPairFree(); // e.g. the next WIDTH move after a failed load
     expect(ensureSync).toHaveBeenCalledTimes(2);
@@ -260,7 +287,7 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
   it('the WIDTH knob alone frees them under FM, and leaving square releases them', () => {
     const { policy, voices, freed } = predicate();
     policy.setFmIndex(2);
-    policy.setOsc2Wave(SQUARE);
+    policy.setWave('osc2', SQUARE);
     policy.setOsc2Width(0.6);
     expect(freed()).toEqual([true, true]);
 
@@ -268,7 +295,7 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
     policy.setOsc2Width(0.7);
     for (const v of voices) expect(v.setPairFree).toHaveBeenCalledTimes(1);
 
-    policy.setOsc2Wave(SAW);
+    policy.setWave('osc2', SAW);
     vi.advanceTimersByTime(PAIR_RELEASE_HOLD_MS);
     expect(freed()).toEqual([false, false]);
   });
@@ -278,8 +305,6 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
     expect(engine).toMatch(/new PwmDriver\(this\.voices, \(\) => this\.ctx\.currentTime, \(\) => this\.pairs\.refreshPairFree\(\)\)/);
     expect(engine).toContain('pwmOwned: () => this.pwm.pwmOwner !== null');
     expect(engine).toMatch(/bus\.subscribe\('osc2\.pulseWidth', \(x\) => \{[^}]*this\.pairs\.setOsc2Width\(x\);\s+this\.pwm\.setBase\(1, x\);/);
-    expect(src('audio/engine-params.ts')).toMatch(
-      /bus\.subscribe\('osc2\.wave', \(x\) => \{[^}]*pairs\.setOsc2Wave\(x\);\s+waves\.setWave\('osc2', x\);/,
-    );
+    // The wave goes through CustomWaves, which tells the policy first (custom-waves.test.ts).
   });
 });

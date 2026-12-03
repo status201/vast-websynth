@@ -7,7 +7,7 @@ import { Segmented } from '../components/segmented';
 import { WAVE_ICONS, OSC_WAVE_ICONS } from '../components/wave-icons';
 import { familySwitch, familyTitle } from '../components/family-picker';
 import { OSC_WAVE_FAMILIES } from '../osc-wave-families';
-import { OSC_WAVE_LABELS, type DrawOsc } from '../../state/osc-waves';
+import { FIRST_CUSTOM_WAVE, OSC_WAVE_LABELS, type DrawOsc } from '../../state/osc-waves';
 import { createPanel, knobRow, panelZones } from '../components/panel';
 import { buildLfoPanel } from './lfo-panel';
 import { applyFilterFaces, filterCategoryTitle, filterModelSwitch } from '../components/filter-model-controls';
@@ -52,6 +52,7 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
           { el: knob('osc1.fm', 'FM') },
           { el: knob('osc1.ring', 'RING') },
           pulseWidthKnob(bus, 'osc1'),
+          morphKnob(bus, 'osc1'),
         ], panelStyles.six!),
       ], panelStyles.spread!)],
     });
@@ -64,7 +65,7 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
         knob('osc2.octave', 'OCT'),
         knob('osc2.detune', 'TUNE'),
         knob('osc2.level', 'LEVEL'),
-        ...behindBreak(bus, [pulseWidthKnob(bus, 'osc2'), syncPitchKnob(bus)]),
+        ...behindBreak(bus, [pulseWidthKnob(bus, 'osc2'), morphKnob(bus, 'osc2'), syncPitchKnob(bus)]),
       ], panelStyles.spread!)],
       // Sync locks osc2 to osc1, so it lives on the slave's panel (oscillator-sync.md).
       bottom: new Segmented(bus, 'osc2.sync', OSC_SYNC_LABELS).el,
@@ -225,6 +226,15 @@ function pulseWidthKnob(bus: ParamBus, osc: 'osc1' | 'osc2'): Conditional {
     el: new Knob({ bus, paramId: `${osc}.pulseWidth`, label: 'WIDTH' }).el,
     paramId: `${osc}.wave`,
     shown: (w) => Math.round(w) === SQUARE_WAVE,
+  };
+}
+
+/** MORPH takes WIDTH's place on a custom wave (custom-waves.md REQ-morph-fades-from-a-sine). */
+function morphKnob(bus: ParamBus, osc: DrawOsc): Conditional {
+  return {
+    el: new Knob({ bus, paramId: `${osc}.morph`, label: 'MORPH' }).el,
+    paramId: `${osc}.wave`,
+    shown: (w) => Math.round(w) >= FIRST_CUSTOM_WAVE,
   };
 }
 

@@ -259,6 +259,8 @@ function voiceTargets(v: Voice, dst: number): AudioParam[] {
     case MOD_DST.pitch: return v.pitchTargets();
     case MOD_DST.sync: return [v.syncTarget];
     case MOD_DST.fm: return [v.fmTarget];
+    case MOD_DST.morph1: return [v.morphTarget(0)];
+    case MOD_DST.morph2: return [v.morphTarget(1)];
     case MOD_DST.shape: return [v.filter.shape];
     case MOD_DST.amp: return [v.tremolo.gain];
     case MOD_DST.drive: return [v.filter.drive];

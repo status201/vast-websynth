@@ -124,6 +124,9 @@ export class Voice {
    */
   readonly pitchMod: ConstantSourceNode;
   readonly syncMod: ConstantSourceNode;
+  /** The morph junctions, and the pair they reach once there is one (`morphTarget`). */
+  private readonly morphMod: Array<ConstantSourceNode | undefined> = [];
+  private pair: SyncOscNode | null = null;
   /** Native oscillators or the sync pair, and the crossfade between them. */
   private readonly sync: SyncEngagement;
   /** Ring mod and linear FM, OSC 1 modulating OSC 2 (cross-modulation.md). */
@@ -282,6 +285,26 @@ export class Voice {
   }
 
   /**
+   * Where `morph` modulation lands, for OSC 1 (0) or OSC 2 (1): an offset from the full
+   * shape, knob and routes summed. Built on first use, so a sound that never morphs
+   * runs no extra source (custom-waves.md REQ-morph-costs-nothing-at-rest).
+   */
+  morphTarget(osc: 0 | 1): AudioParam {
+    let m = this.morphMod[osc];
+    if (!m) {
+      m = this.morphMod[osc] = this.ctx.createConstantSource();
+      m.offset.value = 0;
+      m.start();
+      if (this.pair) m.connect(this.pair.morph[osc]);
+    }
+    return m.offset;
+  }
+
+  setMorph(osc: 0 | 1, x: number): void {
+    if (x < 1 || this.morphMod[osc]) rampTo(this.morphTarget(osc), x - 1, this.ctx, RAMP_FAST);
+  }
+
+  /**
    * Take the sync pair (REQ-the-pair-is-built-on-first-use) — once, when the
    * engine has built the pairs. The voice plugs its junctions in; everything else
    * about engaging it is `SyncEngagement`'s. FM's index rides along, so FM keeps
@@ -291,6 +314,8 @@ export class Voice {
     this.pitchMod.connect(pair.detune);
     this.syncMod.connect(pair.syncPitch);
     this.xmod.fmSignal.connect(pair.fm);
+    this.pair = pair;
+    this.morphMod.forEach((m, osc) => m?.connect(pair.morph[osc]!));
     this.sync.attach(pair);
   }
 

@@ -109,6 +109,43 @@ describe('table playback (REQ-the-pair-reads-band-limited-tables)', () => {
   });
 });
 
+describe('MORPH (REQ-morph-fades-from-a-sine)', () => {
+  /** Energy of one harmonic of a 200 Hz tone, as a share of the whole. */
+  const share = (x: Float32Array, k: number) => {
+    let re = 0, im = 0, e = 0;
+    const from = 4800, N = 240 * 80;
+    for (let n = 0; n < N; n++) {
+      const v = x[from + n]!;
+      re += v * Math.cos((2 * Math.PI * k * n) / 240); im += v * Math.sin((2 * Math.PI * k * n) / 240); e += v * v;
+    }
+    return (2 * (re * re + im * im)) / N / e;
+  };
+
+  for (const w of [5, 6, 7, 8, 9, 10, 11, 12]) {
+    it(`wave ${w} fades level from a sine to the whole shape`, () => {
+      const proc = withShape(builtInShape(w)!, w);
+      const at = (m: number) => run(proc, { frequency: 200, mode: FREE, wave2: w, morph2: m - 1 }, 24576).slave;
+      expect(share(at(0), 1)).toBeGreaterThan(0.999);
+      expect(share(at(1), 1)).toBeLessThan(0.99);
+      const full = rmsOf(at(1), 4800);
+      let worst = 0;
+      for (const m of [0, 0.15, 0.35, 0.5, 0.65, 0.85]) worst = Math.max(worst, Math.abs(db(rmsOf(at(m), 4800) / full)));
+      expect(worst).toBeLessThan(1.5);
+    });
+  }
+
+  it('clamps past its ends and leaves the basic waves alone', () => {
+    const proc = withShape(builtInShape(5)!, 5);
+    const at = (wave: number, morph2: number) => {
+      const p = new Processor({});
+      return run(wave < 4 ? p : proc, { frequency: 200, mode: FREE, wave2: wave, morph2 }, 4800).slave;
+    };
+    expect(at(SAW, -0.7)).toEqual(at(SAW, 0));
+    expect(share(run(proc, { frequency: 200, mode: FREE, wave2: 5, morph2: -3 }, 24576).slave, 1)).toBeGreaterThan(0.999);
+    expect(Math.max(...run(proc, { frequency: 200, mode: FREE, wave2: 5, morph2: 3 }, 4800).slave)).toBeLessThan(1.5);
+  });
+});
+
 describe('FM on a custom carrier', () => {
   it('runs through zero (REQ-a-custom-carrier-is-through-zero)', () => {
     const sine = pointsToHarmonics(Array.from({ length: 32 }, (_, i) => Math.sin((2 * Math.PI * (i + 0.5)) / 32)), 0);

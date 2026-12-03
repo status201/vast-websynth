@@ -82,6 +82,18 @@ and few others: no organ stack, no fixed formant, no digital grit. The Web Audio
 - **REQ-one-table-serves-every-pair** — The main thread builds an oscillator's tables
   once and posts them once; every pair reads them. Nothing is built before a pair
   exists. A pair asked for a wave whose tables have not landed keeps its wave.
+- **REQ-morph-fades-from-a-sine** — `osc{1,2}.morph` fades a custom wave from a sine at
+  0% to the full shape at 100%, the default. The sine takes the phase of the shape's own
+  fundamental, so nothing cancels on the way, and the loudness stays level. It is inert
+  on the basic waves, whose panel shows WIDTH (or nothing) in its place.
+- **REQ-morph-is-a-modulation-destination** — `morph 1` and `morph 2` are mod-matrix
+  destinations, at full knob range, summed with the knob and clamped to 0-100%. So an
+  envelope, an LFO or velocity can open the shape per voice.
+- **REQ-morph-costs-nothing-at-rest** — A custom wave at 100% with no route on its morph
+  plays natively. Below 100%, or while a route targets it, the pair free-runs in its
+  place; a return releases it after `PAIR_RELEASE_HOLD_MS`. Each handover over a held note
+  crossfades two oscillators that are not in phase: a dip of up to ~4 dB for ~20-40 ms. The per-voice junction a
+  morph sums in is built when something first needs it.
 - **REQ-the-osc-title-is-the-family-dropdown** — The OSC 1 and OSC 2 titles are
   family dropdowns like FILTER's ([filter-models](filter-models.md)
   REQ-the-filter-title-is-the-category-dropdown): the oscillator's name as legend
@@ -101,6 +113,7 @@ and few others: no organ stack, no fixed formant, no digital grit. The Web Audio
 
 ```yaml
 osc{1,2}.wave:       { discrete, labels: OSC_WAVE_LABELS, default: 2 }   # 0..3 as ever
+osc{1,2}.morph:      { range: 0..1, default: 1 }
 osc{1,2}.drawEdge:   { discrete, labels: smooth | line | step, default: 1 }
 osc{1,2}.draw.0..31: { range: -1..1, default: 0 }
 ```
@@ -115,13 +128,13 @@ wave-shapes.ts (pure):
   Harmonics: { re, im }                 # cos / sin amplitudes, index = partial, 0 unused
   pointsToHarmonics(points, edge)       # levelled; a flat drawing gives a sine
   builtInShape(waveIndex)               # levelled harmonics of a built-in, or null
-  shapeTables(harmonics)                # { tops, data }: the pair's tables
+  shapeTables(harmonics)                # { tops, data, sine, lift }: the pair's tables, and morph's 0%
   shapeIconPath(harmonics)              # the glyph, in wave-icons' viewBox
 custom-waves.ts:
   CustomWaves.setWave(osc, index)       # every osc{1,2}.wave write goes through here
   CustomWaves.redraw(osc)               # a draw point or the edge moved
 OscPairPolicy.setShape(osc, wave, build)  # kept, and posted as soon as a pair exists
-sync-osc.js port message: { osc: 0 | 1, wave, tops: [partials per table], data: Float32Array }
+sync-osc.js port message: { osc: 0 | 1, wave, tops: [partials per table], data: Float32Array, sine: [cos, sin], lift }
 Osc:
   setWave(0..3) / setShape(index, PeriodicWave)
 ```
@@ -212,6 +225,24 @@ Scenario: FM on a custom OSC 2 frees the pair (REQ-a-custom-wave-moves-into-the-
   When osc1.fm rises above 0
   Then every voice frees its pair, and releases it after FM returns to 0
 # pinned by: tests/audio/engine-sync.test.ts
+
+Scenario: MORPH fades level from a sine to the shape (REQ-morph-fades-from-a-sine)
+  Given any built-in shape in the pair
+  Then at 0% it is a pure sine, at 100% the shape, and no setting between is louder or quieter by more than 1.5 dB
+# pinned by: tests/audio/sync-osc-shapes.test.ts
+
+Scenario: Only a morph that moves frees the pair (REQ-morph-costs-nothing-at-rest)
+  Given osc1.wave is a custom wave and osc1.morph is 100%
+  Then no voice frees its pair
+  When osc1.morph drops, or a matrix row targets morph 1
+  Then every voice frees it
+  And with osc1.wave at saw the same changes free nothing
+# pinned by: tests/audio/engine-sync.test.ts
+
+Scenario: The matrix reaches morph per voice (REQ-morph-is-a-modulation-destination)
+  Given a row from the filter envelope to morph 1
+  Then each voice's envelope reaches that voice's own morph junction
+# pinned by: tests/audio/mod-matrix.test.ts
 
 Scenario: The title picks the family (REQ-the-osc-title-is-the-family-dropdown)
   Given osc1.wave is saw

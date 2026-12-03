@@ -211,6 +211,19 @@ describe('FM reaches the pair (cross-modulation.md REQ-fm-reaches-the-sync-pair)
   });
 });
 
+describe('morph reaches the pair (custom-waves.md REQ-morph-costs-nothing-at-rest)', () => {
+  it('builds its junction on first use, as an offset from the full shape', async () => {
+    const { voice, param } = await build();
+    const junction = () => (voice as any).morphMod[0] as MockNode | undefined;
+    voice.setMorph(0, 1);
+    expect(junction()).toBeUndefined();
+    voice.setMorph(0, 0.25);
+    expect(junction()!.connect).toHaveBeenCalledWith(param('morph1'));
+    expect((junction() as any).offset).toBe(voice.morphTarget(0));
+    expect((voice as any).morphMod[1]).toBeUndefined();
+  });
+});
+
 describe('the pair idles with the voice (REQ-the-pair-idles-with-the-voice)', () => {
   it('is active from noteOn and inactive once the voice is idle — only while engaged', async () => {
     const { voice, node } = await build();

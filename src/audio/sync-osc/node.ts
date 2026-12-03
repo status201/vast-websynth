@@ -24,6 +24,8 @@ export class SyncOscNode {
   readonly syncPitch: AudioParam;
   /** Linear FM index on the slave, from the master (cross-modulation.md REQ-fm-reaches-the-sync-pair). */
   readonly fm: AudioParam;
+  /** Each oscillator's morph, as an offset from the full shape (custom-waves.md REQ-morph-fades-from-a-sine). */
+  readonly morph: readonly [AudioParam, AudioParam];
   readonly freq: FrequencyLine;
   readonly masterMirror: OscMirror;
   readonly slaveMirror: OscMirror;
@@ -39,6 +41,7 @@ export class SyncOscNode {
     this.detune = p('detune');
     this.syncPitch = p('syncPitch');
     this.fm = p('fm');
+    this.morph = [p('morph1'), p('morph2')];
     this.mode = p('mode');
     this.active = p('active');
     // The processor's own `frequency` default; `SyncEngagement.attach` moves it to
@@ -80,8 +83,8 @@ export class SyncOscNode {
 
   /** What `osc` (0 master, 1 slave) plays as `wave`, for every pair of the context at once
    *  (custom-waves.md REQ-one-table-serves-every-pair). */
-  postShape(osc: 0 | 1, wave: number, { tops, data }: ShapeTables): void {
-    this.node.port.postMessage({ osc, wave, tops, data }, [data.buffer]);
+  postShape(osc: 0 | 1, wave: number, tables: ShapeTables): void {
+    this.node.port.postMessage({ osc, wave, ...tables }, [tables.data.buffer]);
   }
 
   static create(ctx: BaseAudioContext): SyncOscNode {

@@ -387,9 +387,9 @@ export function registerDefaults(bus: ParamBus): void {
     { id: 'osc2.sync', min: 0, max: OSC_SYNC_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: OSC_SYNC_LABELS },
     { id: 'osc2.syncPitch', min: 0, max: 48, default: 12, unit: 'st', format: fmtSemi },
 
-    // ----- Drawn waves (custom-waves.md) -----
-    ...drawParams('osc1'),
-    ...drawParams('osc2'),
+    // ----- Custom waves (custom-waves.md) -----
+    ...customWaveParams('osc1'),
+    ...customWaveParams('osc2'),
 
     // ----- Sub oscillator -----
     { id: 'sub.wave', min: 0, max: 3, default: 0, step: 1, taper: 'discrete', labels: WAVE_LABELS },
@@ -718,12 +718,13 @@ function modMatrixParams(): ParamDef[] {
 }
 
 /**
- * One oscillator's drawn wave (custom-waves.md REQ-a-shape-is-points-and-an-edge):
+ * One oscillator's MORPH, and its drawn wave (custom-waves.md REQ-a-shape-is-points-and-an-edge):
  * plain scalars, so every preset, song and share link carries it. All zero is an
  * empty drawing, which plays as a sine, and is inert until the wave is `draw`.
  */
-function drawParams(osc: DrawOsc): ParamDef[] {
+function customWaveParams(osc: DrawOsc): ParamDef[] {
   return [
+    { id: `${osc}.morph`, min: 0, max: 1, default: 1, format: fmtPct },
     { id: `${osc}.drawEdge`, min: 0, max: DRAW_EDGE_LABELS.length - 1, default: 1, step: 1, taper: 'discrete', labels: DRAW_EDGE_LABELS },
     ...Array.from({ length: SHAPE_POINTS }, (_, i): ParamDef => ({ id: drawPointId(osc, i), min: -1, max: 1, default: 0 })),
   ];

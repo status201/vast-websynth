@@ -23,12 +23,13 @@ function makeVoice() {
   const syncTarget = makeParam(12);
   // The FM index junction (cross-modulation.md REQ-fm-is-a-modulation-destination).
   const fmTarget = makeParam(0);
+  const morphs = [makeParam(0), makeParam(0)];
   return {
     filter: {
       cutoffNote: makeParam(90), resonance: makeParam(0),
       shape: makeParam(0), drive: makeParam(1),
     },
-    osc1, osc2, sub, pitchMod, syncTarget, fmTarget,
+    osc1, osc2, sub, pitchMod, syncTarget, fmTarget, morphTarget: (osc: 0 | 1) => morphs[osc]!,
     pitchTargets: () => [osc1.detuneParam, osc2.detuneParam, sub.detuneParam, pitchMod],
     tremolo: { gain: makeParam(1) },
     filEnv: { out: node() },
@@ -117,6 +118,15 @@ describe('ModMatrix routing (REQ-one-gain-per-route-rewired-while-silent)', () =
     const routeGains = ctx.createGain.mock.results.map((r) => r.value)
       .filter((g) => (g.connect as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === voices[0]!.syncTarget));
     expect(lastRamp(routeGains[0]!.gain)).toBe(24);
+  });
+
+  it('routes an envelope into the morph of its own voice (custom-waves.md REQ-morph-is-a-modulation-destination)', () => {
+    const { m, ctx, voices } = build(2);
+    route(m, 0, MOD_SRC.filEnv, MOD_DST.morph1, 0.5);
+    for (const v of voices) {
+      expect(wiredInto(ctx, v.morphTarget(0))).toBe(true);
+      expect(wiredInto(ctx, v.morphTarget(1))).toBe(false);
+    }
   });
 
   it('routes a per-voice source into the FM junction at index 8 full scale (cross-modulation.md REQ-fm-is-a-modulation-destination)', () => {

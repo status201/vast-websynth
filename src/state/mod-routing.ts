@@ -19,6 +19,7 @@ export const MOD_SOURCE_LABELS = [
 /** APPEND-ONLY, same reason. Index 0 must stay `none`. */
 export const MOD_DEST_LABELS = [
   'none', 'cutoff', 'resonance', 'pitch', 'shape', 'amp', 'drive', 'pan', 'sync', 'fm',
+  'morph 1', 'morph 2',
 ];
 
 /** The six user-assignable rows. LFO 1/2 are rows 0-1 and keep their own params (REQ-eight-rows-two-grandfathered). */
@@ -33,6 +34,7 @@ export const MOD_SRC = {
 /** Destination indices. */
 export const MOD_DST = {
   none: 0, cutoff: 1, resonance: 2, pitch: 3, shape: 4, amp: 5, drive: 6, pan: 7, sync: 8, fm: 9,
+  morph1: 10, morph2: 11,
 } as const;
 
 /**
@@ -55,6 +57,8 @@ export const MOD_DEST_SCALE: Record<number, number> = {
   [MOD_DST.pan]: 1,
   [MOD_DST.sync]: 48,          // semitones of slave pitch (oscillator-sync.md REQ-sync-is-a-modulation-destination)
   [MOD_DST.fm]: 8,             // FM index, the knob's full range (cross-modulation.md REQ-fm-is-a-modulation-destination)
+  [MOD_DST.morph1]: 1,         // custom-waves.md REQ-morph-is-a-modulation-destination
+  [MOD_DST.morph2]: 1,
 };
 
 /** Sources that exist once per voice, so their route chain must be per-voice too. */
