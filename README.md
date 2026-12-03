@@ -208,8 +208,8 @@ click through it area by area.
   `q 2 w 3 e r 5 t 6 y 7 u i` = upper octave
 - **`-` / `=`** (the two keys right of 0, or numpad `-` / `+`): shift keyboard octave
 - **Tab** onto any knob, then the arrow keys turn it (Shift = fine, Page Up/Down = big steps, Home/End = min/max, Delete = reset)
-- **`'` / `/`**: pitch bend up / down — the keys are stacked, so up really is
-  the upper one (springs back on release)
+- **P / L**: pitch bend up / down — P is on the row above L, so up really is
+  the upper one (springs back on release; on Dvorak the same two keys type L and N)
 - **Space**: transport play / stop
 - **Shift + Space**: pause / continue from where you paused
 - **Shift + L**: loop on / off

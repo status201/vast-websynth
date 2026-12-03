@@ -3,7 +3,7 @@
 ```yaml
 id: input-control
 status: implemented
-version: 24
+version: 25
 owner: core
 related:
   - architecture
@@ -81,7 +81,7 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   field, let go: the note must not hang), as REQ-shortcuts-yield-to-an-open-modal
   leaves `keyup` ungated. A key typed in the field was never recorded as held, so
   its `keyup` releases nothing, and the bend springs back only if a bend key is
-  held, so typing `'` cannot reset a MIDI wheel.
+  held, so typing `p` cannot reset a MIDI wheel.
 
 - **REQ-shortcuts-yield-to-an-open-modal** — **While a modal is open, the
   global shortcuts do nothing.** A dialog is the whole of the user's attention,
@@ -101,7 +101,7 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   slider, knob or list owns them ([knob-keyboard-access](knob-keyboard-access.md),
   [dropdown](dropdown.md) REQ-arrow-keys-move-the-selection). `-` shifts
   down and `=` up, matched on `e.code` (`Minus` / `Equal`) for the reason the bend
-  is (REQ-pitch-bend-is-quote-and-slash): the pair is chosen for *where it sits*,
+  is (REQ-pitch-bend-is-p-and-l): the pair is chosen for *where it sits*,
   the two keys right of `0`, and on QWERTZ/AZERTY those codes carry other
   characters (one of them a dead key). The numpad's `-` / `+`
   (`NumpadSubtract` / `NumpadAdd`) do the same. The range is unchanged (base
@@ -110,11 +110,10 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   bare arrow does nothing globally.
 
 - **REQ-question-mark-toggles-the-badges** — **`?` toggles the info
-  badges.** It is free by construction: `e.key` for Shift+`/` is `?`, so neither
-  the `/` pitch-bend branch nor its
-  `keyup` twin matches, and the blanket `ctrlKey || metaKey || altKey` bail-out
-  does not test `shiftKey`. It is still ordered **above** the `'`/`/` branch
-  (REQ-pitch-bend-is-quote-and-slash) so a future layout quirk can't turn a help request into a pitch bend.
+  badges.** It is matched on `e.key`, whichever key types it, and the blanket
+  `ctrlKey || metaKey || altKey` bail-out does not test `shiftKey`. It is ordered
+  **above** the positional branches: on QWERTZ `?` is Shift on the `Minus` key,
+  which would otherwise shift the octave (REQ-octave-shift-is-minus-and-equal).
   Like every
   other non-note key it goes through the `UiBridge` (`toggleInfoBadges`) rather
   than importing the onboarding layer into `shortcuts.ts` — same reason as
@@ -162,26 +161,28 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   same holds one level up: the note ends when the last *source* lets go
   ([voicing](voicing.md) REQ-a-note-sounds-while-any-source-holds-it).
 
-- **REQ-pitch-bend-is-quote-and-slash** — **Pitch bend is `'` up and `/`
-  down, chosen for where the keys sit.** Both write `master.pitchBend` (+1 / −1)
-  on keydown and spring back to 0 on keyup. On the standard layout `'` sits
-  directly **above** `/`, so the arrangement states the vertical gesture, and the
-  About list draws them as two stacked rows ([onboarding](onboarding.md)
-  REQ-about-key-symbols-are-drawn/REQ-the-key-list-folds-to-six-rows).
-  - `.` is **unbound** — no alias: two keys for one outcome is what
-    [ADR-014](../decisions/adr-014-dont-make-me-think.md) law 2 rules out. `'` is
-    in neither note row.
-  - **Matched on `e.code` (`Quote` / `Slash`), not `e.key`** — the only such
-    bindings in `installShortcuts`. The pair is chosen for *position*, so position
-    is what is matched: a dead `'` (US-International) still fires the right
-    `code`, QWERTZ and AZERTY bend on the keys the diagram draws, and a `Shift`
-    pressed mid-hold cannot make the `keyup` miss (`?` / `"`) and strand the bend —
-    REQ-a-note-off-names-the-pressed-note's rule: no state whose release depends on
-    a value free to change mid-hold.
+- **REQ-pitch-bend-is-p-and-l** — **Pitch bend is `P` up and `L` down, chosen
+  for where the keys sit.** Both write `master.pitchBend` (+1 / −1) on keydown and
+  spring back to 0 on keyup. `P` sits on the row **above** `L`, so the arrangement
+  states the vertical gesture, and the About list draws them as two stacked rows
+  ([onboarding](onboarding.md) REQ-about-key-symbols-are-drawn/REQ-the-key-list-folds-to-six-rows).
+  - **Safe in every browser and layout.** Both are letters, printed the same on
+    QWERTY, AZERTY and QWERTZ, and neither position is a note key. Punctuation is
+    not safe: Firefox opens its on-page search on `'` and `/`, and `'` is a dead key
+    on US-International. Those two and `.` are **unbound** and left to the browser.
+    `O` stays free, as a gap between the top note key (`I`) and the bend.
+  - **Matched on `e.code` (`KeyP` / `KeyL`), not `e.key`.** The pair is chosen for
+    *position*, so position is what is matched: Dvorak bends on the same two keys,
+    which the About list labels L and N there.
+  - **The press is cancelled** (`preventDefault`), like a note key's: Firefox can be
+    set to search as soon as you type, and then any letter opens the search.
+  - **The last key pressed owns the bend**, and only its `keyup` springs it back.
+    Rolling from `P` to `L` bends down until `L` is released.
+  - **`Shift`+`L` is still Loop** ([transport-loop](transport-loop.md)
+    REQ-shift-l-toggles-the-loop). Its branch runs first and bends nothing, and its
+    `keyup` leaves a bend held on `P` alone.
   - **Losing the window releases the bend**, in the `blur` handler beside held
     notes and Fill — a `keyup` never arrives once focus has left.
-  - `?` keeps its branch **above** this one, so `Shift`+`Slash` toggles the info
-    badges (REQ-question-mark-toggles-the-badges); `Shift`+`Quote` bends.
   - The `pitchBend` help topic names the same two keys, pinned by a test.
 
 - **REQ-note-keys-follow-the-layout** — **The note keys follow a
@@ -196,7 +197,7 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   - Only the note rows move. `Shift`+`R`, `Shift`+`L` and `Ctrl/Cmd`+`Z` keep
     their `e.key` letters, and the fill is the KeyF position wherever `f` is a
     note ([keyboard-layout](keyboard-layout.md) REQ-layout-scope-is-note-keys-only); the bend
-    pair stays positional (REQ-pitch-bend-is-quote-and-slash).
+    pair stays positional (REQ-pitch-bend-is-p-and-l).
   - The picker's residual risk — a wrong selection means wrong notes, where
     `e.code` could not be wrong — is recorded as
     [keyboard-layout](keyboard-layout.md) REQ-character-bindings-carry-a-known-risk, not re-argued here.
@@ -260,10 +261,10 @@ installShortcuts(engine, bus, bridge: UiBridge): void   # src/ui/shortcuts.ts
                                      # (REQ-two-key-rows-an-octave-apart); also the source for About's
                                      # keyboard diagram. Rebuilt on layout change.
   held: Map<keyId, note>             # the note PRESSED (REQ-a-note-off-names-the-pressed-note)
-  '?' -> bridge.toggleInfoBadges()   # REQ-question-mark-toggles-the-badges; ordered above the bend branch below
-  code 'Quote' -> master.pitchBend +1   # REQ-pitch-bend-is-quote-and-slash; matched on e.code, not e.key
-  code 'Slash' -> master.pitchBend -1   # REQ-pitch-bend-is-quote-and-slash; '.' is unbound
-  keyup on either code -> 0             # same code both ways
+  '?' -> bridge.toggleInfoBadges()   # REQ-question-mark-toggles-the-badges; ordered above the positional branches below
+  code 'KeyP' -> master.pitchBend +1    # REQ-pitch-bend-is-p-and-l; matched on e.code, not e.key
+  code 'KeyL' -> master.pitchBend -1    # after the Shift+L branch
+  keyup on the code that set it -> 0    # the last key pressed owns the bend
 UiBridge: pressKey(note) / releaseKey(note)             # visual-only -> keyboard.highlight(note, on)
   # never calls bus.noteOn/off; the one note-on per key is installShortcuts' (REQ-a-key-emits-exactly-one-note-on)
   toggleInfoBadges()                 # -> Onboarding.toggleInfoBadges (REQ-question-mark-toggles-the-badges)
@@ -371,26 +372,38 @@ Scenario: A key held by two fingers, or a finger and a computer key, sounds unti
   And it is released when the last one lets go
 # pinned by: tests/audio/engine-scale.test.ts, tests/ui/keyboard.test.ts
 
-Scenario: Pitch bend sits on the physical Quote and Slash keys (REQ-pitch-bend-is-quote-and-slash)
+Scenario: Pitch bend sits on the physical P and L keys (REQ-pitch-bend-is-p-and-l)
   Given no editable field has focus
-  When the user holds Quote, then Slash, releasing each
+  When the user holds P, then L, releasing each
   Then master.pitchBend goes to 1, then -1, springing back to 0 each time
-  And . does nothing — it is unbound
-  And a dead Quote key (e.key 'Dead') still bends, because the branch matches e.code
-  And Shift pressed mid-hold (e.key '?' or '"' on the keyup) still releases the bend
+  And the browser's own action for the key is cancelled
+  And on Dvorak the same two positions bend, though they print L and N
   And losing the window mid-hold returns the bend to 0, with the held notes and Fill
 # pinned by: tests/ui/shortcuts.test.ts
 
-Scenario: The Pitch wheel help names the keys that bend (REQ-pitch-bend-is-quote-and-slash)
+Scenario: The keys Firefox searches with are left to it (REQ-pitch-bend-is-p-and-l, regression)
+  Given no editable field has focus
+  When the user presses ' or / or .
+  Then master.pitchBend stays 0 and the press is not cancelled
+# pinned by: tests/ui/shortcuts.test.ts
+
+Scenario: Only the key that owns the bend releases it (REQ-pitch-bend-is-p-and-l, regression)
+  Given P is held, bending up
+  When the user presses L and then releases P
+  Then the bend stays down until L is released
+  And Shift+L pressed while P is held toggles the loop and leaves the bend up
+# pinned by: tests/ui/shortcuts.test.ts
+
+Scenario: The Pitch wheel help names the keys that bend (REQ-pitch-bend-is-p-and-l)
   Given the `pitchBend` help topic
-  Then it names ' for up and / for down, and not the unbound . key
+  Then it names P for up and L for down, and none of the unbound ' / . keys
 # pinned by: tests/ui/help-content.test.ts
 
-Scenario: ? toggles the info badges without bending pitch (REQ-question-mark-toggles-the-badges)
+Scenario: ? toggles the info badges and nothing else (REQ-question-mark-toggles-the-badges)
   Given no editable field has focus
-  When the user presses ? (Shift + /)
+  When the user presses ? (Shift + /, or Shift + the Minus key on QWERTZ)
   Then UiBridge.toggleInfoBadges is called once
-  And master.pitchBend is still 0
+  And the keyboard octave has not moved
 # pinned by: tests/ui/shortcuts.test.ts
 
 Scenario: Typing in a text field does not play notes
@@ -404,7 +417,7 @@ Scenario: A note held into a text field is still released (REQ-shortcuts-are-sup
   Given 'z' is held, playing a note, with no field focused
   When focus moves into a text field and 'z' is released there
   Then the note is released
-  And a ' typed in the field does not reset a pitch bend nobody is holding on the keyboard
+  And a 'p' typed in the field does not reset a pitch bend nobody is holding on the keyboard
 # pinned by: tests/ui/shortcuts.test.ts
 
 Scenario: An open modal silences the shortcuts behind it (REQ-shortcuts-yield-to-an-open-modal, regression)

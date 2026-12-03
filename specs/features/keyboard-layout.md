@@ -3,7 +3,7 @@
 ```yaml
 id: keyboard-layout
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - architecture
@@ -67,7 +67,8 @@ than a parallel code path.
   fixed labels; the drum fill is the one exception, below. `Ctrl`+`Z` especially: undo is an OS-level convention that
   follows the *character*, not the position, so remapping it by layout would
   break the convention it borrows. The pitch-bend pair stays on `e.code`
-  ([input-control](input-control.md) REQ-pitch-bend-is-quote-and-slash) and is unaffected.
+  ([input-control](input-control.md) REQ-pitch-bend-is-p-and-l); only its caps
+  in the About list follow the layout.
 
   **A note key outranks the fill.** If the active layout puts the
   character `f` on a note key, that key plays its note. Dvorak does this: KeyY,
@@ -151,6 +152,7 @@ Scenario: On Dvorak the key that prints F plays its note (v2, REQ-layout-scope-i
   And the KeyF position holds the fill instead
   And on qwerty the key printing "f" still holds the fill
   And the About modal's fill cap reads U on dvorak, F on qwerty
+  And its pitch-bend caps read L and N on dvorak, P and L on qwerty
 # pinned by: tests/ui/shortcuts.test.ts, tests/ui/about.test.ts
 
 Scenario: Switching layout mid-hold cannot strand a note (edge)

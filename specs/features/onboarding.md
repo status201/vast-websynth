@@ -159,7 +159,7 @@ thing.
     below it are transport-position, performance and editing keys, which is also
     why `?` (row 14) is not the badges' discoverability route: the always-visible
     ⓘ button is (REQ-the-info-button-is-a-toggle). The count moved from five rows to six when pitch bend
-    split into one row per key ([input-control](input-control.md) REQ-pitch-bend-is-quote-and-slash); the
+    split into one row per key ([input-control](input-control.md) REQ-pitch-bend-is-p-and-l); the
     rule is "through `Space`", not a magic number.
 
 - **REQ-keys-are-drawn-as-keys** (v16) — **Keys are drawn as keys, and the note
@@ -376,7 +376,7 @@ Scenario: Arrow keys are readable in the About shortcut list (v11, REQ-about-key
     monospace face, which has no glyph for it
    And the list names Home, Shift+arrows, Delete, Ctrl/Cmd+Z, Shift+R and ?
    And no row mentions Shift+click on Help — that gesture is gone (v15)
-   And pitch bend is two rows, ' above /, never a combined one (input-control REQ-pitch-bend-is-quote-and-slash)
+   And pitch bend is two rows, P above L, never a combined one (input-control REQ-pitch-bend-is-p-and-l)
 # pinned by: tests/ui/about.test.ts
 
 Scenario: The shortcut list is folded through Space by default (v15, REQ-the-key-list-folds-to-six-rows)

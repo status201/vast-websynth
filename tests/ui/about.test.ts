@@ -706,19 +706,19 @@ describe('About modal — keyboard shortcut list', () => {
     expect(keys.textContent).toContain('Fine knob control');
   });
 
-  // input-control.md REQ-pitch-bend-is-quote-and-slash — the list mirrors the keys: up above down.
-  it('stacks the two pitch-bend keys, and drops the old . binding', async () => {
+  // input-control.md REQ-pitch-bend-is-p-and-l — the list mirrors the keys: up above down.
+  it('stacks the two pitch-bend keys, and lists none of the unbound ones', async () => {
     const keys = await openAbout();
     const cells = [...keys.children].map((c) => c.textContent);
     const up = cells.indexOf('Pitch bend up');
     const down = cells.indexOf('Pitch bend down');
     expect(up).toBeGreaterThan(-1);
     expect(down).toBe(up + 2); // the very next row
-    expect(cells[up - 1]).toBe("'");
-    expect(cells[down - 1]).toBe('/');
-    // No combined row survives, and `.` is no longer a key anywhere.
+    expect(cells[up - 1]).toBe('P');
+    expect(cells[down - 1]).toBe('L');
+    // No combined row survives, and the punctuation keys are nowhere.
     expect(keys.textContent).not.toContain('Pitch bend up / down');
-    expect(cells).not.toContain('.');
+    for (const key of ["'", '/', '.']) expect(cells).not.toContain(key);
   });
 
   it('remembers the expanded choice separately from the Debug fold', async () => {
@@ -889,6 +889,14 @@ describe('About modal — the note-row keyboard diagram', () => {
     expect(fill.textContent).toBe('F');
     writeLayoutPref('dvorak');
     expect(fill.textContent).toBe('U');
+  });
+
+  it('labels the pitch-bend pair by its physical keys too', async () => {
+    await lowerDiagram();
+    const labels = () => ['KeyP', 'KeyL'].map((c) => document.querySelector(`[data-code="${c}"]`)!.textContent);
+    expect(labels()).toEqual(['P', 'L']);
+    writeLayoutPref('dvorak');
+    expect(labels()).toEqual(['L', 'N']);
   });
 });
 

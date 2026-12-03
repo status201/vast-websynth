@@ -67,7 +67,7 @@ describe('installShortcuts editable-field guard', () => {
 
   // input-control.md REQ-shortcuts-are-suppressed-in-a-field (v20, regression): the field gates presses,
   // not releases — the keyup used to return early there and the note hung.
-  it('releases a note held into a field, and a quote typed there resets no bend', () => {
+  it('releases a note held into a field, and a p typed there resets no bend', () => {
     window.dispatchEvent(new Event('blur')); // earlier installs' leaked listeners: start unlatched
     const { bus } = setup();
     const notes: Array<[boolean, number]> = [];
@@ -79,7 +79,7 @@ describe('installShortcuts editable-field guard', () => {
     expect(notes).toEqual([[true, 60], [false, 60]]);
 
     bus.set('master.pitchBend', 0.5); // a MIDI wheel, held
-    field.dispatchEvent(new KeyboardEvent('keyup', { key: "'", code: 'Quote', bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'p', code: 'KeyP', bubbles: true }));
     expect(bus.get('master.pitchBend')).toBe(0.5);
   });
 });
@@ -139,15 +139,12 @@ describe('installShortcuts ? toggles the info badges (input-control.md REQ-quest
     bus.set('master.pitchBend', 0);
   });
 
-  it('routes ? to the bridge without bending pitch', () => {
+  it('routes ? to the bridge', () => {
     const toggle = vi.fn();
     bridge.toggleInfoBadges = toggle;
-    // A real Shift+/ carries code 'Slash', which is what the bend branch now
-    // matches — so this also pins that `?` keeps winning the race (REQ-pitch-bend-is-quote-and-slash).
     const unprevented = modKeydown(document.body, '?', { shiftKey: true, code: 'Slash' });
     expect(toggle).toHaveBeenCalledTimes(1);
     expect(unprevented).toBe(false);
-    expect(bus.get('master.pitchBend')).toBe(0);
   });
 
   it('leaves ? alone inside an editable field', () => {
@@ -159,12 +156,16 @@ describe('installShortcuts ? toggles the info badges (input-control.md REQ-quest
     expect(toggle).not.toHaveBeenCalled();
   });
 
-  it('still bends pitch on a bare / (regression)', () => {
+  it('does not shift the octave on QWERTZ, where ? is Shift on the Minus key', () => {
+    window.dispatchEvent(new Event('blur')); // unlatch a 'z' an earlier describe left held
     const toggle = vi.fn();
     bridge.toggleInfoBadges = toggle;
-    keydown(document.body, '/', 'Slash');
-    expect(bus.get('master.pitchBend')).toBe(-1);
-    expect(toggle).not.toHaveBeenCalled();
+    const notes: number[] = [];
+    bus.onNote((on, note) => { if (on) notes.push(note); });
+    modKeydown(document.body, '?', { shiftKey: true, code: 'Minus' });
+    keydown(document.body, 'z');
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(notes).toEqual([60]);
   });
 });
 
@@ -287,11 +288,12 @@ describe('installShortcuts keyboard layout (input-control.md REQ-note-keys-follo
   });
 });
 
-// input-control.md REQ-pitch-bend-is-quote-and-slash. `'` sits directly above `/` on the board, so the
-// physical arrangement states which way is up — `.` and `/` were side by side.
-// Both are matched on e.code, because position is the whole premise.
-describe('installShortcuts pitch bend keys (input-control.md REQ-pitch-bend-is-quote-and-slash)', () => {
-  const { bus } = setup();
+// input-control.md REQ-pitch-bend-is-p-and-l. `P` sits on the row above `L`, so the
+// physical arrangement states which way is up. Both are matched on e.code,
+// because position is the whole premise.
+describe('installShortcuts pitch bend keys (input-control.md REQ-pitch-bend-is-p-and-l)', () => {
+  const { bus, engine } = setup();
+  const bend = () => bus.get('master.pitchBend');
 
   const keyup = (key: string, code?: string) => {
     document.body.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true }));
@@ -299,82 +301,72 @@ describe('installShortcuts pitch bend keys (input-control.md REQ-pitch-bend-is-q
 
   afterEach(() => {
     document.body.innerHTML = '';
-    bus.set('master.pitchBend', 0);
+    window.dispatchEvent(new Event('blur')); // releases any bend a test left held
   });
 
-  it("' bends up and springs back on release", () => {
-    keydown(document.body, "'", 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(1);
-    keyup("'", 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(0);
+  it.each([['p', 'KeyP', 1], ['l', 'KeyL', -1]] as const)(
+    '%s bends, cancels the key press and springs back on release', (key, code, value) => {
+      const unprevented = modKeydown(document.body, key, { code });
+      expect(bend()).toBe(value);
+      expect(unprevented).toBe(false); // Firefox can be set to search on any letter
+      keyup(key, code);
+      expect(bend()).toBe(0);
+    });
+
+  // #142: Firefox opens its page search on ' and /, so neither may be a shortcut.
+  it.each([["'", 'Quote'], ['/', 'Slash'], ['.', 'Period']])(
+    '%s is unbound and left to the browser (regression)', (key, code) => {
+      const unprevented = modKeydown(document.body, key, { code });
+      expect(bend()).toBe(0);
+      expect(unprevented).toBe(true);
+    });
+
+  it('follows the key position, so Dvorak bends on the same two keys', () => {
+    keydown(document.body, 'l', 'KeyP');
+    expect(bend()).toBe(1);
+    keyup('l', 'KeyP');
+    keydown(document.body, 'n', 'KeyL');
+    expect(bend()).toBe(-1);
   });
 
-  it('/ bends down and springs back on release', () => {
-    keydown(document.body, '/', 'Slash');
-    expect(bus.get('master.pitchBend')).toBe(-1);
-    keyup('/', 'Slash');
-    expect(bus.get('master.pitchBend')).toBe(0);
-  });
-
-  // v16 regression. Matching `e.code` closed every other way the pair could
-  // strand (dead keys, non-US layouts, Shift mid-hold); blur was the last one.
-  // Hold `'`, Alt-Tab, and the keyup never arrives — the synth stayed sharp.
-  it('springs back when the window loses focus mid-hold', () => {
-    keydown(document.body, "'", 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(1);
+  // Hold a bend key, Alt-Tab, and the keyup never arrives — the synth stayed sharp.
+  it.each([['p', 'KeyP'], ['l', 'KeyL']])('%s springs back when the window loses focus mid-hold', (key, code) => {
+    keydown(document.body, key, code);
+    expect(bend()).not.toBe(0);
     window.dispatchEvent(new Event('blur'));
-    expect(bus.get('master.pitchBend')).toBe(0);
-  });
-
-  it('springs back from a downward bend on blur too', () => {
-    keydown(document.body, '/', 'Slash');
-    expect(bus.get('master.pitchBend')).toBe(-1);
-    window.dispatchEvent(new Event('blur'));
-    expect(bus.get('master.pitchBend')).toBe(0);
-  });
-
-  it('. is unbound — not kept as a second way to bend up', () => {
-    keydown(document.body, '.', 'Period');
-    expect(bus.get('master.pitchBend')).toBe(0);
-    // And its keyup can't clear a bend someone else is holding.
-    keydown(document.body, "'", 'Quote');
-    keyup('.', 'Period');
-    expect(bus.get('master.pitchBend')).toBe(1);
+    expect(bend()).toBe(0);
   });
 
   it('is suppressed inside an editable field like every other key (REQ-shortcuts-are-suppressed-in-a-field)', () => {
     const input = document.createElement('input');
     document.body.appendChild(input);
-    keydown(input, "'", 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(0);
+    keydown(input, 'p', 'KeyP');
+    expect(bend()).toBe(0);
   });
 
-  // The bug that made this positional: Shift flips e.key on the way out, so a
-  // key-matched release missed and the bend stayed pinned. Same failure REQ-help-copy-covers-the-gesture-model
-  // fixes for note-offs — nothing may hold state whose release depends on a
-  // value free to change mid-hold.
   it('releases even when Shift is pressed mid-hold (regression)', () => {
-    keydown(document.body, '/', 'Slash');
-    expect(bus.get('master.pitchBend')).toBe(-1);
-    // Shift down mid-hold: the release now reports '?' as its key.
-    keyup('?', 'Slash');
-    expect(bus.get('master.pitchBend')).toBe(0);
+    keydown(document.body, 'l', 'KeyL');
+    expect(bend()).toBe(-1);
+    keyup('L', 'KeyL');
+    expect(bend()).toBe(0);
   });
 
-  it("releases the up-bend too when Shift turns ' into \" (regression)", () => {
-    keydown(document.body, "'", 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(1);
-    keyup('"', 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(0);
+  it('rolling from P to L bends down until L is released (regression)', () => {
+    keydown(document.body, 'p', 'KeyP');
+    keydown(document.body, 'l', 'KeyL');
+    keyup('p', 'KeyP');
+    expect(bend()).toBe(-1);
+    keyup('l', 'KeyL');
+    expect(bend()).toBe(0);
   });
 
-  // Where Quote is a dead key (US-International) the browser reports 'Dead' as
-  // the key but still names the physical one.
-  it('bends on a dead-key layout, where e.key reads "Dead"', () => {
-    keydown(document.body, 'Dead', 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(1);
-    keyup('Dead', 'Quote');
-    expect(bus.get('master.pitchBend')).toBe(0);
+  it('Shift+L loops and leaves a bend held on P alone', () => {
+    vi.mocked(engine.loop.toggle).mockClear();
+    keydown(document.body, 'p', 'KeyP');
+    modKeydown(document.body, 'L', { code: 'KeyL', shiftKey: true });
+    keyup('L', 'KeyL');
+    expect(engine.loop.toggle).toHaveBeenCalledTimes(1);
+    expect(bend()).toBe(1);
   });
 });
 

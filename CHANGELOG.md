@@ -35,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   but cascade and every preset saved before this, now switches the arp off when
   picked. Songs keep and restore their arp exactly as before (#133).
 
+### Changed
+
+- **Pitch bend moved to P (up) and L (down).** Firefox opens its page search on
+  the old keys, `'` and `/`. The new ones are free in every browser and sit in the
+  same place on every keyboard layout. Shift + L is still Loop (#142).
+
 ### Fixed
 
 - **A held chord survives the arp switching.** Turning the arpeggiator off

@@ -134,7 +134,7 @@ performer's hands, not to a sound, which is why they are never saved.
   default, until the pedal next moves.
 - **REQ-the-pitch-wheel-is-never-saved** — `master.pitchBend` joins
   `UNSAVED_PARAMS`, for the reason REQ-cc11-is-expression gives. The PITCH strip,
-  `'` / `/`, MIDI pitch bend and Tape Stop's dive all write it, and all of them
+  `P` / `L`, MIDI pitch bend and Tape Stop's dive all write it, and all of them
   spring back. So a song, session autosave or preset taken while one is held, or
   mid-dive, would otherwise load detuned. Loading resets it to 0, its default.
   Only the live wheel is excluded. A sequencer step's `bend` / `bendShape`
@@ -208,7 +208,7 @@ Scenario: CC11 rides inside the volume (REQ-cc11-is-expression)
 # pinned by: tests/audio/midi.test.ts, tests/state/preset-session.test.ts, tests/audio/engine-resume.test.ts, tests/state/song.test.ts
 
 Scenario: A bend held at Save time is not saved (REQ-the-pitch-wheel-is-never-saved, regression)
-  Given the pitch wheel (or `'`, or MIDI bend, or a Tape Stop dive) holds master.pitchBend at 1
+  Given the pitch wheel (or `P`, or MIDI bend, or a Tape Stop dive) holds master.pitchBend at 1
   When a song, the session autosave or a preset is captured
   Then the capture carries no master.pitchBend, so the song loads in tune
   And a sequencer step's bend of +2 is still in the captured song
