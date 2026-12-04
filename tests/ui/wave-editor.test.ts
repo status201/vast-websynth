@@ -207,7 +207,7 @@ describe('the formula field (REQ-a-formula-fills-the-points)', () => {
     const menu = $('wave-functions');
     menu.querySelector('button')!.click();
     const option = menu.querySelector<HTMLButtonElement>('.dropdown-option')!;
-    expect(option.dataset.detail).toContain(FORMULA_PRESETS[0]!.formula);
+    expect(option.dataset.lead).toBe(FORMULA_PRESETS[0]!.formula);
     option.click();
     expect(field()).toEqual([FORMULA_PRESETS[0]!.formula, true, false]);
     expect(points()).not.toEqual(new Array(SHAPE_POINTS).fill(0));

@@ -286,7 +286,8 @@ without anyone remembering to ask.
 - **REQ-an-option-can-carry-a-detail** — `setOptions(options, { details })` prints a
   sentence or two under an option's label, for a list whose names don't explain themselves
   (the wave editor's functions). Drawn from a data attribute, so an option's `textContent`
-  stays its label, which is how options are matched. It wraps to the menu's width.
+  stays its label, which is how options are matched. It wraps to the menu's width. Of a
+  two-line detail the first line is bold (a function's formula).
 - **REQ-a-toggle-can-carry-a-legend** (v16) — **`DropdownOptions.legend` turns
   the toggle into a panel title**: a small legend line carrying the caret (as
   tall as the legend's capitals, [iconography](iconography.md) REQ-a-title-caret-is-cap-high),

@@ -169,13 +169,13 @@
 
   /* What an option is for (REQ-an-option-can-carry-a-detail). No width of its own: it wraps
      to the menu instead of widening it. */
+  .option[data-lead]::before,
   .option[data-detail]::after {
     content: attr(data-detail);
     display: block;
     width: 0;
     min-width: 100%;
     margin-top: 4px;
-    white-space: pre-line;
     font-family: var(--sans);
     font-size: 12px;
     font-weight: 400;
@@ -184,6 +184,11 @@
     text-transform: none;
     color: var(--text-dim);
   }
+
+  /* A detail's bold first line. `order` puts it between the label and the rest. */
+  .option[data-lead]:not([hidden]) { display: flex; flex-direction: column; }
+  .option[data-lead]::before { content: attr(data-lead); order: 1; font-weight: 700; }
+  .option[data-lead]::after { order: 2; margin-top: 0; }
 
   .option:hover {
     background: var(--menu-hover);

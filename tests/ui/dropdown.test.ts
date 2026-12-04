@@ -106,6 +106,17 @@ describe('Dropdown', () => {
     expect(swell!.classList.contains('active')).toBe(true);
   });
 
+  it('a two-line detail leads with its first line (REQ-an-option-can-carry-a-detail)', () => {
+    dd = new Dropdown([]);
+    document.body.appendChild(dd.el);
+    dd.setOptions(['Swell'], { details: { Swell: 'sin(x)\nwarm brass' } });
+    openMenu(dd);
+    const swell = dd.el.querySelector<HTMLButtonElement>('.dropdown-option')!;
+    expect(swell.dataset).toMatchObject({ lead: 'sin(x)', detail: 'warm brass' });
+    expect(swell.textContent).toBe('Swell');
+    expect(swell.getAttribute('aria-label')).toBe('Swell: sin(x). warm brass');
+  });
+
   describe('dimmed state (REQ-a-dropdown-can-be-dimmed)', () => {
     it('marks the toggle and leaves the root untouched', () => {
       dd = new Dropdown(['A', 'B'], 'A');

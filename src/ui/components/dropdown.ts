@@ -35,7 +35,7 @@ export interface SetOptionsOptions {
    * from `options` the way a parallel group list would.
    */
   dividerAfter?: number;
-  /** Text under an option's label, by label (REQ-an-option-can-carry-a-detail). */
+  /** Text under an option's label, by label; the first of two lines is bold (REQ-an-option-can-carry-a-detail). */
   details?: Readonly<Record<string, string>>;
 }
 
@@ -152,9 +152,17 @@ export class Dropdown {
       // the option by this class (dropdown.md REQ-an-option-carries-the-bridge-class).
       item.className = `dropdown-option ${styles.option!}`;
       item.textContent = opt;
-      // An attribute the stylesheet prints: `textContent` stays the label, which identifies the option.
+      // Attributes the stylesheet prints: `textContent` stays the label, which identifies the option.
       const detail = this.details?.[opt];
-      if (detail) item.dataset.detail = detail;
+      if (detail) {
+        const [text, lead] = detail.split('\n').reverse();
+        item.dataset.detail = text;
+        if (lead) {
+          item.dataset.lead = lead;
+          // The lead is printed by `::before`, which a screen reader would say before the label.
+          item.setAttribute('aria-label', `${opt}: ${lead}. ${text}`);
+        }
+      }
       if (i === dividerAt) item.classList.add(styles.divider!);
       if (opt === this._value) item.classList.add('active');
       this.paintDisabled(item);
