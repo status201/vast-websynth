@@ -154,7 +154,7 @@ export function drawWave(
     // Clamp *after* the gain: there is no ctx.clip(), so an un-clamped overshoot
     // during the fast fall would paint into the neighbouring stereo region.
     const s = v * gain;
-    const y = midY + (s < -1 ? -1 : s > 1 ? 1 : s) * amp;
+    const y = midY - (s < -1 ? -1 : s > 1 ? 1 : s) * amp;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }

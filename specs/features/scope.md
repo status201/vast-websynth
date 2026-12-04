@@ -158,13 +158,11 @@ The rest of the design follows from what each view is for:
   Each channel's trace starts at the **first rising zero crossing**
   (`prev < 0 <= cur`) within the buffer's first quarter
   (`findRisingZeroCrossing`), and draws a fixed **three quarters** of the buffer
-  from there. Fixed, so the time span never jumps between frames: the trace is
-  the same width whether a trigger was found or not. When none is found — a note
-  whose period is longer than the search quarter (below `sampleRate / (fftSize/4)`,
-  ~190 Hz at the strong tier's 1024), or silence — the trace starts at 0 and
-  free-runs; triggering is never a gate. The search is one pass over at most a quarter of the samples the
-  draw loop already visits, and allocates nothing (REQ-the-wave-read-is-float's
-  cost rule). The auto-gain peak is taken over the drawn samples.
+  from there, so the time span never jumps between frames. When none is found — a
+  note below `sampleRate / (fftSize/4)` (~190 Hz at the strong tier's 1024), or
+  silence — the trace starts at 0 and free-runs. The search allocates nothing
+  (REQ-the-wave-read-is-float's cost rule). The auto-gain peak is taken over the
+  drawn samples. A positive sample is drawn above the midline.
 
 - **REQ-a-scope-resize-handle** (v11) — A **resize handle**
   (`data-testid="scope-resize-handle"`) sits on the scope panel's **top edge**.
@@ -469,6 +467,11 @@ Scenario: A steady tone stands still in the Wave view (REQ-the-wave-trace-is-tri
   And the trace drawn from it starts at the same point of the cycle every frame
   Given silence, or a period longer than the search window
   Then no trigger is found and the trace starts at sample 0
+# pinned by: tests/ui/scope-trigger.test.ts
+
+Scenario: The Wave trace is the right way up (REQ-the-wave-trace-is-triggered, regression)
+  Given a sine
+  Then its trace goes up from the midline first
 # pinned by: tests/ui/scope-trigger.test.ts
 
 Scenario: Mono is the default channel layout

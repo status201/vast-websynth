@@ -2,6 +2,7 @@
 // same point of the cycle, so a steady tone stands still.
 import { describe, it, expect } from 'vitest';
 import { findRisingZeroCrossing } from '../../src/ui/components/scope';
+import { drawWave } from '../../src/ui/components/scope-render';
 
 /** `n` samples of a sine with `period` samples per cycle, starting at `phase` radians. */
 function sine(n: number, period: number, phase: number): Float32Array {
@@ -9,6 +10,21 @@ function sine(n: number, period: number, phase: number): Float32Array {
   for (let i = 0; i < n; i++) a[i] = Math.sin(phase + (2 * Math.PI * i) / period);
   return a;
 }
+
+describe('drawWave', () => {
+  it('draws a positive sample above the midline (regression)', () => {
+    const ys: number[] = [];
+    const point = (_x: number, y: number): void => { ys.push(y); };
+    const ctx = {
+      beginPath() { ys.length = 0; }, // the midline is a path of its own, drawn first
+      moveTo: point, lineTo: point, stroke() {},
+    } as unknown as CanvasRenderingContext2D;
+    drawWave(ctx, sine(1024, 64, 4), { x: 0, y: 0, w: 300, h: 100, label: '' }, 1, 0);
+    // Canvas y grows downwards: the crest a quarter period in is near the top.
+    expect(ys[16]!).toBeLessThan(10);
+    expect(ys[48]!).toBeGreaterThan(90);
+  });
+});
 
 describe('findRisingZeroCrossing', () => {
   it('finds the first upward crossing, whatever the phase the buffer starts at', () => {

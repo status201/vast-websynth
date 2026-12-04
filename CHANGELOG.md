@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The scope's Wave view is the right way up.** It drew every wave upside down,
+  which showed once you could compare it with a wave of your own.
 - **Switching windows leaves the pitch wheel alone.** Clicking another window used
   to reset a bend held by a MIDI wheel or Tape Stop. Now it only releases a bend
   held on the computer keyboard (#142).
