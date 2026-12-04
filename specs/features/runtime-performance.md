@@ -8,6 +8,7 @@ owner: core
 related:
   - architecture
   - performance-mode
+  - voice-render-cost    # the same idea for the voice graph
   - ladder-filter
   - effects
   - motion-sequencer
@@ -289,7 +290,9 @@ so a reviewer has something concrete to hold a new feature against.
   | compressor: `pow(10,y)` → `exp(y·k)` and `log10` → `log` | said `log10` was *faster* | **11/11 reps, t=34, 61% of the processor** | **taken** |
 
   GROWL's per-sample path is heavy (four saturators in a recurrence), so its
-  transcendental hides in the shadow of work already in flight. The compressor's
+  *single* cheaper call hides in the shadow of work already in flight; replacing the
+  whole pow-and-exp chain with one table read (ladder-filter.md
+  REQ-the-cutoff-coefficient-is-a-table) does not hide. The compressor's
   is light, so the same call really is the critical path there. That difference
   is invisible from outside the loop, which is the whole reason for the rule.
 

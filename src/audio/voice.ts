@@ -9,6 +9,7 @@ import type { NoteBend } from './transport/note-output';
 import type { SyncOscNode } from './sync-osc/node';
 import { SyncEngagement } from './sync-osc/engagement';
 import { CrossMod } from './cross-mod';
+import { Edges, ModFeed } from './edges';
 
 export type VoiceState = 'idle' | 'playing' | 'releasing';
 
@@ -110,6 +111,13 @@ export class Voice {
   /** Whether `noteBend` may be away from 0, so an unbent note knows to reset it
    *  (REQ-a-bend-zero-schedules-nothing). */
   private bendDirty = false;
+  /** Connects `noteBend` from the first bent note until the voice goes idle
+   *  (voice-render-cost.md REQ-an-unused-modulation-source-is-not-connected). */
+  private readonly bendFeed: ModFeed;
+  /** The SUB and the noise, in the mix only while their level is up
+   *  (voice-render-cost.md REQ-a-silent-source-is-not-rendered). */
+  private readonly subEdges: Edges;
+  private readonly noiseEdges: Edges;
 
   /**
    * The two junctions the sync pair listens through (oscillator-sync.md
@@ -186,7 +194,7 @@ export class Voice {
     this.sub = new Osc(ctx);
     this.sub.setWave(0);     // sine by default
     this.sub.setOctave(-1);
-    this.sub.setLevel(0);    // silent until the SUB level is raised
+    this.sub.out.gain.value = 0; // silent until the SUB level is raised
 
     this.noiseGain = ctx.createGain();
     this.noiseGain.gain.value = 0;
@@ -241,8 +249,15 @@ export class Voice {
     // Signal path
     this.osc1.out.connect(this.mix);
     this.osc2.out.connect(this.mix);
-    this.sub.out.connect(this.mix);
-    this.noiseGain.connect(this.mix);
+    this.subEdges = new Edges(
+      () => { this.sub.setRendered(true); this.sub.out.connect(this.mix); },
+      () => { this.sub.out.disconnect(this.mix); this.sub.setRendered(false); },
+    );
+    this.sub.setRendered(false);
+    this.noiseEdges = new Edges(
+      () => this.noiseGain.connect(this.mix),
+      () => this.noiseGain.disconnect(this.mix),
+    );
     this.mix.connect(this.filter.input);
     this.filter.output.connect(this.tremolo);
     this.tremolo.connect(this.ampVCA);
@@ -253,7 +268,8 @@ export class Voice {
     // only while the stage is engaged.
 
     // Modulation
-    for (const t of this.pitchTargets()) this.noteBend.connect(t);
+    this.bendFeed = new ModFeed(this.noteBend);
+    this.bendFeed.add(this.pitchTargets());
     this.ampEnv.out.connect(this.ampVCA.gain);
     this.filEnv.out.connect(this.filEnvScale);
     this.filEnvScale.connect(this.filter.cutoffNote);
@@ -464,6 +480,7 @@ export class Voice {
     this.xmod.setFrequency(hz, when, g);
     // The step's own bend, landing with the note like the frequency above. No
     // bend on a clean voice writes nothing (REQ-a-bend-zero-schedules-nothing).
+    if (opts?.bend?.semis) this.bendFeed.set(true);
     this.bendDirty = scheduleBend(this.noteBend.offset, opts?.bend, when, this.bendDirty);
     // Key tracking lands with the note, not as a ramp from the previous note's
     // cutoff — a glide there would whoop (key-tracking.md REQ-keytrack-lands-at-note-on). A no-op write
@@ -527,7 +544,10 @@ export class Voice {
 
   setSubWave(idx: number): void { this.sub.setWave(idx); }
   setSubOctave(o: number): void { this.sub.setOctave(o); }
-  setSubLevel(v: number): void { this.sub.setLevel(v); }
+  setSubLevel(v: number): void {
+    this.subEdges.set(v > 0);
+    this.sub.setLevel(v);
+  }
 
   noteOff(when: number): void {
     if (this.state === 'idle') return;
@@ -596,6 +616,7 @@ export class Voice {
    * and the voice off the bus. Only ever with the VCA already silent.
    */
   private sleep(): void {
+    this.bendFeed.set(false);
     this.filter.setActive(false);
     this.sync.setVoiceActive(false);
     this.osc1.setAwake(false);
@@ -609,6 +630,7 @@ export class Voice {
   }
 
   setNoiseLevel(v: number): void {
+    this.noiseEdges.set(v > 0);
     rampTo(this.noiseGain.gain, v, this.ctx, RAMP_MEDIUM);
   }
 

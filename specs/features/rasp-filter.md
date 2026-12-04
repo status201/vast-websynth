@@ -153,9 +153,7 @@ Scenario: A switch into and out of RASP does not click (filter-models.md REQ-a-s
 - `tests/audio/rasp-filter-worklet.test.ts`; the level pin in
   `tests/audio/filter-level-match.test.ts`; the golden hashes stay green.
 - Cost, measured in the worklet alone against GROWL: 0.8x per voice with a held
-  cutoff, 1.28x with a modulated one at HPF 0 (the floor's coefficient is
-  cached), 2.0x with a modulated cutoff and the HPF up (a second `tan` a
-  sample). Through the whole graph at 8 voices `bench:perf` reads 22.0-22.5 %
+  cutoff, 1.0x with a modulated one at HPF 0. Through the whole graph at 8 voices `bench:perf` reads 22.0-22.5 %
   mean audio load against GROWL's 22.5-22.7 %.
 - By ear: **rasp** at the top of RESO; HPF swept against a held note; DRIVE
   pushed with RESO high, where the clip should rasp, not crackle.

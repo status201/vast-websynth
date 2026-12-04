@@ -1,7 +1,11 @@
 import { Voice, type VoiceNoteOptions } from './voice';
 import { liveStartTime, rampTo } from './param-utils';
+import { ModFeed } from './edges';
 import { assertIndex } from '../utils/array';
 import type { NoteOptions } from './transport/note-output';
+
+/** How fast the drift source moves to each new value, and back to 0 when drift goes off. */
+const DRIFT_TAU_S = 0.12;
 
 /**
  * Voice allocation + the "how it plays" voicing controls: poly/mono, unison
@@ -26,6 +30,8 @@ export class Polyphony {
 
   // Analogue oscillator drift — slow random detune summed into all oscs.
   private readonly drift: ConstantSourceNode;
+  /** Outlasts the settle back to 0 by 12 time constants. */
+  private readonly driftFeed: ModFeed;
   private driftAmount = 0;
   private driftTimer: number | null = null;
 
@@ -33,14 +39,16 @@ export class Polyphony {
     this.drift = ctx.createConstantSource();
     this.drift.offset.value = 0;
     this.drift.start();
+    this.driftFeed = new ModFeed(this.drift, DRIFT_TAU_S * 12 * 1000);
     // The 110 ms wander interval only runs while drift > 0 (voicing.md REQ-analogue-drift-is-off-by-default);
     // setDrift owns its lifecycle. Default drift is 0 → no recurring timer.
   }
 
-  /** Sum the analogue-drift detune source into a voice's oscillators — and the
-   *  sync pair's junction (oscillator-sync.md REQ-every-pitch-source-reaches-the-pair). */
+  /** Name a voice's oscillators — and the sync pair's junction (oscillator-sync.md
+   *  REQ-every-pitch-source-reaches-the-pair) — as what the analogue-drift detune source
+   *  reaches while drift is on (voice-render-cost.md). */
   connectDrift(v: Voice): void {
-    for (const t of v.pitchTargets()) this.drift.connect(t);
+    this.driftFeed.add(v.pitchTargets());
   }
 
   // ---------- Voicing setters (driven by ParamBus subscriptions) ----------
@@ -56,12 +64,13 @@ export class Polyphony {
   setSingleTrigger(env: 'amp' | 'fil', on: boolean): void { this.singleTrigger[env] = on; }
   setDrift(amount: number): void {
     this.driftAmount = amount;
+    this.driftFeed.set(amount > 0);
     if (amount > 0) {
       if (this.driftTimer === null) this.driftTimer = window.setInterval(this.driftStep, 110);
     } else if (this.driftTimer !== null) {
       clearInterval(this.driftTimer);
       this.driftTimer = null;
-      rampTo(this.drift.offset, 0, this.ctx, 0.12); // settle back
+      rampTo(this.drift.offset, 0, this.ctx, DRIFT_TAU_S); // settle back
     }
   }
 
@@ -223,7 +232,7 @@ export class Polyphony {
   private driftStep = (): void => {
     const range = this.driftAmount * 12; // ±12 cents at full
     const target = range <= 0 ? 0 : (Math.random() * 2 - 1) * range;
-    rampTo(this.drift.offset, target, this.ctx, 0.12);
+    rampTo(this.drift.offset, target, this.ctx, DRIFT_TAU_S);
   };
 
   /**

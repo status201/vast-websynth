@@ -86,11 +86,19 @@ on-screen value is shown in Hz.
   in. A port message is serviced whenever the audio thread gets to it, so nothing
   orders it against the note's automation: a late one would start the note on
   silence and jump the filter in under an open VCA.
-- **REQ-filter-coefficients-hoist-per-block** — The pole coefficient `g` costs a
-  `pow` + `exp` per sample. When every `cutoffNote` sample in a quantum is equal,
+- **REQ-the-cutoff-coefficient-is-a-table** — Cutoff to coefficient is a
+  `pow` with an `exp` or a `tan` on top, and a moving cutoff (any filter envelope
+  or LFO) needs it every sample. The worklet reads it from a table instead: one
+  4th-degree Taylor polynomial per 1/8 semitone of `poleCoef`, and of `svfG` for
+  the later models, both built once per sample rate as the module loads. The
+  frequency clamps are applied to the note, so a clamped cutoff reads exactly its
+  limit. The error is under 1e-12 relative for the ladder pole, far below a float32
+  step, so GROWL and SCREAM keep their frozen output
+  ([filter-models](filter-models.md) REQ-the-first-two-models-are-frozen).
+- **REQ-filter-coefficients-hoist-per-block** — When every `cutoffNote` sample in a quantum is equal,
   `g` is computed **once per block** and cached until the constant changes. A
   varying block stays per-sample. Output is **bit-identical** either way. The env
-  and LFO are permanently connected, so the host always delivers a full 128-array.
+  is permanently connected, so the host always delivers a full 128-array.
   The constancy scan exits early and runs **after** the idle early-out.
 - **REQ-the-sat-carry-is-per-sample** — The naive recurrence calls `sat()` ten
   times per sample, and five of those repeat a value already produced. The
@@ -231,6 +239,12 @@ Scenario: A block-constant cutoff hoist is bit-identical to per-sample (REQ-filt
   And another receives a length-1 cutoffNote array
   Then their outputs are equal sample-for-sample
   And changing the constant cutoff across later blocks stays equal (cache invalidates)
+# pinned by: tests/audio/ladder-filter-worklet.test.ts
+
+Scenario: The cutoff table matches the formula (REQ-the-cutoff-coefficient-is-a-table, perf)
+  Given the naive ladder computing pow and exp per sample
+  When both run the same signal under a cutoff that moves every sample
+  Then every output sample is equal
 # pinned by: tests/audio/ladder-filter-worklet.test.ts
 
 Scenario: The sat() carry is bit-identical to the naive recurrence (REQ-the-sat-carry-is-per-sample, perf)

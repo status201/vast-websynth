@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { LANDED_TAUS } from '../../src/audio/frequency-line';
 import { Osc } from '../../src/audio/oscillator';
 import { makeMockAudioContext, type MockAudioParam } from './mock-audio-context';
 
@@ -47,8 +48,27 @@ describe('Osc.setFrequency glide anchoring', () => {
     const { o, freq } = osc();
     o.setFrequency(220, 1, 0.3);
 
-    expect(order(freq)).toEqual(['cancelScheduledValues', 'setValueAtTime', 'setTargetAtTime']);
+    expect(order(freq).slice(0, 3)).toEqual(['cancelScheduledValues', 'setValueAtTime', 'setTargetAtTime']);
     expect(freq.setTargetAtTime).toHaveBeenCalledWith(220, 1, TAU(0.3));
+  });
+
+  it('ends a glide on a plain value (voice-render-cost.md REQ-a-finished-pitch-glide-is-pinned)', () => {
+    const { o, freq } = osc();
+    o.setFrequency(220, 1, 0.3);
+
+    expect(order(freq).at(-1)).toBe('setValueAtTime');
+    expect(freq.setValueAtTime).toHaveBeenLastCalledWith(220, 1 + LANDED_TAUS * TAU(0.3));
+  });
+
+  it('records pitch while unrendered and lands on it after (voice-render-cost.md REQ-an-unrendered-oscillator-schedules-nothing)', () => {
+    const { o, freq } = osc();
+    o.setRendered(false);
+    o.setFrequency(220, 1, 0);
+    o.setFrequency(330, 2, 0);
+    expect(order(freq)).toEqual([]);
+
+    o.setRendered(true);
+    expect(freq.setValueAtTime).toHaveBeenLastCalledWith(330, 2);
   });
 
   it('anchors the first glide at the node’s own starting frequency', () => {

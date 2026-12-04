@@ -1,7 +1,7 @@
 import { Engine } from './audio/engine';
 import { whenIdle } from './utils/idle';
 import { ParamBus } from './state/params';
-import { PERF_PROFILES, resolveTier } from './state/perf-mode';
+import { profileFor, resolveTier } from './state/perf-mode';
 import { mountApp } from './ui/app';
 import { startTheme } from './ui/theme';
 import { initUiScale } from './ui/ui-scale';
@@ -78,7 +78,7 @@ async function boot() {
   // The audio fields are read once here because they are fixed when the
   // AudioContext/graph are built (scope fps is applied live; see perf-mode.ts).
   const { latencyHint, voiceCount, scheduleAheadS, reverbIrMaxS, fxOversample, analyserFftSize, fps } =
-    PERF_PROFILES[resolveTier()];
+    profileFor(resolveTier());
 
   // XY Pad axis assignment — pure state, persisted in songs (SongFile v3). Lives
   // outside the Engine (assignment survives while the pad window is closed) and

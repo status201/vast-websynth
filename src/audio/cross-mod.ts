@@ -1,7 +1,8 @@
 import type { Osc } from './oscillator';
 import { FrequencyLine } from './frequency-line';
 import { rampTo, RAMP_FAST, RAMP_MEDIUM } from './param-utils';
-import { BUTTERWORTH_Q_DB, DISCONNECT_DELAY_MS, butterworth } from './effects/effect';
+import { BUTTERWORTH_Q_DB, butterworth } from './effects/effect';
+import { Edges } from './edges';
 
 /**
  * The ring product's gain against an oscillator at the same knob value
@@ -30,42 +31,6 @@ export const RING_HP_Q_DB = BUTTERWORTH_Q_DB;
  * 0.5 toggles the pair back and forth.
  */
 export const PAIR_RELEASE_HOLD_MS = 1000;
-
-/**
- * A set of edges that exist only while their path can be heard (ADR-012,
- * REQ-cross-mod-disconnects-when-unused). Engaging connects at once — before the
- * caller's gain rises; disengaging waits `DISCONNECT_DELAY_MS` for the gain to
- * reach 0, and a re-engage inside that window keeps the edges instead of racing
- * the cut.
- */
-class Edges {
-  private engaged = false;
-  private connected = false;
-  private timer: number | null = null;
-
-  constructor(private readonly connect: () => void, private readonly disconnect: () => void) {}
-
-  set(on: boolean): void {
-    if (on === this.engaged) return;
-    this.engaged = on;
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-    if (on) {
-      if (!this.connected) {
-        this.connect();
-        this.connected = true;
-      }
-      return;
-    }
-    this.timer = window.setTimeout(() => {
-      this.timer = null;
-      this.disconnect();
-      this.connected = false;
-    }, DISCONNECT_DELAY_MS);
-  }
-}
 
 /**
  * One voice's cross-modulation: linear FM of OSC 2 by OSC 1, and their ring

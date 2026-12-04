@@ -14,7 +14,7 @@ import {
   writePerfPref,
   resolveTier,
   sameAudioProfile,
-  PERF_PROFILES,
+  profileFor,
   type PerfPref,
   type PerfTier,
 } from '../../state/perf-mode';
@@ -30,17 +30,18 @@ const OPTIONS: Array<{ value: PerfPref; label: string }> = [
 ];
 
 const TIER_LABEL: Record<PerfTier, string> = { weak: 'Weak', medium: 'Medium', strong: 'Strong' };
-/** Editorial latency phrase per tier; the voice/fps numbers come from PERF_PROFILES. */
+/** Editorial latency phrase per tier; the voice/fps numbers come from the profile. */
 const TIER_LATENCY: Record<PerfTier, string> = {
   weak: 'larger audio buffer',
   medium: 'normal latency',
   strong: 'low latency',
 };
 
-/** Human summary of a tier for the modal status line (numbers sourced from PERF_PROFILES). */
+/** Human summary of a tier for the modal status line (numbers sourced from its profile). */
 function tierBlurb(tier: PerfTier): string {
-  const p = PERF_PROFILES[tier];
-  return `${TIER_LATENCY[tier]}, ${p.voiceCount} voices, ${p.fps} fps`;
+  const p = profileFor(tier);
+  const latency = p.latencyHint === 'balanced' ? 'slightly larger audio buffer' : TIER_LATENCY[tier];
+  return `${latency}, ${p.voiceCount} voices, ${p.fps} fps`;
 }
 
 /** A section heading inside the dialog — the Mode row's uppercase label, a size up so it heads its section. */

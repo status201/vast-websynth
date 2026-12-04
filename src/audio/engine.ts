@@ -1,6 +1,7 @@
 import { LadderFilterNode } from './ladder-filter/node';
 import { Voice } from './voice';
-import { LFO } from './lfo';
+import { LFO, LfoDest } from './lfo';
+import { ModFeed } from './edges';
 import { SampleHold } from './sample-hold';
 import { PwmDriver } from './pwm';
 import { OscPairPolicy } from './osc-pair-policy';
@@ -59,11 +60,11 @@ const PITCH_BEND_RANGE_CENTS = 200;
  * once in the constructor instead; `pulse` has no node at all.
  */
 function connectLfoToVoice(lfo: LFO, v: Voice): void {
-  for (const t of v.pitchTargets()) lfo.toPitch.connect(t);
-  lfo.toSync.connect(v.syncTarget);
-  lfo.toCutoff.connect(v.filter.cutoffNote);
-  lfo.toShape.connect(v.filter.shape);
-  lfo.toAmp.connect(v.tremolo.gain);
+  lfo.drive(LfoDest.Pitch, v.pitchTargets());
+  lfo.drive(LfoDest.Sync, [v.syncTarget]);
+  lfo.drive(LfoDest.Cutoff, [v.filter.cutoffNote]);
+  lfo.drive(LfoDest.Shape, [v.filter.shape]);
+  lfo.drive(LfoDest.Amp, [v.tremolo.gain]);
 }
 
 /**
@@ -182,6 +183,8 @@ export class Engine {
    *  One driver, two possible sources: it arbitrates by index (lfo.md REQ-pulse-is-arbitrated). */
   pwm!: PwmDriver;
   private readonly pitchBend: ConstantSourceNode;
+  /** The wheel reaches the voices only while it is off centre (voice-render-cost.md). */
+  private readonly pitchBendFeed: ModFeed;
   /** Global matrix sources with no other home (mod-matrix.md). */
   private readonly modWheelSource: ConstantSourceNode;
   private readonly randomSource: SampleHold;
@@ -366,12 +369,13 @@ export class Engine {
     // is wired here and not in the per-voice loop below. `pan` is a-rate.
     // Two GainNodes into one AudioParam sum, and the panner clamps to ±1, so
     // both LFOs on `pan` stays bounded (lfo.md REQ-duplicated-destinations-sum-and-stay-bounded).
-    this.lfo.toPan.connect(this.synthPan.pan);
-    this.lfo2.toPan.connect(this.synthPan.pan);
+    this.lfo.drive(LfoDest.Pan, [this.synthPan.pan]);
+    this.lfo2.drive(LfoDest.Pan, [this.synthPan.pan]);
 
     this.pitchBend = this.ctx.createConstantSource();
     this.pitchBend.offset.value = 0;
     this.pitchBend.start();
+    this.pitchBendFeed = new ModFeed(this.pitchBend);
 
     // Two global matrix sources that have no node of their own yet (mod-matrix.md).
     // The mod wheel is otherwise only a depth scalar on LFO 1 (lfo.md REQ-the-mod-wheel-feeds-lfo-one-only); as a
@@ -443,7 +447,7 @@ export class Engine {
       this.modMatrix.connectVoice(v);
 
       // Pitch bend
-      for (const t of v.pitchTargets()) this.pitchBend.connect(t);
+      this.pitchBendFeed.add(v.pitchTargets());
 
       // Analogue drift (source owned by Polyphony)
       this.polyphony.connectDrift(v);
@@ -956,6 +960,7 @@ export class Engine {
     bus.subscribe('master.volume', () => this.lifecycle.retargetMaster());
     bus.subscribe('master.expression', () => this.lifecycle.retargetMaster());
     bus.subscribe('master.pitchBend', (x) => {
+      this.pitchBendFeed.set(x !== 0);
       rampTo(this.pitchBend.offset, x * PITCH_BEND_RANGE_CENTS, this.ctx, RAMP_FAST);
     });
     // `master.modWheel` is subscribed by LFO 1's own bind() above (REQ-the-mod-wheel-feeds-lfo-one-only).

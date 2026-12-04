@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { LFO, SMOOTH_Q_DB } from '../../src/audio/lfo';
 import { ParamBus, registerDefaults, LFO_DEST_LABELS } from '../../src/state/params';
 import { LFO_DEST_SCALE } from '../../src/state/lfo-routing';
 import { SYNC_LABELS } from '../../src/utils/tempo';
-import { makeMockAudioContext } from './mock-audio-context';
+import { makeMockAudioContext, makeParam } from './mock-audio-context';
 
 /**
  * The global LFO's destination routing and depth scaling —
@@ -29,10 +30,10 @@ function build() {
   return { ctx, lfo, osc, smooth };
 }
 
-/** The most recent depth `rampTo` targeted this output's gain at. */
-function depth(g: GainNode): number | undefined {
+/** The most recent depth `rampTo` targeted this output's gain at, or its boot value. */
+function depth(g: GainNode): number {
   const fn = g.gain.setTargetAtTime as unknown as ReturnType<typeof vi.fn>;
-  return fn.mock.calls.at(-1)?.[0] as number | undefined;
+  return (fn.mock.calls.at(-1)?.[0] as number | undefined) ?? g.gain.value;
 }
 
 function depths(lfo: LFO) {
@@ -133,11 +134,45 @@ describe('LFO destination routing', () => {
   });
 });
 
+describe('LFO clock (REQ-an-lfo-never-stops)', () => {
+  it('reaches the destination through a gain at 0 with nothing engaged', () => {
+    const { ctx, smooth } = build();
+    const reader = smooth.connect.mock.calls.map((c) => c[0] as GainNode)
+      .find((n) => (n.connect as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === ctx.destination))!;
+    expect(reader.gain.value).toBe(0);
+  });
+});
+
+describe('LFO edges (voice-render-cost.md REQ-an-unused-modulation-source-is-not-connected)', () => {
+  it('reaches a param only while it drives it', () => {
+    vi.useFakeTimers();
+    const { lfo } = build();
+    const targets = [makeParam(0), makeParam(0)];
+    lfo.drive(2, targets as unknown as AudioParam[]); // pitch
+    const { connect, disconnect } = lfo.toPitch as unknown as Record<'connect' | 'disconnect', ReturnType<typeof vi.fn>>;
+
+    lfo.setAmount(1);
+    lfo.setDest(1); // cutoff
+    lfo.setDest(2);
+    lfo.setAmount(0);
+    lfo.setAmount(0.5); // back inside the fade: the edges stay
+    vi.advanceTimersByTime(1000);
+    expect(connect.mock.calls).toEqual(targets.map((t) => [t]));
+    expect(disconnect).not.toHaveBeenCalled();
+
+    lfo.setDest(0);
+    expect(disconnect).not.toHaveBeenCalled(); // still fading out
+    vi.advanceTimersByTime(1000);
+    expect(disconnect.mock.calls).toEqual(targets.map((t) => [t]));
+    vi.useRealTimers();
+  });
+});
+
 describe('LFO control-signal smoothing (REQ-amplitude-destinations-are-smoothed)', () => {
   it('smooths only the amplitude-domain destinations', () => {
     const { lfo, osc, smooth } = build();
     const direct = osc.connect.mock.calls.map((c) => c[0]);
-    const smoothed = smooth.connect.mock.calls.map((c) => c[0]);
+    const smoothed = smooth.connect.mock.calls.map((c) => c[0]); // the fifth is the clock's reader
 
     // pitch/cutoff come straight off the oscillator — a stepped octave or
     // filter jump is a musical event, not a click.
@@ -152,7 +187,7 @@ describe('LFO control-signal smoothing (REQ-amplitude-destinations-are-smoothed)
     // The matrix tap rides the smoothed path too (mod-matrix.md REQ-depth-is-in-the-destinations-unit): its route
     // may land on an amplitude destination, and at LFO rates the 200 Hz lowpass
     // costs the frequency-domain ones nothing.
-    expect(smoothed).toEqual([lfo.toAmp, lfo.toPan, lfo.toShape, lfo.modTap]);
+    expect(smoothed.slice(0, 4)).toEqual([lfo.toAmp, lfo.toPan, lfo.toShape, lfo.modTap]);
     expect(direct).toContain(smooth);
     expect(direct).not.toContain(lfo.modTap);
   });

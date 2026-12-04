@@ -7,6 +7,7 @@ import {
   resolveTier,
   sameAudioProfile,
   perfDiagnostics,
+  profileFor,
   PERF_PROFILES,
 } from '../../src/state/perf-mode';
 import { ParamBus, registerDefaults } from '../../src/state/params';
@@ -164,6 +165,21 @@ describe('resolveTier', () => {
     expect(resolveTier('auto')).toBe('weak');
     stubNavigator({ hardwareConcurrency: 12, deviceMemory: 16, userAgent: DESKTOP });
     expect(resolveTier('auto')).toBe('strong');
+  });
+});
+
+describe('profileFor (REQ-a-phone-on-medium-gets-a-larger-buffer)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives only a phone on medium the balanced buffer', () => {
+    stubNavigator({ userAgent: ANDROID });
+    expect(profileFor('medium').latencyHint).toBe('balanced');
+    expect(profileFor('strong').latencyHint).toBe('interactive');
+    expect(profileFor('weak').latencyHint).toBe('playback');
+    expect(sameAudioProfile('medium', 'strong')).toBe(false);
+
+    stubNavigator({ userAgent: DESKTOP });
+    expect(profileFor('medium')).toBe(PERF_PROFILES.medium);
   });
 });
 

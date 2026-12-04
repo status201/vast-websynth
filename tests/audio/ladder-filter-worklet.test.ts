@@ -194,21 +194,21 @@ describe('ladder-filter worklet DSP', () => {
   function referenceLadder(
     gen: (n: number) => number,
     n: number,
-    cutoffNoteIn: number,
+    cutoffNoteIn: number | ((n: number) => number),
     resIn: number,
     driveIn: number,
   ): Float32Array {
     // The processor reads its params out of Float32Arrays, so single-precision
     // rounding is part of the values it computes with (4.2 is not 4.2 there).
-    const cutoffNote = Math.fround(cutoffNoteIn);
+    const noteAt = typeof cutoffNoteIn === 'number' ? () => cutoffNoteIn : cutoffNoteIn;
     const res = Math.fround(resIn);
     const drive = Math.fround(driveIn);
-    const freq = 440 * Math.pow(2, (cutoffNote - 69) / 12);
-    const fNorm = Math.min(Math.max(freq / SR, 0.0001), 0.49);
-    const g = 1 - Math.exp(-2 * Math.PI * fNorm);
     const out = new Float32Array(n);
     const s = [0, 0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
+      const freq = 440 * Math.pow(2, (Math.fround(noteAt(i)) - 69) / 12);
+      const fNorm = Math.min(Math.max(freq / SR, 0.0001), 0.49);
+      const g = 1 - Math.exp(-2 * Math.PI * fNorm);
       const fb = (satRef(s[3]!) + satRef(s[4]!)) * 0.5;
       let v = satRef((gen(i) - res * fb) * drive);
       s[0]! += g * (v - satRef(s[0]!));
@@ -246,6 +246,23 @@ describe('ladder-filter worklet DSP', () => {
       const got = run(new Processor(), makeParams({ cutoffNote, resonance: res, drive }), gen, blocks);
       expect(got).toEqual(referenceLadder(gen, total, cutoffNote, res, drive));
     }
+  });
+
+  it('reads a moving cutoff from its table exactly as the formula gives it (REQ-the-cutoff-coefficient-is-a-table)', () => {
+    const gen = (n: number): number => 0.6 * Math.sin((2 * Math.PI * 110 * n) / SR) + 0.3 * Math.sin((2 * Math.PI * 713 * n) / SR);
+    // The whole param range and back, so both clamps and every table cell are read.
+    const cutoff = (n: number): number => 67.5 * (1 - Math.cos((2 * Math.PI * n) / (200 * BLOCK)));
+    const blocks = 200;
+    const proc = new Processor();
+    const got = new Float32Array(blocks * BLOCK);
+    for (let b = 0; b < blocks; b++) {
+      const at = b * BLOCK;
+      const params = { ...makeParams({ resonance: 2, drive: 1.5 }), cutoffNote: Float32Array.from({ length: BLOCK }, (_, i) => cutoff(at + i)) };
+      const outCh = new Float32Array(BLOCK);
+      proc.process([[Float32Array.from({ length: BLOCK }, (_, i) => gen(at + i))]], [[outCh]], params);
+      got.set(outCh, at);
+    }
+    expect(got).toEqual(referenceLadder((i) => Math.fround(gen(i)), blocks * BLOCK, cutoff, 2, 1.5));
   });
 
   it('carries no stale sat() state across a deactivate (REQ-the-sat-carry-is-per-sample)', () => {

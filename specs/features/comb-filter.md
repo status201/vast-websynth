@@ -142,7 +142,7 @@ Scenario: A switch into and out of COMB does not click (filter-models.md REQ-a-s
   to the worklet's curve); the level pin in
   `tests/audio/filter-level-match.test.ts`; the golden hashes stay green.
 - Cost, measured in the worklet alone against GROWL: 0.81x per voice held,
-  1.10x with a modulated cutoff. Through the whole graph at 8 voices `bench:perf`
+  1.0x with a modulated cutoff. Through the whole graph at 8 voices `bench:perf`
   reads 34.8-35.3 % mean audio load against GROWL's 36.5-36.7 % in the same
   session. Memory: one delay line per voice, 32 KB at 48 kHz (64 KB at 96 kHz),
   allocated with the processor.

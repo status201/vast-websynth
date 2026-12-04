@@ -39,7 +39,9 @@ so it snapshots into presets and songs for free.
   waveform / octave / fine detune / level.
 - **REQ-a-sub-oscillator-sits-below** — A sub-oscillator with waveform / octave
   (`-2..-1` only) / level, defaulting to **level 0** (a no-op).
-- **REQ-noise-level-defaults-to-zero** — A noise level in the mixer, default 0.
+- **REQ-noise-level-defaults-to-zero** — A noise level in the mixer, default 0. At 0
+  neither it nor the sub renders ([voice-render-cost](voice-render-cost.md)
+  REQ-a-silent-source-is-not-rendered).
 - **REQ-osc-changes-reach-every-voice** — Every change applies to **every voice in
   the pool** live (8, or 5 on the `weak` tier, [performance-mode](performance-mode.md)),
   via the `all(...)` fan-out.

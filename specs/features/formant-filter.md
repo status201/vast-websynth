@@ -146,7 +146,7 @@ Scenario: A switch into and out of FORMANT does not click (filter-models.md REQ-
 - `tests/audio/formant-filter-worklet.test.ts`; the level pin in
   `tests/audio/filter-level-match.test.ts`; the golden hashes stay green.
 - Cost, measured in the worklet alone against GROWL: 1.02x per voice held,
-  0.89x with a modulated cutoff (nodes, not a solve a sample), and 15 µs a
+  1.9x with a modulated cutoff (nodes, not a solve a sample), and 15 µs a
   voice-block with VOWEL swept, about 2.3x GROWL's held cost. Through the whole
   graph at 8 voices `bench:perf` reads 26.1-26.4 % mean audio load against
   GROWL's 26.8-28.4 %.
