@@ -49,7 +49,15 @@ describe('fadeOutAt', () => {
   it('fades from the given level to 0 over CHOKE_FADE, anchored, and says when', () => {
     const p = param();
     const silentAt = fadeOutAt(asParam(p), 4, 0.8);
-    expect(p.cancelScheduledValues).toHaveBeenCalledWith(4);
+    // The running ramp is ended at the level BEFORE anything is cancelled, and the
+    // cancel lands after that point by more than the frame Gecko rounds to: either
+    // way round, a decay jumps back to full until the cut.
+    expect(p.linearRampToValueAtTime.mock.calls[0]).toEqual([0.8, 4]);
+    expect(p.linearRampToValueAtTime.mock.invocationCallOrder[0]!)
+      .toBeLessThan(p.cancelScheduledValues.mock.invocationCallOrder[0]!);
+    const cancelAt = p.cancelScheduledValues.mock.calls[0]![0] as number;
+    expect(cancelAt - 4).toBeGreaterThan(2 / 44100);
+    expect(cancelAt).toBeLessThan(4 + CHOKE_FADE);
     expect(p.setValueAtTime).toHaveBeenCalledWith(0.8, 4);
     expect(p.linearRampToValueAtTime).toHaveBeenCalledWith(0, 4 + CHOKE_FADE);
     expect(silentAt).toBe(4 + CHOKE_FADE);

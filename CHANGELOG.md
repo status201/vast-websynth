@@ -50,6 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Motion automation runs smoothly through a loop.** A sweep used to freeze just
+  before the loop's end and start the next pass early.
+- **Choke groups and mono slots no longer swallow sampler hits.** A hit could
+  silence one that had not played yet, such as the rest of a ratchet. A sample
+  with a decay also no longer jumps back to full volume just before it is cut.
+- **Wi-Fi sync can create a link again.** Going Back in the pairing steps left the
+  next link stuck on "Generating link…".
 - **The scope's Wave view is the right way up.** It drew every wave upside down,
   which showed once you could compare it with a wave of your own.
 - **Switching windows leaves the pitch wheel alone.** Clicking another window used

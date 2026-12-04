@@ -3,7 +3,7 @@
 ```yaml
 id: sampler
 status: implemented
-version: 18
+version: 19
 owner: core
 related:
   - architecture
@@ -180,9 +180,13 @@ and a [project zip](project-export.md) carries them.
   hole up to a look-ahead wide. `stopAll` does cut at `currentTime`, so the two must
   not share an implementation. The value at the cut is computed from the shape each
   in-flight hit carries (`t0`, `atk`, `vel`, decay): exact, with no
-  `cancelAndHoldAtTime`.
+  `cancelAndHoldAtTime`. The gain ramps *into* that value, so a running decay keeps
+  its slope up to the cut.
+  **A hit cuts what started before it, never what starts after it.** Hits are scheduled
+  out of time order (a ratchet goes out whole, a pad lands inside the look-ahead), so a
+  later hit already scheduled is left to play, and it ends the new one when it starts.
 - **REQ-a-slots-polyphony-is-bounded** — `MAX_SLOT_VOICES` caps in-flight hits per
-  slot, stealing the oldest (nearest its end). It is a guard rail set above ordinary
+  slot, stealing the oldest that has started (nearest its end). It is a guard rail set above ordinary
   playing, against a fast ratchet on a long sample stacking gain.
 - **REQ-a-slot-row-carries-a-fit-button** — A slot row with a buffer has a **FIT**
   button ([time-stretch](time-stretch.md)
@@ -482,6 +486,26 @@ Scenario: A mono slot cuts its own previous hit (REQ-a-slot-can-cut-another-slot
   Given slot 0 is mono and is already sounding
   When slot 0 fires again
   Then the earlier hit is cut and only the new one continues
+# pinned by: tests/audio/transport/sampler-machine.test.ts
+
+Scenario: A choke leaves hits that start later (REQ-a-slot-can-cut-another-slot, regression)
+  Given slots 0 and 1 share a choke group, and one step holds a 4x ratchet on slot 0
+    and a single hit on slot 1
+  When the step fires
+  Then slot 0's second, third and fourth sub-hits still sound
+  And slot 1's hit ends as slot 0's second sub-hit starts
+# pinned by: tests/audio/transport/sampler-machine.test.ts
+
+Scenario: A pad tapped just before a mono slot's step keeps the step (REQ-a-slot-can-cut-another-slot, regression)
+  Given slot 0 is mono and its next step is already scheduled
+  When the pad is tapped before that step sounds
+  Then the step still plays, and the tap ends as it starts
+# pinned by: tests/audio/transport/sampler-machine.test.ts
+
+Scenario: A choked decay keeps its slope up to the cut (REQ-a-slot-can-cut-another-slot, regression)
+  Given a hit with a decay is sounding
+  When a choke is scheduled ahead of the audio clock
+  Then its gain ramps down its decay line to the cut, instead of jumping back to full
 # pinned by: tests/audio/transport/sampler-machine.test.ts
 
 Scenario: A poly slot still layers (REQ-a-slot-can-cut-another-slot, regression)

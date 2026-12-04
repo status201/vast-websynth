@@ -3,7 +3,7 @@
 ```yaml
 id: motion-sequencer
 status: implemented
-version: 21
+version: 22
 owner: core
 related:
   - xy-pad
@@ -100,7 +100,7 @@ playing. The tab sits between Sampler and Song.
   every param the incoming bar does **not** drive itself. A lane that does not tile
   the bar ends its bar mid-loop, so without this a bank would hold an arbitrary
   mid-sweep value. The park records baselines, runs under `withoutChangeSignal`, and is
-  armed only by a *played* handover: `onStart`, `onSeek` and every restore clear it.
+  armed only by a *played* handover: `onStart`, a heard jump and every restore clear it.
 
 ### Writes and baselines
 
@@ -194,8 +194,9 @@ playing. The tab sits between Sampler and Song.
   would be an audible jump per tab switch. Position is recomputed from `(tick.idx,
   tick.when, now)` every evaluation, so nothing needs repair on return. The hidden
   driver bypasses the rAF throttle. The Worker spawns on the timer's first `start()`.
-- **REQ-a-seek-clears-the-tick-latch** — `clock.onSeek` empties the latch, as
-  `onStart` does, so the loop never glides from the old position's anchor
+- **REQ-a-jump-moves-motion-when-heard** — `clock.onSeek` announces a jump (a seek or a
+  loop wrap) up to a look-ahead early, so the latched cells govern until the next tick's
+  time and the new position from there. The old position's cells never run past it
   ([transport-position](transport-position.md) REQ-motion-baselines-survive-a-seek). It
   **must not** call `restoreBaselines()`: that would snap every param and then
   re-capture baselines from automated values, losing the user's sound on stop.
@@ -268,9 +269,9 @@ The Motion tab — the step pads, the lanes, folding, the graph and their gestur
   `textContent` only on change; `opts.peek` marks a read-only gesture.
 - `MotionMachine` (`src/audio/transport/motion-machine.ts`): `setEnabled(on)`,
   `setMuted(m)`, `setLaneMuted(lane, m)`, `setSlide(on)`, `setTrackSlide(track, on)`, `onStep(cb)`; a
-  `clock.onStop` restore and a `clock.onSeek` latch-clear. Latch state `held` (the bank
-  whose writes are live, `-1` while resting) drives the park, cleared wherever the
-  latch is and by every restore. The baseline map is registered as the bus's snapshot
+  `clock.onStop` restore and a `clock.onSeek` jump mark. Latch state `held` (the bank
+  whose writes are live, `-1` while resting) drives the park, cleared on start,
+  at a heard jump and by every restore. The baseline map is registered as the bus's snapshot
   overlay at construction and never removed (REQ-a-capture-mid-play-stores-the-baselines). Built by `Engine.init()` after the sampler; exposed
   as `StudioApi.motion`. `MotionMachineOptions`: `now`, `fps`, `raf`/`caf`, `timer?:
   TickTimer` (default `defaultTickTimer()`), `doc?` (default `document`). The machine
@@ -567,11 +568,18 @@ Scenario: A capture while stopped is unchanged (REQ-a-capture-mid-play-stores-th
   Then snapshot() reports every live value exactly
 # pinned by: tests/audio/transport/motion-machine.test.ts, tests/state/params.test.ts
 
-Scenario: A seek keeps the baselines (REQ-a-seek-clears-the-tick-latch)
+Scenario: A loop wrap keeps the sweep moving (REQ-a-jump-moves-motion-when-heard, regression)
+  Given a slide across a looped bar, whose wrap is announced 100 ms before it is heard
+  When frames run between the announcement and the wrap
+  Then the value keeps following the bar's last cells
+  And the loop's first cell takes over only when it sounds
+# pinned by: tests/audio/transport/motion-machine.test.ts
+
+Scenario: A seek keeps the baselines (REQ-a-jump-moves-motion-when-heard)
   Given motion drove filter.cutoff away from its saved value
   When the playhead is seeked mid-play
-  Then the latch is cleared, so cutoff jumps to the curve's value at the new
-       position instead of gliding from the old anchor
+  Then cutoff jumps to the curve's value at the new position when it is heard,
+       instead of gliding from the old anchor
   And the recorded baseline is untouched — stopping afterwards still restores the
        ORIGINAL pre-play value, not an automated one
 # pinned by: tests/audio/transport/motion-machine.test.ts
