@@ -100,6 +100,13 @@ describe('an unloaded flanger stays bypassed (flanger.md REQ-an-unloaded-flanger
     const node = (await bound().engage())!;
     expect(node.options).not.toHaveProperty('outputChannelCount');
   });
+
+  it('is always stereo on the sampler bus, so a panned sample rings out (regression)', async () => {
+    const { bus, flanger } = bound('fx.sampler.flanger');
+    bus.set('fx.sampler.flanger.on', 1);
+    await flanger.ensureLive(bus, 'fx.sampler.flanger');
+    expect(flangerNodes()[0]!.options).toMatchObject({ outputChannelCount: [2] });
+  });
 });
 
 describe('the flanger loads on first use (flanger.md REQ-the-flanger-loads-on-first-use)', () => {

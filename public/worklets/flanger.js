@@ -12,9 +12,9 @@
 //  - Feedback is clamped and saturated, a non-finite input reads as 0, and
 //    denormals are flushed, so the output is bounded for any input at any
 //    setting (REQ-the-flanger-feedback-is-bounded).
-//  - Channel-transparent: one output channel per input channel, up to two,
-//    each with its own buffer. A disconnected input reads as silence, so a
-//    bypass drain empties the buffer whichever way the cut arrives.
+//  - One buffer per output channel, up to two; the host decides whether the
+//    output follows the input or is always stereo. A disconnected input reads as
+//    silence, so a bypass drain empties the buffer whichever way the cut arrives.
 
 const MIN_DELAY_S = 0.00025; // the top of the sweep: first notch near 2 kHz
 const SPAN_OCTAVES = 4.5; // how far down depth 1 reaches: ~5.7 ms
@@ -101,9 +101,9 @@ class FlangerProcessor extends AudioWorkletProcessor {
     const mask = this.mask;
     const w0 = this.w;
     const chans = output.length < MAX_CHANNELS ? output.length : MAX_CHANNELS;
-    // A channel coming back into use (the synth bus going stereo while a pan is
-    // off centre) starts from silence, not from the audio it held last time.
-    for (let c = this.chans; c < chans; c++) this.bufs[c].fill(0);
+    // A second channel joining (the synth bus going stereo while a pan is off
+    // centre) carries on from the first: the mono sound was in both speakers.
+    if (chans > 1 && this.chans < 2) this.bufs[1].set(this.bufs[0]);
     this.chans = chans;
     for (let c = 0; c < chans; c++) {
       const inp = input && input.length > 0 ? input[c < input.length ? c : input.length - 1] : SILENCE;

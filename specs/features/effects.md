@@ -3,7 +3,7 @@
 ```yaml
 id: effects
 status: implemented
-version: 21
+version: 22
 owner: core
 related:
   - architecture
@@ -118,12 +118,13 @@ colours each bus independently.
   - The **eq** heads every chain ([equalizer](equalizer.md) REQ-one-equalizer-per-lane),
     so it shapes what the drive bites on.
   - Phaser, flanger and chorus share one panel ([fx-slot-picker](fx-slot-picker.md)).
-    The flanger is channel-transparent.
+    The flanger keeps the synth chain's channel count.
   - **Channel count:** the synth chain is 1-channel at its head. It goes 2-channel
     after the **chorus** while that is on
     ([chorus](chorus.md) REQ-the-chorus-widens-without-changing-level), and after
     a **PING PONG** delay
-    ([delay-types](delay-types.md) REQ-ping-pong-keeps-the-digital-level).
+    ([delay-types](delay-types.md) REQ-ping-pong-keeps-the-digital-level) or a
+    **REVERSE** one (REQ-reverse-always-runs-in-stereo).
     The reverb is 2-channel. An off-centre sequencer pan splices a per-voice
     stage ahead of the whole chain, making all of it 2-channel while engaged
     ([sequencer](sequencer.md) REQ-the-spread-stage-engages-off-centre, ADR-023).

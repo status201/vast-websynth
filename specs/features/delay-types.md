@@ -3,7 +3,7 @@
 ```yaml
 id: delay-types
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - effects            # the insert-effect contract (WrappedEffect, bypass, drain, chain order)
@@ -135,6 +135,11 @@ reverb tank, so it lives here as the Space Echo's tank rather than as a type.
   FEEDBACK. The reverse worklet clamps feedback, soft-saturates, reads non-finite
   input as 0, flushes denormals and allocates nothing in `process()`
   ([runtime-performance](runtime-performance.md) REQ-no-allocation-in-a-hot-loop).
+- **REQ-reverse-always-runs-in-stereo** — The reverse node's output is pinned to two
+  channels. An output that followed the input would turn mono when a sound ends,
+  which drops the right channel's echoes and plays the left one's in both speakers,
+  and would leave the right side silent after the input turns stereo. A mono input
+  feeds both channels alike, so the level and the image do not move.
 - **REQ-ping-pong-keeps-the-digital-level** — DIGITAL's mono echo up-mixes to
   `L = R = x`, a power of `2x²`. So ping-pong's gains satisfy `near² + far² = 2`
   (equal power): width 0 is DIGITAL's image, and width 1 is `√2·x` on one side. A
@@ -214,8 +219,8 @@ fx.delay.char / fx.drum.delay.char / fx.sampler.delay.char: 0..1, default 0.5
 ### Worklet message contract
 
 `reverse-delay` has no port messages. AudioParams (k-rate): `time` 0.02–2 s,
-`feedback` 0–0.95, `char` 0–1. It is channel-transparent up to two channels, with
-the heads shared between them, and its buffer holds two of the longest windows.
+`feedback` 0–0.95, `char` 0–1. The heads are shared between the channels, and its
+buffer holds two of the longest windows.
 
 ### Persistence
 
@@ -375,6 +380,12 @@ Scenario: The reverse worklet plays windows backwards and stays bounded (REQ-eac
   Then every output sample is finite and bounded
   Given the input disconnects, Then two windows later it outputs silence
 # pinned by: tests/audio/reverse-delay-worklet.test.ts
+
+Scenario: A panned sound's reverse echo survives its end (REQ-reverse-always-runs-in-stereo, regression)
+  Given a hard-right sound into REVERSE that ends, leaving no input
+  Then its echo still plays on the right only
+  And the node is built with two output channels
+# pinned by: tests/audio/reverse-delay-worklet.test.ts, tests/audio/effects/delay-types.test.ts
 
 Scenario: REVERSE stays level and click-free while TIME steps (regression, REQ-each-type-has-its-own-topology)
   Given a steady input into reverse-delay at CHAR 1 and feedback 0

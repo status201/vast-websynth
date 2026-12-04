@@ -50,6 +50,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A compressor switched back on starts at full level.** It used to pick up the
+  gain reduction it was switched off with, so the first hits came in too quiet.
+- **REVERSE delay echoes keep their place in the stereo field.** A panned sound's
+  echo could vanish, or jump to the middle, when the sound ended. In Firefox the
+  right side could also drop out when the sound turned stereo. The flanger had
+  shorter versions of both.
+- **Recording many samples no longer adds up.** Each closed recording session left
+  a little audio processing running until the page reloaded.
+- **One corrupt audio sample can't silence the instrument.** The compressors and
+  filters could stay silent after a single bad value.
 - **Motion automation runs smoothly through a loop.** A sweep used to freeze just
   before the loop's end and start the next pass early. It also updates at its full
   rate now, where it used to skip every third frame.

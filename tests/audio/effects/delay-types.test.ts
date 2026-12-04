@@ -444,6 +444,14 @@ describe('every type is bounded (REQ-every-type-is-bounded)', () => {
   });
 });
 
+describe('REVERSE runs in stereo (REQ-reverse-always-runs-in-stereo, regression)', () => {
+  it('pins its node to two output channels', async () => {
+    await bound().select('REVERSE');
+    const node = MockAudioWorkletNode.instances.find((n) => n.workletName === 'reverse-delay')!;
+    expect(node.options).toMatchObject({ outputChannelCount: [2] });
+  });
+});
+
 describe('the delay drains every live core (REQ-the-delay-drains-every-live-core)', () => {
   it('quiesces the reverse core and covers its buffer in drainSeconds', async () => {
     const { delay, slots, select } = bound();

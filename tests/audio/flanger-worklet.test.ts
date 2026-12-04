@@ -179,4 +179,17 @@ describe('flanger worklet: channels (flanger.md REQ-the-flanger-is-a-worklet-del
     expect(outL.some((v) => v !== 0)).toBe(true);
     expect(outR.every((v) => v === 0)).toBe(true);
   });
+
+  it('leaves no gap on the right when a mono input turns stereo (regression)', () => {
+    const proc = new Processor();
+    const p = params({ depth: 1, feedback: 0.5 });
+    const block = (b: number) => Float32Array.from({ length: BLOCK }, (_, i) => 0.5 * Math.sin((b * BLOCK + i) * 0.03));
+    for (let b = 0; b < 100; b++) proc.process([[block(b)]], [[new Float32Array(BLOCK)]], p);
+    for (let b = 100; b < 104; b++) {
+      const out = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
+      proc.process([[block(b), block(b)]], [out], p);
+      expect(out[0]!.some((v) => v !== 0)).toBe(true);
+      expect(out[1]).toEqual(out[0]);
+    }
+  });
 });

@@ -17,8 +17,10 @@ export class CompressorNode {
   readonly autoRelease: AudioParam;
   readonly makeup: AudioParam;
   onGr: ((db: number) => void) | null = null;
+  private readonly port: MessagePort;
 
   private constructor(node: AudioWorkletNode) {
+    this.port = node.port;
     this.input = node;
     this.output = node;
     this.threshold = node.parameters.get('threshold')!;
@@ -30,6 +32,11 @@ export class CompressorNode {
     node.port.onmessage = (e: MessageEvent) => {
       this.onGr?.(e.data as number);
     };
+  }
+
+  /** Put every envelope back to rest (compressor.md REQ-a-re-enabled-compressor-starts-at-rest). */
+  reset(): void {
+    this.port.postMessage('reset');
   }
 
   static create(ctx: AudioContext, mode: CompressorMode): CompressorNode {

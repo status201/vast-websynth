@@ -29,6 +29,7 @@ class RecorderProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.recording = false;
+    this.disposed = false;
     // The partial batch: two channel buffers, how many frames are in them, and
     // the absolute frame index of the first one (REQ-each-chunk-is-frame-tagged's `f`).
     this.batchL = null;
@@ -44,6 +45,8 @@ class RecorderProcessor extends AudioWorkletProcessor {
         // Hand back whatever is buffered, and say so — the main thread blocks on
         // this reply before it concatenates the take.
         this.flush(true);
+      } else if (cmd === 'dispose') {
+        this.disposed = true;
       }
     };
   }
@@ -83,6 +86,9 @@ class RecorderProcessor extends AudioWorkletProcessor {
   }
 
   process(inputs) {
+    // Only `false` lets the browser end a disconnected processor (sample-recorder.md
+    // REQ-the-recorder-node-is-released-with-the-session).
+    if (this.disposed) return false;
     if (!this.recording) return true;
     // An input with NO channels is silence, not nothing (audio-export.md
     // REQ-a-silent-quantum-is-captured-as-silence): the spec gives an input zero

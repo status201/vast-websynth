@@ -116,6 +116,27 @@ class HardwareCompressorProcessor extends AudioWorkletProcessor {
     this.all = false;
     this.blend = false;
     this.mkT = 1;
+
+    // 'reset' is the effect's quiesce: the disconnect that follows a bypass would
+    // freeze the reduction (REQ-a-re-enabled-compressor-starts-at-rest).
+    this.port.onmessage = (e) => {
+      if (e.data === 'reset') this.reset();
+    };
+  }
+
+  /** The envelopes, DC blocker and meter back to rest. Makeup is a knob, so it stays. */
+  reset() {
+    this.gr = 0;
+    this.grSlow = 0;
+    this.gPrev = 1;
+    this.dcX0 = 0;
+    this.dcY0 = 0;
+    this.dcX1 = 0;
+    this.dcY1 = 0;
+    this.dcPrimed = false;
+    this.grMax = 0;
+    this.blockCount = 0;
+    this.lastPosted = 0;
   }
 
   /**
@@ -208,8 +229,11 @@ class HardwareCompressorProcessor extends AudioWorkletProcessor {
     let dcY1 = this.dcY1;
 
     for (let i = 0; i < n; i++) {
-      const xL = srcL[i];
-      const xR = srcR[i];
+      let xL = srcL[i];
+      let xR = srcR[i];
+      // REQ-a-bad-sample-never-reaches-the-compressor: x − x is NaN for NaN and ±Inf.
+      if (xL - xL !== 0) xL = 0;
+      if (xR - xR !== 0) xR = 0;
 
       // Stereo-linked sidechain. fet = feedback (post-gain), vca = feed-forward.
       let sc = Math.max(Math.abs(xL), Math.abs(xR));

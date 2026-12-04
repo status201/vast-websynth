@@ -345,3 +345,12 @@ describe('ladder-filter worklet state flush (filter-models.md REQ-scream-output-
     });
   }
 });
+
+describe('a bad sample never reaches the filter (REQ-a-bad-sample-never-reaches-the-filter, regression)', () => {
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])('model %i stays finite through NaN and Infinity', (model) => {
+    const bad: Record<number, number> = { 300: NaN, 700: Infinity, 900: -Infinity };
+    const out = run(new Processor(), makeParams({ model, resonance: 2 }), (n) => bad[n] ?? 0.3 * Math.sin(n * 0.05), 40);
+    expect(allFinite(out)).toBe(true);
+    expect(peak(out.subarray(30 * BLOCK))).toBeGreaterThan(0.001); // still sounding
+  });
+});
