@@ -288,6 +288,23 @@ export class SamplerMachine {
     return true;
   }
 
+  /** Whether a hit on `slot` cuts one on `other`: a shared group, else its own when mono. */
+  private cuts(slot: number, other: number): boolean {
+    const group = this.chokeGroup[slot] ?? 0;
+    return group > 0 ? this.chokeGroup[other] === group : other === slot && this.mono[slot] === true;
+  }
+
+  /** When the first hit after `t` that cuts `slot` starts. One stopped before it
+   *  could start (`stopAll`) never sounds, so it cuts nothing. */
+  private nextCut(slot: number, t: number): number | undefined {
+    let next: number | undefined;
+    for (const h of this.inFlight) {
+      if (h.t0 <= t || h.stopAt <= h.t0 || !this.cuts(h.slot, slot)) continue;
+      if (next === undefined || h.t0 < next) next = h.t0;
+    }
+    return next;
+  }
+
   private valid(slot: number): boolean {
     return slot >= 0 && slot < SAMPLER_SLOT_COUNT;
   }
@@ -370,6 +387,10 @@ export class SamplerMachine {
       const gate = chokeAt + shift;
       hard = hard === undefined ? gate : Math.min(hard, gate);
     }
+    // A hit already scheduled for later ends this one as it starts
+    // (REQ-a-slot-can-cut-another-slot): hits go out of time order.
+    const next = this.nextCut(slot, t);
+    if (next !== undefined) hard = hard === undefined ? next : Math.min(hard, next);
     if (hard !== undefined) hard = Math.max(hard, t + atk);
     const decay = this.decayS[slot] ?? 0;
     const decayEnd = decay > 0 ? t + atk + decay : undefined;
@@ -398,15 +419,9 @@ export class SamplerMachine {
     };
 
     // REQ-a-slot-can-cut-another-slot — resolved BEFORE this hit joins the set, so it never cuts itself.
-    const group = this.chokeGroup[slot] ?? 0;
-    if (group > 0) {
-      for (const other of this.inFlight) {
-        if ((this.chokeGroup[other.slot] ?? 0) === group) this.cutHit(other, t);
-      }
-    } else if (this.mono[slot]) {
-      for (const other of this.inFlight) {
-        if (other.slot === slot) this.cutHit(other, t);
-      }
+    // Only what started by `t`: cutting a later hit would stop it before it sounds.
+    for (const other of this.inFlight) {
+      if (other.t0 <= t && this.cuts(slot, other.slot)) this.cutHit(other, t);
     }
 
     this.inFlight.add(hit);
@@ -418,7 +433,7 @@ export class SamplerMachine {
     for (const h of this.inFlight) if (h.slot === slot) live++;
     for (const h of this.inFlight) {
       if (live <= MAX_SLOT_VOICES) break;
-      if (h.slot !== slot || h === hit) continue;
+      if (h.slot !== slot || h === hit || h.t0 > t) continue;
       // Only a hit this call actually cut has been freed. A cut hit lingers in
       // the set for its fade, so counting those too would stop the sweep early
       // and let the slot drift back over the cap.

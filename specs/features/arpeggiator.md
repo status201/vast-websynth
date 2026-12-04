@@ -3,7 +3,7 @@
 ```yaml
 id: arpeggiator
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - architecture
@@ -41,7 +41,8 @@ releasing the last key stops it again (only if the arp was what started it).
 - **REQ-held-notes-keep-press-order** — Held notes are tracked in **press
   order**; patterns reorder them. A note leaves the pool when the **last** source
   holding it lets go, by the same rule as the passthrough ([voicing](voicing.md)
-  REQ-a-note-sounds-while-any-source-holds-it).
+  REQ-a-note-sounds-while-any-source-holds-it). Once the pool empties, the next chord
+  starts its pattern afresh: from the first note, and upwards.
 - **REQ-each-arp-note-is-released-once** — Each arp note is released exactly once,
   at `when + cellDur × arp.gate`, scheduled with its note-on. The voice pool binds
   that release to the note's own voices when it is scheduled, so it ends that note
@@ -240,6 +241,12 @@ Scenario: Releasing a key mid-bounce does not read past the pool (v5, regression
   When two of the keys are released
   Then the next arp note is a real note from the smaller pool
   And no AudioParam is written NaN
+# pinned by: tests/audio/transport/arpeggiator.test.ts
+
+Scenario: A new chord starts up-down at the bottom, once (REQ-held-notes-keep-press-order, regression)
+  Given arp.pattern is up-down and every key is released while it descends
+  When the chord is pressed again
+  Then its lowest note plays once, then the next one up
 # pinned by: tests/audio/transport/arpeggiator.test.ts
 
 Scenario: Holding a key auto-starts the arp transport

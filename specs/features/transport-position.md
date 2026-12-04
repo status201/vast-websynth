@@ -3,7 +3,7 @@
 ```yaml
 id: transport-position
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - architecture
@@ -75,7 +75,8 @@ sequencer carries tie state, and stutter remaps against an anchor. None derive f
 - **REQ-every-relative-consumer-reacts-to-a-seek** — A seek is complete only when
   every relative consumer has re-based (the table below). The drum and sampler
   machines hold no position state.
-- **REQ-motion-baselines-survive-a-seek** — A seek clears motion's tick latch **only**.
+- **REQ-motion-baselines-survive-a-seek** — A seek re-bases motion's latch **only**
+  ([motion-sequencer](motion-sequencer.md) REQ-a-jump-moves-motion-when-heard).
   `restoreBaselines()` would snap every automated param and then re-capture baselines
   from automated values, losing the originals for the session. Copying `onStart`'s
   reset here is wrong.
@@ -214,7 +215,7 @@ playheadRulerFor(engine, lane, gate?): PlayheadRuler      # src/ui/panels/step-p
 | --- | --- | --- |
 | `Arrangement` | lane positions advance `+1` per bar line, never derived from `clock.step`; a bar-aligned landing would double-advance | `seekTo(step)`: `laneSeek` per lane from `floor(step / barTicks)`, `expectFirstBar = step % barTicks === 0`, `recompute()`, `notify()` |
 | `StepSequencer` | per-track `prevTied` / `lastPlayedNote` | release every track at **its last gate end** and clear `prevTied` ([sequencer](sequencer.md) REQ-a-seek-releases-every-tracks-note); subscribed in the constructor |
-| `MotionMachine` | latched cells before and after the jump are not adjacent, so the loop would glide from a stale anchor | empty the latch only, **not** `restoreBaselines()` |
+| `MotionMachine` | latched cells belong to the old position | they govern until the jump is heard, then end; **not** `restoreBaselines()` |
 | `Performance` | `mapStep` clamps into the *old* stutter window | re-anchor while stutter is on |
 | `DrumMachine`, `SamplerMachine` | none — stateless per tick | none |
 
@@ -317,8 +318,7 @@ Scenario: A seek landing on a bar line does not double-advance (edge, REQ-every-
 Scenario: Motion keeps its baselines across a seek (REQ-motion-baselines-survive-a-seek)
   Given the motion machine has automated filter cutoff and recorded its baseline
   When the playhead is seeked mid-play
-  Then the tick latch is cleared and cutoff jumps to the curve's value at the new
-       position — but the recorded baseline is unchanged
+  Then cutoff jumps to the curve's value at the new position when it is heard — but the recorded baseline is unchanged
   And stopping afterwards still restores the ORIGINAL pre-automation value
 # pinned by: tests/audio/transport/motion-machine.test.ts
 

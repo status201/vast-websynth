@@ -32,6 +32,26 @@ function played(playNote: ReturnType<typeof vi.fn>): number[] {
   return playNote.mock.calls.map((c) => c[0] as number);
 }
 
+// arpeggiator.md REQ-held-notes-keep-press-order (regression): the cursor was
+// reset with the chord but not its direction, so the lowest note played twice.
+describe('Arpeggiator up-down on a new chord', () => {
+  const CHORD = [60, 64, 67, 72];
+  it.each(['released', 'forgotten by a panic'])('starts at the bottom, once, after the last was %s', (how) => {
+    const { clock, bus, arp, playNote } = setup();
+    arp.setEnabled(true);
+    arp.setPattern(2);
+    const hold = (): void => CHORD.forEach((n) => bus.noteOn(n, 0.8));
+    hold();
+    clock.fireTicks(5); // up to the top and one back: descending
+    if (how === 'released') CHORD.forEach((n) => bus.noteOff(n));
+    else arp.forgetHeld();
+    playNote.mockClear();
+    hold();
+    clock.fireTicks(4);
+    expect(played(playNote)).toEqual(CHORD);
+  });
+});
+
 // arpeggiator.md REQ-a-held-chord-changes-hands (regression): the arp only
 // listened while it was on, so a chord held as it came on was ignored until
 // re-pressed, and switching it off threw the held keys away.

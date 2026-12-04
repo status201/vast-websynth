@@ -117,6 +117,28 @@ describe('AudioLifecycle.resume fade-in (click-free start)', () => {
     expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.8 * 0.8 * 0.5 * 0.5, 12.5 + 0.15);
   });
 
+  // REQ-a-start-is-click-free (regression): a linear ramp lands on its own value
+  // whatever is scheduled inside it, so a change made during the fade was lost,
+  // and one made while the first resume was pending never reached the gain.
+  it('lands a volume change made during the fade as the fade ends', async () => {
+    const { ctx, gain, engine, resume } = engineLike({ volume: 0.5 });
+    let during = 0;
+    ctx.resume.mockImplementation(() => {
+      engine.retargetMaster();                 // the first resume is still pending
+      during = gain.setTargetAtTime.mock.calls.length;
+      ctx.state = 'running';
+      return Promise.resolve();
+    });
+    await resume();
+    expect(during).toBe(1);
+    ctx.currentTime = 12.5 + 0.08;             // half way up
+    engine.retargetMaster();
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0.25, 12.5 + 0.15, expect.any(Number));
+    ctx.currentTime = 20;                      // and at once from then on
+    engine.retargetMaster();
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0.25, 20, expect.any(Number));
+  });
+
   it('schedules the ramp BEFORE the resume is awaited (REQ-the-ramp-is-scheduled-before-the-await)', async () => {
     const order: string[] = [];
     const { gain, ctx, resume } = engineLike();
@@ -348,10 +370,16 @@ describe('REQ-nothing-is-audible-before-the-first-start at the source', () => {
     expect(src).not.toMatch(/this\.master\.gain\.value = (?!0;)/);
   });
 
-  it('gates the master.volume subscription on the lifecycle having run', () => {
-    const sub = /subscribe\('master\.volume', \(x\) => \{([\s\S]*?)\n {4}\}\);/.exec(src);
-    expect(sub, 'the master.volume subscription moved — re-point this test').not.toBeNull();
-    expect(sub![1]).toMatch(/if \(!this\.lifecycle\.hasRun\) return;/);
+  it('sends both master subscriptions through the lifecycle, which gates them', () => {
+    for (const id of ['volume', 'expression']) {
+      expect(src).toContain(`bus.subscribe('master.${id}', () => this.lifecycle.retargetMaster());`);
+    }
+  });
+
+  it('writes nothing before the first fade is scheduled', () => {
+    const { engine, gain } = engineLike();
+    engine.retargetMaster();
+    expect(gain.setTargetAtTime).not.toHaveBeenCalled();
   });
 });
 

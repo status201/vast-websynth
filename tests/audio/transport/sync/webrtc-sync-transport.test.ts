@@ -112,6 +112,25 @@ describe('WebRtcSyncTransport', () => {
     expect(host.ports()).toEqual({ ins: 0, outs: 0 });
   });
 
+  // A browser reports a local close asynchronously, so a replaced link's close
+  // arrives once the next link exists. It used to tear that one down, and
+  // createLink then never settled.
+  it("a replaced link's late close leaves the new link alone (REQ-a-closed-channel-ends-the-session, regression)", async () => {
+    const rtc = makeFakeRtc();
+    const opts = () => ({ rtc: rtc.ctor, timer: new ManualTimer() });
+    const host = new WebRtcSyncTransport(opts());
+    const guest = new WebRtcSyncTransport(opts());
+    await host.createLink();
+    const old = rtc.peers[0]!;
+    const offer = await host.createLink();
+    old.channel(0)!.onclose?.();
+    old.channel(1)!.onclose?.();
+    await host.acceptAnswer(await guest.acceptOffer(offer));
+    expect(host.linked).toBe(true);
+    old.channel(0)!.onclose?.();
+    expect(host.linked).toBe(true);
+  });
+
   it('a connection failure tears the link down', async () => {
     const { host, rtc } = await linkPair();
     rtc.peers[0]!.fail(); // host pc → connectionState 'failed'

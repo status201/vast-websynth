@@ -164,6 +164,8 @@ export class Voice {
   // is derived from these plus `currentNote`, never stored.
   private baseCutoff = 90;
   private keytrack = 0;
+  /** Key-tracked cutoffs scheduled for notes still ahead; see `applyCutoff`. */
+  private cutoffLandings: { note: number; when: number }[] = [];
   /**
    * How much of the filter envelope's depth velocity controls (envelopes.md
    * REQ-filter-env-follows-velocity). A plain scalar, not an `AudioParam`: it is only ever read at
@@ -468,6 +470,9 @@ export class Voice {
     // when keytrack is 0, since the value then equals what setFilterCutoff set.
     if (this.keytrack !== 0) {
       this.filter.cutoffNote.setValueAtTime(this.effectiveCutoff(), when);
+      const now = this.ctx.currentTime;
+      this.cutoffLandings = this.cutoffLandings.filter((l) => l.when > now);
+      this.cutoffLandings.push({ note, when });
     }
     // Matrix sources land with the note, like key tracking above — they describe
     // *this* note, so a ramp from the previous note's values would smear two notes
@@ -609,7 +614,7 @@ export class Voice {
 
   setFilterCutoff(note: number): void {
     this.baseCutoff = note;
-    rampTo(this.filter.cutoffNote, this.effectiveCutoff(), this.ctx, RAMP_FAST);
+    this.applyCutoff();
   }
 
   setFilterResonance(r: number): void {
@@ -643,7 +648,18 @@ export class Voice {
     this.keytrack = amount;
     // A held note must follow the knob rather than wait for the next noteOn
     // (key-tracking.md REQ-keytrack-updates-held-voices); ramped, because this one is a knob drag.
-    rampTo(this.filter.cutoffNote, this.effectiveCutoff(), this.ctx, RAMP_FAST);
+    this.applyCutoff();
+  }
+
+  /** Ramp to the current cutoff, and re-land the notes scheduled ahead on it: each
+   *  holds the value it was scheduled with (REQ-keytrack-lands-at-note-on). A second
+   *  `setValueAtTime` at the same time wins. */
+  private applyCutoff(): void {
+    const p = this.filter.cutoffNote;
+    rampTo(p, this.effectiveCutoff(), this.ctx, RAMP_FAST);
+    for (const l of this.cutoffLandings) {
+      if (l.when > this.ctx.currentTime) p.setValueAtTime(this.effectiveCutoff(l.note), l.when);
+    }
   }
 
   /**
@@ -655,8 +671,8 @@ export class Voice {
    * (REQ-keytrack-is-clamped-to-range) — the envelope and LFO still sum on top
    * at the AudioParam.
    */
-  private effectiveCutoff(): number {
-    const note = this.currentNote < 0 ? KEY_CENTER : this.currentNote;
+  private effectiveCutoff(of = this.currentNote): number {
+    const note = of < 0 ? KEY_CENTER : of;
     const v = this.baseCutoff + this.keytrack * (note - KEY_CENTER);
     return Math.max(CUTOFF_MIN, Math.min(CUTOFF_MAX, v));
   }

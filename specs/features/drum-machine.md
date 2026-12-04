@@ -3,7 +3,7 @@
 ```yaml
 id: drum-machine
 status: implemented
-version: 17
+version: 18
 owner: core
 related:
   - architecture
@@ -50,7 +50,7 @@ asks. Bulk tweaks (factory kits, randomize) are [drum-kits](drum-kits.md).
 - **REQ-the-drums-read-their-play-bank** — It reads
   `patterns.drumBank(arrangement.drumPlayBank)` each tick.
 - **REQ-fill-plays-a-roll** — While `performance.fillActive`, it plays a roll instead
-  of the pattern.
+  of the pattern. A muted track stays silent in it.
 - **REQ-tune-is-audible-on-every-voice** — `tune` shifts every voice's noise/tone
   filters and oscillators by `2^(tune/12)`, not only Kick/Tom.
 - **REQ-tone-drive-and-pan-are-a-channel** — Tone, drive and pan are a per-track
@@ -308,6 +308,12 @@ Scenario: Fill plays a roll instead of the pattern (edge)
   When the bar plays
   Then the drum machine plays a roll rather than the programmed cells
 # pinned by: tests/audio/transport/drum-machine.test.ts, e2e/song-fx.spec.ts
+
+Scenario: A fill leaves muted tracks silent (REQ-fill-plays-a-roll, regression)
+  Given the kick's track is muted and performance.fillActive is true
+  When the bar plays
+  Then the kick neither sounds nor is reported, so it does not pump the ducker
+# pinned by: tests/audio/transport/drum-machine.test.ts
 
 Scenario: Switching a voice model swaps the voice, not the channel (REQ-a-drum-tracks-algorithm-is-selectable)
   Given track 4 (L.Tom slot) with a tuned channel (pan/drive set)

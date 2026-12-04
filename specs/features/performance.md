@@ -3,7 +3,7 @@
 ```yaml
 id: performance
 status: implemented
-version: 10
+version: 11
 owner: core
 related:
   - architecture
@@ -47,7 +47,8 @@ reaching into the machines.
   pitch-bend down, then recover on release. Each ramp starts from the tempo the
   clock is actually running at (and the live `master.pitchBend`), so a release
   mid-dive or a press mid-recovery continues from where it got to. It ends at the
-  20 BPM floor on press and at the `transport.bpm` knob on release. The ramp runs
+  20 BPM floor on press and at the `transport.bpm` knob on release, read live, so a
+  tempo change during the recovery is where it lands. The ramp runs
   on a `TickTimer` (the clock's worker timer, ~60 Hz, spawned on first use), not
   rAF, so it finishes in a hidden tab. It is timed by `performance.now()`, so a
   late wakeup costs smoothness, never duration.
@@ -191,6 +192,12 @@ Scenario: Releasing Tape Stop early recovers from where it got to (REQ-tape-stop
   When the user releases it
   Then the recovery starts at about 110 BPM and rises to 120, never dipping first
    And pressing again mid-recovery dives from wherever the recovery had reached
+# pinned by: tests/audio/transport/performance.test.ts
+
+Scenario: A tempo change during the recovery is kept (REQ-tape-stop-ramps-bpm-and-pitch, regression)
+  Given Tape Stop was released at 120 BPM and is still recovering
+  When transport.bpm is set to 90
+  Then the clock settles at 90
 # pinned by: tests/audio/transport/performance.test.ts
 
 Scenario: Tape Stop gated while slaved ramps pitch only (REQ-a-clock-ramp-gate-predicate)

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { MotionMachine } from '../../../src/audio/transport/motion-machine';
 import { Arrangement } from '../../../src/audio/transport/arrangement';
 import { PatternStore, SEQ_LENGTH, MOTION_TRACK_COUNT } from '../../../src/state/patterns';
@@ -199,7 +199,7 @@ describe('MotionMachine', () => {
     });
   });
 
-  // motion-sequencer.md REQ-a-seek-clears-the-tick-latch — a seek clears the tick latch and NOTHING else.
+  // motion-sequencer.md REQ-a-jump-moves-motion-when-heard — a seek moves the position and NOTHING else.
   // Copying onStop's reset here (the obvious mistake, since the two hooks sit
   // side by side) would lose the user's original sound for the whole session.
   it('keeps the baselines across a seek, so stop still restores the ORIGINAL value', () => {
@@ -222,7 +222,64 @@ describe('MotionMachine', () => {
     expect(bus.get('filter.cutoff')).toBe(cutoff0);
   });
 
-  it('drops the tick latch on a seek so no value glides across the jump', () => {
+  // The clock announces a wrap as soon as it has scheduled the loop's last step,
+  // up to a look-ahead before that step sounds. Emptying the latch there froze
+  // the sweep, then ran the loop's first cell early, on every pass.
+  describe('a loop wrap (REQ-a-jump-moves-motion-when-heard, regression)', () => {
+    /** Bar 0 fully scheduled, its wrap announced, and step 0 queued for 16 steps in. */
+    function wrapped(steps = 16) {
+      const rig = build();
+      rig.machine.setEnabled(true);
+      anchor(rig.patterns, 0, 0, 0);
+      anchor(rig.patterns, 15, 1, 1);
+      rig.clock.fireStart();
+      for (let i = 0; i < steps; i++) rig.clock.fireTick(i * STEP_DUR);
+      const at = (step: number): number => {
+        rig.machine.frame(step * STEP_DUR);
+        return rig.bus.get('filter.cutoff');
+      };
+      return { ...rig, at };
+    }
+
+    it('keeps following the heard cells between the announcement and the wrap', () => {
+      const plain = wrapped();
+      const loop = wrapped();
+      loop.clock.fireSeek(0);
+      for (const s of [14.2, 14.6, 14.9, 15]) expect(loop.at(s), `step ${s}`).toBe(plain.at(s));
+      loop.clock.fireTick(16 * STEP_DUR); // the loop's first cell, queued early
+      expect(loop.at(15.3)).toBe(plain.at(15.3));
+    });
+
+    it('hands over to the first cell when it sounds', () => {
+      const { bus, clock, at } = wrapped();
+      clock.fireSeek(0);
+      clock.fireTick(16 * STEP_DUR);
+      expect(at(16)).toBeCloseTo(fromNorm(bus.def('filter.cutoff')!, 0), 6);
+    });
+
+    it('never runs the old position past the jump on a lane coarser than a tick', () => {
+      const { bus, patterns, clock, machine } = build();
+      machine.setEnabled(true);
+      machine.setSlide(false);
+      machine.lane.setRate(LANE_RATES.findIndex((r) => r.label === '1/4'));
+      anchor(patterns, 0, 0, 0);
+      anchor(patterns, 1, 1, 1);
+      anchor(patterns, 2, 0.5, 0.5);
+      const def = bus.def('filter.cutoff')!;
+      clock.fireStart();
+      clock.fireTick(0);
+      clock.fireSeek(6); // mid-cell: the lane's next onset is step 8
+      clock.fireTick(STEP_DUR);
+      machine.frame(0.5 * STEP_DUR);
+      expect(bus.get('filter.cutoff')).toBeCloseTo(fromNorm(def, 0), 6);
+      clock.fireTick(2 * STEP_DUR);
+      clock.fireTick(3 * STEP_DUR); // step 8, cell 2
+      machine.frame(2 * STEP_DUR);  // inside cell 1 at the new position
+      expect(bus.get('filter.cutoff')).toBeCloseTo(fromNorm(def, 1), 6);
+    });
+  });
+
+  it('lands on the new position after a seek, so no value glides across the jump', () => {
     const { bus, patterns, clock, machine } = build();
     machine.setEnabled(true);
     anchor(patterns, 0, 0, 0);
@@ -231,9 +288,8 @@ describe('MotionMachine', () => {
     clock.fireTick(0);
     machine.frame(0);
 
-    // Jump to the far anchor. With a stale prev/curr pair the loop would
-    // interpolate from step 0's anchor toward it; with the latch cleared the
-    // first frame after the jump lands ON the new position's curve value.
+    // Jump to the far anchor: the first frame after the jump is heard lands ON
+    // the new position's curve value, not on a glide from step 0's anchor.
     clock.fireSeek(8);
     clock.fireTick(STEP_DUR * 8);
     machine.frame(STEP_DUR * 8);
@@ -600,7 +656,7 @@ describe('MotionMachine', () => {
       expect(seen).toEqual([fromNorm(def, 0.2)]);
     });
 
-    it('a seek is not a handover (REQ-a-seek-clears-the-tick-latch)', () => {
+    it('a seek is not a handover (REQ-a-jump-moves-motion-when-heard)', () => {
       const { bus, patterns, clock, arrangement, machine } = build();
       machine.setEnabled(true);
       machine.setSlide(false);
@@ -613,7 +669,7 @@ describe('MotionMachine', () => {
       machine.frame(47.9 * STEP_DUR);
       expect(bus.get('fx.delay.mix')).toBeCloseTo(fromNorm(def, 0.9), 6);
       // Jumping back to bar 0 is not the chain playing out of bank B, so nothing
-      // is parked — the latch is simply dropped and refilled (REQ-a-seek-clears-the-tick-latch).
+      // is parked (REQ-a-jump-moves-motion-when-heard).
       clock.fireSeek(0);
       clock.fireTick(0);
       machine.frame(0);
@@ -1039,6 +1095,23 @@ describe('MotionMachine frame driver', () => {
     h.clock.fireTick(0);
   }
 
+  // performance-mode.md REQ-scope-fps-and-fft-apply-live (regression): `Date.now()`
+  // is whole milliseconds, so a 60 Hz frame reads as 16 ms, just short of 16.67.
+  it.each([60, 30, 15])('reaches %i fps on a 60 Hz display', (fps) => {
+    const h = buildDriven(fps);
+    const ms = vi.spyOn(Date, 'now');
+    try {
+      ms.mockReturnValue(100000);
+      play(h);
+      const frame = vi.spyOn(h.machine, 'frame');
+      for (let i = 1; i <= 600; i++) {
+        ms.mockReturnValue(100000 + Math.floor((i * 1000) / 60));
+        h.rafCbs.at(-1)!();
+      }
+      expect(Math.round(frame.mock.calls.length / 10)).toBe(fps);
+    } finally { ms.mockRestore(); }
+  });
+
   it('drives on rAF while the document is visible', () => {
     const h = buildDriven();
     play(h);
@@ -1330,7 +1403,7 @@ describe('MotionMachine — per-lane mutes (motion-lane-mute.md REQ-each-motion-
     const seen = record(bus, 'filter.resonance');
     clock.fireSeek(8);
     bus.set(MUTE_A, 1);
-    machine.frame(STEP_DUR);         // no cell latched yet: nothing evaluates, nothing is released
+    machine.frame(STEP_DUR);         // the cell before the jump is still the one heard
     clock.fireTick(2 * STEP_DUR);
     machine.frame(2 * STEP_DUR);
     expect(bus.get('filter.resonance')).toBeCloseTo(at(bus, 'filter.resonance', 1), 6);

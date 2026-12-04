@@ -3,7 +3,7 @@
 ```yaml
 id: webrtc-sync
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - midi-clock-sync
@@ -138,8 +138,9 @@ broadcasts to both, and a slave follows whichever delivers.
   free-runs ([midi-clock-sync](midi-clock-sync.md)
   REQ-a-stalled-pulse-stream-is-tolerated), and the zeroed ports release the role
   (REQ-selected-mode-versus-active-role/REQ-link-liveness-beats-port-presence), so the
-  BPM knob returns. Re-pairing closes the previous peer first. A reload never resumes
-  a link; the mode persists, the link does not.
+  BPM knob returns. Re-pairing closes the previous peer first, and only the **current**
+  connection's events end a link: a browser reports a local close after the next link
+  exists. A reload never resumes a link; the mode persists, the link does not.
 - **REQ-sync-has-zero-npm-dependencies** — The QR encoder is vendored in
   `src/vendor/qr/` (MIT; vendored `.js` + used-subset `.d.ts` + `index.ts` +
   `LICENSE`). The decoder is in `src/vendor/jsqr/` (jsQR, **Apache-2.0**, jsqr@1.4.0
@@ -343,6 +344,12 @@ Scenario: Channel close degrades status; a playing slave keeps playing
   When the data channel closes (or connectionstate → failed)
   Then ports() reads 0/0 and onPortsChange fires ("WiFi: not linked")
    And the slave keeps playing at the last tempo (stall free-run)
+# pinned by: tests/audio/transport/sync/webrtc-sync-transport.test.ts
+
+Scenario: A replaced link's late close leaves the new link alone (REQ-a-closed-channel-ends-the-session, regression)
+  Given a link was created, then created again (Back in the pairing wizard)
+  When the first link's channels report their close after the second link exists
+  Then the second link stays up, and the guest's answer completes it
 # pinned by: tests/audio/transport/sync/webrtc-sync-transport.test.ts
 
 Scenario: 'disconnected' gets a grace window before teardown (regression)

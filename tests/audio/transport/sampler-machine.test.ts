@@ -181,7 +181,7 @@ describe('SamplerMachine', () => {
 
       // One render quantum ahead: the mock reports no baseLatency (live-trigger-timing.md).
       const at = 4 + 128 / ctx.sampleRate;
-      expect(g.gain.cancelScheduledValues).toHaveBeenCalledWith(at);
+      expect(g.gain.setValueAtTime).toHaveBeenLastCalledWith(0.6, at);
       expect(g.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0, at + 0.005);
       expect(src.stop).toHaveBeenCalledWith(at + 0.03);
     });
@@ -198,7 +198,7 @@ describe('SamplerMachine', () => {
       ctx.currentTime = 4;
       (ctx as unknown as { baseLatency: number }).baseLatency = 0.01;
       sm.stopAll();
-      expect(g.gain.cancelScheduledValues.mock.calls.at(-1)![0]).toBeCloseTo(4.01, 12);
+      expect(g.gain.setValueAtTime.mock.calls.at(-1)![1]).toBeCloseTo(4.01, 12);
     });
 
     // v12 regression. `stopAll` open-coded the four lines `cutHit` owns and had
@@ -633,6 +633,64 @@ describe('choke groups, mono and the voice cap (v9, REQ-a-slot-can-cut-another-s
     const first = ctx.createBufferSource.mock.results.at(-1)!.value;
     sm.triggerSlot(0);
     expect(first.stop).toHaveBeenCalled();
+  });
+
+  type Src = { start: { mock: { calls: number[][] } }; stop: { mock: { calls: number[][] } } };
+  const sources = (ctx: MockAudioContext): Src[] =>
+    ctx.createBufferSource.mock.results.map((r) => r.value as Src);
+  const startOf = (s: Src): number => s.start.mock.calls[0]![0]!;
+  const stopOf = (s: Src): number => s.stop.mock.calls.at(-1)![0]!;
+
+  // Hits go out of time order: a ratchet is scheduled whole, so the next lane's
+  // hit used to stop its later sub-hits before they had started.
+  it('leaves a ratchet\'s later sub-hits alone, and is ended by the next (regression)', () => {
+    const { ctx, clock, patterns, sm } = loaded();
+    sm.setSlotChokeGroup(0, 1);
+    sm.setSlotChokeGroup(1, 1);
+    patterns.setSamplerCell(0, 0, { on: true, ratchet: 4 });
+    patterns.setSamplerCell(1, 0, { on: true });
+    clock.fireTick(0.05);
+    const [first, second, third, fourth, other] = sources(ctx) as [Src, Src, Src, Src, Src];
+    for (const s of [second, third, fourth]) expect(stopOf(s)).toBeGreaterThan(startOf(s));
+    // Each sub-hit still cuts the one before it, and slot 1's hit too.
+    expect(stopOf(first)).toBeCloseTo(0.05 + 0.03, 6);
+    expect(stopOf(other)).toBeCloseTo(startOf(second) + 0.03, 6);
+  });
+
+  it('a pad tapped just before a mono slot\'s step keeps the step (regression)', () => {
+    const { ctx, clock, patterns, sm } = loaded();
+    sm.setSlotMono(0, true);
+    patterns.setSamplerCell(0, 0, { on: true });
+    clock.fireTick(0.08);   // scheduled, not sounding yet
+    sm.triggerSlot(0);
+    const [step, tap] = sources(ctx) as [Src, Src];
+    expect(stopOf(step)).toBeGreaterThan(1);
+    expect(stopOf(tap)).toBeCloseTo(0.08 + 0.03, 6);
+  });
+
+  it('a hit stopped before it started ends nothing (edge)', () => {
+    const { ctx, clock, patterns, sm } = loaded();
+    sm.setSlotMono(0, true);
+    patterns.setSamplerCell(0, 0, { on: true });
+    clock.fireTick(0.08);
+    sm.stopAll();
+    sm.triggerSlot(0);
+    expect(stopOf(sources(ctx)[1]!)).toBeGreaterThan(1);
+  });
+
+  it('ramps a running decay into the cut instead of jumping back to full (regression)', () => {
+    const { ctx, clock, patterns, sm } = loaded();
+    sm.setSlotMono(0, true);
+    sm.setSlotDecay(0, 0.5);
+    patterns.setSamplerCell(0, 0, { on: true, velocity: 1 });
+    patterns.setSamplerCell(0, 1, { on: true, velocity: 1 });
+    clock.fireTick(0);
+    const g = ctx.createGain.mock.results.at(-1)!.value;
+    g.gain.linearRampToValueAtTime.mockClear();
+    clock.fireTick(0.1);
+    const [level, at] = g.gain.linearRampToValueAtTime.mock.calls[0] as [number, number];
+    expect(at).toBeCloseTo(0.1, 6);
+    expect(level).toBeCloseTo(1 - (0.1 - 0.0005) / 0.5, 6);
   });
 
   it('a poly slot still layers — the default is the pre-v9 behaviour (regression)', () => {

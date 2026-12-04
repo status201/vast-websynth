@@ -179,7 +179,7 @@ export class WebRtcSyncTransport implements SyncTransport {
       const s = pc.connectionState;
       this.diag.connHistory.push(s);
       this.fireDiag();
-      if (s === 'failed' || s === 'closed') { this.teardownLink(); return; }
+      if (s === 'failed' || s === 'closed') { this.endLink(pc); return; }
       if (s === 'disconnected') {
         // Transient/recoverable per spec (REQ-a-closed-channel-ends-the-session): give it a grace window rather
         // than killing a connection that's still completing ICE checks / flapping.
@@ -258,8 +258,8 @@ export class WebRtcSyncTransport implements SyncTransport {
     this.timing = pc.createDataChannel('sync-timing', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
     this.control.onopen = () => this.onChannelOpen();
     this.timing.onopen = () => this.onChannelOpen();
-    this.control.onclose = () => this.teardownLink();
-    this.timing.onclose = () => this.teardownLink();
+    this.control.onclose = () => this.endLink(pc);
+    this.timing.onclose = () => this.endLink(pc);
     this.control.onmessage = (e: MessageEvent) => this.onControl(e.data);
     this.timing.onmessage = (e: MessageEvent) => this.onTiming(e.data);
   }
@@ -270,6 +270,12 @@ export class WebRtcSyncTransport implements SyncTransport {
     this._linked = true;
     this.startPinging();
     this.firePortsChange();
+  }
+
+  /** `pc` reports it is over. A replaced one says so late, after the next link
+   *  exists, and must not end that one (REQ-a-closed-channel-ends-the-session). */
+  private endLink(pc: RTCPeerConnection): void {
+    if (this.pc === pc) this.teardownLink();
   }
 
   private teardownLink(): void {

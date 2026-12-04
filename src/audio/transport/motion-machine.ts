@@ -33,9 +33,18 @@ const NO_CARRY = { prev: null, next: null };
  */
 const LATCH_SIZE = 32;
 
+/**
+ * How early a frame may land and still count. `Date.now()` is whole milliseconds,
+ * so a 60 Hz frame reads 16 ms against a 16.67 ms interval: without slack every
+ * third one was dropped, and 60 fps ran at 40 (performance-mode.md
+ * REQ-scope-fps-and-fft-apply-live).
+ */
+const FRAME_SLACK_MS = 4;
+
 const newLatchedTick = (): LatchedTick => ({
   idx: 0, when: 0, span: 0, resting: false, playBank: 0,
   prevBank: 0, prevResting: false, nextBank: 0, nextResting: false,
+  until: Infinity, jumps: 0,
 });
 
 /** The slice of `document` the frame loop's driver swap needs (REQ-the-motion-frame-loop-is-visibility-independent). */
@@ -59,6 +68,10 @@ interface LatchedTick {
   prevResting: boolean;
   nextBank: number;
   nextResting: boolean;
+  /** When a jump cuts this cell off; Infinity unless it is the last before one. */
+  until: number;
+  /** Jumps announced before it was latched — which position it belongs to. */
+  jumps: number;
 }
 
 interface MotionMachineOptions {
@@ -122,11 +135,17 @@ export class MotionMachine {
   private lastWhen = 0;
   /**
    * The bank whose writes are live — `-1` while resting, and before the first
-   * frame of a play session or of a seek. The handover park (REQ-a-bank-parks-at-its-last-anchor) reads it to
-   * know which bank the chain just *left*; clearing it wherever the latch is
-   * cleared is what keeps a seek or a stop from parking a bank nobody left.
+   * frame of a play session or of a heard jump. The handover park (REQ-a-bank-parks-at-its-last-anchor) reads it to
+   * know which bank the chain just *left*; clearing it on a start and at a jump
+   * is what keeps a seek or a stop from parking a bank nobody left.
    */
   private held = -1;
+  /** Jumps announced so far, and the one the last frame had reached
+   *  (REQ-a-jump-moves-motion-when-heard). */
+  private jumps = 0;
+  private heardJumps = 0;
+  /** A jump is announced, and the tick that says when it is heard has not come. */
+  private jumpPending = false;
   private readonly baselines = new Map<string, number>();
   /**
    * The lane that last wrote each baselined param, parks included
@@ -189,6 +208,11 @@ export class MotionMachine {
       // reports several times per tick, and each is latched — the frame loop
       // picks whichever one is being heard (REQ-the-governing-cell-is-the-latest-heard).
       this.lastIdx = -1;
+      if (this.jumpPending) {
+        // The first tick from the new position: the old one is heard until here.
+        this.jumpPending = false;
+        if (this.latchCount > 0) this.latch[(this.latchHead - 1 + LATCH_SIZE) % LATCH_SIZE]!.until = when;
+      }
       this.lane.forEachHit(step, when, this.latchCell);
       if (this.lastIdx < 0) return; // a coarser lane skips this tick entirely
       if (!this.enabled) return;
@@ -196,6 +220,7 @@ export class MotionMachine {
     });
     clock.onStart(() => {
       this.latchCount = 0;
+      this.jumpPending = false;
       this.held = -1;
       if (this.active) this.startLoop();
     });
@@ -203,17 +228,14 @@ export class MotionMachine {
       this.stopLoop();
       this.restoreBaselines();
     });
-    // A playhead jump leaves `prev` and `curr` non-adjacent, so the frame loop
-    // would interpolate across the gap — an audible glide to a value the curve
-    // never contains. Drop the latch and let the next tick re-fill it, exactly
-    // as onStart does. Emphatically NOT restoreBaselines(): those record each
-    // param's value from before automation first touched it, for the whole play
-    // session, and re-capturing them from automated values would lose the user's
-    // original sound for good (motion-sequencer.md REQ-a-seek-clears-the-tick-latch).
-    // `held` goes with the latch (v16): a seek lands wherever it lands, and the
-    // bank it left was never *played* out of — parking it would write a value
-    // the transport never reached (REQ-a-bank-parks-at-its-last-anchor).
-    clock.onSeek(() => { this.latchCount = 0; this.held = -1; });
+    // A jump — a seek or a loop wrap — is announced up to a look-ahead before it
+    // is heard, so this only marks it: the latched cells are still sounding, and
+    // emptying them froze every sweep at each wrap. Emphatically NOT
+    // restoreBaselines(): those record each param's value from before automation
+    // first touched it, for the whole play session, and re-capturing them from
+    // automated values would lose the user's original sound for good
+    // (motion-sequencer.md REQ-a-jump-moves-motion-when-heard).
+    clock.onSeek(() => { this.jumps++; this.jumpPending = true; });
 
     // Anchor sets are cached across frames, and banks are mutated in place — so
     // every stream that can flip a step's `on` must drop the memo. Cheap to be
@@ -250,6 +272,8 @@ export class MotionMachine {
     slot.idx = idx;
     slot.when = when;
     slot.span = span;
+    slot.until = Infinity;
+    slot.jumps = this.jumps;
     slot.resting = this.arrangement.motionResting;
     slot.playBank = this.arrangement.motionPlayBank;
     slot.prevBank = this.arrangement.motionPrevPlayBank;
@@ -267,17 +291,20 @@ export class MotionMachine {
    * the newest latched cell whose onset is at or before now. Cells arrive in
    * time order — swing delays an odd cell by less than a cell — so the scan
    * back from the newest stops at the first one heard. Before anything has been
-   * heard (just after a start or seek) it is the oldest queued cell, evaluated
-   * from a position still before its onset.
+   * heard (just after a start) it is the oldest queued cell, evaluated from a
+   * position still before its onset. So it is when a jump has cut off the last
+   * cell heard and a coarse lane's next one is still to come.
    */
   private governing(nowS: number): LatchedTick | null {
     const n = this.latchCount;
     if (n === 0) return null;
+    let later: LatchedTick | null = null;
     for (let k = 1; k <= n; k++) {
       const slot = this.latch[(this.latchHead - k + LATCH_SIZE) % LATCH_SIZE]!;
-      if (slot.when <= nowS) return slot;
+      if (slot.when <= nowS) return nowS < slot.until ? slot : later;
+      later = slot;
     }
-    return this.latch[(this.latchHead - n + LATCH_SIZE) % LATCH_SIZE]!;
+    return later;
   }
 
   /** Effective-active: enabled (motion.on) and not muted (motion.mute, REQ-motion-mute-is-an-ordinary-param). */
@@ -399,6 +426,12 @@ export class MotionMachine {
     const tick = this.governing(nowS);
     if (!tick || tick.span <= 0) return false;
     this.frameSeq++;
+    // A jump is not a handover: the bank it left was never *played* out of, and
+    // parking it would write a value the transport never reached.
+    if (tick.jumps !== this.heardJumps) {
+      this.heardJumps = tick.jumps;
+      this.held = -1;
+    }
 
     // The chain has moved on — park the bank it left at its last anchor before
     // this bar writes anything (REQ-a-bank-parks-at-its-last-anchor). A rest holds nothing of its own, so it
@@ -686,7 +719,7 @@ export class MotionMachine {
   private readonly rafStep = (): void => {
     this.rafId = this.raf(this.rafStep);
     const nowMs = Date.now();
-    if (nowMs - this.lastFrameMs < this.minFrameMs) return;
+    if (nowMs - this.lastFrameMs < this.minFrameMs - FRAME_SLACK_MS) return;
     this.lastFrameMs = nowMs;
     this.frame(this.now());
   };
