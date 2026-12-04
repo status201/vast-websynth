@@ -6,8 +6,8 @@
 //   node scripts/readme-screenshots.mjs [--demo <name>] [--bar <n>] [--url <app url>]
 //                                       [--only <shot,shot>]
 //
-// --only takes shot names (hero, machines, eq, pastel, motion, help, studio) and retakes just
-// those, so adding one shot does not churn every committed PNG.
+// --only takes shot names (hero, machines, eq, pastel, motion, help, studio,
+// wave) and retakes just those, so adding one shot does not churn every committed PNG.
 //
 // Outputs (public/), each 1920×1080. Every shot pins its theme: the app's
 // default look follows the system (Auto), and a retake must not change look
@@ -33,6 +33,8 @@
 //                                   tab, info badges on and AMP ENV's help open
 //   vast-websynth-sample-studio.png Race: Take Me On stopped, slot 1's EDIT
 //                                   opening the sample studio on its Vocoder tool
+//   vast-websynth-wave-editor.png   Race at 150% UI scale: no demo, the pipes
+//                                   preset, the wave editor open on OSC 1
 //
 // Framing is judged by eye — look at every shot before committing it.
 
@@ -53,6 +55,8 @@ const THEME_DEMO = 'Bunk';
 const MOTION_DEMO = 'Gankogui';
 /** The sample studio's demo: slot 1 holds a drum break to edit. */
 const STUDIO_DEMO = 'Take Me On';
+/** The wave editor's sound: a drawing on each oscillator. */
+const WAVE_PRESET = 'pipes';
 const ONLY = flag('only', null)?.split(',');
 const wanted = (name) => !ONLY || ONLY.includes(name);
 const BAR = Number(flag('bar', '9'));
@@ -80,7 +84,8 @@ const url = urlFlag ?? server.url;
 
 /** A booted page with the demo loaded, the pattern row open on the Song tab.
  *  `prefs` are extra workspace entries seeded into storage before boot; the
- *  theme is Dark unless they say otherwise. */
+ *  theme is Dark unless they say otherwise. A `null` demo leaves the app as it
+ *  boots. */
 async function openApp(browser, prefs = {}, demo = DEMO) {
   const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
   // The bench boot, with Performance mode off, the pattern row open and the
@@ -89,6 +94,7 @@ async function openApp(browser, prefs = {}, demo = DEMO) {
     tier: 'off',
     storage: { 'websynth.ui.collapsed.pattern': '0', 'websynth.ui.theme': 'dark', ...prefs },
   });
+  if (demo === null) return page;
 
   await page.getByTestId('tab-song').click();
   const btn = page.getByTestId(`song-demo-${demo}`);
@@ -446,6 +452,27 @@ try {
     await page.evaluate(() => document.activeElement?.blur());
     await page.waitForTimeout(500);
     await shoot(page, 'vast-websynth-sample-studio.png');
+    await page.close();
+  }
+
+  // 9 — the wave editor (wave-editor.md): Race at 150% UI scale, the factory
+  // preset whose two oscillators are both drawn, FX and machines folded, and the
+  // editor right of both OSC panels so their DRAW buttons and MORPH knobs show.
+  if (wanted('wave')) {
+    const page = await openApp(browser, {
+      'websynth.ui.theme': 'race',
+      'websynth.ui.scale': '150',
+      'websynth.ui.collapsed.fx': '1',
+      'websynth.ui.collapsed.pattern': '1',
+    }, null);
+    const preset = page.getByTestId('preset-select');
+    await preset.getByRole('button').first().click();
+    await preset.getByRole('button', { name: WAVE_PRESET, exact: true }).click();
+    await page.getByTestId('seg-osc1.wave-4').click();
+    await placeWindow(page, { testId: 'wave-editor', left: 957, top: 0 });
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.waitForTimeout(500);
+    await shoot(page, 'vast-websynth-wave-editor.png');
     await page.close();
   }
 } finally {

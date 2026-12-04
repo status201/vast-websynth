@@ -97,6 +97,18 @@ Vanilla TypeScript + Vite, zero runtime dependencies.
   Then put it back in its slot, or save it as WAV or MP3.
 </p>
 
+<p align="center">
+  <a href="https://vast.status201.com/">
+    <img src="public/vast-websynth-wave-editor.png" alt="VAST G1-J8 in the Race theme — the Wave Editor open on the pipes preset, OSC 1's drawn wave above its harmonic bars" width="960">
+  </a>
+</p>
+
+<p align="center">
+  Go beyond sine, triangle, saw and square: tap the OSC 1 or OSC 2 title for eight richer waves in NATURAL and DIGITAL, or pick DRAW and make your own.<br>
+  Draw it by hand, drag its first fifteen harmonics, type a formula or try a ready-made one, and hear every change as you play.<br>
+  MORPH fades any of them in from a pure sine, by knob or by modulation, and they all work with sync, FM, ring mod and unison.
+</p>
+
 ## Signal flow
 
 Every path from a key press to the speakers on one poster: the inputs, notes and
