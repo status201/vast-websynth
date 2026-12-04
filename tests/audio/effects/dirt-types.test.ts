@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Dirt } from '../../../src/audio/effects/dirt';
 import { TYPE_DIP_S, TYPE_SWAP_MS } from '../../../src/audio/effects/dirt-switch';
+import { LIVE_MARGIN_MAX_S } from '../../../src/audio/param-utils';
 import * as voicings from '../../../src/audio/effects/dirt-voicings';
 import { dirtCurve } from '../../../src/audio/effects/dirt-voicings';
 import { DISCONNECT_DELAY_MS } from '../../../src/audio/effects/effect';
@@ -177,6 +178,18 @@ describe('a type switch is click-free (REQ-a-dirt-type-switch-is-click-free)', (
     expect(pool()).not.toBeNull();
     expect(nodes.postGain.gain.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(0.65, 9);
     expect(nodes.preGain.gain.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo((5 * Math.pow(20, 0.3)) / (3 + 0.3 * 3), 9);
+  });
+
+  // live-trigger-timing.md REQ-an-edit-under-a-fade-waits-for-the-late-start
+  it('waits for the fade where moves start late (Gecko)', async () => {
+    const { ctx, bus, dist, pool, settle } = bound(1);
+    Object.assign(ctx, { baseLatency: 0 });
+    bus.set('fx.dist.type', 1);
+    await settle();
+    expect(pool()).toBeNull();
+    vi.advanceTimersByTime(LIVE_MARGIN_MAX_S * 1000);
+    await (dist as any).loading;
+    expect(pool()).not.toBeNull();
   });
 
   it('a rapid flip swaps once, to the last value', async () => {

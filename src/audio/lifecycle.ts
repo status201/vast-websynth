@@ -9,7 +9,7 @@
 import type { ParamBus } from '../state/params';
 import { masterLevel } from '../state/master-level';
 import { delay, withTimeout } from '../utils/async';
-import { RAMP_MEDIUM } from './param-utils';
+import { RAMP_MEDIUM, moveLag } from './param-utils';
 import { type IosAudioSession, shouldResumeContext } from './ios-audio-session';
 import type { MediaSessionKeepAlive } from './media-session';
 
@@ -121,7 +121,7 @@ export class AudioLifecycle {
   retargetMaster(): void {
     if (this.fadeInFrom === -Infinity) return;
     const level = masterLevel(this.bus.get('master.volume'), this.bus.get('master.expression'));
-    const at = Math.max(this.ctx.currentTime, this.fadeInFrom + RESUME_FADE_S);
+    const at = Math.max(this.ctx.currentTime + moveLag(this.ctx), this.fadeInFrom + RESUME_FADE_S);
     this.master.gain.setTargetAtTime(level, at, RAMP_MEDIUM);
   }
 

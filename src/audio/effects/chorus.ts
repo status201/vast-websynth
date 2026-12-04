@@ -76,9 +76,8 @@ export class Chorus extends WrappedEffect {
   }
   setDepth(d: number): void {
     const w = chorusSwing(d);
-    const t = this.ctx.currentTime;
-    this.swingL.gain.setTargetAtTime(w, t, RAMP_SMOOTH);
-    this.swingR.gain.setTargetAtTime(-w, t, RAMP_SMOOTH);
+    rampTo(this.swingL.gain, w, this.ctx, RAMP_SMOOTH);
+    rampTo(this.swingR.gain, -w, this.ctx, RAMP_SMOOTH);
   }
 
   /** Two taps of at most ~7 ms and a low-Q biquad (chorus.md REQ-the-chorus-drains-briefly). */

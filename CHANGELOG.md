@@ -60,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Turning a volume knob no longer clicks in Firefox.** The same goes for the master
+  volume and the delay's TIME (#154).
 - **A compressor switched back on starts at full level.** It used to pick up the
   gain reduction it was switched off with, so the first hits came in too quiet.
 - **REVERSE delay echoes keep their place in the stereo field.** A panned sound's

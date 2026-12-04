@@ -1,5 +1,5 @@
 import { WrappedEffect, bindBypassMix, butterworth } from './effect';
-import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS } from '../param-utils';
+import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, moveLag } from '../param-utils';
 import { glideTo } from '../frequency-line';
 import type { ParamBus } from '../../state/params';
 
@@ -137,7 +137,7 @@ export class Reverb extends WrappedEffect {
       if (gen !== this.sizeGen) return;
       this.convolver.buffer = buf;
       rampTo(this.wrap.processedOut.gain, 1, this.ctx, RAMP_MEDIUM);
-    }, IR_SWAP_MUTE_MS);
+    }, IR_SWAP_MUTE_MS + moveLag(this.ctx) * 1000);
   }
   setDamp(d: number): void {
     // 0 = bright (12 kHz), 1 = dark (1 kHz)

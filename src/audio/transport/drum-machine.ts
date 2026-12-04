@@ -4,7 +4,7 @@ import type { PatternStore } from '../../state/patterns';
 import { DRUM_TRACK_COUNT } from '../../state/patterns';
 import { LaneMeter } from './lane-meter';
 import { Kick, Snare, HiHat, Tom, Clap, Conga, Bongo, Cowbell, Clave, Shaker, makeNoiseBuffer, type DrumSynth } from '../drums/drum-synths';
-import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, toneCutoff, liveStartTime } from '../param-utils';
+import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, moveLag, toneCutoff, liveStartTime } from '../param-utils';
 import { glideTo } from '../frequency-line';
 import { memoizeDriveCurve } from '../drive-curve';
 import { butterworth } from '../effects/effect';
@@ -249,7 +249,7 @@ export class DrumMachine {
     // still connected, for the life of the context.
     const retire = (old: DrumSynth): void => {
       rampTo(old.output.gain, 0, this.ctx, RAMP_MEDIUM);
-      window.setTimeout(() => old.output.disconnect(), MODEL_SWAP_FADE_MS);
+      window.setTimeout(() => old.output.disconnect(), MODEL_SWAP_FADE_MS + moveLag(this.ctx) * 1000);
     };
     const old = this.tracks[track];
     if (old) retire(old);

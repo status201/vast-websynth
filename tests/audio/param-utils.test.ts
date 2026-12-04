@@ -4,6 +4,7 @@ import {
   RAMP_MEDIUM,
   RAMP_SMOOTH,
   RAMP_BYPASS,
+  LIVE_MARGIN_MAX_S,
   rampTo,
 } from '../../src/audio/param-utils';
 
@@ -37,6 +38,17 @@ describe('param-utils', () => {
     const ctx = { currentTime: 42 } as AudioContext;
     rampTo(param, 0.8, ctx, RAMP_MEDIUM);
     expect(param.setTargetAtTime).toHaveBeenCalledWith(0.8, 42, 0.01);
+  });
+
+  // live-trigger-timing.md REQ-a-control-move-starts-ahead-in-gecko
+  it.each([
+    ['ahead in Gecko, which reports no burst', { baseLatency: 0 }, LIVE_MARGIN_MAX_S],
+    ['now where a burst is reported', { baseLatency: 0.01 }, 0],
+    ['now in an offline context', {}, 0],
+  ])('rampTo starts %s', (_name, extra, lag) => {
+    const param = mockAudioParam();
+    rampTo(param, 0.8, { currentTime: 42, ...extra } as AudioContext, RAMP_MEDIUM);
+    expect(param.setTargetAtTime).toHaveBeenCalledWith(0.8, 42 + lag, RAMP_MEDIUM);
   });
 
   it('rampTo uses default time constant when omitted', () => {
