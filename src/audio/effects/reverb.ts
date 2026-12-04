@@ -1,5 +1,6 @@
 import { WrappedEffect, bindBypassMix, butterworth } from './effect';
 import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS } from '../param-utils';
+import { glideTo } from '../frequency-line';
 import type { ParamBus } from '../../state/params';
 
 /** The five selectable tail lengths (seconds), shortest → longest. */
@@ -141,7 +142,7 @@ export class Reverb extends WrappedEffect {
   setDamp(d: number): void {
     // 0 = bright (12 kHz), 1 = dark (1 kHz)
     const hz = 12000 - d * 11000;
-    rampTo(this.damp.frequency, hz, this.ctx, 0.05);
+    glideTo(this.damp.frequency, hz, this.ctx, 0.05);
   }
 
   bind(bus: ParamBus, prefix: string): void {

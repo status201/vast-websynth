@@ -1,0 +1,126 @@
+import type { ParamBus } from '../../state/params';
+import { LFO_DEST_LABELS } from '../../state/params';
+import {
+  MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, blockedDests,
+} from '../../state/mod-routing';
+import { Dropdown } from './dropdown';
+import { ParamDropdown } from './param-dropdown';
+import { Knob } from './knob';
+
+import styles from '../styles/mod.module.css';
+
+const NONE_SRC = MOD_SOURCE_LABELS[MOD_SRC.off]!;
+const OFF_DEST = LFO_DEST_LABELS.indexOf('off');
+
+/**
+ * The mod matrix window's table: a header row, the two LFO rows, then the six free rows.
+ * Imported on the first open (mod-matrix.md REQ-the-matrix-loads-on-first-open).
+ */
+export function buildMatrix(bus: ParamBus): HTMLElement {
+  const root = document.createElement('div');
+  root.className = styles.matrix!;
+
+  const head = document.createElement('div');
+  head.className = `${styles.row!} ${styles.head!}`;
+  for (const label of ['Source', 'Destination', 'Amount']) {
+    const c = document.createElement('span');
+    c.textContent = label;
+    head.appendChild(c);
+  }
+  root.appendChild(head);
+
+  // Rows 0-1: the LFOs. Their source is fixed, so it is text rather than a picker —
+  // a dropdown with one option is a control that lies about being a choice.
+  root.appendChild(fixedRow(bus, 'LFO 1', 'lfo', 0));
+  root.appendChild(fixedRow(bus, 'LFO 2', 'lfo2', 1));
+
+  for (let n = 0; n < MOD_ROWS; n++) root.appendChild(freeRow(bus, n));
+
+  const hint = document.createElement('p');
+  hint.className = styles.hint!;
+  hint.dataset.testid = 'mod-hint';
+  // ADR-017's boundary, said once where someone would otherwise look for a missing
+  // destination. Without it the short list reads as an omission.
+  hint.textContent = 'Routes are summed in the audio engine, so they cost nothing to '
+    + 'run. To move anything else — effect mixes, levels, tempo — use a Motion lane '
+    + 'or the XY Pad.';
+  root.appendChild(hint);
+
+  return root;
+}
+
+/** One of the two grandfathered LFO rows (REQ-eight-rows-two-grandfathered). */
+function fixedRow(bus: ParamBus, name: string, prefix: 'lfo' | 'lfo2', row: number): HTMLElement {
+  const el = document.createElement('div');
+  el.className = styles.row!;
+  el.dataset.testid = `mod-row-${row}`;
+
+  const src = document.createElement('span');
+  src.className = styles.fixedSrc!;
+  src.textContent = name;
+  el.appendChild(src);
+
+  const dest = new ParamDropdown(bus, `${prefix}.dest`, LFO_DEST_LABELS);
+  dest.el.dataset.testid = `mod-dst-${row}`;
+  el.appendChild(dest.el);
+
+  el.appendChild(new Knob({ bus, paramId: `${prefix}.amount`, label: '', size: 32 }).el);
+
+  // Same idle treatment as a free row, for the same reason: a route pointing at
+  // nothing should look like one. An LFO's "off" destination is exactly that state,
+  // so leaving these two undimmed would make identical rows read differently.
+  bus.subscribe(`${prefix}.dest`, (d) => {
+    const idle = Math.round(d) === OFF_DEST;
+    el.classList.toggle(styles.idle!, idle);
+    dest.setDimmed(idle);
+  });
+  return el;
+}
+
+/** One of the six free rows. */
+function freeRow(bus: ParamBus, n: number): HTMLElement {
+  const row = n + 2;                       // display index: the LFOs are 0 and 1
+  const el = document.createElement('div');
+  el.className = styles.row!;
+  el.dataset.testid = `mod-row-${row}`;
+
+  const src = new Dropdown(MOD_SOURCE_LABELS, NONE_SRC);
+  src.el.dataset.testid = `mod-src-${row}`;
+  src.onChange((v) => {
+    const i = MOD_SOURCE_LABELS.indexOf(v);
+    if (i >= 0) bus.set(`mod.${n}.src`, i);
+  });
+  bus.subscribe(`mod.${n}.src`, (v) => {
+    const label = MOD_SOURCE_LABELS[Math.round(v)];
+    if (label !== undefined) src.setValue(label);
+  });
+  el.appendChild(src.el);
+
+  const dest = new ParamDropdown(bus, `mod.${n}.dst`, MOD_DEST_LABELS);
+  dest.el.dataset.testid = `mod-dst-${row}`;
+  el.appendChild(dest.el);
+
+  el.appendChild(new Knob({ bus, paramId: `mod.${n}.amt`, label: '', size: 32 }).el);
+
+  // REQ-per-voice-sources-cannot-drive-bus-destinations: a per-voice source cannot drive a bus-wide destination. Greyed with the
+  // reason on the option itself, never removed — the list must not reflow, and a
+  // hover-only tooltip is an affordance that does not exist on touch (ADR-014 law 6).
+  //
+  // The ROW is never dimmed, only its cells would be: dimming the row is what would
+  // make an unassigned route's own pickers unreachable (motion-panel.md REQ-single-param-lanes-below-the-xy-lane).
+  const refresh = (): void => {
+    const s = Math.round(bus.get(`mod.${n}.src`));
+    const blocked = blockedDests(s).map((i) => MOD_DEST_LABELS[i]!);
+    dest.setDisabledLabels(blocked);
+    dest.el.title = blocked.length
+      ? `${blocked.join(', ')} is one control for the whole synth, and `
+        + `${MOD_SOURCE_LABELS[s]} is per-voice — eight voices cannot share it.`
+      : '';
+    el.classList.toggle(styles.idle!, s === MOD_SRC.off);
+    dest.setDimmed(s === MOD_SRC.off);
+  };
+  bus.subscribe(`mod.${n}.src`, refresh);
+  bus.subscribe(`mod.${n}.dst`, refresh);
+
+  return el;
+}

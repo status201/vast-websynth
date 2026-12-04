@@ -91,8 +91,8 @@ while bypassed, and a curve computed from bus values with no analyser and no loo
   convincingly. That is why `eqStageCoeffs` spells the three cases out
   separately. `frequency.value` is written **once** (`EQ_HP_REF` 20 Hz, `EQ_LP_REF`
   20 kHz). The knob drives `detune = 1200 * log2(target / ref)` (ADR-027). Every
-  other write is a `setTargetAtTime` at `RAMP_SMOOTH`, and nothing here calls
-  `cancelScheduledValues`.
+  other write is a `glideTo` at `RAMP_SMOOTH` ([voice-render-cost](voice-render-cost.md)
+  REQ-a-settled-filter-or-panner-is-pinned), whose every cancel is anchored.
 - **REQ-one-q-knob-over-the-bands** — **One knob, labelled `Q`, over the six
   peaking bands' `Q`**: 0.4 overlaps into a tilt, 8 is a notch. The shelves
   ignore `Q` by specification, so the knob does not move them. The param id stays
@@ -332,10 +332,10 @@ Scenario: The filters sweep on detune and never rewrite frequency (REQ-a-real-hi
   And frequency still reads EQ_HP_REF and EQ_LP_REF
 # pinned by: tests/audio/effects/eq.test.ts
 
-Scenario: A band gain change is ramped, never cancelled (REQ-a-real-highpass-and-lowpass)
+Scenario: A band gain change is ramped from where it is (REQ-a-real-highpass-and-lowpass)
   Given a bound Equalizer
   When a band gain changes
-  Then it is written with setTargetAtTime and cancelScheduledValues is never called
+  Then it approaches the new gain with setTargetAtTime, pinned at its current value first
 # pinned by: tests/audio/effects/eq.test.ts, tests/audio/no-unanchored-cancel.test.ts
 
 Scenario: Q (`.width`) moves the peaking bands only (REQ-one-q-knob-over-the-bands)

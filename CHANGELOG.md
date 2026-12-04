@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Lighter on phones and slower computers.** Chords need up to a quarter less
   processing power for the same sound. A moving filter cutoff costs less than
   half of what it did, and SUB, noise and unused modulation cost nothing (#153).
+  Drums, samples, EQ and the compressors are a little lighter too (#154).
 - **Phones on Medium use a slightly larger audio buffer** against crackling, so
   a key sounds a little later. Choose Strong in Settings to keep the short delay (#153).
 

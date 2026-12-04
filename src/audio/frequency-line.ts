@@ -1,3 +1,5 @@
+import { liveStartTime } from './param-utils';
+
 /**
  * How many time constants after a glide starts its target is pinned with a plain
  * value: within 0.001% of the move, so nothing steps. Without it Chrome renders the
@@ -6,8 +8,22 @@
  */
 export const LANDED_TAUS = 12;
 
+/** One line per param `glideTo` has moved. */
+const lines = new WeakMap<AudioParam, FrequencyLine>();
+
 /**
- * A pitch `AudioParam` (a frequency, or an oscillator's detune) driven note by note,
+ * `rampTo` for a param that has no other writer: the same approach, ending on a plain
+ * value (voice-render-cost.md REQ-a-settled-filter-or-panner-is-pinned). It starts one
+ * render burst ahead: an approach anchored in the past steps.
+ */
+export function glideTo(param: AudioParam, value: number, ctx: BaseAudioContext, timeConstant: number): void {
+  let line = lines.get(param);
+  if (!line) lines.set(param, (line = new FrequencyLine(param, param.value)));
+  if (line.target !== value) line.set(value, liveStartTime(ctx), timeConstant * 3);
+}
+
+/**
+ * An `AudioParam` with one writer, mostly a pitch driven note by note,
  * with optional glide — the maths
  * `Osc` has always used, lifted out so the sync pair's `frequency` follows the
  * exact same curve as the native oscillators it replaces
@@ -64,6 +80,9 @@ export class FrequencyLine {
       this.seg = { from, to: hz, at: when, tau };
     }
   }
+
+  /** Where the line is, or is heading. */
+  get target(): number { return this.seg.to; }
 
   /** An approach, and its target as a plain value once it has landed. */
   private glide(hz: number, when: number, tau: number): void {

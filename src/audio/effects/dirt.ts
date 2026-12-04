@@ -1,6 +1,7 @@
 import { WrappedEffect, bindBypassMix, butterworth } from './effect';
 import { memoizeDriveCurve } from '../drive-curve';
 import { RAMP_SMOOTH, rampTo } from '../param-utils';
+import { glideTo } from '../frequency-line';
 import { dirtTypeOf } from '../../state/dirt';
 import type { ParamBus } from '../../state/params';
 import type { DirtSwitch } from './dirt-switch';
@@ -116,7 +117,7 @@ export class Dirt extends WrappedEffect {
     else applyDrive(this.ctx, this.nodes, DISTORTION_VOICING, amount);
   }
   setTone(hz: number): void {
-    rampTo(this.nodes.tone.frequency, hz, this.ctx, RAMP_SMOOTH);
+    glideTo(this.nodes.tone.frequency, hz, this.ctx, RAMP_SMOOTH);
   }
   /** REQ-a-dirt-type-switch-is-click-free; DISTORTION needs no switch until another type has been chosen. */
   setType(v: number): void {

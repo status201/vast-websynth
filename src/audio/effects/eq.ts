@@ -1,5 +1,6 @@
 import { WrappedEffect, bindBypassMix } from './effect';
-import { RAMP_SMOOTH, rampTo } from '../param-utils';
+import { RAMP_SMOOTH } from '../param-utils';
+import { glideTo } from '../frequency-line';
 import {
   EQ_BANDS, EQ_BAND_COUNT, EQ_FILTER_Q_DB, EQ_HP_REF, EQ_LP_REF, detuneCents,
 } from '../../state/eq';
@@ -74,7 +75,7 @@ export class Equalizer extends WrappedEffect {
   setBand(i: number, db: number): void {
     const f = this.bands[i];
     if (!f) return;
-    rampTo(f.gain, db, this.ctx, RAMP_SMOOTH);
+    glideTo(f.gain, db, this.ctx, RAMP_SMOOTH);
   }
 
   /**
@@ -86,16 +87,16 @@ export class Equalizer extends WrappedEffect {
   setWidth(q: number): void {
     for (let i = 0; i < this.bands.length; i++) {
       if (EQ_BANDS[i]!.type !== 'peaking') continue;
-      rampTo(this.bands[i]!.Q, q, this.ctx, RAMP_SMOOTH);
+      glideTo(this.bands[i]!.Q, q, this.ctx, RAMP_SMOOTH);
     }
   }
 
   setHighpass(hz: number): void {
-    rampTo(this.hp.detune, detuneCents(hz, EQ_HP_REF), this.ctx, RAMP_SMOOTH);
+    glideTo(this.hp.detune, detuneCents(hz, EQ_HP_REF), this.ctx, RAMP_SMOOTH);
   }
 
   setLowpass(hz: number): void {
-    rampTo(this.lp.detune, detuneCents(hz, EQ_LP_REF), this.ctx, RAMP_SMOOTH);
+    glideTo(this.lp.detune, detuneCents(hz, EQ_LP_REF), this.ctx, RAMP_SMOOTH);
   }
 
   bind(bus: ParamBus, prefix: string): void {

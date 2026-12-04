@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LANDED_TAUS } from '../../src/audio/frequency-line';
+import { LANDED_TAUS, glideTo } from '../../src/audio/frequency-line';
 import { Osc } from '../../src/audio/oscillator';
 import { makeMockAudioContext, type MockAudioParam } from './mock-audio-context';
 
@@ -131,5 +131,23 @@ describe('Osc.setFrequency glide anchoring', () => {
     expect(freq.cancelScheduledValues).not.toHaveBeenCalled();
     expect(freq.setValueAtTime).not.toHaveBeenCalled();
     expect(freq.setTargetAtTime).not.toHaveBeenCalled();
+  });
+});
+
+describe('glideTo (voice-render-cost.md REQ-a-settled-filter-or-panner-is-pinned)', () => {
+  it('ends on a plain value, and a write of the same target schedules nothing', () => {
+    const ctx = makeMockAudioContext();
+    const pan = ctx.createStereoPanner().pan as MockAudioParam;
+    const move = (v: number): void =>
+      glideTo(pan as unknown as AudioParam, v, ctx as unknown as AudioContext, 0.01);
+
+    move(0.5);
+    expect(order(pan)).toEqual(['cancelScheduledValues', 'setValueAtTime', 'setTargetAtTime', 'setValueAtTime']);
+    const [, start, tau] = pan.setTargetAtTime.mock.calls[0]! as [number, number, number];
+    expect(pan.setValueAtTime.mock.calls[0]).toEqual([0, start]);
+    expect(pan.setValueAtTime.mock.calls[1]).toEqual([0.5, start + LANDED_TAUS * tau]);
+
+    move(0.5);
+    expect(pan.setTargetAtTime).toHaveBeenCalledTimes(1);
   });
 });
