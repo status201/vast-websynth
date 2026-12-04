@@ -448,8 +448,12 @@ class ReverseCore extends CoreBase implements DelayCore {
 
   constructor(ctx: BaseAudioContext) {
     super(ctx);
-    // `outputChannelCount` is left unset, so the output follows the input.
-    const node = new AudioWorkletNode(ctx, 'reverse-delay', { numberOfInputs: 1, numberOfOutputs: 1 });
+    // Two channels whatever the input has (REQ-reverse-always-runs-in-stereo).
+    const node = new AudioWorkletNode(ctx, 'reverse-delay', {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+    });
     this.input = node;
     this.output = node;
     this.time = node.parameters.get('time')!;

@@ -3,7 +3,7 @@
 ```yaml
 id: compressor
 status: implemented
-version: 5
+version: 6
 owner: core
 related:
   - architecture
@@ -87,6 +87,16 @@ character over circuit accuracy (ADR-010) and are bounded and cheap.
   has no saturation. On a silent tail the blocker's output decays geometrically;
   it is flushed to 0 below 1e-20 (−400 dB) at block end, like the envelopes, so it
   never crawls through the subnormal range.
+- **REQ-a-re-enabled-compressor-starts-at-rest** — A bypassed compressor is reset
+  before it is disconnected: no gain reduction, no slow envelope, an unprimed DC
+  blocker. The bypass drain is far shorter than a release, so the disconnect
+  (ADR-012) would otherwise freeze the reduction, and a later switch-on would start
+  ducked. The reset is the effect's `quiesce`, posted as a `reset` message once the
+  wet path is silent, as [master-limiter](master-limiter.md)
+  REQ-re-engaging-starts-at-rest does it.
+- **REQ-a-bad-sample-never-reaches-the-compressor** — A NaN or ±Infinity input
+  sample is read as 0, so it never reaches the envelopes or the DC blocker. Both
+  feed back on themselves and would output NaN until the page reloaded.
 
 ## Technical design
 
@@ -99,6 +109,7 @@ CompressorNode:   # src/audio/compressor/node.ts
   input / output: AudioNode
   threshold / ratio / attack / release / autoRelease / makeup: AudioParam
   onGr: ((db: number) => void) | null       # gain-reduction callback (from port)
+  reset(): void                             # every envelope back to rest
 
 Compressor (Effect):  # src/audio/effects/compressor.ts
   # builds its BypassWrapper synchronously so Engine can wire chains in its ctor; no setMix
@@ -161,6 +172,7 @@ payload:   number               # bare gain reduction in dB (>= 0)
 rate:      ~31 Hz               # 12 × 128 frames at 48 kHz
 when:      suppressed while idle (no reduction)
 consumer:  CompressorNode.onGr -> GrMeter UI (testid grmeter-<prefix>)
+main -> worklet: 'reset'        # quiesce(true) (REQ-a-re-enabled-compressor-starts-at-rest)
 params (k-rate AudioParams, NOT messages):
   threshold, ratio, attack, release, autoRelease, makeup
 ```
@@ -199,6 +211,18 @@ Scenario: A bypassed compressor's late posts never reach the meter (REQ-worklet-
   When it is bypassed and the draining worklet posts once more
   Then the meter stays at 0
 # pinned by: tests/audio/effects/compressor.test.ts
+
+Scenario: Switching a compressor back on starts it at rest (REQ-a-re-enabled-compressor-starts-at-rest, regression)
+  Given a compressor holding a deep reduction with a long release
+  When it is bypassed
+  Then 'reset' is posted to the worklet after the fade, before the disconnect
+  And the next quiet signal passes at unity, as through a new processor
+# pinned by: tests/audio/compressor-worklet.test.ts, tests/audio/effects/compressor.test.ts
+
+Scenario: One bad sample does not silence the compressor (REQ-a-bad-sample-never-reaches-the-compressor, regression)
+  Given NaN and Infinity samples in a fet and a vca compressor's input
+  Then every output sample is finite
+# pinned by: tests/audio/compressor-worklet.test.ts
 
 Scenario: DSP curve under signal (failure guard)
   Given a signal above threshold into the fet processor

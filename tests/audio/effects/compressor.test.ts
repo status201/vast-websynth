@@ -102,4 +102,21 @@ describe('Compressor (effect shell)', () => {
     node.port.onmessage?.({ data: 4.2 });
     expect(seen).toEqual([4.2, 0]);
   });
+
+  it('resets the worklet before the disconnect (REQ-a-re-enabled-compressor-starts-at-rest, regression)', () => {
+    vi.useFakeTimers();
+    try {
+      const { comp } = build();
+      comp.attachWorklet();
+      comp.setBypass(false);
+      const node = MockAudioWorkletNode.instances[0]!;
+      comp.setBypass(true);
+      expect(node.port.postMessage).not.toHaveBeenCalled(); // still fading out
+      vi.advanceTimersByTime(1000); // past the input cut and the drain
+      expect(node.port.postMessage).toHaveBeenCalledTimes(1);
+      expect(node.port.postMessage).toHaveBeenCalledWith('reset');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

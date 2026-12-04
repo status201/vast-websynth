@@ -19,8 +19,9 @@
 //  - Feedback is clamped and soft-saturated, a non-finite input reads as 0, and
 //    denormals are flushed, so the output is bounded for any input at any
 //    setting (REQ-every-type-is-bounded).
-//  - Channel-transparent up to two channels, the heads shared between them. A
-//    disconnected input reads as silence, so a bypass drain empties the buffer.
+//  - The heads are shared between the channels, and the host pins the output to
+//    two (REQ-reverse-always-runs-in-stereo). A disconnected input reads as
+//    silence, so a bypass drain empties the buffer.
 
 const MIN_TIME_S = 0.02;
 const MAX_TIME_S = 2;
@@ -53,7 +54,6 @@ class ReverseDelayProcessor extends AudioWorkletProcessor {
     this.mask = size - 1;
     this.bufs = [];
     for (let c = 0; c < MAX_CHANNELS; c++) this.bufs.push(new Float32Array(size));
-    this.chans = 0;
     this.w = 0;
     this.heads = [];
     // `k`: steps read so far. `fade`: the fade-in. Once the next window opens,
@@ -117,9 +117,6 @@ class ReverseDelayProcessor extends AudioWorkletProcessor {
     if (this.fb < 0) this.fb = fbT;
 
     const chans = output.length < MAX_CHANNELS ? output.length : MAX_CHANNELS;
-    // A channel coming back into use starts from silence, not old audio.
-    for (let c = this.chans; c < chans; c++) this.bufs[c].fill(0);
-    this.chans = chans;
     const ins = this.ins;
     for (let c = 0; c < chans; c++) {
       ins[c] = input && input.length > 0 ? input[c < input.length ? c : input.length - 1] : SILENCE;

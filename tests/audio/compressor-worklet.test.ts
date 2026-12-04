@@ -432,3 +432,30 @@ describe('hardware-compressor worklet DC-blocker flush (regression)', () => {
     expect(proc.dcY1).toBe(0);
   });
 });
+
+describe('hardware-compressor worklet recovers (regression)', () => {
+  it.each(['fet', 'vca'] as const)('%s: a reset puts it back at rest (REQ-a-re-enabled-compressor-starts-at-rest)', (mode) => {
+    const params = makeParams({ threshold: -40, ratio: 20, release: 1.1, attack: 0.0005 });
+    const proc = new Processor({ processorOptions: { mode } });
+    runSine(proc, params, 0.8, 0.8, 400);
+    (proc.port as unknown as { onmessage: (e: { data: unknown }) => void }).onmessage({ data: 'reset' });
+    const after = runSine(proc, params, 0.001, 0.001, 1); // under the threshold
+    const fresh = runSine(new Processor({ processorOptions: { mode } }), params, 0.001, 0.001, 1);
+    expect(after.outL).toEqual(fresh.outL);
+    expect(after.outR).toEqual(fresh.outR);
+  });
+
+  it.each(['fet', 'vca'] as const)('%s: a bad sample never reaches its state (REQ-a-bad-sample-never-reaches-the-compressor)', (mode) => {
+    const params = makeParams();
+    const proc = new Processor({ processorOptions: { mode } });
+    const bad = new Float32Array(BLOCK).fill(0.2);
+    bad[5] = NaN;
+    bad[40] = Infinity;
+    bad[90] = -Infinity;
+    const out = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
+    proc.process([[bad, bad]], [out], params);
+    expect(out[0]!.every(Number.isFinite)).toBe(true);
+    const { outL, outR } = runSine(proc, params, 0.3, 0.3, 4);
+    expect(outL.every(Number.isFinite) && outR.every(Number.isFinite)).toBe(true);
+  });
+});

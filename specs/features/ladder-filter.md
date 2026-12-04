@@ -3,7 +3,7 @@
 ```yaml
 id: ladder-filter
 status: implemented
-version: 10
+version: 11
 owner: core
 related:
   - architecture
@@ -59,6 +59,10 @@ on-screen value is shown in Hz.
   the input and every pole: bounded, odd-symmetric, and not `tanh`, so there is no
   transcendental per sample (ADR-010). Feedback reads **saturated** states
   (`|fb| < 1`), so output is finite and bounded for any input at any resonance.
+- **REQ-a-bad-sample-never-reaches-the-filter** — A NaN or ±Infinity input sample is
+  read as 0 before any model runs. Every model feeds back on itself, so one bad
+  sample would hold its voice at NaN until the idle gate closed. One check per block
+  covers all models, and a finite block is passed on untouched.
 - **REQ-self-oscillation-stays-gentle** — At max resonance it self-oscillates
   gently and self-limits. `sat'(0) === 1`, so low-level, low-resonance tone
   matches the linear ladder and presets are preserved.
@@ -200,6 +204,11 @@ Scenario: Self-oscillation is bounded (stability)
   When white noise or silence is processed for many blocks
   Then every output sample is finite (no NaN) and bounded below a sane ceiling
   And with zero input the filter still rings (self-oscillates) rather than dying
+# pinned by: tests/audio/ladder-filter-worklet.test.ts
+
+Scenario: One bad sample does not silence a voice (REQ-a-bad-sample-never-reaches-the-filter, regression)
+  Given NaN and Infinity samples in the input of each filter model
+  Then every output sample is finite
 # pinned by: tests/audio/ladder-filter-worklet.test.ts
 
 Scenario: Low-resonance tone matches the linear ladder (edge)

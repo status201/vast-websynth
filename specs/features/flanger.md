@@ -3,7 +3,7 @@
 ```yaml
 id: flanger
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - effects            # the insert-effect contract it implements (WrappedEffect, bypass, drain)
@@ -60,11 +60,15 @@ shell at boot.
   interpolated. Its output is `y · √(1 − fb²)` and nothing else: the dry signal
   is the wrapper's, so MIX 0.5 sums dry and delayed equally, which is where the
   notches cut deepest.
-  - **Channel-transparent.** The output has as many channels as the input
-    (`outputChannelCount` is left unset, so it follows the input). It never
-    makes width: the chorus after it does that
+  - **It never makes width**: the chorus after it does that
     ([chorus](chorus.md) REQ-the-chorus-widens-without-changing-level). On the
-    synth bus it sits in the 1-channel stretch, so it runs once per sample.
+    synth bus its output follows the input's channel count (`outputChannelCount`
+    is left unset), so in the 1-channel stretch it runs once per sample. A second
+    channel that joins starts from a copy of the first channel's buffer, because
+    the mono sound was in both speakers until then.
+  - **The sampler bus is always stereo**, so there the output is pinned to two
+    channels. Its input turns mono whenever the last sample ends, and an output
+    that followed it would cut a panned sample's ringing short.
   - It processes at most two channels, with both buffers allocated at
     construction. Nothing is allocated in `process` ([runtime-performance](runtime-performance.md)
     REQ-no-allocation-in-a-hot-loop).
@@ -241,6 +245,16 @@ Scenario: The channel count follows the input (REQ-the-flanger-is-a-worklet-dela
   Given a mono input, then a stereo one
   Then the processor fills one output channel, then two, each from its own buffer
 # pinned by: tests/audio/flanger-worklet.test.ts
+
+Scenario: Going stereo leaves no gap on the right (REQ-the-flanger-is-a-worklet-delay-line, regression)
+  Given a mono sound through the flanger
+  When its input becomes stereo with the same sound in both channels
+  Then both outputs stay identical
+# pinned by: tests/audio/flanger-worklet.test.ts
+
+Scenario: A panned sample rings out (REQ-the-flanger-is-a-worklet-delay-line, regression)
+  Then the sampler flanger's node has two output channels, and the synth flanger's follows its input
+# pinned by: tests/audio/effects/flanger.test.ts
 
 Scenario: Nothing loads until a flanger is switched on (REQ-the-flanger-loads-on-first-use)
   Given a synth chain bound to a fresh bus

@@ -155,3 +155,14 @@ describe('recorder worklet silence (audio-export.md REQ-a-silent-quantum-is-capt
     expect(posts[0]!.l!.every((v) => v === 0)).toBe(true);
   });
 });
+
+describe('recorder worklet disposal (sample-recorder.md REQ-the-recorder-node-is-released-with-the-session, regression)', () => {
+  it('lets the browser end its processor, and posts nothing more', () => {
+    const { proc, posts } = rig();
+    const L = new Float32Array(BLOCK);
+    expect(proc.process([[L, L]])).toBe(true);
+    proc.port.onmessage!({ data: { cmd: 'dispose' } });
+    for (let i = 0; i < BATCH_QUANTA * 2; i++) expect(proc.process([[L, L]])).toBe(false);
+    expect(posts).toHaveLength(0);
+  });
+});

@@ -60,6 +60,15 @@ export class Compressor extends WrappedEffect {
     if (b) this.grCb?.(0);
   }
 
+  /**
+   * The wet path is silent by now, so drop the gain reduction: the disconnect that
+   * follows would freeze it, and the next switch-on would start ducked
+   * (compressor.md REQ-a-re-enabled-compressor-starts-at-rest).
+   */
+  protected override quiesce(on: boolean): void {
+    if (on) this.node?.reset();
+  }
+
   setThreshold(db: number): void {
     this.threshold = db;
     this.apply(this.node?.threshold, db);

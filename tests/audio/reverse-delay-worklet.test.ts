@@ -94,6 +94,24 @@ describe('reverse-delay worklet', () => {
     expect(Math.max(...out.map(Math.abs))).toBe(0);
   });
 
+  it('keeps a hard-right echo on the right after its sound ends (REQ-reverse-always-runs-in-stereo)', () => {
+    const proc = new Processor();
+    const p = params({ time: 0.1 });
+    const silent = new Float32Array(BLOCK);
+    const loud = new Float32Array(BLOCK).fill(0.5);
+    const out = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
+    for (let b = 0; b < 30; b++) proc.process([[silent, loud]], [out], p);
+    let left = 0;
+    let right = 0;
+    for (let b = 0; b < 30; b++) {
+      proc.process([[]], [out], p);
+      for (const v of out[0]!) left = Math.max(left, Math.abs(v));
+      for (const v of out[1]!) right = Math.max(right, Math.abs(v));
+    }
+    expect(left).toBe(0);
+    expect(right).toBeGreaterThan(0.3);
+  });
+
   // Regression (runtime-performance.md REQ-no-allocation-in-a-hot-loop): the
   // per-channel input list was a new array on every render quantum.
   it('reuses one input list across blocks', () => {

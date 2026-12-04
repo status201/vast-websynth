@@ -180,6 +180,8 @@ export class RecorderNode {
     this.pendingFlush = [];
     for (const resolve of waiters) resolve();
     this.node.port.onmessage = null;
+    // Disconnecting alone leaves the processor running on the render thread.
+    this.node.port.postMessage({ cmd: 'dispose' });
     try { this.node.disconnect(); } catch { /* already disconnected */ }
     this.chunksL = [];
     this.chunksR = [];

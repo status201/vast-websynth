@@ -143,6 +143,7 @@ describe('RecorderNode.dispose (sample-recorder REQ-the-recorder-node-is-release
     rec.dispose();
 
     expect(node.port.onmessage).toBeNull();
+    expect(node.port.postMessage).toHaveBeenLastCalledWith({ cmd: 'dispose' });
     expect(node.disconnect).toHaveBeenCalledTimes(1);
   });
 

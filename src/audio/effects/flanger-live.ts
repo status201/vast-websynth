@@ -49,9 +49,15 @@ export async function spliceFlanger(
   prefix: string,
 ): Promise<FlangerLive> {
   await loadFlangerModule(ctx);
-  // `outputChannelCount` is left unset, so the output follows the input: mono
-  // on the synth bus, stereo on the sampler's (REQ-the-flanger-is-a-worklet-delay-line).
-  const node = new AudioWorkletNode(ctx, 'flanger', { numberOfInputs: 1, numberOfOutputs: 1 });
+  // The synth bus is mono until something widens it, so there the output follows
+  // the input. The sampler bus is always stereo, and its input turning mono as a
+  // sample ends must not cut the ringing (REQ-the-flanger-is-a-worklet-delay-line).
+  const stereo = prefix.startsWith('fx.sampler.');
+  const node = new AudioWorkletNode(ctx, 'flanger', {
+    numberOfInputs: 1,
+    numberOfOutputs: 1,
+    ...(stereo ? { outputChannelCount: [2] } : {}),
+  });
   const rate = node.parameters.get('rate')!;
   const depth = node.parameters.get('depth')!;
   const feedback = node.parameters.get('feedback')!;

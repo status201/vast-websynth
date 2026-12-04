@@ -258,6 +258,8 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     // The incoming model's input during a fresh fade, ramped in on the same curve
     // (filter-models.md REQ-a-switch-into-a-model-starts-it-clean).
     this.xfIn = new Float32Array(128);
+    // A block holding a bad sample, cleaned (REQ-a-bad-sample-never-reaches-the-filter).
+    this.clean = new Float32Array(128);
     // Whether the outgoing model of the current fade runs on the copy in
     // `xfState` (GROWL <-> SCREAM, which share slots) or on its own live slots
     // (every other pair, REQ-a-switch-into-a-model-starts-it-clean).
@@ -321,6 +323,22 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       this.combBufs[ch] = b;
     }
     return b;
+  }
+
+  /**
+   * `x` itself when every sample is finite, else a copy with the bad ones at 0
+   * (ladder-filter.md REQ-a-bad-sample-never-reaches-the-filter). x · 0 is NaN for
+   * NaN and ±Infinity, so one sum tests the whole block without a branch.
+   */
+  finite(x) {
+    const n = x.length;
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += x[i] * 0;
+    if (sum === 0) return x;
+    if (this.clean.length !== n) this.clean = new Float32Array(n);
+    const out = this.clean;
+    for (let i = 0; i < n; i++) out[i] = x[i] - x[i] === 0 ? x[i] : 0;
+    return out;
   }
 
   process(inputs, outputs, params) {
@@ -568,7 +586,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     if (fading && this.xfIn.length !== len) this.xfIn = new Float32Array(len);
 
     for (let ch = 0; ch < channels; ch++) {
-      const inCh = input && input[ch] ? input[ch] : null;
+      const inCh = input && input[ch] ? this.finite(input[ch]) : null;
       const outCh = output[ch];
       let s = this.state[ch];
       if (!s) {

@@ -3,7 +3,7 @@
 ```yaml
 id: sample-recorder
 status: implemented
-version: 12
+version: 13
 owner: core
 related:
   - architecture
@@ -80,9 +80,10 @@ asks first or leaves a way back.
   message instead of failing.
 - **REQ-the-recorder-node-is-released-with-the-session** — (v2)
   `MicSession.dispose()` owns the session's `RecorderNode` and its level tap. It
-  disconnects the node (whose processor lives on the render thread) **and** clears
-  its `port.onmessage` (whose closure holds the captured chunks). Otherwise every
-  open of the studio leaks one. `RecorderNode.dispose()` is the node's own
+  ends the node's processor with a `dispose` message, disconnects the node **and**
+  clears its `port.onmessage` (whose closure holds the captured chunks). Disconnecting
+  alone leaves the processor running on the render thread, because its `process()`
+  returns true, so every open of the studio would leak one. `RecorderNode.dispose()` is the node's own
   teardown. Disposal is **idempotent and terminal**: it is reachable from cancel,
   save and re-open, a double dispose does not throw, and a disposed node accepts
   no `start`/`stop`.
@@ -443,9 +444,11 @@ Scenario: Closing a session releases its recorder (REQ-the-recorder-node-is-rele
   Given a mic session is open
   When it is disposed
   Then its RecorderNode and level tap are disconnected and its port handler cleared
+  And the recorder's processor is told to end, and its `process()` returns false
   And the mic tracks are stopped
 # pinned by: tests/audio/recorder/mic-capture.test.ts (the session releases it),
-#            tests/audio/recorder/node.test.ts (what releasing it does)
+#            tests/audio/recorder/node.test.ts (what releasing it does),
+#            tests/audio/recorder/recorder-worklet.test.ts (the processor ends)
 
 Scenario: Disposing twice is harmless (REQ-the-recorder-node-is-released-with-the-session, edge)
   Given a mic session that has already been disposed
