@@ -51,6 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Pitch bend moved to P (up) and L (down).** Firefox opens its page search on
   the old keys, `'` and `/`. The new ones are free in every browser and sit in the
   same place on every keyboard layout. Shift + L is still Loop (#142).
+- **Lighter on phones and slower computers.** Chords need up to a quarter less
+  processing power for the same sound. A moving filter cutoff costs less than
+  half of what it did, and SUB, noise and unused modulation cost nothing (#153).
+- **Phones on Medium use a slightly larger audio buffer** against crackling, so
+  a key sounds a little later. Choose Strong in Settings to keep the short delay (#153).
 
 ### Fixed
 

@@ -138,14 +138,21 @@ describe('every pitch source reaches the pair (REQ-every-pitch-source-reaches-th
     const v = voiceStub();
     poly.connectDrift(v as any);
     const drift = ctx.createConstantSource.mock.results[0]!.value;
+    expect(drift.connect).not.toHaveBeenCalled(); // off: not connected (voice-render-cost.md)
+    vi.useFakeTimers();
+    vi.stubGlobal('window', globalThis);
+    poly.setDrift(0.5);
     for (const t of v.targets) expect(drift.connect).toHaveBeenCalledWith(t);
+    poly.setDrift(0);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('pitch bend and both LFOs go through pitchTargets, and the LFOs reach the sync junction', () => {
     const s = src('audio/engine.ts');
-    expect(s).toContain('for (const t of v.pitchTargets()) this.pitchBend.connect(t);');
-    expect(s).toContain('for (const t of v.pitchTargets()) lfo.toPitch.connect(t);');
-    expect(s).toContain('lfo.toSync.connect(v.syncTarget);');
+    expect(s).toContain('this.pitchBendFeed.add(v.pitchTargets());');
+    expect(s).toContain('lfo.drive(LfoDest.Pitch, v.pitchTargets());');
+    expect(s).toContain('lfo.drive(LfoDest.Sync, [v.syncTarget]);');
     // No call site may hand-list the three detunes again — that list is how a
     // fourth target gets forgotten.
     expect(s).not.toContain('.connect(v.osc1.detuneParam)');
@@ -160,8 +167,9 @@ describe('the LFO sync destination (REQ-sync-is-a-modulation-destination)', () =
     lfo.setDest(7); // 'sync' in LFO_DEST_LABELS
     const last = (p: { setTargetAtTime: ReturnType<typeof vi.fn> }) => p.setTargetAtTime.mock.calls.at(-1)?.[0];
     expect(last(lfo.toSync.gain as any)).toBe(24);
-    expect(last(lfo.toPitch.gain as any)).toBe(0);
-    expect(last(lfo.toCutoff.gain as any)).toBe(0);
+    // Never opened, so never written.
+    expect(last(lfo.toPitch.gain as any)).toBeUndefined();
+    expect(last(lfo.toCutoff.gain as any)).toBeUndefined();
   });
 });
 

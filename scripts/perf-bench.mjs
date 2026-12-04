@@ -13,6 +13,9 @@
 //   --set id=value   ParamBus write applied before every scenario's own params
 //                    (repeatable), e.g. --set filter.model=2 to cost one filter model
 //   --url <url>      drive an already-running dev server (skips spawning vite)
+//   --nodes          also rank where the render time goes, per AudioNode type. Its
+//                    trace logs every node every block and inflates the totals, so
+//                    nothing is saved: read the order, never the numbers
 //   --compare a b    print two result files side by side and stop
 //
 // Why the audio thread, and how. A synth's real budget is the render callback,
@@ -78,6 +81,7 @@ if (cmpIdx >= 0) {
 }
 
 const reps = Math.max(1, Number(flag('reps', 3)));
+const rankNodes = argv.includes('--nodes');
 const only = flags('only').filter(Boolean);
 const name = flag('name', 'latest');
 /** `--set id=value` writes, applied under each scenario's own params (bench:audio's flag). */
@@ -90,6 +94,7 @@ const sets = Object.fromEntries(flags('set').filter(Boolean).map((pair) => {
 }));
 const SETTLE_MS = 1500;
 const MEASURE_MS = 4000;
+const NODE_CATEGORY = 'disabled-by-default-webaudio.audionode';
 
 // -------------------------------------------------------------- scenarios
 
@@ -147,6 +152,24 @@ if (!url) ({ url, stop: stopServer } = await startDevServer({ root, port: PORT, 
 const q = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
 const median = (a) => q(a, 0.5);
 
+/**
+ * Time and count per node type, per 128-frame block. Only `<Type>Handler::Process` is
+ * a node's own time: `AudioHandler::ProcessIfNecessary` spans everything it pulls.
+ */
+function printNodes(events, blockCount) {
+  const types = new Map();
+  for (const e of events) {
+    const type = e.ph === 'X' && /^(\w+)Handler::Process$/.exec(e.name)?.[1];
+    if (!type) continue;
+    const t = types.get(type) ?? { n: 0, us: 0 };
+    t.n++; t.us += e.dur;
+    types.set(type, t);
+  }
+  for (const [type, t] of [...types].sort((a, b) => b[1].us - a[1].us)) {
+    console.log(`    ${type.padEnd(20)} ${(t.n / blockCount).toFixed(1).padStart(6)} nodes ${(t.us / blockCount).toFixed(1).padStart(7)} us per block`);
+  }
+}
+
 async function runOnce(browser, sc) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   const page = await context.newPage();
@@ -173,12 +196,13 @@ async function runOnce(browser, sc) {
   const events = [];
   const FRAME_EVENTS = new Set(['BeginMainThreadFrame', 'DrawFrame']);
   cdp.on('Tracing.dataCollected', (e) => {
-    for (const ev of e.value) if (ev.cat === 'webaudio' || ev.cat === 'audio' || FRAME_EVENTS.has(ev.name)) events.push(ev);
+    for (const ev of e.value) if (ev.cat.includes('webaudio') || ev.cat === 'audio' || FRAME_EVENTS.has(ev.name)) events.push(ev);
   });
   const done = new Promise((res) => cdp.once('Tracing.tracingComplete', res));
   const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
   const m0 = await metrics();
-  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['webaudio', 'audio', 'devtools.timeline', 'disabled-by-default-devtools.timeline.frame'] }, transferMode: 'ReportEvents' });
+  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['webaudio', 'audio', 'devtools.timeline', 'disabled-by-default-devtools.timeline.frame',
+    ...(rankNodes ? [NODE_CATEGORY] : [])] }, transferMode: 'ReportEvents' });
   if (sc.resize) {
     for (let t = 0, i = 0; t < MEASURE_MS; t += 250, i++) {
       await page.setViewportSize({ width: sc.resize[i % sc.resize.length], height: 1000 });
@@ -195,6 +219,7 @@ async function runOnce(browser, sc) {
   const wall = m1.Timestamp - m0.Timestamp;
   const req = events.filter((e) => e.name === 'AudioDestination::RequestRender' && e.ph === 'X').sort((a, b) => a.ts - b.ts);
   const blocks = events.filter((e) => e.name === 'RealtimeAudioDestinationHandler::Render' && e.ph === 'X').map((e) => e.dur / 1000);
+  if (rankNodes) printNodes(events, blocks.length);
   if (req.length < 10) throw new Error(`only ${req.length} render callbacks traced — is this Chromium?`);
   const gaps = [];
   for (let i = 1; i < req.length; i++) gaps.push((req[i].ts - req[i - 1].ts) / 1000);
@@ -235,6 +260,7 @@ try {
   stopServer();
 }
 if (failure) { console.error('perf-bench failed:', failure.message); process.exit(1); }
+if (rankNodes) process.exit(0); // inflated totals: never a baseline
 const out = `${benchDir}/perf-${name}.json`;
 writeFileSync(out, JSON.stringify({ when: new Date().toISOString(), reps, measureMs: MEASURE_MS, results }, null, 2));
 console.log(`\nperf-bench: wrote ${out}`);

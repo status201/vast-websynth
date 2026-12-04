@@ -46,6 +46,16 @@ export const PERF_PROFILES: Record<PerfTier, PerfProfile> = {
   strong: { latencyHint: 'interactive', voiceCount: 8, fps: 60, scheduleAheadS: 0.1, reverbIrMaxS: 4, fxOversample: true, analyserFftSize: 1024 },
 };
 
+/**
+ * A tier's profile on this device: a phone on medium gets a larger audio buffer
+ * (performance-mode.md REQ-a-phone-on-medium-gets-a-larger-buffer). Read this for any
+ * boot-time field.
+ */
+export function profileFor(tier: PerfTier): PerfProfile {
+  const p = PERF_PROFILES[tier];
+  return tier === 'medium' && isMobileUA() ? { ...p, latencyHint: 'balanced' } : p;
+}
+
 const TIERS: readonly PerfTier[] = ['weak', 'medium', 'strong'];
 
 /** Stored preference, defaulting to 'auto'. Migrates legacy v1 values on read. */
@@ -109,8 +119,8 @@ export function resolveTier(pref: PerfPref = readPerfPref()): PerfTier {
  * change between two otherwise-identical tiers never forces a reload.
  */
 export function sameAudioProfile(a: PerfTier, b: PerfTier): boolean {
-  const x = PERF_PROFILES[a];
-  const y = PERF_PROFILES[b];
+  const x = profileFor(a);
+  const y = profileFor(b);
   return (
     x.latencyHint === y.latencyHint &&
     x.voiceCount === y.voiceCount &&
@@ -133,7 +143,7 @@ export interface PerfDiagnostics {
   detected: PerfTier;
   /** The effective tier (pref resolved). */
   tier: PerfTier;
-  /** The active profile (`PERF_PROFILES[tier]`). */
+  /** The active profile (`profileFor(tier)`). */
   profile: PerfProfile;
 }
 
@@ -152,6 +162,6 @@ export function perfDiagnostics(): PerfDiagnostics {
     pref,
     detected: detectTier(),
     tier,
-    profile: PERF_PROFILES[tier],
+    profile: profileFor(tier),
   };
 }

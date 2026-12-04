@@ -1,5 +1,6 @@
 import type { ParamBus } from '../state/params';
 import { rampTo, RAMP_MEDIUM } from './param-utils';
+import { ModFeed } from './edges';
 import { bindTempoLocked } from './tempo-bind';
 import { clamp01 } from '../utils/math';
 import { LFO_DEST_SCALE } from '../state/lfo-routing';
@@ -49,14 +50,23 @@ export function createControlSmoother(ctx: BaseAudioContext): BiquadFilterNode {
   return smooth;
 }
 
+/** One output: its gain, the destination that opens it, its full-scale depth, the params
+ *  it reaches while open, and the depth it was last sent to. */
+interface LfoOutput {
+  readonly node: GainNode;
+  readonly dest: LfoDest;
+  readonly scale: number;
+  readonly feed: ModFeed;
+  depth: number;
+}
+
 /**
  * A global LFO. Exposes six pre-scaled output nodes: pitch (cents), cutoff
  * (semitones), amp (linear), pan (-1..1), shape (pole mix), sync (semitones),
  * scaled by `LFO_DEST_SCALE`. Only the active destination's gain is non-zero —
- * the others are silent. Voices connect pitch/cutoff/amp/shape/sync to the
- * matching AudioParam (the voice's `pitchTargets()`, filter cutoffNote, tremolo
- * gain, filter shape, the sync junction); Engine connects pan to the synth bus
- * panner.
+ * the others are silent and disconnected. Engine names the params each one drives
+ * (`drive`): per voice the `pitchTargets()`, filter cutoffNote, tremolo gain, filter
+ * shape and sync junction, and for pan the synth bus panner.
  *
  * `Engine` builds **two** of these (lfo.md REQ-there-are-two-lfos). Nothing here is shared or
  * static, and every output lands on a summing AudioParam, so two instances on
@@ -86,9 +96,8 @@ export class LFO {
   readonly modTap: GainNode;
 
   private readonly osc: OscillatorNode;
-  /** Each output, the destination that opens it, and its full-scale depth. Only
-   *  the selected destination's gain is non-zero. `pulse` has no row: no node. */
-  private readonly outputs: ReadonlyArray<readonly [GainNode, LfoDest, number]>;
+  /** Only the selected destination's gain is non-zero. `pulse` has no row: no node. */
+  private readonly outputs: LfoOutput[] = [];
 
   /** The running rate in Hz — what the tempo-lock e2e reads instead of the
    *  private oscillator (lfo.md). */
@@ -101,26 +110,22 @@ export class LFO {
     this.osc.type = 'sine';
     this.osc.frequency.value = 4;
 
-    this.toPitch = ctx.createGain();
-    this.toCutoff = ctx.createGain();
-    this.toAmp = ctx.createGain();
-    this.toPan = ctx.createGain();
-    this.toShape = ctx.createGain();
-    this.toSync = ctx.createGain();
-    this.toPitch.gain.value = 0;
-    this.toCutoff.gain.value = 0;
-    this.toAmp.gain.value = 0;
-    this.toPan.gain.value = 0;
-    this.toShape.gain.value = 0;
-    this.toSync.gain.value = 0;
-    this.outputs = [
-      [this.toPitch, LfoDest.Pitch, LFO_DEST_SCALE.pitch],
-      [this.toCutoff, LfoDest.Cutoff, LFO_DEST_SCALE.cutoff],
-      [this.toAmp, LfoDest.Amp, LFO_DEST_SCALE.amp],
-      [this.toPan, LfoDest.Pan, LFO_DEST_SCALE.pan],
-      [this.toShape, LfoDest.Shape, LFO_DEST_SCALE.shape],
-      [this.toSync, LfoDest.Sync, LFO_DEST_SCALE.sync],
-    ];
+    const silent = (): GainNode => {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      return g;
+    };
+    const output = (dest: LfoDest, scale: number): GainNode => {
+      const node = silent();
+      this.outputs.push({ node, dest, scale, feed: new ModFeed(node), depth: 0 });
+      return node;
+    };
+    this.toPitch = output(LfoDest.Pitch, LFO_DEST_SCALE.pitch);
+    this.toCutoff = output(LfoDest.Cutoff, LFO_DEST_SCALE.cutoff);
+    this.toAmp = output(LfoDest.Amp, LFO_DEST_SCALE.amp);
+    this.toPan = output(LfoDest.Pan, LFO_DEST_SCALE.pan);
+    this.toShape = output(LfoDest.Shape, LFO_DEST_SCALE.shape);
+    this.toSync = output(LfoDest.Sync, LFO_DEST_SCALE.sync);
 
     // Frequency-domain destinations: straight off the oscillator. Sync is one —
     // a stepped slave pitch is a timbre jump, the musical event, not a click.
@@ -142,6 +147,12 @@ export class LFO {
     this.modTap = ctx.createGain();
     this.modTap.gain.value = 1;
     smooth.connect(this.modTap);
+
+    // Read all the time, silently: Chrome stops the clock of an oscillator nothing reads,
+    // and a tempo-locked sweep would stall in every rest (lfo.md REQ-an-lfo-never-stops).
+    const running = silent();
+    smooth.connect(running);
+    running.connect(ctx.destination);
 
     this.osc.start();
   }
@@ -196,6 +207,14 @@ export class LFO {
     if (modWheelId !== undefined) bus.subscribe(modWheelId, applyAmount);
   }
 
+  /**
+   * Name the params destination `dest` reaches, at boot. They are connected only while
+   * this LFO drives them (voice-render-cost.md REQ-an-unused-modulation-source-is-not-connected).
+   */
+  drive(dest: LfoDest, params: readonly AudioParam[]): void {
+    this.outputs.find((o) => o.dest === dest)?.feed.add(params);
+  }
+
   setRate(hz: number): void {
     rampTo(this.osc.frequency, hz, this.ctx, RAMP_MEDIUM);
   }
@@ -216,10 +235,15 @@ export class LFO {
   }
 
   /** Open the selected destination at `amount` × its scale and close the rest. The
-   *  depths are `LFO_DEST_SCALE`, the table the knob arcs are drawn from. */
+   *  depths are `LFO_DEST_SCALE`, the table the knob arcs are drawn from. Only a depth
+   *  that moved is written: a disconnected output's timeline is never cleaned up. */
   private update(): void {
-    for (const [node, dest, scale] of this.outputs) {
-      rampTo(node.gain, this.dest === dest ? this.amount * scale : 0, this.ctx, RAMP_MEDIUM);
+    for (const o of this.outputs) {
+      const depth = this.dest === o.dest ? this.amount * o.scale : 0;
+      if (depth === o.depth) continue;
+      o.depth = depth;
+      o.feed.set(depth > 0);
+      rampTo(o.node.gain, depth, this.ctx, RAMP_MEDIUM);
     }
   }
 }

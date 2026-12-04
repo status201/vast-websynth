@@ -162,7 +162,8 @@ describe('the pair follows the OSC panels (REQ-the-pair-follows-every-osc-contro
     const [hz, , tau] = param('frequency').setTargetAtTime.mock.calls.at(-1)!;
     expect(hz).toBe(880);
     expect(tau).toBeCloseTo(0.1);
-    const [from, at] = param('frequency').setValueAtTime.mock.calls.at(-1)!;
+    // The last write pins the landed glide; the one before it is where the pair takes over.
+    const [from, at] = param('frequency').setValueAtTime.mock.calls.at(-2)!;
     expect(at).toBe(1.05);
     expect(from).toBeGreaterThan(440);
     expect(from).toBeLessThan(880);
@@ -197,6 +198,9 @@ describe('every pitch source reaches the pair (REQ-every-pitch-source-reaches-th
   it('the per-note bend is wired to every one of them', async () => {
     const { voice } = await build();
     const bend = voice.noteBend as unknown as MockNode;
+    voice.noteOn(60, 0.8, 0);
+    expect(bend.connect).not.toHaveBeenCalled(); // an unbent note needs none (voice-render-cost.md)
+    voice.noteOn(60, 0.8, 1, { bend: { semis: -2, shape: 'scoop', dur: 0.1 } });
     for (const t of voice.pitchTargets()) expect(bend.connect).toHaveBeenCalledWith(t);
   });
 });

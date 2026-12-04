@@ -126,6 +126,8 @@ export class Osc {
 
   /** Starts at the node's own value (the constructor's `frequency.value = 440`). */
   private readonly freq: FrequencyLine;
+  /** Octave + fine tune, glided in cents (voice-render-cost.md REQ-a-finished-pitch-glide-is-pinned). */
+  private readonly detune: FrequencyLine;
 
   constructor(private readonly ctx: AudioContext) {
     this.osc = ctx.createOscillator();
@@ -133,6 +135,7 @@ export class Osc {
     this.osc.frequency.value = 440;
     this.osc.detune.value = 0;
     this.freq = new FrequencyLine(this.osc.frequency, 440);
+    this.detune = new FrequencyLine(this.osc.detune, 0);
 
     this.fade = ctx.createGain();
     this.fade.gain.value = 1;
@@ -176,6 +179,7 @@ export class Osc {
    */
   fadeNative(on: boolean): void {
     if (on && !this.nativeAttached) {
+      this.setRendered(true);
       this.osc.connect(this.fade);
       this.nativeAttached = true;
     }
@@ -201,6 +205,18 @@ export class Osc {
     if (!this.nativeAttached) return;
     this.nativeAttached = false;
     this.osc.disconnect(this.fade);
+    this.setRendered(false);
+  }
+
+  /**
+   * Whether the native node reaches anything. While it does not, pitch moves are only
+   * recorded (voice-render-cost.md REQ-an-unrendered-oscillator-schedules-nothing).
+   */
+  setRendered(on: boolean): void {
+    for (const line of [this.freq, this.detune]) {
+      if (on) line.unpark(this.ctx.currentTime);
+      else line.park();
+    }
   }
 
   setWave(idx: number): void {
@@ -297,7 +313,7 @@ export class Osc {
   private applyDetune(): void {
     // LFO/pitchBend modulate via separate AudioNode → detune connection.
     const cents = this.cents;
-    rampTo(this.osc.detune, cents, this.ctx, RAMP_FAST);
+    this.detune.set(cents, this.ctx.currentTime, RAMP_FAST * 3);
     this.mirror?.cents(cents);
   }
 

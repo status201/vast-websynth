@@ -1,5 +1,14 @@
 /**
- * A frequency `AudioParam` driven note by note, with optional glide — the maths
+ * How many time constants after a glide starts its target is pinned with a plain
+ * value: within 0.001% of the move, so nothing steps. Without it Chrome renders the
+ * oscillator sample by sample for good (voice-render-cost.md
+ * REQ-a-finished-pitch-glide-is-pinned).
+ */
+export const LANDED_TAUS = 12;
+
+/**
+ * A pitch `AudioParam` (a frequency, or an oscillator's detune) driven note by note,
+ * with optional glide — the maths
  * `Osc` has always used, lifted out so the sync pair's `frequency` follows the
  * exact same curve as the native oscillators it replaces
  * (oscillator-sync.md REQ-the-pair-follows-every-osc-control).
@@ -12,6 +21,8 @@ export class FrequencyLine {
    * `set`), and so `follow` can schedule the same curve elsewhere.
    */
   private seg: { from: number; to: number; at: number; tau: number };
+  /** Recording only (`park`). */
+  private parked = false;
 
   constructor(private readonly param: AudioParam, initialHz: number) {
     this.seg = { from: initialHz, to: initialHz, at: 0, tau: 0 };
@@ -29,7 +40,9 @@ export class FrequencyLine {
     if (!Number.isFinite(hz)) return;
     const f = this.param;
     const from = this.at(when);
-    if (glideSec <= 0.001) {
+    if (this.parked) {
+      this.seg = { from, to: hz, at: when, tau: glideSec <= 0.001 ? 0 : glideSec / 3 };
+    } else if (glideSec <= 0.001) {
       f.cancelScheduledValues(when);
       f.setValueAtTime(hz, when);
       this.seg = { from, to: hz, at: when, tau: 0 };
@@ -47,9 +60,31 @@ export class FrequencyLine {
       // the node was constructed with) instead of from the note being left.
       f.cancelScheduledValues(when);
       f.setValueAtTime(from, when);
-      f.setTargetAtTime(hz, when, tau);
+      this.glide(hz, when, tau);
       this.seg = { from, to: hz, at: when, tau };
     }
+  }
+
+  /** An approach, and its target as a plain value once it has landed. */
+  private glide(hz: number, when: number, tau: number): void {
+    this.param.setTargetAtTime(hz, when, tau);
+    this.param.setValueAtTime(hz, when + LANDED_TAUS * tau);
+  }
+
+  /**
+   * Record moves without scheduling them, while the node is not rendered: its timeline
+   * would never be cleaned up (voice-render-cost.md
+   * REQ-an-unrendered-oscillator-schedules-nothing).
+   */
+  park(): void {
+    this.parked = true;
+  }
+
+  /** Schedule again, from where the recorded curve is at `now`. */
+  unpark(now: number): void {
+    if (!this.parked) return;
+    this.parked = false;
+    this.follow(this, now);
   }
 
   /**
@@ -66,12 +101,12 @@ export class FrequencyLine {
     if (s.at > now) {
       f.setValueAtTime(s.from, now);
       f.setValueAtTime(s.tau > 0 ? s.from : s.to, s.at);
-      if (s.tau > 0) f.setTargetAtTime(s.to, s.at, s.tau);
+      if (s.tau > 0) this.glide(s.to, s.at, s.tau);
       this.seg = { ...s };
     } else {
       const v = src.at(now);
       f.setValueAtTime(v, now);
-      if (s.tau > 0) f.setTargetAtTime(s.to, now, s.tau);
+      if (s.tau > 0) this.glide(s.to, now, s.tau);
       this.seg = { from: v, to: s.to, at: now, tau: s.tau };
     }
   }

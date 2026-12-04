@@ -3,7 +3,7 @@
 ```yaml
 id: performance-mode
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - architecture
@@ -81,6 +81,13 @@ differ only by live-applied scope fps + fftSize).
   0.1, 4, true, 1024 }`. Strong and medium share the same **audio** profile;
   they differ only by the live-applied scope fps + analyser fftSize.
 
+- **REQ-a-phone-on-medium-gets-a-larger-buffer** — On a phone UA (REQ-tier-detection-errs-toward-medium's
+  test) the medium tier runs `latencyHint: 'balanced'`. Chrome on Android opens about a
+  10 ms buffer for `'interactive'` and at least 20 ms for `'balanced'`, and a phone core
+  misses the short deadline on a dense song. Strong keeps the short buffer, so a player who
+  wants it picks Strong; Medium↔Strong therefore asks for a reload there. Everything
+  that reads a boot-time field reads `profileFor(tier)`, not `PERF_PROFILES`.
+
 - **REQ-tier-detection-errs-toward-medium** — `detectTier()` errs toward
   **medium** (the safe, normal-latency default). Weak only on a genuinely low
   signal: `hardwareConcurrency <= 2`, **or**
@@ -99,7 +106,7 @@ differ only by live-applied scope fps + fftSize).
 
 - **REQ-the-audio-profile-is-boot-only** — The **audio** profile (buffer, voice
   count, and the v3 FX-cost fields) is tuned **at boot** only (chosen when the
-  `AudioContext`/graph are built): boot reads `PERF_PROFILES[resolveTier()]` and
+  `AudioContext`/graph are built): boot reads `profileFor(resolveTier())` and
   passes all boot-time fields to the Engine. Changing the tier across an audio
   boundary therefore takes full effect only after a reload.
 
@@ -135,7 +142,7 @@ differ only by live-applied scope fps + fftSize).
   immediately, applies fps live, and shows a "reload to apply" hint + button
   only when the new choice crosses an **audio** boundary
   (`!sameAudioProfile(resolveTier(pref), bootTier)`) — so Medium↔Strong never
-  asks for a reload. A status line states the resolved tier on this device. The
+  asks for a reload, except on a phone. A status line states the resolved tier on this device. The
   button itself carries an at-a-glance **tier colour** (`data-perf-tier`):
   **weak = red**, **medium = amber**, **strong = green** (shown even under Auto,
   reflecting the resolved tier), and **pulses** (`data-perf-pending`, respecting
@@ -150,7 +157,7 @@ differ only by live-applied scope fps + fftSize).
   `latencyHint · voices · fps · lookahead <ms>ms · IR ≤<s>s · oversample on|off`.
 
 - **REQ-auto-is-a-no-op-on-capable-devices** — No-op for capable devices on
-  default `auto`: a strong/medium device builds the engine with `latencyHint:
+  default `auto`: a strong/medium device that is not a phone builds the engine with `latencyHint:
   'interactive'` and 8 voices, exactly as before.
 
 - **REQ-weak-tier-reduces-fx-cost** — (v3) Weak-tier FX-cost reductions,
@@ -203,6 +210,7 @@ PerfProfile: { latencyHint: AudioContextLatencyCategory; voiceCount: number; fps
                scheduleAheadS: number; reverbIrMaxS: number; fxOversample: boolean;  # v3
                analyserFftSize: number }                                             # v4 (applied live, v5)
 PERF_PROFILES: Record<PerfTier, PerfProfile>   # single source of truth
+profileFor(tier: PerfTier): PerfProfile         # PERF_PROFILES on this device (the phone buffer)
 readPerfPref(): PerfPref                        # validates + migrates legacy on/off
 writePerfPref(pref: PerfPref): void
 detectTier(): PerfTier
@@ -236,7 +244,7 @@ buildDebugSection(...)                           # adds debug-perf-tier + cores/
 
 ```yaml
 boot (main.ts):
-  profile = PERF_PROFILES[resolveTier()]
+  profile = profileFor(resolveTier())
   new Engine(bus, profile-fields)                # read once — all boot-time knobs fixed thereafter
 engine: opts.latencyHint -> new AudioContext({ latencyHint }); opts.voiceCount -> init() voice loop;
   opts.scheduleAheadS -> new Clock(ctx, { scheduleAheadS }); opts.reverbIrMaxS -> new Reverb(ctx, { maxIrS });
@@ -284,6 +292,13 @@ Scenario: Explicit tier overrides detection
 Scenario: Medium and strong share an audio profile
   Then sameAudioProfile('medium','strong') is true
   And sameAudioProfile('weak','medium') is false
+# pinned by: tests/state/perf-mode.test.ts
+
+Scenario: A phone on medium gets a larger buffer (REQ-a-phone-on-medium-gets-a-larger-buffer)
+  Given a phone
+  Then medium runs latencyHint 'balanced' and strong 'interactive'
+  And sameAudioProfile('medium','strong') is false
+  And on a desktop medium stays 'interactive'
 # pinned by: tests/state/perf-mode.test.ts
 
 Scenario: Each tier scales the analyser fftSize (v4/v5, halved in v6)

@@ -272,6 +272,29 @@ describe('Voice velocity → filter envelope (REQ-the-filter-worklet-module-is-a
   });
 });
 
+describe('Silent sources (voice-render-cost.md REQ-a-silent-source-is-not-rendered)', () => {
+  it('joins the sub and the noise to the mix only while their level is up', async () => {
+    vi.useFakeTimers();
+    installMockAudioWorkletNode();
+    const voice = await Voice.create(makeMockAudioContext() as unknown as AudioContext);
+    const spies = (n: AudioNode) => n as unknown as Record<'connect' | 'disconnect', ReturnType<typeof vi.fn>>;
+    for (const [node, set] of [
+      [spies(voice.sub.out), (v: number) => voice.setSubLevel(v)],
+      [spies(voice.noiseGain), (v: number) => voice.setNoiseLevel(v)],
+    ] as const) {
+      expect(node.connect).not.toHaveBeenCalled();
+      set(0.5);
+      expect(node.connect).toHaveBeenCalledWith(voice.mix);
+      set(0);
+      expect(node.disconnect).not.toHaveBeenCalled(); // still fading out
+      vi.advanceTimersByTime(1000);
+      expect(node.disconnect).toHaveBeenCalledWith(voice.mix);
+    }
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+});
+
 /**
  * An idle voice is off the bus entirely (voicing.md REQ-an-idle-voice-is-unplugged):
  * the renderer pulls only what reaches the destination, so a silent voice's three

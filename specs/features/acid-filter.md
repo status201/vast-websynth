@@ -155,8 +155,7 @@ Scenario: A switch into and out of ACID does not click (filter-models.md REQ-a-s
 - `tests/audio/acid-filter-worklet.test.ts`; the level pin in
   `tests/audio/filter-level-match.test.ts`; the golden hashes stay green.
 - Cost, measured in the worklet alone against GROWL: 0.93x per voice with a
-  held cutoff, 1.42x with a modulated one (a `tan` and the Thomas factors a
-  sample). Through the whole graph at 8 voices `bench:perf` reads 25.9-26.7 %
+  held cutoff, 1.1x with a modulated one (the Thomas factors a sample). Through the whole graph at 8 voices `bench:perf` reads 25.9-26.7 %
   mean audio load against GROWL's 27.8-28.4 %.
 - By ear: an acid line with RESO high and a snappy filter envelope; RESO swept on
   a held bass note (the bass should thin, not vanish); GROWL ↔ ACID on the same

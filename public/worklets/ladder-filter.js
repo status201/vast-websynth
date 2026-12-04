@@ -86,13 +86,81 @@ function mixCoeffs(shape, out) {
   for (let k = 0; k < 5; k++) out[k] = a[k] + (b[k] - a[k]) * f;
 }
 
+// ---- Cutoff tables (ladder-filter.md REQ-the-cutoff-coefficient-is-a-table)
+
+// Table cells per semitone. Each cell is a 4th-degree Taylor polynomial around
+// its centre note, so a read is one lookup and four multiply-adds.
+const CUT_CELLS = 8;
+// The highest note read: the `cutoffNote` param's 135 plus DUAL's 24-semitone spread.
+const CUT_NOTES = 160;
+/** d(ln f)/d(note), and its powers over j! for the Taylor terms. */
+const CUT_LN = Math.LN2 / 12;
+const CUT_LN2 = (CUT_LN * CUT_LN) / 2, CUT_LN3 = (CUT_LN2 * CUT_LN) / 3, CUT_LN4 = (CUT_LN3 * CUT_LN) / 4;
+
+/**
+ * Tabulate a function of frequency over the note range. `taylor(w, out)` gives it
+ * and its first four derivatives by ln(f) at `w` = radians per sample.
+ * `maxNorm` is the highest f / sampleRate it may be read at; the clamps are kept
+ * as notes, so a clamped read is the limit itself.
+ */
+function cutoffTable(taylor, maxNorm) {
+  const toNote = (norm) => 69 + 12 * Math.log2((norm * sampleRate) / 440);
+  const cells = CUT_NOTES * CUT_CELLS + 1;
+  const c = new Float64Array(cells * 5);
+  const d = new Float64Array(5);
+  for (let i = 0; i < cells; i++) {
+    taylor((2 * Math.PI * 440 * Math.pow(2, (i / CUT_CELLS - 69) / 12)) / sampleRate, d);
+    const p = i * 5;
+    c[p] = d[0];
+    c[p + 1] = d[1] * CUT_LN;
+    c[p + 2] = d[2] * CUT_LN2;
+    c[p + 3] = d[3] * CUT_LN3;
+    c[p + 4] = d[4] * CUT_LN4;
+  }
+  return { c, lo: Math.max(0, toNote(0.0001)), hi: Math.min(CUT_NOTES, toNote(maxNorm)) };
+}
+
+/** 1 - e^-w. */
+const POLE = cutoffTable((w, d) => {
+  const g = Math.exp(-w);
+  d[0] = 1 - g;
+  d[1] = w * g;
+  d[2] = (w - w * w) * g;
+  d[3] = (w - 3 * w * w + w * w * w) * g;
+  d[4] = (w - 7 * w * w + 6 * w * w * w - w * w * w * w) * g;
+}, 0.49);
+/** tan(w / 2). */
+const TAN = cutoffTable((w, d) => {
+  const v = w / 2;
+  const t = Math.tan(v), s = 1 + t * t;
+  const a = v * s, b = v * v * t * s, e = v * v * v * s * (1 + 3 * t * t);
+  d[0] = t;
+  d[1] = a;
+  d[2] = a + 2 * b;
+  d[3] = a + 6 * b + 2 * e;
+  d[4] = a + 14 * b + 12 * e + 8 * v * v * v * v * t * s * (2 + 3 * t * t);
+}, 0.45);
+/** The period in samples, for COMB. */
+const PERIOD = cutoffTable((w, d) => {
+  const p = (2 * Math.PI) / w;
+  d[0] = p; d[1] = -p; d[2] = p; d[3] = -p; d[4] = p;
+}, 1);
+
+/** Read a cutoff table at a note. */
+function cutoffAt(t, note) {
+  const n = note < t.lo ? t.lo : note > t.hi ? t.hi : note;
+  const i = (n * CUT_CELLS + 0.5) | 0;
+  const r = n - i / CUT_CELLS;
+  const c = t.c;
+  const p = i * 5;
+  return c[p] + r * (c[p + 1] + r * (c[p + 2] + r * (c[p + 3] + r * c[p + 4])));
+}
+
 // MIDI note → Hz (clamped just under Nyquist) → one-pole coefficient. Every path
 // calls this one expression, so a hoisted constant block is bit-exact with the
 // per-sample path (REQ-filter-coefficients-hoist-per-block).
-function poleCoef(note, sr) {
-  const freq = 440 * Math.pow(2, (note - 69) / 12);
-  const fNorm = Math.min(Math.max(freq / sr, 0.0001), 0.49);
-  return 1 - Math.exp(-2 * Math.PI * fNorm);
+function poleCoef(note) {
+  return cutoffAt(POLE, note);
 }
 
 // The model switch's crossfade (filter-models.md REQ-a-model-switch-crossfades).
@@ -276,7 +344,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       sr: sampleRate, cutoffConst: true, gBlock: 0, cutoffArr: null, resArr: null,
       resStatic: true, drive0: 1, dStep: 0, shapeConst: true, shapeArr: null,
       coef: this.coef, scratch: this.coefScratch,
-      svfConst: true, svfCoef: new Float64Array(4), svfTmp: new Float64Array(4),
+      svfConst: true, svfResConst: true, svfCoef: new Float64Array(4), svfTmp: new Float64Array(4),
       raspConst: true, raspCoef: new Float64Array(6), raspTmp: new Float64Array(6),
       acidCutConst: true, acidCoef: new Float64Array(12), acidTmp: new Float64Array(12),
       acidResConst: true, acidK: 0,
@@ -398,7 +466,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     // Block-constant cutoff hoist (REQ-filter-coefficients-hoist-per-block): env + LFO are always wired to
     // cutoffNote, so the host hands us a full 128-length array — but it is
     // all-equal whenever the cutoff is held/unmodulated (the common case). Then
-    // the pole coefficient `g` (a Math.pow + Math.exp) is computed once per
+    // the pole coefficient `g` is read once per
     // block and cached across blocks, instead of per sample × channel. Full
     // scan with early exit, so a genuinely modulated block pays ~1 compare and
     // falls back to the per-sample path below.
@@ -411,7 +479,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     if (cutoffConst) {
       if (c0 !== this.lastCutoff) {
         this.lastCutoff = c0;
-        this.lastG = poleCoef(c0, sampleRate);
+        this.lastG = poleCoef(c0);
       }
       gBlock = this.lastG;
     }
@@ -494,10 +562,11 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     // SVF (svf-filter.md REQ-svf-coefficients-hoist-per-block): cutoff + resonance.
     if (model === 2 || (fading && this.xfFrom === 2)) {
       k.svfConst = cutoffConst && resConst;
+      k.svfResConst = resConst;
       if (k.svfConst && (c0 !== this.svfCut || r0 !== this.svfRes)) {
         this.svfCut = c0;
         this.svfRes = r0;
-        svfSolve(svfG(c0, sampleRate), svfK(r0), k.svfCoef);
+        svfSolve(svfG(c0), svfK(r0), k.svfCoef);
       }
     }
 
@@ -507,7 +576,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       k.acidCutConst = cutoffConst;
       if (cutoffConst && c0 !== this.acidCut) {
         this.acidCut = c0;
-        acidSolve(c0, sampleRate, k.acidCoef);
+        acidSolve(c0, k.acidCoef);
       }
       k.acidResConst = resConst;
       if (resConst && r0 !== this.acidRes) {
@@ -564,7 +633,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         this.dualCut = c0;
         this.dualRes = r0;
         this.dualShape = sh0;
-        dualSolve(c0, r0, sh0, sampleRate, k.dualCoef);
+        dualSolve(c0, r0, sh0, k.dualCoef);
       }
     }
 
@@ -578,7 +647,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
         this.raspCut = c0;
         this.raspRes = r0;
         this.raspShape = sh0;
-        raspSolve(c0, r0, sh0, sampleRate, k.raspCoef);
+        raspSolve(c0, r0, sh0, k.raspCoef);
       }
     }
 
@@ -652,13 +721,11 @@ const SVF_STATE_RAIL = 16;
 const TRIM_SVF = 0.955;
 
 /**
- * Note -> the TPT SVF's `g` (svf-filter.md REQ-the-svf-core-is-tpt). Clamped to
- * 0.45 of the rate so tan() stays finite and the cutoff below Nyquist.
+ * Note -> the TPT SVF's `g` (svf-filter.md REQ-the-svf-core-is-tpt), read from its
+ * table. Clamped to 0.45 of the rate so tan() stays finite and the cutoff below Nyquist.
  */
-function svfG(note, sr) {
-  const freq = 440 * Math.pow(2, (note - 69) / 12);
-  const fNorm = Math.min(Math.max(freq / sr, 0.0001), 0.45);
-  return Math.tan(Math.PI * fNorm);
+function svfG(note) {
+  return cutoffAt(TAN, note);
 }
 
 /** SVF's damping k = 1/Q for a resonance value (REQ-svf-reso-is-geometric-q). */
@@ -682,13 +749,14 @@ function svfSolve(g, k, out) {
  * sample through the same svfG/svfK/svfSolve.
  */
 function svfBlock(s, inCh, outCh, k) {
-  const sr = k.sr;
   const cutoffArr = k.cutoffArr, resArr = k.resArr;
   const drive0 = k.drive0, dStep = k.dStep;
   const shapeArr = k.shapeArr, shapeConst = k.shapeConst;
   const c = k.svfCoef;
   const perSample = !k.svfConst;
+  const kPerSample = !k.svfResConst;
   const tmp = k.svfTmp;
+  let damp = svfK(resArr[0]);
   let kk = c[0], a1 = c[1], a2 = c[2], a3 = c[3];
   let ic1 = s[SVF_AT], ic2 = s[SVF_AT + 1];
   let sh = shapeArr[0];
@@ -697,8 +765,8 @@ function svfBlock(s, inCh, outCh, k) {
 
   for (let i = 0; i < outCh.length; i++) {
     if (perSample) {
-      svfSolve(svfG(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i], sr),
-        svfK(resArr.length === 1 ? resArr[0] : resArr[i]), tmp);
+      if (kPerSample) damp = svfK(resArr[i]);
+      svfSolve(svfG(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i]), damp, tmp);
       kk = tmp[0]; a1 = tmp[1]; a2 = tmp[2]; a3 = tmp[3];
     }
     if (!shapeConst) {
@@ -754,32 +822,21 @@ const TRIM_RASP = 0.852;
  * the three loop one-poles' shared G, the loop gain, the pre-solved loop scale,
  * the two feedback taps, and the serial high-pass's G.
  */
-function raspSolve(note, res, shape, sr, out) {
-  const g = svfG(note, sr);
-  const G = g / (1 + g);
+function raspSolve(note, res, shape, out) {
+  const g = svfG(note);
+  const inv = 1 / (1 + g);
+  const G = g * inv;
   const K = RASP_K_MAX * (res <= 0 ? 0 : res >= 4.2 ? 1 : res / 4.2);
   out[0] = G;
   out[1] = K;
   out[2] = 1 / (1 - K * G + K * G * G);
-  out[3] = (K - K * G) / (1 + g);
-  out[4] = -1 / (1 + g);
-  // At HPF 0 the high-pass sits on its fixed floor, so a modulated cutoff costs
-  // one tan() a sample, not two (the floor's G is solved once per rate).
-  if (shape <= 0) {
-    if (sr !== raspFloorSr) {
-      const gf = svfG(RASP_HP_FLOOR, sr);
-      raspFloorG = gf / (1 + gf);
-      raspFloorSr = sr;
-    }
-    out[5] = raspFloorG;
-    return;
-  }
-  const sh = shape > 1 ? 1 : shape;
-  const gh = svfG(RASP_HP_FLOOR + sh * (note - RASP_HP_FLOOR), sr);
+  out[3] = (K - K * G) * inv;
+  out[4] = -inv;
+  // At HPF 0 the high-pass sits on its fixed floor.
+  const sh = shape < 0 ? 0 : shape > 1 ? 1 : shape;
+  const gh = svfG(RASP_HP_FLOOR + sh * (note - RASP_HP_FLOOR));
   out[5] = gh / (1 + gh);
 }
-let raspFloorG = 0;
-let raspFloorSr = 0;
 
 /**
  * One block of RASP (rasp-filter.md) on channel state `s`, slots
@@ -788,7 +845,6 @@ let raspFloorSr = 0;
  * textbook y/K) through the serial high-pass pair.
  */
 function raspBlock(s, inCh, outCh, k) {
-  const sr = k.sr;
   const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
   const drive0 = k.drive0, dStep = k.dStep;
   const perSample = !k.raspConst;
@@ -803,7 +859,7 @@ function raspBlock(s, inCh, outCh, k) {
         cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i],
         resArr.length === 1 ? resArr[0] : resArr[i],
         shapeArr.length === 1 ? shapeArr[0] : shapeArr[i],
-        sr, c);
+        c);
       G = c[0]; K = c[1]; a0 = c[2]; b2 = c[3]; bH = c[4]; Gh = c[5];
     }
     const x = RASP_IN_RAIL * satKnee((inCh ? inCh[i] : 0) * (dStep === 0 ? drive0 : drive0 + dStep * (i + 1)) / RASP_IN_RAIL);
@@ -859,10 +915,8 @@ const TRIM_ACID = 1.417;
  * of T = I - g*M and w = T^-1 (g*m), m = [0.5, 0, 0, 0]. Every sub-diagonal of
  * T is -g, which the solves below use directly.
  */
-function acidSolve(note, sr, out) {
-  const freq = 440 * Math.pow(2, (note - 69) / 12);
-  const fNorm = Math.min(Math.max(freq / sr, 0.0001), 0.45);
-  const g = Math.tan(Math.PI * fNorm) / ACID_W180;
+function acidSolve(note, out) {
+  const g = svfG(note) / ACID_W180;
   const m0 = 1 + g;
   const cp0 = (-0.5 * g) / m0;
   const m1 = 1 + 2 * g + g * cp0;
@@ -895,7 +949,6 @@ function acidK(res) {
  * trapezoidal state update.
  */
 function acidBlock(s, inCh, outCh, k) {
-  const sr = k.sr;
   const cutoffArr = k.cutoffArr, resArr = k.resArr;
   const drive0 = k.drive0, dStep = k.dStep;
   const cutPerSample = !k.acidCutConst;
@@ -909,7 +962,7 @@ function acidBlock(s, inCh, outCh, k) {
 
   for (let i = 0; i < outCh.length; i++) {
     if (cutPerSample) {
-      acidSolve(cutoffArr[i], sr, c);
+      acidSolve(cutoffArr[i], c);
       g = c[0]; cp0 = c[1]; cp1 = c[2]; cp2 = c[3];
       i0 = c[4]; i1 = c[5]; i2 = c[6]; i3 = c[7];
       w0 = c[8]; w1 = c[9]; w2 = c[10]; w3 = c[11];
@@ -1104,7 +1157,7 @@ function combBlock(s, inCh, outCh, k) {
   let fb = combFb(resArr[0]);
   let sh = shapeArr[0];
   let a = 1 - COMB_DAMP_MAX * (sh < 0 ? 0 : sh > 1 ? 1 : sh);
-  let dT = combTarget(cutoffArr[0], a, sr, maxD);
+  let dT = combTarget(cutoffArr[0], a, maxD);
   // A comb starting from rest jumps straight to its length (no glide from 0).
   if (dS < COMB_MIN_D) dS = dT;
 
@@ -1113,7 +1166,7 @@ function combBlock(s, inCh, outCh, k) {
       sh = shapeArr[i];
       a = 1 - COMB_DAMP_MAX * (sh < 0 ? 0 : sh > 1 ? 1 : sh);
     }
-    if (!cutConst || !shapeConst) dT = combTarget(cutConst ? cutoffArr[0] : cutoffArr[i], a, sr, maxD);
+    if (!cutConst || !shapeConst) dT = combTarget(cutConst ? cutoffArr[0] : cutoffArr[i], a, maxD);
     if (!resConst) fb = combFb(resArr[i]);
     dS += (dT - dS) * glide;
 
@@ -1148,9 +1201,8 @@ function combBlock(s, inCh, outCh, k) {
  * delay ((1 - a)/a samples) so a damped comb still rings in tune
  * (REQ-comb-rings-in-tune), clamped to the line.
  */
-function combTarget(note, a, sr, maxD) {
-  const hz = 440 * Math.pow(2, (note - 69) / 12);
-  let d = sr / hz - (1 - a) / a;
+function combTarget(note, a, maxD) {
+  let d = cutoffAt(PERIOD, note) - (1 - a) / a;
   if (d < COMB_MIN_D) d = COMB_MIN_D;
   else if (d > maxD) d = maxD;
   return d;
@@ -1186,9 +1238,9 @@ const TRIM_DUAL = 1;
  * DUAL's coefficients for (note, res, shape) into out[0..17]: filter 1's
  * [k, a1, a2, a3], filter 2's [k, a1, a2, a3], then the serial blend, the six
  * out weights, the feedback amount, the band-pass scale and filter 2's
- * frequency ratio (the spread).
+ * spread in semitones.
  */
-function dualSolve(note, res, shape, sr, out) {
+function dualSolve(note, res, shape, out) {
   const t = (shape < 0 ? 0 : shape > 1 ? 1 : shape) * 3;
   let seg = t | 0;
   if (seg > 2) seg = 2;
@@ -1200,11 +1252,10 @@ function dualSolve(note, res, shape, sr, out) {
   const a = DUAL_ANCHORS[seg], b = DUAL_ANCHORS[seg + 1];
   const r = res < 0 ? 0 : res > 4.2 ? 4.2 : res;
   const kk = 1 / (SVF_Q_MIN * Math.exp(r * DUAL_Q_LN));
-  const spread = a[7] + (b[7] - a[7]) * f;
   out[0] = kk;
   out[4] = kk;
-  out[17] = Math.pow(2, spread / 12);
-  dualRetune(note, sr, out);
+  out[17] = a[7] + (b[7] - a[7]) * f;
+  dualRetune(note, out);
   for (let q = 0; q < 7; q++) out[8 + q] = a[q] + (b[q] - a[q]) * f;
   const u = r / 4.2;
   out[15] = DUAL_FB_MAX * (u <= 0.5 ? 0 : (u - 0.5) * 2) ** 2;
@@ -1215,16 +1266,13 @@ function dualSolve(note, res, shape, sr, out) {
 
 /**
  * Tune a DUAL set to a cutoff note, keeping its morph and Q (out[0] is k,
- * out[17] filter 2's frequency ratio): the whole of what a modulated cutoff
- * alone needs (REQ-dual-coefficients-hoist-per-block). One pow() for both
- * filters; the ratio carries the spread.
+ * out[17] filter 2's spread): the whole of what a modulated cutoff
+ * alone needs (REQ-dual-coefficients-hoist-per-block).
  */
-function dualRetune(note, sr, out) {
+function dualRetune(note, out) {
   const kk = out[0];
-  const f1 = (440 * Math.pow(2, (note - 69) / 12)) / sr;
-  const f2 = f1 * out[17];
-  const g1 = Math.tan(Math.PI * (f1 < 0.0001 ? 0.0001 : f1 > 0.45 ? 0.45 : f1));
-  const g2 = Math.tan(Math.PI * (f2 < 0.0001 ? 0.0001 : f2 > 0.45 ? 0.45 : f2));
+  const g1 = svfG(note);
+  const g2 = svfG(note + out[17]);
   let a1 = 1 / (1 + g1 * (g1 + kk));
   out[1] = a1; out[2] = g1 * a1; out[3] = g1 * out[2];
   a1 = 1 / (1 + g2 * (g2 + kk));
@@ -1237,7 +1285,6 @@ function dualRetune(note, sr, out) {
  * output fed back through sat() and clipped after.
  */
 function dualBlock(s, inCh, outCh, k) {
-  const sr = k.sr;
   const cutoffArr = k.cutoffArr, resArr = k.resArr, shapeArr = k.shapeArr;
   const drive0 = k.drive0, dStep = k.dStep;
   const perSample = !k.dualConst;
@@ -1245,19 +1292,19 @@ function dualBlock(s, inCh, outCh, k) {
   // are solved once, and each sample only re-tunes the two filters.
   const retuneOnly = perSample && k.dualMixConst;
   const c = perSample ? k.dualTmp : k.dualCoef;
-  if (retuneOnly) dualSolve(cutoffArr[0], resArr[0], shapeArr[0], sr, c);
+  if (retuneOnly) dualSolve(cutoffArr[0], resArr[0], shapeArr[0], c);
   let p1 = s[DUAL_AT], q1 = s[DUAL_AT + 1], p2 = s[DUAL_AT + 2], q2 = s[DUAL_AT + 3];
   let prev = s[DUAL_AT + 4];
 
   for (let i = 0; i < outCh.length; i++) {
     if (retuneOnly) {
-      dualRetune(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i], sr, c);
+      dualRetune(cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i], c);
     } else if (perSample) {
       dualSolve(
         cutoffArr.length === 1 ? cutoffArr[0] : cutoffArr[i],
         resArr.length === 1 ? resArr[0] : resArr[i],
         shapeArr.length === 1 ? shapeArr[0] : shapeArr[i],
-        sr, c);
+        c);
     }
     const drive = dStep === 0 ? drive0 : drive0 + dStep * (i + 1);
     // Drive before, and the feedback from the last output (REQ-dual-reso-adds-feedback).
@@ -1321,7 +1368,6 @@ function runModel(m, s, inCh, outCh, k) {
  * cheaper one.
  */
 function screamBlock(s, inCh, outCh, k) {
-  const sr = k.sr;
   const cutoffConst = k.cutoffConst, gBlock = k.gBlock, cutoffArr = k.cutoffArr;
   const resArr = k.resArr, resStatic = k.resStatic;
   const drive0 = k.drive0, dStep = k.dStep;
@@ -1337,7 +1383,7 @@ function screamBlock(s, inCh, outCh, k) {
   for (let i = 0; i < outCh.length; i++) {
     const res = resStatic ? resArr[0] : resArr[i];
 
-    const g = cutoffConst ? gBlock : poleCoef(cutoffArr[i], sr);
+    const g = cutoffConst ? gBlock : poleCoef(cutoffArr[i]);
 
     // Only when the shape is genuinely being swept (filter-models.md REQ-mix-coefficients-resolve-once-per-block).
     if (!shapeConst) {
@@ -1381,7 +1427,6 @@ function screamBlock(s, inCh, outCh, k) {
 
 /** One block of GROWL — the original recurrence, untouched (ladder-filter.md) — on channel state `s`. */
 function growlBlock(s, inCh, outCh, k) {
-  const sr = k.sr;
   const cutoffConst = k.cutoffConst, gBlock = k.gBlock, cutoffArr = k.cutoffArr;
   const resArr = k.resArr, resStatic = k.resStatic;
   const drive0 = k.drive0, dStep = k.dStep;
@@ -1395,7 +1440,7 @@ function growlBlock(s, inCh, outCh, k) {
     const res = resStatic ? resArr[0] : resArr[i];
 
     // One-pole coefficient: hoisted (constant block) or per-sample.
-    const g = cutoffConst ? gBlock : poleCoef(cutoffArr[i], sr);
+    const g = cutoffConst ? gBlock : poleCoef(cutoffArr[i]);
 
     const x = inCh ? inCh[i] : 0;
     const drive = dStep === 0 ? drive0 : drive0 + dStep * (i + 1);

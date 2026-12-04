@@ -68,6 +68,7 @@ and it is the building block the later band-pass and dual-filter models need.
   block-constant (the scan-with-early-exit of ladder-filter.md
   REQ-filter-coefficients-hoist-per-block, cached across blocks), and per sample
   otherwise, through the same expression, so the two paths are bit-identical.
+  While only the cutoff moves, `k` is still solved once per block.
 - **REQ-svf-trim** — `TRIM_SVF` (0.955) puts SVF on GROWL's level at the
   calibration point (filter-models.md REQ-new-models-match-growl). At the default
   resonance 0.5 SVF reads about 1.6 dB hotter, the round peak at Q ≈ 0.8 that a
@@ -112,9 +113,8 @@ and it is the building block the later band-pass and dual-filter models need.
   block-constant (cached across blocks), and per sample otherwise. When only the
   cutoff moves (a filter envelope, the common case) the morph and Q are solved
   once per block, and each sample only re-tunes the two filters (`dualRetune`:
-  one `pow`, filter 2's frequency a cached ratio of filter 1's, and the two
-  `tan`s). The full solve tunes through the same function, so both paths compute
-  identically. Measured: 41 → 23 µs per voice-block under a moving cutoff.
+  two table reads, filter 2's note being filter 1's plus the spread). The full
+  solve tunes through the same function, so both paths compute identically.
 - **REQ-dual-trim** — `TRIM_DUAL` (1) puts DUAL on GROWL's level at
   the calibration point (filter-models.md REQ-new-models-match-growl): there
   it is LP-LP at Q 0.5, which measures within 0.05 dB of GROWL untrimmed.
@@ -226,11 +226,11 @@ Scenario: A switch into and out of DUAL does not click (filter-models.md REQ-a-s
 - `tests/audio/svf-filter-worklet.test.ts`; the level pin in
   `tests/audio/filter-level-match.test.ts`; the golden hashes stay green.
 - Cost, measured: in the worklet alone SVF is about 0.4x GROWL per voice with a
-  held cutoff and 1.17x with a modulated one (`tan` per sample); through the whole
+  held cutoff and 0.6x with a modulated one; through the whole
   graph at 8 voices, `bench:perf` reads 26.5-26.6 % mean audio load against
   GROWL's 28.2-29.1 %.
 - DUAL: `tests/audio/dual-filter-worklet.test.ts`. Cost in the worklet
-  alone against GROWL: 0.91x per voice held, 1.26x with a modulated cutoff;
+  alone against GROWL: 0.91x per voice held, 1.1x with a modulated cutoff;
   through the whole graph at 8 voices `bench:perf` reads 26.6-26.9 % mean audio
   load against GROWL's 27.6-28.7 %.
 - By ear: a held saw, MODE swept by the LFO; RESO at the top on a bass line;

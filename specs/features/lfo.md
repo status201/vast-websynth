@@ -67,6 +67,10 @@ patch have a filter sweep *and* a vibrato.
   ([sequencer](sequencer.md) REQ-the-spread-stage-engages-off-centre, ADR-023). The
   sampler's per-slot pan uses the same helper ([sampler](sampler.md)
   REQ-each-slot-has-a-channel).
+- **REQ-an-lfo-never-stops** — An LFO runs from boot on, whether or not anything uses
+  it and whether or not a voice sounds. Chrome does not advance an oscillator that
+  nothing reads, so each LFO is also read by a gain at 0 into the destination. Without it
+  a slow or tempo-locked sweep stalls in every rest.
 - **REQ-amplitude-destinations-are-smoothed** — (v2) `amp`, `pan` and `shape`
   (REQ-shape-destination-sweeps-the-pole-mix) are fed through a shared lowpass
   (200 Hz, linear `Q = 0.5`, critically damped), built by `createControlSmoother`.
@@ -135,6 +139,9 @@ patch have a filter sweep *and* a vibrato.
   additive, ADR-005), shape `±1.0`, amp `0.0..2.0` around the VCA's base `1.0`
   (touches silence, never inverts), pan clamped to `±1`, sync `±48` semitones
   (the sync worklet clamps the total to `−24..72`, [oscillator-sync](oscillator-sync.md)).
+  An output is connected to its params only while it drives them
+  ([voice-render-cost](voice-render-cost.md)
+  REQ-an-unused-modulation-source-is-not-connected).
 - **REQ-pulse-is-arbitrated** — (v7) `pulse` is a parameter write, not a summed
   connection, so the one shared `PwmDriver` takes a **source index** and tracks an
   owner:
@@ -233,6 +240,11 @@ Scenario: The summed mod-wheel amount scales every destination's depth
   Given lfo.amount is 0.3 and master.modWheel is 0.5
   When the engine passes the sum 0.8 to the LFO
   Then the active destination's depth is 0.8 of its full-scale value
+# pinned by: tests/audio/lfo.test.ts
+
+Scenario: An unused LFO keeps running (REQ-an-lfo-never-stops, regression)
+  Given an LFO with no destination
+  Then it is read through a gain at 0 that reaches the destination
 # pinned by: tests/audio/lfo.test.ts
 
 Scenario: Amount is clamped at full (edge)
