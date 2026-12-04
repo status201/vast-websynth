@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { createAiPromptButton, type AiPromptRoutes } from '../../src/ui/components/ai-prompt';
-import { buildSongPrompt, buildAuthoringGuide } from '../../src/state/authoring-guide';
+import { createAiPromptButton, createAiPromptOpener, type AiPromptRoutes } from '../../src/ui/components/ai-prompt';
+import { buildSongPrompt, buildPresetPrompt, buildAuthoringGuide } from '../../src/state/authoring-guide';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { Song, DEMO_SONGS } from '../../src/state/song';
 import { expandAuthorSong } from '../../src/state/song-author';
@@ -116,6 +116,24 @@ describe('buildSongPrompt', () => {
   });
 });
 
+describe('buildPresetPrompt (REQ-the-sound-window-is-the-short-version)', () => {
+  it('asks for a sound, with the brief in its SOUND REQUEST section', () => {
+    const brief = 'a glassy bell that decays slowly';
+    const prompt = buildPresetPrompt(bus(), brief);
+    expect(prompt.slice(prompt.indexOf('SOUND REQUEST'), prompt.indexOf('OUTPUT RULES'))).toContain(brief);
+    expect(prompt).toContain('"format": "websynth-preset"');
+    // A sound's parameters only: the song's are ignored when a preset loads.
+    expect(prompt).toContain('- "filter.cutoff": number');
+    expect(prompt).not.toContain('- "transport.bpm": number');
+  });
+
+  it('uses a bracketed placeholder when no brief is given', () => {
+    for (const blank of [undefined, '', '   ']) {
+      expect(buildPresetPrompt(bus(), blank)).toContain('[Describe the sound you want');
+    }
+  });
+});
+
 describe('AI Prompt modal', () => {
   afterEach(() => {
     document.body.innerHTML = '';
@@ -195,14 +213,69 @@ describe('AI Prompt modal', () => {
   });
 });
 
+describe('AI Prompt sound window', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const card = () => document.querySelector<HTMLElement>('[role="dialog"]');
+  /** This window, not the modal stack: earlier tests leave theirs on it. */
+  const isOpen = () => card() !== null && !card()!.parentElement!.classList.contains('hidden');
+
+  it('is the same three steps, without the song extras (REQ-the-sound-window-is-the-short-version)', async () => {
+    createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets: vi.fn() })();
+    await vi.waitFor(() => expect(card()).not.toBeNull());
+
+    const text = card()!.textContent!;
+    for (const step of ['1 · Describe your sound', '2 · Copy this prompt', '3 · Paste the reply here']) {
+      expect(text).toContain(step);
+    }
+    expect(card()!.querySelector('[data-testid="paste-input"]')).not.toBeNull();
+    expect(text).not.toContain('Example');
+    expect(card()!.querySelector(`.${modalStyles.aiConnector!}`)).toBeNull();
+  });
+
+  it('rebuilds the prompt as the brief is typed, and keeps the brief across a close', async () => {
+    const open = createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets: vi.fn() });
+    open();
+    await vi.waitFor(() => expect(card()).not.toBeNull());
+    const brief = card()!.querySelector<HTMLTextAreaElement>('#ai-prompt-brief')!;
+    brief.value = 'a rude brass stab';
+    brief.dispatchEvent(new Event('input'));
+    expect(card()!.querySelector<HTMLTextAreaElement>(`.${modalStyles.aiText!}`)!.value).toContain('a rude brass stab');
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(isOpen()).toBe(false);
+    open();
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    expect(card()!.querySelector<HTMLTextAreaElement>('#ai-prompt-brief')!.value).toBe('a rude brass stab');
+  });
+
+  it('hands a pasted sound to onPresets with the registry warnings, then closes', async () => {
+    const onPresets = vi.fn();
+    createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets })();
+    await vi.waitFor(() => expect(card()).not.toBeNull());
+    const input = card()!.querySelector<HTMLTextAreaElement>('[data-testid="paste-input"]')!;
+    input.value = JSON.stringify({ format: 'websynth-preset', version: 1, name: 'X', params: { 'osc1.invented': 1 } });
+    input.dispatchEvent(new Event('input'));
+    card()!.querySelector<HTMLButtonElement>('[data-testid="paste-confirm"]')!.click();
+
+    await vi.waitFor(() => expect(onPresets).toHaveBeenCalledTimes(1));
+    const parse = onPresets.mock.calls[0]![0] as { ok: boolean; warnings?: string[] };
+    expect(parse.ok).toBe(true);
+    expect(parse.warnings?.join(' ')).toContain('osc1.invented');
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+  });
+});
+
 // The load-bearing half of REQ-the-modal-offers-the-connector: the prompt text must NOT carry the pitch.
 // buildAuthoringGuide is what the MCP server's get_song_format returns, so a
 // connector line there would advertise the tool to an agent already holding it;
 // and in buildSongPrompt it would cost context on every paste to describe a
 // capability that reader lacks. Both are easy to "helpfully" add later.
 describe('the connector pitch stays out of the prompt (REQ-the-modal-offers-the-connector)', () => {
-  it('is absent from buildSongPrompt and buildAuthoringGuide', () => {
-    for (const text of [buildSongPrompt(bus(), 'a brief'), buildAuthoringGuide(bus())]) {
+  it('is absent from every prompt and from buildAuthoringGuide', () => {
+    for (const text of [buildSongPrompt(bus(), 'a brief'), buildPresetPrompt(bus(), 'a brief'), buildAuthoringGuide(bus())]) {
       expect(text).not.toMatch(/mcp/i);
       expect(text).not.toMatch(/connector/i);
     }

@@ -14,6 +14,7 @@ import { HEADER_ICONS } from '../components/header-icons';
 import { UI_ICONS } from '../components/ui-icons';
 import { loadSurface } from '../components/lazy-load-toast';
 import { createPresetPicker } from './preset-pick';
+import { createAiPromptOpener } from '../components/ai-prompt';
 import { createAboutButton } from '../components/about-button';
 import { createBrand } from '../components/brand';
 import { createInfoBadgesButton } from '../components/info-badges-button';
@@ -192,6 +193,17 @@ function buildPresetGroup(
   });
   dropdown.onChange((name) => void pickPreset(name));
 
+  const managerOptions: PresetManagerOptions = {
+    bus,
+    session,
+    onPresetsChanged: refreshPresetOptions,
+    // Bound late: the Song panel sets `importSongBytes` after the header is built.
+    openAiPrompt: createAiPromptOpener('sound', bus, {
+      onSong: (bytes, name) => bridge.importSongBytes(bytes, name),
+      onPresets: (parse) => bridge.openPresetImport(parse),
+    }),
+  };
+
   // One door for everything you can do with a sound — save, export a preset or
   // a bank, import (presets.md REQ-one-door-for-saving). The header stays a single button.
   const saveBtn = createButton({
@@ -199,22 +211,14 @@ function buildPresetGroup(
     icon: HEADER_ICONS.save,
     title: 'Presets — save, export, import',
     testId: 'preset-save',
-    onClick: () => void openPresetManagerModal({
-      bus,
-      session,
-      onPresetsChanged: refreshPresetOptions,
-    }),
+    onClick: () => void openPresetManagerModal(managerOptions),
   });
 
   // The paste door lives in the Song panel but preset imports belong to this
   // manager (and must refresh the dropdown above) — so they meet on the bridge
   // (paste-import.md REQ-paste-confirm-routes-by-kind).
-  bridge.openPresetImport = (parse) => void openPresetManagerModal({
-    bus,
-    session,
-    onPresetsChanged: refreshPresetOptions,
-    initialImport: parse,
-  });
+  bridge.openPresetImport = (parse) =>
+    void openPresetManagerModal({ ...managerOptions, initialImport: parse });
 
   const presetLabel = document.createElement('span');
   presetLabel.className = headerStyles.presetLabel!;

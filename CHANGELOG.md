@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   random over two octaves, thrown left and right by a ping-pong echo. A preset made without arp settings, which is every factory sound
   but cascade and every preset saved before this, now switches the arp off when
   picked. Songs keep and restore their arp exactly as before (#133).
+- **Make sounds with AI.** The Presets window has an **AI Prompt** of its own:
+  describe the sound you want, copy the prompt into any AI, and paste the answer
+  back. You review it before it joins your presets, and you can ask for a whole
+  set at once (#150).
 
 ### Changed
 

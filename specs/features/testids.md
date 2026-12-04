@@ -341,7 +341,8 @@ audio capture:
 presets:                                            # features/presets.md
   preset-manager · preset-mgr-save · preset-mgr-export-preset ·
     preset-mgr-export-bank · preset-mgr-bank-scope-<modified|all> ·
-    preset-mgr-import · preset-mgr-file · preset-mgr-close · preset-toast
+    preset-mgr-import · preset-mgr-file · preset-mgr-ai · preset-mgr-close ·
+    preset-toast
   preset-mgr-delete · preset-delete-step · preset-delete-back ·
     preset-delete-row (data-preset="<name>" — DATA, never spelled in a test)
   preset-import-review · preset-import-row-<name> ·

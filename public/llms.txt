@@ -151,7 +151,8 @@ published as two files you can fetch directly:
   A parameter with `labels` is a CHOICE: its value is the index into that list.
 
 Two other doors serve the same table: the app's Song panel -> "✨ AI Prompt"
-(the complete authoring prompt with the PARAMS table inlined), and the MCP
+(the complete authoring prompt with the PARAMS table inlined; the Presets window
+has the same for a sound), and the MCP
 server above (`get_params` for the JSON catalogue, `get_song_format` /
 `get_preset_format` for the guides).
 

@@ -114,6 +114,22 @@ describe('preset manager import errors', () => {
   });
 });
 
+describe('preset manager AI Prompt row', () => {
+  it('closes the manager, then opens the sound window (ai-prompt.md REQ-one-window-serves-songs-and-sounds)', () => {
+    installLocalStorageMock();
+    document.body.innerHTML = '';
+    const closed = () => byId('preset-manager')!.closest('.hidden') !== null;
+    const closedFirst: boolean[] = [];
+    openPresetManagerModal({
+      bus: bus(), session: new PresetSession(), onPresetsChanged: () => {},
+      openAiPrompt: () => closedFirst.push(closed()),
+    });
+    expect(closed()).toBe(false);
+    byId('preset-mgr-ai')!.click();
+    expect(closedFirst).toEqual([true]);
+  });
+});
+
 describe('preset manager import warnings', () => {
   beforeEach(() => {
     installLocalStorageMock();

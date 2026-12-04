@@ -35,7 +35,7 @@ are [mcp-server](mcp-server.md).
 [presets](presets.md) gave sounds a portable file, but nothing an AI agent could
 author *against*. Three things were missing, and each is a different kind of gap:
 
-1. **No guide.** The ✨ AI Prompt teaches the song format; there was nothing
+1. **No guide.** The ✨ AI Prompt taught the song format; there was nothing
    equivalent for a patch — no file shape, no statement that a preset is a sound
    and not a song, no map from "make me an acid bass" to `filter.resonance` and a
    short `env.fil.decay`.
@@ -106,7 +106,9 @@ passes it.
   without a note fails the docs test rather than reaching an agent unexplained. Both the song and
   preset guides render that table through the shared `paramTable(bus, filter?)`;
   the preset guide passes `isPatchParam`, so a sound's table lists only a
-  sound's parameters.
+  sound's parameters. Two readers get it: an MCP client (`get_preset_format`) and,
+  inside `buildPresetPrompt`, anyone using the Presets window's AI Prompt
+  ([ai-prompt](ai-prompt.md) REQ-the-sound-window-is-the-short-version).
 - **REQ-preset-schemas-are-published** — Both formats are **published** as draft
   2020-12 JSON Schemas under `public/schema/` and named in `public/llms.txt`.
   Like the song schemas they describe the *shape* and deliberately do **not**
@@ -296,8 +298,6 @@ Scenario: Both guides explain every filter model (regression, REQ-preset-guide-i
 
 - A **preset share link** (`#preset=…`), mirroring
   [song-share-link](song-share-link.md).
-- An in-app "✨ Sound Prompt" beside the AI Prompt, copying `buildPresetGuide`
-  for users without an MCP client.
 - Bank files carry no migration path beyond the `version` tag; if `Snapshot`
   stops being a flat `Record<string, number>` this needs
   [ADR-007](../decisions/adr-007-songfile-additive-versioning.md)-style rules.
