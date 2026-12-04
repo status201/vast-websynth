@@ -438,11 +438,20 @@ built `dist/`.
 
 ## Troubleshooting
 
+- **No MIDI on iPhone, iPad or in Safari.** Safari does not support Web MIDI,
+  and neither does any regular browser on iOS. On a Mac, use Chrome, Edge or
+  Firefox. On an iPhone or iPad, a third-party app can add it, such as
+  [MIDIWeb Browser](https://apps.apple.com/app/midiweb-browser/id6757226617),
+  free in the App Store: open VAST in that app instead.
 - **No sound on Bluetooth speakers (Windows).** If VAST goes quiet after
   another tab or app played audio, while the scope still moves, switch the
   speaker off and on (or reconnect it in Windows). It is a Windows Bluetooth
   issue that silences live browser audio in every browser; reloading VAST does
   not help.
+- **Touches drop out with three or more fingers (Windows 11).** Windows uses
+  three- and four-finger touches for its own gestures, so holding two keys while
+  you turn a knob or draw a wave may not work. Turn off **Three- and four-finger
+  touch gestures** in Settings → Bluetooth & devices → Touch.
 
 ## Project layout
 
