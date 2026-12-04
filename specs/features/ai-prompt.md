@@ -1,9 +1,9 @@
-# AI Prompt (generate a song with AI)
+# AI Prompt (generate a song or a sound with AI)
 
 ```yaml
 id: ai-prompt
 status: implemented
-version: 9
+version: 10
 owner: ui
 related:
   - song-mode
@@ -12,13 +12,17 @@ related:
   - architecture
   - webrtc-sync
   - mcp-server
+  - presets
+  - preset-authoring
 source:
-  - src/state/authoring-guide.ts          # buildAuthoringGuide + buildSongPrompt (pure, no song.ts)
-  - src/ui/components/ai-prompt.ts        # createAiPromptButton + the open/close lifecycle
+  - src/state/authoring-guide.ts          # buildAuthoringGuide + buildSongPrompt + buildPresetPrompt (pure, no song.ts)
+  - src/ui/components/ai-prompt.ts        # createAiPromptOpener (the open/close lifecycle) + createAiPromptButton
   - src/ui/components/ai-prompt-modal.ts  # buildModal — the modal body, loaded on click
+  - src/ui/components/ai-prompt-kinds.ts  # what differs between the song and the sound window
   - src/ui/clipboard.ts                   # copyText / flashCopied (shared clipboard util)
   - src/ui/styles/modal.module.css        # .aiText / .aiBrief / .aiActions
   - src/ui/panels/song-panel.ts           # mounts the ✨ AI Prompt button in the io row
+  - src/ui/shell/header.ts                # the sound window's opener, handed to the preset manager
   - public/schema/websynth-song-author.schema.json  # author-dialect schema (cited by the prompt)
   - public/llms.txt                       # discovery pointer for crawling agents
 ```
@@ -49,8 +53,11 @@ Version 3 makes the **compact authoring dialect** (see
 only the strongest LLMs reliably emit the full canonical grids, while the dialect
 is ~40 lines. The prompt-building logic moved to the pure
 `src/state/authoring-guide.ts` (importing only `params.ts`/`patterns.ts`, never
-`song.ts`) so the MCP server's Node bundle can serve the same guide;
-`ai-prompt.ts` keeps the modal and re-exports `buildSongPrompt`.
+`song.ts`) so the MCP server's Node bundle can serve the same guide.
+
+A **sound** gets the same window from the Presets manager
+([presets](presets.md) REQ-one-door-for-saving), with the sound guide in the
+prompt. It is one window with two sets of wording, not a second window.
 
 ## Requirements
 
@@ -174,11 +181,30 @@ is ~40 lines. The prompt-building logic moved to the pure
 - **REQ-the-modal-body-loads-on-click** — **The modal body loads on click**
   ([runtime-performance](runtime-performance.md)
   REQ-boot-cost-matches-the-request). `ai-prompt.ts` keeps the button and the
-  open/close lifecycle; `ai-prompt-modal.ts` (`buildModal`, with the paste fragment
-  it embeds) is fetched alongside the guide on the first click, and either
-  rejecting is the same one report ([lazy-load-failure](lazy-load-failure.md)).
+  open/close lifecycle; `ai-prompt-modal.ts` (`buildModal`, with the guide and the
+  paste fragment it imports) is fetched on the first click through `loadSurface`,
+  so a part that will not load is one report
+  ([lazy-load-failure](lazy-load-failure.md)).
   It is **not** warmed on idle: the round trip needs an AI, so offline the modal
   has nothing to offer.
+
+- **REQ-one-window-serves-songs-and-sounds** — The AI Prompt window comes in two
+  kinds, `song` and `sound`, built by one `buildModal` and one open/close
+  lifecycle. What differs is data: the `AI_PROMPTS` table, one entry per kind,
+  and `buildModal` never branches on the kind. Both are the numbered round trip
+  (REQ-the-prompt-modal-is-a-numbered-round-trip) and both take **any** payload
+  back: a preset or bank opens the import review, a song loads as a song, from
+  either window. Each window keeps its typed brief while the page is open.
+
+- **REQ-the-sound-window-is-the-short-version** — The sound window has only the
+  three steps. It has no example buttons (the guide's QUICKSTART is a complete
+  preset, and Export preset sits one window away) and no connector aside: that
+  aside promises a round trip without copy-paste, which an agent can keep for a
+  song by answering with a share link, and a sound has no share link. Its prompt
+  (`buildPresetPrompt`) is the intro, a `SOUND REQUEST` section that follows
+  REQ-the-modal-leads-with-a-brief-field and
+  REQ-an-empty-brief-shows-a-placeholder, and the sound guide
+  ([preset-authoring](preset-authoring.md) REQ-preset-guide-is-generated).
 
 ## Technical design
 
@@ -190,17 +216,20 @@ is ~40 lines. The prompt-building logic moved to the pure
   `window.location.origin` when available, else `''`.
 - `buildSongPrompt(bus: ParamBus, brief?: string): string` — pure prompt builder:
   intro + `SONG REQUEST` (the brief, or a bracketed placeholder) + the guide.
-  Lives in `authoring-guide.ts`, and that is the only place it is exported from —
-  `ai-prompt.ts` reaches it through a lazy `await import(...)` and injects it into
-  its local `buildModal`; tests import it from `authoring-guide` directly.
+  Lives in `authoring-guide.ts`, and that is the only place it is exported from.
+- `buildPresetPrompt(bus: ParamBus, brief?: string): string` — the same for a
+  sound: intro + `SOUND REQUEST` + `buildPresetGuide`.
+- `createAiPromptOpener(kind: AiPromptKind, bus: ParamBus, routes: AiPromptRoutes): () => void`
+  — the lazily-built window of one kind, and the function that opens it (reuses
+  the `Modal` classes + Escape/backdrop close). Created once per place that offers
+  it, so the window and its brief outlive a close.
 - `createAiPromptButton(bus: ParamBus, routes: AiPromptRoutes): HTMLButtonElement`
-  — the `✨ AI Prompt` button + lazily-built modal (reuses the `Modal` lifecycle
-  classes + Escape/backdrop close, like `record-sound-modal`). `AiPromptRoutes` is
+  — the Song panel's `✨ AI Prompt` button over the `song` opener. `AiPromptRoutes` is
   `Pick<PasteImportOptions, 'onSong' | 'onPresets'>` (v4, REQ-the-prompt-modal-is-a-numbered-round-trip).
 
 Modal wiring: an editable brief `<textarea>` (`.aiBrief`) sits above the read-only
 prompt `<textarea>` (`.aiText`); an `input` listener rebuilds the prompt value via
-`buildSongPrompt(bus, brief.value)`. **Copy Prompt** copies the live prompt value
+the kind's `buildPrompt(bus, brief.value)`. **Copy Prompt** copies the live prompt value
 (so the brief is always included). **Copy Example JSON** / **Download Example** use
 `Song.toJSON` / `Song.download` of `DEMO_SONGS['Mordor']`.
 
@@ -233,15 +262,20 @@ prepends the intro + SONG REQUEST.
   `DRUM_TRACK_COUNT`/`SAMPLER_SLOT_COUNT` (state/patterns). It must **never**
   import `song.ts` (whose `import.meta.glob` demo registration would poison the
   MCP server's Node bundle — same constraint as `song-author.ts`).
-- `src/ui/components/ai-prompt.ts` — the modal. Lazily imports `buildSongPrompt`
-  from the guide (and does **not** re-export it), plus `Song`/`DEMO_SONGS` (state/song) for the
-  example buttons. The clipboard helpers `copyText` / `flashCopied` are imported
+- `src/ui/components/ai-prompt-kinds.ts` — the `AI_PROMPTS` table. Imports the two
+  prompt builders, plus `Song`/`DEMO_SONGS` (state/song) for the song's example
+  buttons. Only the lazy modal imports it.
+- `src/ui/components/ai-prompt-modal.ts` — the modal body. The clipboard helpers
+  `copyText` / `flashCopied` are imported
   from the shared `src/ui/clipboard.ts` (extracted verbatim so the WiFi pair
   modal can reuse them — see [webrtc-sync.md](webrtc-sync.md)).
 - `src/ui/styles/modal.module.css` — `.aiBrief` (small editable textarea) + a small
   label, matching `.aiText` tokens.
 - `src/ui/panels/song-panel.ts` — appends `createAiPromptButton(bus, pasteRoutes)`
   to the io row, passing the *same* routes object its Paste button uses.
+- `src/ui/shell/header.ts` — creates the `sound` opener over the bridge's
+  `importSongBytes` / `openPresetImport` and hands it to the preset manager, whose
+  AI Prompt row closes the manager before opening it.
 - `src/ui/components/paste-import.ts` — the embedded step 3 (v4).
 
 ### Persistence
@@ -330,6 +364,31 @@ Scenario: The prompt text never mentions the connector (v6, REQ-the-modal-offers
   And so get_song_format cannot advertise the tool its own caller is holding,
       and a pasted prompt costs no context describing a capability its reader lacks
 # pinned by: tests/ui/ai-prompt.test.ts
+
+Scenario: The sound prompt asks for a sound (REQ-the-sound-window-is-the-short-version)
+  When buildPresetPrompt(bus, brief) is generated
+  Then the brief appears under SOUND REQUEST, or a bracketed placeholder when it is blank
+  And the prompt teaches the websynth-preset format and lists only a sound's parameters
+# pinned by: tests/ui/ai-prompt.test.ts
+
+Scenario: The sound window is the same round trip, without the extras (REQ-the-sound-window-is-the-short-version)
+  When the sound window is opened
+  Then it has the three numbered steps and the paste fragment
+  And it has no example buttons and no connector aside
+# pinned by: tests/ui/ai-prompt.test.ts
+
+Scenario: An AI's sound goes from the Presets window to the Preset menu (REQ-one-window-serves-songs-and-sounds)
+  Given the Presets window is open
+  When AI Prompt is chosen and a preset in a fenced reply is pasted and confirmed
+  Then the AI Prompt window closes and the import review lists that sound
+  And after Import it is in the Preset menu
+# pinned by: e2e/paste-import.spec.ts, tests/ui/preset-manager-modal.test.ts (the row closes the manager first)
+
+Scenario: A song pasted into the sound window still loads (edge, REQ-one-window-serves-songs-and-sounds)
+  Given the sound window is open
+  When a song is pasted and confirmed
+  Then the song loads and the window closes
+# pinned by: e2e/paste-import.spec.ts
 ```
 
 ## Tests & verification

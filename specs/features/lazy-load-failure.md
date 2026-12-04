@@ -163,7 +163,7 @@ to the same size before and after).
 **Where the trigger wants named exports from a module whose other exports it
 must not pull in, keep the destructure inside the `import()` expression** —
 return the binding out of the `try` instead of assigning into one declared above
-it (the AI Prompt, the one trigger shaped like this):
+it:
 
 ```ts
 async function loadThing(): Promise<Thing | null> {
@@ -179,9 +179,11 @@ async function loadThing(): Promise<Thing | null> {
 
 `const { x } = await import(…)` is the form rollup can shake the module's other
 exports against; hoisting the binding and destructuring by assignment re-attaches
-the whole namespace (measured: it dragged `buildPresetGuide` in behind the AI
-Prompt button). The `npm run build` chunk table is where that shows up; nothing
-else catches it.
+the whole namespace. The `npm run build` chunk table is where that shows up;
+nothing else catches it. Simpler still, when the surface has a lazy body of its
+own: import the module **statically from that body**, which rollup shakes by
+itself, and leave the trigger in the canonical shape (the AI Prompt and its
+authoring guide).
 
 ### Layer touchpoints & ordering
 

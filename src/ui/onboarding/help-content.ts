@@ -510,6 +510,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>Export bank</strong> — many sounds in one file. It offers just the ones you ' +
       'have made or changed (worked out by comparing against the factory sounds), or all of them.</li>' +
       '<li><strong>Import</strong> — read either kind back in.</li>' +
+      '<li><strong>AI Prompt…</strong> — describe a sound, copy the prompt into any AI, and paste ' +
+      'its answer back.</li>' +
       '<li><strong>Delete or revert…</strong> — remove a sound you saved, or put an edited ' +
       'factory sound back the way it shipped.</li>' +
       '</ul>' +

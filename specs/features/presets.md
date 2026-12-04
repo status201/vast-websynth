@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 23
+version: 24
 owner: core
 related:
   - architecture
@@ -12,6 +12,7 @@ related:
   - demo-library           # the shelf REQ-a-songs-sound-is-a-selectable-entry exists to make auditionable
   - param-reset-baseline
   - paste-import
+  - ai-prompt
   - preset-authoring
   - dialog
   - runtime-performance
@@ -187,9 +188,11 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   at any time, so it can never go stale or need migrating. Export-bank offers
   this set by default and "all" as the alternative.
 - **REQ-one-door-for-saving** — **One door.** The header Save button (testid
-  `preset-save`, unchanged) opens the **preset manager** modal offering exactly
-  four actions: *Save current sound*, *Export preset*, *Export bank*, *Import*.
-  Export-preset exports the **live** sound (what you currently hear) under the
+  `preset-save`) opens the **preset manager** modal offering
+  six actions: *Save current sound*, *Export preset*, *Export bank*, *Import*,
+  *AI Prompt* ([ai-prompt](ai-prompt.md) REQ-one-window-serves-songs-and-sounds)
+  and *Delete or revert*.
+  Export-preset exports the **live** sound under the
   session's name — the same thing Save would store — so the two actions can
   never disagree. A name is at most 50 characters at every door — the Save
   prompt, an import, the store itself ([untrusted-input](untrusted-input.md)
@@ -354,9 +357,8 @@ preset-session.ts:  # PURE: no localStorage, no DOM
 createPresetPicker(deps)  # src/ui/shell/preset-pick.ts — the header pick
 
 openPresetManagerModal(opts)  # src/ui/components/preset-manager-modal.ts
-  # opts: { bus, session, onPresetsChanged(): void, initialImport?: PresetParse }
-  # initialImport opens on the review step (or on home showing the parse errors) —
-  # the paste door's entry point (paste-import.md REQ-paste-confirm-routes-by-kind)
+  # opts: { bus, session, onPresetsChanged(): void, openAiPrompt(): void, initialImport?: PresetParse }
+  # initialImport: the paste door's entry (paste-import.md REQ-paste-confirm-routes-by-kind)
 ```
 
 `setActive` deliberately does **not** clear `songSound`: picking a preset is the

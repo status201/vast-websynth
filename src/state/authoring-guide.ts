@@ -37,10 +37,6 @@ import {
   MIN_MOTION_TRACK_COUNT,
 } from './patterns';
 
-/** Stand-in for the SONG REQUEST section when the user typed no brief. */
-const REQUEST_PLACEHOLDER =
-  '[Describe the song you want — style, length, mood, structure, references…]';
-
 /**
  * Resolve the origin the schema URLs are cited from. Explicit `origin` wins
  * (the MCP server passes one); otherwise the live `window.location.origin`,
@@ -468,7 +464,7 @@ Cells are default-sparse: a seq step keeps "on"/"note"/"velocity"/"gate"; a dead
  * preset is a sound, not a song: same PARAMS machinery, narrowed to the patch
  * parameters (`isPatchParam`), with the two file shapes and the sound-design
  * knowledge an agent needs to hit a named timbre. Served by the MCP server's
- * `get_preset_format`.
+ * `get_preset_format` and, inside `buildPresetPrompt`, by the Presets window.
  */
 export function buildPresetGuide(bus: ParamBus, origin?: string): string {
   const o = resolveOrigin(origin);
@@ -551,17 +547,33 @@ ${paramTable(bus, isPatchParam)}`;
 }
 
 /**
- * Build the copyable AI prompt: intro + the user's creative brief (or a
- * bracketed placeholder) + the format guide. The parameter table inside the
- * guide is generated from the live ParamBus registry so it always matches
- * `registerDefaults()`.
+ * The copyable prompt around a guide: an intro naming what to write, the user's
+ * creative brief (or a bracketed placeholder when they typed none), the guide.
  */
-export function buildSongPrompt(bus: ParamBus, brief?: string): string {
-  const request = brief && brief.trim() ? brief.trim() : REQUEST_PLACEHOLDER;
-  return `You are generating a song file for the WebSynth (VAST G1-J8) browser synthesizer.
+function requestPrompt(
+  ask: { file: string; noun: string; details: string }, brief: string | undefined, guide: string,
+): string {
+  const request = brief?.trim() || `[Describe the ${ask.noun} you want — ${ask.details}…]`;
+  return `You are generating a ${ask.file} for the WebSynth (VAST G1-J8) browser synthesizer.
 
-SONG REQUEST
+${ask.noun.toUpperCase()} REQUEST
 ${request}
 
-${buildAuthoringGuide(bus)}`;
+${guide}`;
+}
+
+/** The AI Prompt for a song (ai-prompt.md). */
+export function buildSongPrompt(bus: ParamBus, brief?: string): string {
+  return requestPrompt(
+    { file: 'song file', noun: 'song', details: 'style, length, mood, structure, references' },
+    brief, buildAuthoringGuide(bus),
+  );
+}
+
+/** The AI Prompt for a sound (ai-prompt.md REQ-the-sound-window-is-the-short-version). */
+export function buildPresetPrompt(bus: ParamBus, brief?: string): string {
+  return requestPrompt(
+    { file: 'sound preset (a JSON file of settings, not audio)', noun: 'sound', details: 'instrument, character, how it moves, references' },
+    brief, buildPresetGuide(bus),
+  );
 }

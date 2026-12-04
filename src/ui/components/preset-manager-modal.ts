@@ -36,6 +36,8 @@ export interface PresetManagerOptions {
   session: PresetSession;
   /** Refresh the header dropdown after the stored set changes. */
   onPresetsChanged: () => void;
+  /** Open the AI Prompt's sound window (ai-prompt.md REQ-one-window-serves-songs-and-sounds). */
+  openAiPrompt: () => void;
   /**
    * Open straight on the import review step with an already-parsed payload —
    * what the paste door hands over (paste-import.md REQ-paste-confirm-routes-by-kind). A failed parse
@@ -104,12 +106,17 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
     'Read a preset or bank file. You review what lands before anything is written.',
     'preset-mgr-import',
   );
+  const aiRow = chooserRow(
+    'AI Prompt…',
+    'Describe a sound and let any AI make it. You review it before anything is written.',
+    'preset-mgr-ai',
+  );
   const deleteRow = chooserRow(
     'Delete or revert…',
     'Remove a sound you saved, or put an edited factory preset back. What you hear is not touched.',
     'preset-mgr-delete',
   );
-  rows.append(saveRow, exportPresetRow, exportBankRow, importRow, deleteRow);
+  rows.append(saveRow, exportPresetRow, exportBankRow, importRow, aiRow, deleteRow);
   home.appendChild(rows);
 
   // Bank scope — which presets the bank export includes (REQ-modified-is-computed-not-tracked).
@@ -213,6 +220,11 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
   });
 
   importRow.addEventListener('click', () => fileInput.click());
+  // The reply comes back through `initialImport`, in a fresh manager.
+  aiRow.addEventListener('click', () => {
+    modal.close();
+    opts.openAiPrompt();
+  });
   deleteRow.addEventListener('click', () => showManage());
 
   // ================= step 3: delete / revert =================

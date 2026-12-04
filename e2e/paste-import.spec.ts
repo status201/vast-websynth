@@ -132,6 +132,42 @@ test('the AI Prompt modal embeds the same paste step', async ({ page }) => {
   expect(await busGet(page, 'transport.bpm')).toBe(137);
 });
 
+// ai-prompt.md REQ-one-window-serves-songs-and-sounds — the Presets window's own AI Prompt.
+test.describe('the AI Prompt for a sound', () => {
+  const openSoundPrompt = async (page: import('@playwright/test').Page): Promise<void> => {
+    await gotoAndStart(page);
+    await page.getByTestId('preset-save').click();
+    await page.getByTestId('preset-mgr-ai').click();
+    await expect(page.getByRole('dialog', { name: 'Generate a sound with AI' })).toBeVisible();
+    await expect(page.getByTestId('preset-manager')).not.toBeAttached();
+  };
+
+  test('a pasted sound goes through the review into the Preset menu', async ({ page }) => {
+    await openSoundPrompt(page);
+    await page.getByTestId('paste-input').fill(asReply({
+      format: 'websynth-preset', version: 1, name: 'AI Glass', params: { 'filter.cutoff': 88 },
+    }));
+    await page.getByTestId('paste-confirm').click();
+
+    await expect(page.getByTestId('preset-import-row-AI Glass')).toBeVisible();
+    await expect(page.getByTestId('paste-input')).toBeHidden();
+    await page.getByTestId('preset-import-confirm').click();
+
+    const select = page.getByTestId('preset-select');
+    await select.click();
+    await select.getByText('AI Glass', { exact: true }).click();
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBe(88);
+  });
+
+  test('a song pasted there still loads', async ({ page }) => {
+    await openSoundPrompt(page);
+    await page.getByTestId('paste-input').fill(asReply(SONG));
+    await page.getByTestId('paste-confirm').click();
+    await expect(page.getByTestId('paste-input')).toBeHidden();
+    expect(await busGet(page, 'transport.bpm')).toBe(137);
+  });
+});
+
 /**
  * paste-import.md REQ-a-dropped-file-takes-the-paste-routes — a real File through a
  * real DataTransfer, dispatched where the browser would: on the page. Left
