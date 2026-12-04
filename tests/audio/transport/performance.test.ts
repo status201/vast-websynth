@@ -320,6 +320,20 @@ describe('Performance.setTapeStop', () => {
     expect(timer.running).toBe(false);
   });
 
+  it('lands on a tempo set during the recovery (REQ-tape-stop-ramps-bpm-and-pitch, regression)', () => {
+    now = 1000;
+    stubNow();
+    const { perf, clock, bus, timer } = makePerf();
+    perf.setTapeStop(true);
+    finish(timer);
+    perf.setTapeStop(false);
+    now += 100;
+    timer.fire();
+    bus.set('transport.bpm', 90);
+    finish(timer);
+    expect(clock.bpm).toBe(90);
+  });
+
   it('gates the clock ramp while slaved: pitch bends but the clock is never set', () => {
     now = 1000;
     stubNow();

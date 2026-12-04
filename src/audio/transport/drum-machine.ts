@@ -362,14 +362,17 @@ export class DrumMachine {
   private playFill(s: number, n: number, when: number): void {
     const half = Math.max(1, Math.round(n / 2));
     const rollStart = n - Math.max(1, Math.round(n / 4));
-    if (s % half === 0) this.fire(0, when, 0.85); // kick anchor
+    const hit = (track: number, velocity: number): void => {
+      if (!this.muted[track]) this.fire(track, when, velocity);
+    };
+    if (s % half === 0) hit(0, 0.85); // kick anchor
     if (s >= rollStart) {
       const tom = 4 + Math.min(2, s - rollStart); // L→M→H tom roll
-      this.fire(tom, when, 0.95);
-      if (s === n - 1) this.fire(7, when, 0.9); // clap accent on the bar's last step
+      hit(tom, 0.95);
+      if (s === n - 1) hit(7, 0.9); // clap accent on the bar's last step
     } else {
-      this.fire(1, when, 0.5 + 0.45 * (s / Math.max(1, rollStart - 1))); // snare ramp
-      if (s % 2 === 0) this.fire(2, when, 0.35); // hats
+      hit(1, 0.5 + 0.45 * (s / Math.max(1, rollStart - 1))); // snare ramp
+      if (s % 2 === 0) hit(2, 0.35); // hats
     }
   }
 }

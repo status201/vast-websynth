@@ -9,6 +9,7 @@
 import type { ParamBus } from '../state/params';
 import { masterLevel } from '../state/master-level';
 import { delay, withTimeout } from '../utils/async';
+import { RAMP_MEDIUM } from './param-utils';
 import { type IosAudioSession, shouldResumeContext } from './ios-audio-session';
 import type { MediaSessionKeepAlive } from './media-session';
 
@@ -110,8 +111,19 @@ export class AudioLifecycle {
     this.autoplayAllowedFlag = this.ctx.state === 'running';
   }
 
-  /** Whether the context has ever been running — the master-volume gate reads it. */
-  get hasRun(): boolean { return this.everRan; }
+  /**
+   * `master.volume` or `master.expression` moved. Inert until the first fade-in is
+   * scheduled (REQ-nothing-is-audible-before-the-first-start): any earlier write
+   * would undo the seeded silence, and that fade reads the bus itself. During a
+   * fade the glide waits for its end: a linear ramp lands on its own value whatever
+   * is scheduled inside it, so a glide from now would be lost.
+   */
+  retargetMaster(): void {
+    if (this.fadeInFrom === -Infinity) return;
+    const level = masterLevel(this.bus.get('master.volume'), this.bus.get('master.expression'));
+    const at = Math.max(this.ctx.currentTime, this.fadeInFrom + RESUME_FADE_S);
+    this.master.gain.setTargetAtTime(level, at, RAMP_MEDIUM);
+  }
 
   /**
    * Last word on the autoplay verdict (REQ-the-gesture-is-required-only-when-required): Engine calls this at the

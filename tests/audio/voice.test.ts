@@ -134,6 +134,21 @@ describe('Voice filter key tracking', () => {
     expect(stepped(cutoff)).toBe(84);
   });
 
+  // key-tracking.md REQ-keytrack-lands-at-note-on (regression): a note scheduled
+  // ahead held the cutoff it was scheduled with, and put its voice back on it.
+  it('re-lands notes scheduled ahead when the cutoff or key tracking changes', async () => {
+    const { voice, cutoff } = await build();
+    voice.setFilterCutoff(40);
+    voice.setFilterKeytrack(0.5);
+    voice.noteOn(72, 0.8, 0.05);
+    voice.noteOn(48, 0.8, 0.08);
+    cutoff.setValueAtTime.mockClear();
+    voice.setFilterCutoff(100);
+    expect(cutoff.setValueAtTime.mock.calls).toEqual([[106, 0.05], [94, 0.08]]);
+    voice.setFilterKeytrack(0);
+    expect(cutoff.setValueAtTime.mock.calls.slice(2)).toEqual([[100, 0.05], [100, 0.08]]);
+  });
+
   it('is a no-op at its default, whatever the note (REQ-four-filter-params)', async () => {
     const { voice, cutoff } = await build();
     voice.setFilterCutoff(90);

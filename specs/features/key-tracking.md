@@ -3,7 +3,7 @@
 ```yaml
 id: key-tracking
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - ladder-filter
@@ -57,7 +57,8 @@ feature is one addition in semitone space.
   **instantly at `noteOn`** (`setValueAtTime` at the note's start time), not
   ramped: a glide from the previous note's cutoff would whoop. A change to
   `filter.cutoff` or `filter.keytrack` while a note is held **ramps** (`rampTo`,
-  `RAMP_FAST`) like any knob drag.
+  `RAMP_FAST`) like any knob drag. Notes already scheduled ahead are re-landed at the
+  new value, or each would put its voice back on the old one.
 - **REQ-keytrack-is-clamped-to-range** — The result is clamped to the worklet's
   `cutoffNote` range, so an extreme note × full tracking cannot push the
   coefficient past Nyquist. (The worklet clamps internally too; this keeps the
@@ -138,6 +139,12 @@ Scenario: Turning the knob under a held note recomputes immediately
   Given a note is sounding and filter.keytrack is 0
   When the user drags KEYTRK to 1
   Then the held voice ramps to the keytracked value without a re-trigger
+# pinned by: tests/audio/voice.test.ts
+
+Scenario: A note scheduled ahead follows a later cutoff change (REQ-keytrack-lands-at-note-on, regression)
+  Given keytrack is 0.5 and a sequenced note is scheduled 80 ms ahead
+  When a preset sets keytrack to 0 and the cutoff to 100
+  Then the note lands at 100, and its voice does not return to the old cutoff
 # pinned by: tests/audio/voice.test.ts
 
 Scenario: An extreme note cannot exceed the cutoff range (edge)

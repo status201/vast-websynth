@@ -196,11 +196,9 @@ playing. The tab sits between Sampler and Song.
   driver bypasses the rAF throttle. The Worker spawns on the timer's first `start()`.
 - **REQ-a-jump-moves-motion-when-heard** — `clock.onSeek` announces a jump (a seek or a
   loop wrap) up to a look-ahead early, so the latched cells govern until the next tick's
-  time and the new position from there. The old position's cells never run past it
-  ([transport-position](transport-position.md) REQ-motion-baselines-survive-a-seek). It
-  **must not** call `restoreBaselines()`: that would snap every param and then
-  re-capture baselines from automated values, losing the user's sound on stop.
-  Copying `onStop`'s reset here is a data-losing bug.
+  time and the new position from there. The old position's cells never run past it. It
+  **must not** call `restoreBaselines()` ([transport-position](transport-position.md)
+  REQ-motion-baselines-survive-a-seek).
 
 ### Song format
 
@@ -573,15 +571,6 @@ Scenario: A loop wrap keeps the sweep moving (REQ-a-jump-moves-motion-when-heard
   When frames run between the announcement and the wrap
   Then the value keeps following the bar's last cells
   And the loop's first cell takes over only when it sounds
-# pinned by: tests/audio/transport/motion-machine.test.ts
-
-Scenario: A seek keeps the baselines (REQ-a-jump-moves-motion-when-heard)
-  Given motion drove filter.cutoff away from its saved value
-  When the playhead is seeked mid-play
-  Then cutoff jumps to the curve's value at the new position when it is heard,
-       instead of gliding from the old anchor
-  And the recorded baseline is untouched — stopping afterwards still restores the
-       ORIGINAL pre-play value, not an automated one
 # pinned by: tests/audio/transport/motion-machine.test.ts
 
 Scenario: A cached anchor set still sees an edit (REQ-the-motion-frame-loop-allocates-nothing, regression)

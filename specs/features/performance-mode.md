@@ -3,7 +3,7 @@
 ```yaml
 id: performance-mode
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - architecture
@@ -115,7 +115,9 @@ differ only by live-applied scope fps + fftSize).
   guarantee the loop comes back. Note: the [motion
   sequencer](motion-sequencer.md)'s write loop also throttles to the profile
   `fps`, but it reads it **once at boot** (`EngineOptions.motionFps`) — a tier
-  change updates it on reload only (accepted: it is a cost cap, not a visual).
+  change updates it on reload only (accepted: it is a cost cap, not a visual). Its
+  throttle leaves a few ms of slack, or a frame landing just early would be dropped
+  and the loop would miss its rate.
   Being a cost cap and not a visual is also why that loop does **not** pause
   while the tab is hidden the way the scope does: the same `fps` governs its
   worker-backed hidden-document driver, so automation runs at one rate either
@@ -303,6 +305,12 @@ Scenario: Changing fps + fftSize applies live; only audio boundaries need a relo
   When the user picks 'weak'
   Then the reload hint and Reload button show
 # pinned by: tests/ui/perf-settings.test.ts
+
+Scenario: The motion loop reaches its tier's rate (REQ-scope-fps-and-fft-apply-live, regression)
+  Given a 60 Hz display, whose frames are 16 or 17 whole milliseconds apart
+  When the motion loop runs at 60, 30 and 15 fps
+  Then it evaluates 60, 30 and 15 times a second
+# pinned by: tests/audio/transport/motion-machine.test.ts
 
 Scenario: The pref is not a sound parameter
   Given the pref is changed

@@ -108,6 +108,20 @@ describe('DrumMachine', () => {
     rnd.mockRestore();
   });
 
+  it('leaves muted tracks silent and unreported in a fill (REQ-fill-plays-a-roll, regression)', () => {
+    const perf = createPerfStub();
+    const { clock, dm, spies } = build(perf);
+    const reported: number[] = [];
+    dm.onHit((t) => reported.push(t));
+    dm.setEnabled(true);
+    dm.setTrackMute(0, true);
+    perf.fillActive = true;
+    clock.fireTicks(16);
+    expect(spies[0]).not.toHaveBeenCalled();
+    expect(reported).not.toContain(0);
+    expect(spies[1]).toHaveBeenCalled(); // the rest of the fill still plays
+  });
+
   it('plays the fill cascade instead of the pattern when fillActive', () => {
     const perf = createPerfStub();
     const { clock, patterns, dm, spies } = build(perf);

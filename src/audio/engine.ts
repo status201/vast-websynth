@@ -12,7 +12,6 @@ import { LimiterNode } from './limiter/node';
 import { createSynthChain, createDrumChain, createSamplerChain } from './effects/fx-chain';
 import { CompressorNode } from './compressor/node';
 import { ParamBus, registerDefaults, DEFAULT_NOTE_SOURCE, type NoteSource } from '../state/params';
-import { masterLevel } from '../state/master-level';
 import { rampTo, RAMP_FAST, RAMP_MEDIUM } from './param-utils';
 import { forceStereo } from './stereo';
 import { DISCONNECT_DELAY_MS, butterworth } from './effects/effect';
@@ -952,22 +951,10 @@ export class Engine {
     this.masterLimit.bind(bus, 'fx.master.limit');
 
     // Master
-    bus.subscribe('master.volume', (x) => {
-      // Inert until audio has actually started (audio-lifecycle.md REQ-nothing-is-audible-before-the-first-start). This
-      // subscription fires on registration and again for every boot-patch /
-      // session-restore write, all of which land before the first start — and any
-      // one of them would undo the seeded silence on a context the browser
-      // created running. `fadeInMaster()` reads the bus at fade time, so the
-      // first ramp lands on whatever the knob says by then; nothing is lost.
-      if (!this.lifecycle.hasRun) return;
-      rampTo(this.master.gain, masterLevel(x, this.bus.get('master.expression')), this.ctx, RAMP_MEDIUM);
-    });
     // CC11 rides inside the volume (midi-input.md REQ-cc11-is-expression) —
     // the same gain, the same gate, the same law.
-    bus.subscribe('master.expression', (e) => {
-      if (!this.lifecycle.hasRun) return;
-      rampTo(this.master.gain, masterLevel(this.bus.get('master.volume'), e), this.ctx, RAMP_MEDIUM);
-    });
+    bus.subscribe('master.volume', () => this.lifecycle.retargetMaster());
+    bus.subscribe('master.expression', () => this.lifecycle.retargetMaster());
     bus.subscribe('master.pitchBend', (x) => {
       rampTo(this.pitchBend.offset, x * PITCH_BEND_RANGE_CENTS, this.ctx, RAMP_FAST);
     });

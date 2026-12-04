@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { MotionMachine } from '../../../src/audio/transport/motion-machine';
 import { Arrangement } from '../../../src/audio/transport/arrangement';
 import { PatternStore, SEQ_LENGTH, MOTION_TRACK_COUNT } from '../../../src/state/patterns';
@@ -1094,6 +1094,23 @@ describe('MotionMachine frame driver', () => {
     h.clock.fireStart();
     h.clock.fireTick(0);
   }
+
+  // performance-mode.md REQ-scope-fps-and-fft-apply-live (regression): `Date.now()`
+  // is whole milliseconds, so a 60 Hz frame reads as 16 ms, just short of 16.67.
+  it.each([60, 30, 15])('reaches %i fps on a 60 Hz display', (fps) => {
+    const h = buildDriven(fps);
+    const ms = vi.spyOn(Date, 'now');
+    try {
+      ms.mockReturnValue(100000);
+      play(h);
+      const frame = vi.spyOn(h.machine, 'frame');
+      for (let i = 1; i <= 600; i++) {
+        ms.mockReturnValue(100000 + Math.floor((i * 1000) / 60));
+        h.rafCbs.at(-1)!();
+      }
+      expect(Math.round(frame.mock.calls.length / 10)).toBe(fps);
+    } finally { ms.mockRestore(); }
+  });
 
   it('drives on rAF while the document is visible', () => {
     const h = buildDriven();

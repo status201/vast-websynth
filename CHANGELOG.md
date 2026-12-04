@@ -51,7 +51,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **Motion automation runs smoothly through a loop.** A sweep used to freeze just
-  before the loop's end and start the next pass early.
+  before the loop's end and start the next pass early. It also updates at its full
+  rate now, where it used to skip every third frame.
+- **Unison chords keep whole notes.** A chord too big for the voices could end up
+  with notes missing and others thinned to one detuned voice. Now its last notes
+  sound in full.
+- **Fill respects muted drum tracks.** Holding Fill used to play them anyway.
+- **A preset change no longer leaves a note dull.** With key tracking on, a note
+  already on its way could put its voice back on the old cutoff.
+- **Volume and tempo changes are no longer lost.** Changing the volume just as the
+  sound starts, or the tempo while Tape Stop recovers, used to be undone.
+- **The up-down arp starts a new chord cleanly.** It could play the lowest note twice.
 - **Choke groups and mono slots no longer swallow sampler hits.** A hit could
   silence one that had not played yet, such as the rest of a ratchet. A sample
   with a decay also no longer jumps back to full volume just before it is cut.

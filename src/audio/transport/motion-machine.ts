@@ -33,6 +33,14 @@ const NO_CARRY = { prev: null, next: null };
  */
 const LATCH_SIZE = 32;
 
+/**
+ * How early a frame may land and still count. `Date.now()` is whole milliseconds,
+ * so a 60 Hz frame reads 16 ms against a 16.67 ms interval: without slack every
+ * third one was dropped, and 60 fps ran at 40 (performance-mode.md
+ * REQ-scope-fps-and-fft-apply-live).
+ */
+const FRAME_SLACK_MS = 4;
+
 const newLatchedTick = (): LatchedTick => ({
   idx: 0, when: 0, span: 0, resting: false, playBank: 0,
   prevBank: 0, prevResting: false, nextBank: 0, nextResting: false,
@@ -711,7 +719,7 @@ export class MotionMachine {
   private readonly rafStep = (): void => {
     this.rafId = this.raf(this.rafStep);
     const nowMs = Date.now();
-    if (nowMs - this.lastFrameMs < this.minFrameMs) return;
+    if (nowMs - this.lastFrameMs < this.minFrameMs - FRAME_SLACK_MS) return;
     this.lastFrameMs = nowMs;
     this.frame(this.now());
   };

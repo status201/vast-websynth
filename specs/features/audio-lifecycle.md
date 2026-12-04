@@ -3,7 +3,7 @@
 ```yaml
 id: audio-lifecycle
 status: implemented
-version: 6
+version: 7
 owner: core
 related:
   - architecture
@@ -281,7 +281,7 @@ shows. Its rules come from device reports that do not reproduce on a desktop:
 - **REQ-nothing-is-audible-before-the-first-start** (v6) — **Nothing is audible
   before the first start, whatever state the context was created in.**
   `master.gain` is **seeded at 0** rather than at 0.8, and the `master.volume`
-  subscription does not write it until the engine has run once (`everRan`), so
+  subscription does not write it until the first fade is scheduled, so
   the only thing that can ever raise the master bus is `fadeInMaster()`. Every
   path into audibility therefore goes through REQ-a-start-is-click-free's ramp,
   including an already-running context, which is why
@@ -358,7 +358,7 @@ onFirstGesture(fn): () => void       # REQ-post-gesture-work-is-deferred: one-sh
 suspendForDebug(): Promise<void>     # the ONLY suspend that sets deliberateSuspend
 audioRecovery: AudioRecoveryState    # { blocked, attempts, gestureArmed }
 onAudioBlocked(fn: (blocked: boolean) => void): () => void   # returns an unsubscribe
-hasRun: boolean                      # everRan — gates Engine's master.volume / expression subscriptions
+retargetMaster(): void               # master.volume / expression moved; inert until the first fade
 installContextRearm(): void          # called from Engine.init()
                                      #   visibilitychange + pageshow (all platforms)
                                      #   statechange (all platforms — gated on deliberateSuspend)
@@ -429,9 +429,8 @@ wake lock:         unchanged — it follows ctx.state from main.ts and the OS dr
 ```
 
 The fade writes the same `master.gain` the `master.volume` subscription ramps.
-A volume change landing inside the 150 ms fade wins from that point (its
-`setTargetAtTime` supersedes the ramp) — acceptable, and only reachable by
-dragging master volume within 150 ms of pressing Start.
+A linear ramp ends on its own value whatever is scheduled inside it, so a volume
+change during the fade is scheduled for the moment the fade ends.
 
 ## Scenarios (BDD)
 
@@ -464,6 +463,12 @@ Scenario: The master stays silent until the first start (v6)
   When master.volume is set (boot patch, session restore, the knob)
   Then master.gain is not written at all
    And the first fadeInMaster() ramps to the value the bus holds by then
+# pinned by: tests/audio/engine-resume.test.ts
+
+Scenario: A volume change during the fade is kept (REQ-a-start-is-click-free, regression)
+  Given the master is fading in, or its first resume is still pending
+  When master.volume changes
+  Then master.gain glides to the new level as the fade ends
 # pinned by: tests/audio/engine-resume.test.ts
 
 Scenario: The start modal is shown only when the browser needs it (v6)

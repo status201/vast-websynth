@@ -51,6 +51,20 @@ describe('Polyphony', () => {
     expect(voices[0]!.noteOff).toHaveBeenCalledTimes(1);
   });
 
+  // voicing.md REQ-a-stolen-voice-leaves-the-held-list (regression): with every
+  // voice struck at one time, each steal picked voice 0 again, so a unison chord
+  // ended as single detuned voices and silent notes.
+  it('a unison chord too big for the pool keeps its last notes whole', () => {
+    const { voices, poly } = build(8);
+    const note = new Map<number, number>();
+    voices.forEach((v, i) => v.noteOn.mockImplementation((n, _v, t) => {
+      v.state = 'playing'; v.noteOnAt = t; note.set(i, n);
+    }));
+    poly.setUnisonCount(4);
+    for (const n of [60, 64, 67, 71]) poly.playNote(n, 0.8, 1);
+    expect([...note.values()].sort()).toEqual([67, 67, 67, 67, 71, 71, 71, 71]);
+  });
+
   it('steals the oldest playing voice when all are busy', () => {
     const { voices, poly } = build(2);
     poly.playNote(60, 0.8, 0); // → voice0
@@ -124,8 +138,8 @@ describe('Polyphony', () => {
       poly.playNote(60, 0.8, 0);  // takes voice0 + voice1
       poly.playNote(62, 0.8, 1);  // takes voice2 + voice3
       for (const [i, v] of voices.entries()) v.noteOnAt = i < 2 ? 0 : 1;
-      // Pool full. The stub never advances noteOnAt, so both picks land on the
-      // same oldest voice — 60 loses voice0 and keeps voice1.
+      // Pool full. A single-voice note takes one copy: 60 loses voice0, keeps voice1.
+      poly.setUnisonCount(1);
       poly.playNote(64, 0.8, 2);
       voices[0]!.noteOff.mockClear();
       voices[1]!.noteOff.mockClear();

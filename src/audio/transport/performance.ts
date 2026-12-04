@@ -202,15 +202,15 @@ export class Performance {
     this.tapeActive = on;
     this.tapeTimer.stop();
 
-    const origBpm = this.bus.get('transport.bpm');
     const minBpm = 20;
+    // Read live: a tempo change during the recovery is where it has to land.
+    const knobBpm = (): number => this.bus.get('transport.bpm');
     // From the tempo the transport is actually at, not the ramp's nominal start
     // (REQ-tape-stop-ramps-bpm-and-pitch): a release before the dive finished
     // used to restart from the 20 BPM floor, lurching down before recovering,
     // and a press mid-recovery jumped back to full tempo. The pitch ramp below
     // has always started from the live bend for the same reason.
     const startBpm = this.clock.bpm;
-    const endBpm = on ? minBpm : origBpm;
     const startBend = this.bus.get('master.pitchBend');
     const endBend = on ? -1 : 0;
     const durMs = on ? 650 : 420;
@@ -225,12 +225,13 @@ export class Performance {
     let ease = 0;
     const applyEase = (): void => {
       // Skip the clock ramp while slaved — an incoming clock owns the tempo.
+      const endBpm = on ? minBpm : knobBpm();
       if (this.clockRampAllowed()) this.clock.setBpm(startBpm + (endBpm - startBpm) * ease);
       this.bus.set('master.pitchBend', startBend + (endBend - startBend) * ease);
     };
     const settle = (): void => {
       // An ungated restore would stomp the followed tempo with the knob value.
-      if (this.clockRampAllowed()) this.clock.setBpm(origBpm);
+      if (this.clockRampAllowed()) this.clock.setBpm(knobBpm());
       this.bus.set('master.pitchBend', 0);
     };
 

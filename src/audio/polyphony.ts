@@ -21,6 +21,8 @@ export class Polyphony {
   /** Per envelope: single-trigger (true) or multi — mono only (voicing.md REQ-single-trigger-legatos-a-mono-line). */
   private readonly singleTrigger = { amp: false, fil: false };
   private readonly heldNotes = new Map<number, Voice[]>();
+  /** Voices notes have taken, longest ago first: the order a tie on time is stolen in. */
+  private readonly byTaken = new Set<Voice>();
 
   // Analogue oscillator drift — slow random detune summed into all oscs.
   private readonly drift: ConstantSourceNode;
@@ -131,7 +133,9 @@ export class Polyphony {
     }
     const used: Voice[] = [];
     for (let i = 0; i < count; i++) {
-      const v = this.pickVoice();
+      const v = this.pickVoice(used);
+      this.byTaken.delete(v);
+      this.byTaken.add(v);
       // Taking a voice hands it to this note, so whatever note held it before must
       // stop claiming it (REQ-a-stolen-voice-leaves-the-held-list). Without this the old note's entry still names the
       // voice, and releasing that key sends noteOff to a voice now sounding
@@ -242,21 +246,21 @@ export class Polyphony {
     }
   }
 
-  private pickVoice(): Voice {
-    // Prefer idle voices, then oldest releasing, then oldest playing
-    let idle: Voice | null = null;
+  /** Idle voices first, then the oldest releasing, then the oldest playing — never
+   *  one of `used`, which this note has just taken (REQ-a-stolen-voice-leaves-the-held-list). */
+  private pickVoice(used: readonly Voice[]): Voice {
+    const idle = this.voices.find((v) => v.state === 'idle');
+    if (idle) return idle;
     let oldestReleasing: Voice | null = null;
     let oldestPlaying: Voice | null = null;
-    for (const v of this.voices) {
-      if (v.state === 'idle') { idle = v; break; }
+    for (const v of this.byTaken) {
+      if (used.includes(v)) continue;
       if (v.state === 'releasing') {
         if (!oldestReleasing || v.noteOffAt < oldestReleasing.noteOffAt) oldestReleasing = v;
       } else {
         if (!oldestPlaying || v.noteOnAt < oldestPlaying.noteOnAt) oldestPlaying = v;
       }
     }
-    if (idle) return idle;
-    if (oldestReleasing) return oldestReleasing;
-    return oldestPlaying ?? assertIndex(this.voices, 0, 'voices');
+    return oldestReleasing ?? oldestPlaying ?? assertIndex(this.voices, 0, 'voices');
   }
 }

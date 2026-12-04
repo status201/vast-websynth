@@ -3,7 +3,7 @@
 ```yaml
 id: voicing
 status: implemented
-version: 14
+version: 15
 owner: core
 related:
   - architecture
@@ -134,7 +134,9 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   there too, leaving one entry, the newest note. That is last-note priority
   without fallback: releasing the newest key while an older one is held leaves
   silence. Fallback is a feature (last / low / high priority), not this rule.
-  Stealing order is unchanged, and this is not refcounting. The map is keyed by
+  A note never steals a voice it has just taken for another of its own unison copies,
+  and of voices struck at the same time the one taken longest ago goes first. So a
+  chord too big for the pool keeps its last notes whole. This is not refcounting. The map is keyed by
   note number, so two sequencer tracks on one pitch share a voice and the later
   pan wins ([sequencer](sequencer.md) REQ-two-tracks-on-one-pitch-share-a-pan).
 - **REQ-a-legato-note-takes-over-the-held-voices** — (v13) `playNote(note, velocity,
@@ -327,6 +329,12 @@ Scenario: Releasing a key whose voice was stolen leaves the thief sounding (REQ-
   And no note-off reaches a voice playing something else
 # pinned by: tests/audio/polyphony.test.ts (voice stealing keeps heldNotes
 #            honest — releasing the robbed note does not stop the thief)
+
+Scenario: A unison chord too big for the pool keeps whole notes (REQ-a-stolen-voice-leaves-the-held-list, regression)
+  Given 8 voices and 4 unison copies
+  When a four-note chord is struck at one time
+  Then the last two notes each sound on four different voices
+# pinned by: tests/audio/polyphony.test.ts
 
 Scenario: A stolen note stops when it is stolen, not when its key is released (REQ-a-stolen-voice-leaves-the-held-list)
   Given every voice in the pool is playing a held note

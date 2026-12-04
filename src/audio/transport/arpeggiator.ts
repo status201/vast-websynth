@@ -89,7 +89,7 @@ export class Arpeggiator {
           if (idx >= 0) this.heldOrder.splice(idx, 1);
         }
         if (this.heldOrder.length === 0) {
-          this.cursor = 0;
+          this.rewind();
           if (this.enabled) this.maybeStopTransport();
         }
       }
@@ -126,8 +126,7 @@ export class Arpeggiator {
     // While arp is on, the engine ignores direct key presses;
     // arp will drive playback itself.
     this.passthroughSuppressed = on;
-    this.cursor = 0;
-    this.direction = 1;
+    this.rewind();
     if (on) {
       // Keys already held start it as a fresh press would (REQ-a-held-key-starts-the-transport).
       if (this.heldOrder.length > 0) this.maybeStartTransport();
@@ -152,7 +151,13 @@ export class Arpeggiator {
     this.heldOrder = [];
     this.heldBy.clear();
     this.heldVelocity.clear();
+    this.rewind();
+  }
+
+  /** The next note starts its pattern afresh (REQ-held-notes-keep-press-order). */
+  private rewind(): void {
     this.cursor = 0;
+    this.direction = 1;
   }
 
   setPattern(p: number): void { this.pattern = Math.round(p); }
