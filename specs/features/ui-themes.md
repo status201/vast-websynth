@@ -519,7 +519,7 @@ Scenario: Light's body text meets AA (REQ-light-body-text-meets-aa)
 
 Scenario: every synth panel and FX group names its section (REQ-pastel-tints-each-panel)
   Given the synth panels and the FX rack, built
-  Then OSC 1, OSC 2 and SUB / UNI carry data-tint="osc", MIXER "mixer", FILTER "filter",
+  Then OSC 1, OSC 2 and SUB / UNI carry data-tint="osc", MIX / FEEL "mixer", FILTER "filter",
     both envelopes "env", the LFO panel "mod", and every FX group "fx"
 # pinned by: tests/ui/panel-tint.test.ts
 

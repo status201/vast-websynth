@@ -62,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The MIXER panel is now MIX / FEEL.** It holds the noise you mix in and the
+  controls for how notes play into each other (glide, note priority, drift);
+  the oscillator levels were never on it. Only the name changed.
 - **Pitch bend moved to P (up) and L (down).** Firefox opens its page search on
   the old keys, `'` and `/`. The new ones are free in every browser and sit in the
   same place on every keyboard layout. Shift + L is still Loop (#142).

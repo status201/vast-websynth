@@ -92,7 +92,7 @@ end of the row.
   so from **≤1140px** the header row wraps (`flex-wrap`, spacer hidden) instead
   of overflowing — otherwise the page's `overflow-x: hidden` cuts off the voicing
   cluster *and*, because the over-wide header widens the single `.app` grid
-  column, the `.main` panel grid's right column (MIXER) with it. As a backstop the
+  column, the `.main` panel grid's right column (MIX / FEEL) with it. As a backstop the
   header is `min-width: 0` as a grid item, so its content can never widen that
   column; the room it needs is made by REQ-the-preset-selector-is-width-capped.
 - **REQ-the-preset-selector-is-width-capped** — At **≥721px** the preset
@@ -102,7 +102,7 @@ end of the row.
   keep their content width). A name that does not fit ellipsizes; the label's
   `textContent` stays the full name, and the selector carries the full name as
   its hover `title`. Before this a ~20-character name at 1280px pushed the
-  header — and with it Panic, VOL and the MIXER column — past the clipped right
+  header — and with it Panic, VOL and the MIX / FEEL column — past the clipped right
   edge. Names are now capped at 50 characters ([untrusted-input](untrusted-input.md)
   REQ-names-are-capped), but 50 characters are still far wider than 240px, so
   the layout must not lean on the cap.
@@ -297,7 +297,7 @@ Scenario: No right-edge clipping in the 993-1140px dead zone
   Given the app is open at a 1024px-wide viewport (iPad Pro)
   Then neither the page nor the header overflows horizontally
   And the Panic button and master volume knob are fully within the viewport
-  And the MIXER panel is visible
+  And the MIX / FEEL panel is visible
 # pinned by: e2e/responsive-header.spec.ts
 
 Scenario: A very long preset name breaks nothing at any width

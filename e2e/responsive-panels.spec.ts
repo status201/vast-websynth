@@ -317,7 +317,7 @@ test.describe('responsive synth panels', () => {
       (document.querySelector(`[data-testid="knob-${i}"]`) as HTMLElement).parentElement!.offsetHeight, id);
     for (const w of [2560, 2800]) {
       expect(await shapeAt(page, w, osc2), `OSC 2 on saw at ${w}px`).toEqual([3]);
-      // MIXER's row is one line of three: a stranded break would make OSC 2's taller.
+      // MIX / FEEL's row is one line of three: a stranded break would make OSC 2's taller.
       // (Not OSC 1 any more — FM and RING give it a second line at every width
       // below 3200px, cross-modulation.md REQ-the-modulator-controls-live-on-osc-1.)
       expect(await rowHeight('osc2.octave'), `no empty line at ${w}px`).toBe(await rowHeight('mixer.noise'));
@@ -387,7 +387,7 @@ test.describe('responsive synth panels', () => {
 
   // REQ-selectors-never-outgrow-their-panel: swept across both tightened ranges
   // and their edges. Width is the switch's border box against the body's content
-  // box — the glide switch used to spill 14px a side past MIXER's border at 1281px.
+  // box — the glide switch used to spill 14px a side past MIX / FEEL's border at 1281px.
   test('no switch outgrows its panel', async ({ page }) => {
     const SWITCHES = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-filter.model',
       'seg-lfo.wave', 'seg-osc2.sync', 'seg-glide.mode', 'seg-voicing.priority'];

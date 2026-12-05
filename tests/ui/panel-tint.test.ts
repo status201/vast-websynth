@@ -24,7 +24,7 @@ describe('the panels name their section', () => {
     expect(tintOf(/^OSC 1/)).toBe('osc');
     expect(tintOf(/^OSC 2/)).toBe('osc');
     expect(tintOf(/^SUB \/ UNI/)).toBe('osc');
-    expect(tintOf(/^MIXER/)).toBe('mixer');
+    expect(tintOf(/^MIX \/ FEEL/)).toBe('mixer');
     expect(tintOf(/^FILTER(?! ENV)/)).toBe('filter');
     expect(tintOf(/^AMP ENV/)).toBe('env');
     expect(tintOf(/^FILTER ENV/)).toBe('env');

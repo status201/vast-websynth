@@ -463,7 +463,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Mono</strong> plays one note at a time, like a classic bass or lead synth. ' +
       'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note. ' +
       'Let go of a key while others are held and Mono falls back to one of them; ' +
-      '<strong>LAST / LOW / HIGH</strong> on the MIXER panel picks which.</p>',
+      '<strong>LAST / LOW / HIGH</strong> on the MIX / FEEL panel picks which.</p>',
   },
   panic: {
     title: 'Panic',
@@ -597,8 +597,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>SPRD</strong> (spread) sets how far apart they detune. 1 voice = off.</p>',
   },
   mixer: {
-    title: 'Mixer & Glide',
+    title: 'Mix & Feel',
     body:
+      '<p><strong>MIX</strong> adds noise to the sound; <strong>FEEL</strong> shapes how ' +
+      'notes play into each other.</p>' +
       '<ul>' +
       '<li><strong>NOISE</strong> — blends in white noise. A touch adds breath; a lot makes wind ' +
       'and percussion.</li>' +
