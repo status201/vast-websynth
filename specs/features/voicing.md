@@ -206,9 +206,19 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   and no level glide: it keeps the first strike's level), **Multi** re-strikes it,
   and glide **LEGATO** glides to it (REQ-single-trigger-legatos-a-mono-line). The
   old note is never released first, which would make every fallback a fresh strike.
+- **REQ-the-priority-switch-costs-the-desktop-no-height** — The LAST | LOW | HIGH
+  switch sits in **MIXER's top zone**, above GLIDE and its OFF / ON / LEGATO switch:
+  the mono playing controls in one place, and MIXER's top zone is the one free zone
+  that adds no height to the faceplate from 993 px up, where every panel already
+  runs a selector, a two-row knob block or a bottom switch
+  ([responsive-synth-panels](responsive-synth-panels.md)). SUB / UNI's bottom zone would
+  grow the one-row faceplate by 40 px at 1920 px and wider, and push the keyboard
+  off a 1080p screen ([keyboard-range](keyboard-range.md)). Below
+  993 px, where MIXER shares a row with SUB / UNI, either zone costs that row the
+  switch's 40 px; there the page scrolls anyway.
 - **REQ-the-trigger-switches-dim-in-poly** — While `voicing.mode` is POLY both
-  MULTI | SINGLE switches, and the LAST | LOW | HIGH priority switch in SUB / UNI's
-  bottom zone, are **dimmed** (opacity 0.45, the `Knob` disabled look) and
+  MULTI | SINGLE switches, and the LAST | LOW | HIGH priority switch in MIXER's
+  top zone, are **dimmed** (opacity 0.45, the `Knob` disabled look) and
   take no clicks, with a tooltip saying they are Mono only. They keep their place
   rather than hiding, as SHAPE does under GROWL (filter-models.md
   REQ-shape-is-scream-only, ADR-014): the switch reads as "not in play in this mode",
@@ -252,7 +262,7 @@ engine (subscribeParams → bindVoiceParams, engine-params.ts) -> Polyphony sett
 note flow: bus.onNote -> Engine.handleNote -> Engine.pressKey / releaseKeys -> Polyphony (unless passthroughSuppressed)
   sequencer / arp -> Engine.playNote / releaseNote -> Polyphony (never the key stack)
 ui: src/ui/shell/header.ts (VOICE), src/ui/panels/synth-panels.ts (UNI, a LAST | LOW | HIGH
-  Segmented in SUB / UNI's bottom zone (seg-voicing.priority), GLIDE, and a
+  Segmented in MIXER's top zone (seg-voicing.priority), GLIDE, and a
   MULTI | SINGLE Segmented in the top zone of AMP ENV (seg-env.amp.trigger) and of
   FILTER ENV (seg-env.fil.trigger)), src/ui/shell/bottom.ts (pitch-bend + transpose)
   gestures (ADR-014) for the trigger and priority switches: click a segment; no drag, wheel
@@ -472,6 +482,12 @@ Scenario: Handing the held keys to the arp releases them without a fallback (REQ
   When the arpeggiator is switched on
   Then both keys are released in one batch and nothing is struck
 # pinned by: tests/audio/polyphony.test.ts, tests/audio/engine-scale.test.ts
+
+Scenario: The priority switch costs the desktop faceplate no height (REQ-the-priority-switch-costs-the-desktop-no-height)
+  Given the default layout at 1920x1080 and at 2560x1440
+  Then the keyboard still ends inside the viewport and keeps its key proportions
+  And at every swept width the switch fits inside MIXER's body
+# pinned by: e2e/keyboard-height.spec.ts, e2e/responsive-panels.spec.ts
 
 Scenario: A fallback follows the trigger switches (REQ-a-fallback-obeys-the-trigger-switches)
   Given voicing.mode is mono and C3 then E3 are held

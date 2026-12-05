@@ -30,8 +30,10 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
   // POLY, not hidden, like a FILTER knob a model ignores (voicing.md REQ-the-trigger-switches-dim-in-poly).
   const ampTrigger = new Segmented(bus, 'env.amp.trigger', ENV_TRIGGER_LABELS);
   const filTrigger = new Segmented(bus, 'env.fil.trigger', ENV_TRIGGER_LABELS);
-  // Mono note priority, beside unison: both decide how keys become voices
-  // (voicing.md REQ-mono-keys-fall-back-by-priority); dimmed in POLY with the triggers.
+  // Mono note priority, in MIXER's top zone over GLIDE and its LEGATO: the mono
+  // playing controls together, in the one free zone that costs the faceplate no
+  // height on a desktop (voicing.md REQ-mono-keys-fall-back-by-priority). Dimmed in
+  // POLY with the triggers.
   const priority = new Segmented(bus, 'voicing.priority', NOTE_PRIORITY_LABELS);
 
   const main = document.createElement('div');
@@ -86,12 +88,12 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
         knob('unison.voices', 'UNI'),
         knob('unison.detune', 'SPRD'),
       ], panelStyles.quad!)],
-      bottom: priority.el,
     });
   }, 'subuni', 'osc'));
 
   main.appendChild(panel('MIXER', (b) => {
     panelZones(b, {
+      top: priority.el,
       knobs: [knobRow([
         knob('mixer.noise', 'NOISE'),
         knob('mixer.glide', 'GLIDE'),

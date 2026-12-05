@@ -348,7 +348,7 @@ test.describe('responsive synth panels', () => {
   // faceplate row. Measured against the selector's own parent — the panel body,
   // which `panelZones` fills — since panels carry no testid.
   test('selectors line up on the panel edges', async ({ page }) => {
-    const TOP = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-filter.model', 'seg-lfo.wave'];
+    const TOP = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-voicing.priority', 'seg-filter.model', 'seg-lfo.wave'];
     const BOTTOM = ['seg-osc2.sync', 'seg-glide.mode', 'dropdown-lfo.dest'];
     const edges = (ids: string[]) => page.evaluate((wanted) => wanted.map((id) => {
       const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement;

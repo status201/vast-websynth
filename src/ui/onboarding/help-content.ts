@@ -463,7 +463,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Mono</strong> plays one note at a time, like a classic bass or lead synth. ' +
       'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note. ' +
       'Let go of a key while others are held and Mono falls back to one of them; ' +
-      '<strong>LAST / LOW / HIGH</strong> on the SUB / UNI panel picks which.</p>',
+      '<strong>LAST / LOW / HIGH</strong> on the MIXER panel picks which.</p>',
   },
   panic: {
     title: 'Panic',
@@ -594,12 +594,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>S.LVL</strong> (level) for body and bass.</p>' +
       '<p><strong>Unison</strong> stacks detuned copies of each voice for a huge, wide sound. ' +
       '<strong>UNI</strong> (unison) sets how many copies play, 1 to 4 voices; ' +
-      '<strong>SPRD</strong> (spread) sets how far apart they detune. 1 voice = off.</p>' +
-      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
-      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
-      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
-      'line. With the envelopes on SINGLE the fallback carries on without a new attack. ' +
-      'Dimmed in Poly, where every key sounds.</p>',
+      '<strong>SPRD</strong> (spread) sets how far apart they detune. 1 voice = off.</p>',
   },
   mixer: {
     title: 'Mixer & Glide',
@@ -613,7 +608,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'hardware.</li>' +
       '</ul>' +
       '<p>The mode switch sets <em>when</em> glide applies: <strong>ON</strong> slides into every ' +
-      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>',
+      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>' +
+      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
+      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
+      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
+      'line. With the envelopes on SINGLE the fallback carries on without a new attack, and ' +
+      'with glide on LEGATO it slides back. Dimmed in Poly, where every key sounds.</p>',
   },
   filter: {
     title: 'Filter',
