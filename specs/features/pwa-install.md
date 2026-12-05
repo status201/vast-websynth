@@ -112,8 +112,9 @@ vite-plugin-pwa/workbox), per ADR-003's precedent.
 - **REQ-manifest-declares-install-extras** (installed-app manifest extras) — The
   manifest declares `id`, `launch_handler: { client_mode: "focus-existing" }` (a
   second launch focuses the running instance — two live instances would both
-  make audio), `file_handlers` accepting `.json` + `.zip` (single-suffix only; a
-  `.websynth.zip` ends in `.zip`, and content sniffing disambiguates), and
+  make audio), `file_handlers` accepting `.json` + `.zip` + `.mid`/`.midi`
+  (single-suffix only; a `.websynth.zip` ends in `.zip`, and content sniffing
+  disambiguates; a `.mid` opens the MIDI import review, [midi-import](midi-import.md)), and
   `screenshots` for the richer install prompt. Files delivered via
   `window.launchQueue` route through the same import path as the Import button
   (REQ-one-import-parse-path).
@@ -338,6 +339,10 @@ Scenario: OS-launched song file imports
   When the OS launches it with a song file (launchQueue)
   Then the file's bytes go through parseSongOrProject and apply like an Import-button import
 # pinned by: tests/state/project.test.ts (parse); wiring by e2e song/export-project staying green
+
+Scenario: The manifest hands the OS songs, projects and MIDI files (REQ-manifest-declares-install-extras)
+  Then file_handlers accepts .json, .zip, .mid and .midi, every extension single-suffix
+# pinned by: tests/pwa/manifest.test.ts
 
 Scenario: hashed asset served cache-first
   Given the SW controls the page and /assets/index-abc.js is cached

@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   plays the drums. It drafts the banks and chains, finds repeated bars, and says
   what it had to drop or approximate to fit sixteen banks before anything
   changes. Undo takes it back like any import (#171). Drum rolls and fast
-  repeated notes come in as ratchets.
+  repeated notes come in as ratchets. The installed app opens `.mid` files too.
 - **Mono note priority.** In Mono, letting go of a key while others are still
   held now falls back to one of them instead of going silent, as mono hardware
   does. LAST / LOW / HIGH on the MIXER panel picks which held key sounds;

@@ -49,8 +49,11 @@ leave out.
   before it is read ([untrusted-input](untrusted-input.md)
   REQ-a-file-is-sized-before-it-is-read). It is then parsed, and the review dialog
   opens on it. This holds whether the file is chosen with the Song panel's Import
-  (whose picker accepts `.mid`) or dropped on the window
-  ([paste-import](paste-import.md) REQ-a-dropped-file-takes-the-paste-routes). A
+  (whose picker accepts `.mid`), dropped on the window
+  ([paste-import](paste-import.md) REQ-a-dropped-file-takes-the-paste-routes) or
+  opened with the installed app, whose manifest lists `.mid`/`.midi` as file
+  handlers and whose `launchQueue` takes the Import button's door
+  ([pwa-install](pwa-install.md) REQ-manifest-declares-install-extras). A
   file that fails to parse opens no dialog: the parser's errors go to the import
   failure alert.
 - **REQ-the-importer-loads-on-demand** — The parser, the drafter and the dialog
@@ -349,7 +352,6 @@ Scenario: Importing a .mid lands a song that Undo takes back (REQ-an-import-land
 
 ## Open questions / future
 
-- `.mid` in the installed PWA's `file_handlers` (the `launchQueue` door).
 - Choosing a sound from the GM program (a factory preset per GM family).
 - Keeping tempo and meter changes.
 - An MCP `draft_midi` tool over `draftMidiSong`, so an agent starts from the draft.
