@@ -136,7 +136,8 @@ instrument hostage: only a live link makes a role run.
   `announceTo`. MIDI has no byte for it, so `MidiSyncTransport.send` drops it.
 - **REQ-master-flush-is-best-effort** — `MIDIOutput.send(data, atMs)` queues
   future-timestamped bytes, and an untimestamped byte sent later **overtakes** them,
-  so a Start would land among the queued idle pulses. `SyncTransport.flush?()`
+  so a Start would land among the queued idle pulses, interleaving stale pulses into
+  the run and sending a MIDI slave a beat ahead. `SyncTransport.flush?()`
   cancels scheduled-but-unsent messages: `MidiSyncTransport` does `output.clear()`
   on each output in `try/catch` (Chromium may not implement it). The master calls
   it **before** `start` and **before** `stop`, never around `announceTo`, which
@@ -203,14 +204,16 @@ instrument hostage: only a live link makes a role run.
   writes are suppressed, so a WiFi master wins and a MIDI-only one falls back
   (REQ-an-explicit-tempo-message). A `tempo` within 0.05 BPM is skipped.
 - **REQ-phase-correction-uses-nudge** — `Clock.nudge(seconds)` shifts the future grid
-  (clamped ±0.05 s; a no-op when stopped; a non-finite correction is ignored). The
+  (clamped ±0.05 s; a no-op when stopped; a non-finite correction is ignored, since
+  a NaN grid time would stop the transport's drain until it is started again). The
   smoothed pulse-vs-grid error is applied as at most ±10 ms, at most once per beat,
   with a 5 ms deadband.
 - **REQ-a-post-start-settle-window** — After a join *starts* a stopped slave, pulses
   are **ignored** for `START_SETTLE_BASE_MS (300) + 12 pulse intervals` from the join's
   first step. That covers any in-flight scheduled span plus jitter. Only stall
   bookkeeping runs. Deliberate: the estimator is **not** interval-gated — Web MIDI
-  delivery is bursty and a "too close" heuristic biases tempo low; the window-span
+  delivery is bursty and a "too close" heuristic biases tempo low (a 111 BPM master
+  read as ~76); the window-span
   math is burst-immune, so contamination is excluded by *time*. After the settle the estimator's `gapResetMs` clears its window (the EMA
   survives), and the first pulse **anchors** the counter (REQ-sync-phase-re-anchor).
   From a cold pulse-only master, lock is delayed ~0.5–0.8 s; with the idle clock or a
@@ -431,7 +434,8 @@ Scenario: Slave converges on the master tempo
 
 Scenario: Jittered pulses do not make the tempo flap (edge)
   Given pulses at 120 BPM with up to ±3 ms of jitter
-  Then the smoothed estimate stays within 120 ± 1 (the first window's write within ±1.5)
+  Then the smoothed estimate stays within 120 ± 1 (a single first-window write may reach
+    ±1.5: 2·jitter over a one-beat span)
   And BPM writes are throttled (>= 250 ms apart, >= 0.5 BPM delta)
 # pinned by: tests/audio/transport/sync/bpm-estimator.test.ts, sync-slave.test.ts
 

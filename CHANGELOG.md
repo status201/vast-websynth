@@ -91,6 +91,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   a key sounds a little later. Choose Strong in Settings to keep the short delay (#153).
 - **A smaller header on phones.** SWING, the meter and Mono/Poly moved behind the
   menu button, which leaves more room for the synth (#156).
+- **The spec size budget counts rules, not examples** (contributors). A spec's
+  40 kB budget now leaves out its scenarios, the whole file may reach 50 kB, and
+  a spec can raise its own budget by saying why. Over budget, a spec is split
+  along a seam, never rewritten shorter (ADR-032). Details trimmed to fit the old
+  count are back, and the storage-key inventory moved out of the architecture
+  spec into its own, checked against the code (#189).
 
 ### Fixed
 

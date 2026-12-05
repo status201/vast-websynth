@@ -22,7 +22,9 @@
 //     explicit reason there is none (warning)
 //   • leanness (lib/spec-lean.mjs, not ADRs): no version history in the metadata
 //     block, no `## vN …` section, no `(vN)` inside a REQ body past its landing
-//     marker; a spec or REQ over the size budget is a warning
+//     marker; a malformed `budget:` is an error; a spec over its size budget
+//     (normative text, scenarios excluded; or the whole file) or a REQ over its
+//     own is a warning (ADR-032)
 //   • every `related:` entry names a spec or ADR that exists
 // Plus repo-structure checks (drift prevention):
 //   • every spec / ADR / template file is listed in the specs/README.md folder map

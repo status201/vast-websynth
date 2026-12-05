@@ -152,7 +152,8 @@ vite-plugin-pwa/workbox), per ADR-003's precedent.
   nothing to offer offline (jsQR, the sync modal, the AI Prompt body) is left cold.
   The warms share one `requestIdleCallback`-with-timeout-fallback and swallow
   their errors; the real `import()` at the trigger retries. A warm is prevention,
-  never a guarantee, which is why the help door also *reports* a failed import
+  never a guarantee (a first visit that goes offline before idle still has nothing
+  cached), which is why the help door also *reports* a failed import
   (onboarding.md REQ-the-help-door-never-fails-silently). **The full guarantee is
   opt-in**: the About card's **Play offline** ([play-offline](play-offline.md))
   downloads every file in `offline-manifest.json` into this cache and marks it

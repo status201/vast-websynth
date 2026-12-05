@@ -10,7 +10,7 @@
  * Shared by every resizable surface: the scope row (`scope-height.ts`), the
  * TRANSPORT window (transport-window.md REQ-the-window-width-is-resizable) and
  * the XY Pad (xy-pad.md REQ-the-pad-is-resizable). The keys are listed in
- * architecture.md's persistence keys.
+ * storage-keys.md.
  */
 import { readPref, writePref, removePref } from './prefs';
 
