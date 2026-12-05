@@ -124,6 +124,14 @@ describe('folding (REQ-pages-fold-into-at-most-sixteen-banks, REQ-the-chains-cov
     expect(report.bars).toBe(24);
   });
 
+  // Regression: an onset that rounds over the last bar line used to fall off the end, uncounted.
+  it('lengthens the song by a bar for a last onset that rounds onto the next bar', () => {
+    const { song, report } = draft(notesFile([[0, S, 60], [BAR - 5, S, 62]]));
+    expect(report.bars).toBe(2);
+    expect(song.seqChain).toBe('A B');
+    expect((song.seq as Entry[][])[1]![0]).toMatchObject({ note: 62 });
+  });
+
   it('starts at the first sounding bar and rests through empty bars', () => {
     const { song, report } = draft(notesFile([[2 * BAR, S, 60], [4 * BAR + 4 * S, S, 62]]));
     expect(report.startBar).toBe(3);

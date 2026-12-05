@@ -338,6 +338,8 @@ interface MachineDraft {
   counts: SeqCounts;
   /** Pages before folding, so the song can be cut and refolded. */
   pages: (Page | null)[];
+  /** Bars this machine needs — one more than the file's when a last onset rounds over the bar line. */
+  span: number;
 }
 
 function draftMachine(
@@ -352,7 +354,11 @@ function draftMachine(
   let best: MachineDraft | null = null;
   for (const cand of candidates(barTicks, notes.map((n) => n.tick - start), ppq)) {
     const placed = place(notes, start, cand.rate, ppq);
-    const pageCount = Math.ceil(bars / cand.k);
+    // An onset in the last bar's final half-cell rounds onto the next bar: that
+    // lengthens the song rather than losing the note (REQ-the-chains-cover-the-song).
+    const lastCell = placed.reduce((m, p) => Math.max(m, p.cell), 0);
+    const span = Math.min(MAX_CHAIN_STEPS, Math.max(bars, Math.floor(lastCell / cand.cellsPerBar) + 1));
+    const pageCount = Math.ceil(span / cand.k);
     const perPage: number[][] = Array.from({ length: pageCount }, () => []);
     placed.forEach((p, i) => {
       const pg = Math.floor(p.cell / cand.len);
@@ -369,7 +375,7 @@ function draftMachine(
       return hits.length ? drumPage(hits, pg * cand.len) : null;
     });
     const f = fold(pages);
-    const d: MachineDraft = { cand, fold: f, counts, pages };
+    const d: MachineDraft = { cand, fold: f, counts, pages, span };
     if (!best || f.approximatedPages * cand.k < best.fold.approximatedPages * best.cand.k) best = d;
   }
   return best!;
@@ -516,7 +522,8 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
   // REQ-the-chains-cover-the-song: whole pages of every machine, within the chain cap.
   const ks = [seq, drums].filter((m): m is MachineDraft => m !== null).map((m) => m.cand.k);
   const lcm = ks.reduce((a, k) => (a * k) / gcd(a, k), 1);
-  let length = Math.ceil(bars / lcm) * lcm;
+  const span = [seq, drums].reduce((m, d) => Math.max(m, d?.span ?? 0), bars);
+  let length = Math.ceil(span / lcm) * lcm;
   if (length > MAX_CHAIN_STEPS) {
     length = Math.floor(MAX_CHAIN_STEPS / lcm) * lcm;
     const refold = (m: MachineDraft | null): MachineDraft | null => {

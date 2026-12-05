@@ -142,6 +142,8 @@ leave out.
     and the banks are lettered in order of first use.
 - **REQ-the-chains-cover-the-song** — Each drafted machine gets a chain of one slot
   per bar, from the first drafted bar to the last sounding one.
+  - An onset that rounds onto the cell after the last bar lengthens the song by
+    that bar; no note is lost off the end.
   - The song is padded with rests to a whole number of every drafted machine's
     pages.
   - A song longer than `MAX_CHAIN_STEPS` bars is cut there (on a page boundary),
@@ -271,6 +273,11 @@ Scenario: A transposed repeat shares a bank (REQ-pages-fold-into-at-most-sixteen
 Scenario: Twenty distinct bars fold into sixteen banks (REQ-pages-fold-into-at-most-sixteen-banks)
   Given twenty different bars, the first four repeated
   Then sixteen banks are used, the song is still every bar long, and four bars are approximated
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: A last onset that rounds over the bar line is kept (REQ-the-chains-cover-the-song, regression)
+  Given a one-bar file whose last onset is five ticks before the bar line
+  Then the song is two bars long and the note plays on the first cell of bar 2
 # pinned by: tests/state/midi-draft.test.ts
 
 Scenario: Percussion takes a free row (REQ-drum-notes-map-to-rows)
