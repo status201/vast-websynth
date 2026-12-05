@@ -3,7 +3,7 @@
 ```yaml
 id: compressor
 status: implemented
-version: 6
+version: 7
 owner: core
 related:
   - architecture
@@ -76,7 +76,9 @@ character over circuit accuracy (ADR-010) and are bounded and cheap.
   vectors that include a mid-stream k-rate change. The per-sample dB conversions
   are written as `k·log` and `exp(y·k)`, about 2.6× cheaper than `log10`/`pow`.
   They are bit-exact **at the output**: the double-rounding difference is ~2e-15
-  relative, far below a float32 ULP.
+  relative, far below a float32 ULP. Below the level where the curve asks for no
+  reduction the log is skipped, and at exactly 0 dB of reduction the exp is: both
+  answers are known, and the same vectors pin them.
 - **REQ-a-silent-input-stays-silent** (v3) — The FET saturator is deliberately
   asymmetric (`tanh(d·(y + 0.02))/d`, the source of its 2nd harmonic), so it
   outputs ≈ `+0.02` for silence. The 10 Hz DC blocker is **primed from the first

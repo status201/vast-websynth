@@ -1,4 +1,4 @@
-import { WrappedEffect, bindBypassMix, butterworth } from './effect';
+import { WrappedEffect, bindBypassMix, butterworth, feedTime } from './effect';
 import { RAMP_SMOOTH, rampTo } from '../param-utils';
 import { bindTempoLocked } from '../tempo-bind';
 import { delayTypeOf } from '../../state/delay';
@@ -23,6 +23,7 @@ let switchModule: Promise<typeof import('./delay-switch')> | null = null;
  */
 export class Delay extends WrappedEffect {
   private readonly delay: DelayNode;
+  private readonly time: AudioParam;
   private readonly feedback: GainNode;
   private readonly damp: BiquadFilterNode;
   /** Last commanded feedback, held across a quiesce so it can be restored. */
@@ -35,7 +36,7 @@ export class Delay extends WrappedEffect {
     super(ctx, 0.3);
 
     this.delay = ctx.createDelay(2);
-    this.delay.delayTime.value = 0.35;
+    this.time = feedTime(ctx, this.delay, 0.35);
 
     this.feedback = ctx.createGain();
     this.feedback.gain.value = 0.4;
@@ -56,7 +57,7 @@ export class Delay extends WrappedEffect {
   setMix(m: number): void { this.wrap.setMix(m); }
   setTime(s: number): void {
     if (this.sw) return;
-    rampTo(this.delay.delayTime, clampDelayTime(s), this.ctx, RAMP_SMOOTH);
+    rampTo(this.time, clampDelayTime(s), this.ctx, RAMP_SMOOTH);
   }
   setFeedback(f: number): void {
     if (this.sw) return;
@@ -100,7 +101,7 @@ export class Delay extends WrappedEffect {
       if (this.loading || type === 'digital') return;
       this.loading = (switchModule ??= import('./delay-switch'))
         .then((m) => {
-          this.sw = new m.DelaySwitch(this.ctx, this.wrap, this.delay, this.feedback, this.damp, this.fb, this.quiesced);
+          this.sw = new m.DelaySwitch(this.ctx, this.wrap, this.delay, this.time, this.feedback, this.damp, this.fb, this.quiesced);
           this.sw.bind(bus, prefix);
         })
         .catch((err: unknown) => {

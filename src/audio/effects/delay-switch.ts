@@ -49,12 +49,13 @@ export class DelaySwitch {
     private readonly ctx: AudioContext,
     private readonly span: { readonly processedIn: AudioNode; readonly processedOut: AudioNode },
     line: DelayNode,
+    time: AudioParam,
     feedback: GainNode,
     damp: BiquadFilterNode,
     heldFeedback: number,
     private quiesced: boolean,
   ) {
-    const digital = new DigitalCore(ctx, line, feedback, damp, heldFeedback, quiesced);
+    const digital = new DigitalCore(ctx, line, time, feedback, damp, heldFeedback, quiesced);
     const slot = this.makeSlot('digital', digital);
     slot.quiesced = quiesced;
     this.connectSlot(slot);

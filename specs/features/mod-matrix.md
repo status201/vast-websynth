@@ -21,6 +21,7 @@ source:
   - src/audio/sample-hold.ts       # the random source and its smoother
   - src/state/params.ts            # mod.* params + the two append-only label arrays
   - src/ui/components/mod-matrix-window.ts
+  - src/ui/components/mod-matrix-table.ts  # the window's rows, imported on the first open
   - src/state/mod-routing.ts       # the vocabulary + the per-voice rule + depth table
   - src/state/mod-depth.ts         # reach + position maths for the knob bands, pure
   - src/ui/components/knob.ts      # the range band, the live tick, its direction colour
@@ -92,6 +93,9 @@ lets the player address them.
   destination, and they sum ([lfo](lfo.md)
   REQ-destinations-are-no-longer-exclusive). The validators always accepted that,
   so no existing sound changes.
+- **REQ-the-matrix-loads-on-first-open** — The window's table is imported on its first
+  open ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request)
+  and warmed when idle. A failed load is reported ([lazy-load-failure](lazy-load-failure.md)).
 - **REQ-an-unselected-source-costs-nothing** — The `random` sample-&-hold schedules
   one value per 16th on its `ConstantSourceNode`, at the tick's own time. That
   write is **gated on whether any live row reads `random`**. The test is the same

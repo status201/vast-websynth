@@ -49,6 +49,16 @@ export function liveStartTime(ctx: BaseAudioContext): number {
 }
 
 /**
+ * Seconds a control move made now starts late (live-trigger-timing.md
+ * REQ-a-control-move-starts-ahead-in-gecko). Gecko, the one engine reporting a
+ * `baseLatency` of 0, steps into an approach anchored in the past; Blink does not.
+ * A timer that edits the graph once a fade is silent waits this much longer.
+ */
+export function moveLag(ctx: BaseAudioContext): number {
+  return (ctx as Partial<AudioContext>).baseLatency === 0 ? LIVE_MARGIN_MAX_S : 0;
+}
+
+/**
  * Glide `param` to `value` from now, exponentially with `timeConstant` — the
  * one way a control change reaches an AudioParam without a zipper or a step.
  */
@@ -58,7 +68,7 @@ export function rampTo(
   ctx: BaseAudioContext,
   timeConstant = RAMP_FAST,
 ): void {
-  param.setTargetAtTime(value, ctx.currentTime, timeConstant);
+  param.setTargetAtTime(value, ctx.currentTime + moveLag(ctx), timeConstant);
 }
 
 /**

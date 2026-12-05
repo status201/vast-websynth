@@ -8,6 +8,7 @@ import type { TickSubscriber } from './tick-source';
 import { ListenerSet } from '../../utils/listeners';
 import { LaneMeter } from './lane-meter';
 import { rampTo, RAMP_MEDIUM, toneCutoff, liveStartTime } from '../param-utils';
+import { glideTo } from '../frequency-line';
 import { forceStereo } from '../stereo';
 import { reverseBuffer } from '../recorder/audio-buffer';
 import { CHOKE_FADE, CHOKE_STOP, SAMPLER_ATTACK, fadeOutAt } from '../clip-fades';
@@ -216,19 +217,19 @@ export class SamplerMachine {
 
   setSlotPan(slot: number, p: number): void {
     const pan = this.slotPans[slot];
-    if (pan) rampTo(pan.pan, p, this.ctx, RAMP_MEDIUM);
+    if (pan) glideTo(pan.pan, p, this.ctx, RAMP_MEDIUM);
   }
 
   /** Brightness: `amt` 1 = open (no-op), lower darkens the per-slot lowpass. */
   setSlotTone(slot: number, amt: number): void {
     const f = this.slotTones[slot];
-    if (f) rampTo(f.frequency, toneCutoff(amt), this.ctx, RAMP_MEDIUM);
+    if (f) glideTo(f.frequency, toneCutoff(amt), this.ctx, RAMP_MEDIUM);
   }
 
   /** Bite: `amt` 0 = flat (no-op), higher peaks the same filter. */
   setSlotRes(slot: number, amt: number): void {
     const f = this.slotTones[slot];
-    if (f) rampTo(f.Q, resQ(amt), this.ctx, RAMP_MEDIUM);
+    if (f) glideTo(f.Q, resQ(amt), this.ctx, RAMP_MEDIUM);
   }
 
   // ---- Per-slot voice window (REQ-a-hit-plays-a-window-of-the-buffer) — plain fields, read per hit ----

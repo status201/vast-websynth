@@ -4,7 +4,8 @@ import type { PatternStore } from '../../state/patterns';
 import { DRUM_TRACK_COUNT } from '../../state/patterns';
 import { LaneMeter } from './lane-meter';
 import { Kick, Snare, HiHat, Tom, Clap, Conga, Bongo, Cowbell, Clave, Shaker, makeNoiseBuffer, type DrumSynth } from '../drums/drum-synths';
-import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, toneCutoff, liveStartTime } from '../param-utils';
+import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, moveLag, toneCutoff, liveStartTime } from '../param-utils';
+import { glideTo } from '../frequency-line';
 import { memoizeDriveCurve } from '../drive-curve';
 import { butterworth } from '../effects/effect';
 import { chokeAt, forEachActiveHit } from './step-hits';
@@ -248,7 +249,7 @@ export class DrumMachine {
     // still connected, for the life of the context.
     const retire = (old: DrumSynth): void => {
       rampTo(old.output.gain, 0, this.ctx, RAMP_MEDIUM);
-      window.setTimeout(() => old.output.disconnect(), MODEL_SWAP_FADE_MS);
+      window.setTimeout(() => old.output.disconnect(), MODEL_SWAP_FADE_MS + moveLag(this.ctx) * 1000);
     };
     const old = this.tracks[track];
     if (old) retire(old);
@@ -267,7 +268,7 @@ export class DrumMachine {
   /** Brightness: `amt` 1 = open (no-op), lower darkens the per-track lowpass. */
   setTrackTone(track: number, amt: number): void {
     const f = this.trackTones[track];
-    if (f) rampTo(f.frequency, toneCutoff(amt), this.ctx, RAMP_MEDIUM);
+    if (f) glideTo(f.frequency, toneCutoff(amt), this.ctx, RAMP_MEDIUM);
   }
 
   /** Grit: `amt` 0 = clean (no-op), higher saturates the per-track waveshaper. */
@@ -290,7 +291,7 @@ export class DrumMachine {
   /** Stereo position: -1 hard-left … 0 centre (no-op) … +1 hard-right. */
   setTrackPan(track: number, p: number): void {
     const pan = this.trackPans[track];
-    if (pan) rampTo(pan.pan, p, this.ctx, RAMP_MEDIUM);
+    if (pan) glideTo(pan.pan, p, this.ctx, RAMP_MEDIUM);
   }
 
   /** Manual trigger (for UI auditioning), one render burst ahead so its

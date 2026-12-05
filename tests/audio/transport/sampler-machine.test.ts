@@ -521,8 +521,8 @@ describe('the per-slot channel and voice window (v8, REQ-each-slot-has-a-channel
     const tone = ctx.createBiquadFilter.mock.results[0]!.value;
     expect(sm.slotGains[0]!.gain.setTargetAtTime).toHaveBeenCalled();
     expect(ctx.createStereoPanner.mock.results[0]!.value.pan.setTargetAtTime).toHaveBeenCalled();
-    expect(tone.frequency.setTargetAtTime).toHaveBeenCalledWith(300, 0, 0.01);
-    expect(tone.Q.setTargetAtTime).toHaveBeenCalledWith(12, 0, 0.01);
+    expect(tone.frequency.setTargetAtTime).toHaveBeenCalledWith(300, expect.any(Number), 0.01);
+    expect(tone.Q.setTargetAtTime).toHaveBeenCalledWith(12, expect.any(Number), 0.01);
   });
 
   it('ignores an out-of-range slot', () => {

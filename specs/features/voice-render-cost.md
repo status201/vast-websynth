@@ -3,7 +3,7 @@
 ```yaml
 id: voice-render-cost
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - runtime-performance  # the app-wide cost contract this extends to the voice graph
@@ -22,10 +22,16 @@ source:
   - src/audio/polyphony.ts
   - src/audio/engine.ts
   - src/audio/voice.ts
+  - src/audio/effects/eq.ts
+  - src/audio/effects/dirt.ts
+  - src/audio/effects/reverb.ts
+  - src/audio/transport/drum-machine.ts
+  - src/audio/transport/sampler-machine.ts
 ```
 
-What a sounding voice costs on the audio thread when its modulation and extra sources
-are not in use: nothing. These are rules about which connections exist, not about sound.
+What a control at rest costs on the audio thread: nothing. These are rules about which
+connections and automation events exist, not about sound. They began with the synth voice
+and hold for the channels and effects too.
 
 ## Background / Why
 
@@ -57,6 +63,14 @@ the render time of a block down by about a third.
   or detune is followed by a `setValueAtTime` at its target, `LANDED_TAUS` (12) time
   constants later, when the curve is within 0.001% of the move. The next write cancels
   it, anchored (ADR-027).
+- **REQ-a-settled-filter-or-panner-is-pinned** — Chrome's stereo panner and biquad have
+  the same two passes, and the panner's slow one takes a sine and a cosine per sample: 8
+  drum channels cost 65 µs a block after their first knob write and 37 µs when it is
+  pinned. So a control that is the **only writer** of such a param moves it with
+  `glideTo`: the same approach as `rampTo`, ending on a plain value. A write of the value
+  it already heads for schedules nothing. These are the EQ's bands, width and corners, the
+  drum and sampler channels' tone, resonance and pan, Dirt's tone and the reverb's damping.
+  A param with a second writer (the DJ filter, the drains) keeps `rampTo`.
 - **REQ-a-silent-source-is-not-rendered** — The sub-oscillator and the noise are connected
   to the voice's mix only while their level is above 0. OSC 1 and OSC 2 stay connected at
   level 0, because FM and ring mod read them before their level.
@@ -85,6 +99,7 @@ LFO.drive(dest: LfoDest, params: readonly AudioParam[]): void;
 // src/audio/frequency-line.ts
 FrequencyLine.park(): void;             // record only
 FrequencyLine.unpark(now: number): void;
+glideTo(param: AudioParam, value: number, ctx: BaseAudioContext, timeConstant: number): void;
 ```
 
 ## Scenarios (BDD)
@@ -107,6 +122,12 @@ Scenario: Drift reaches the voices only while it is on (REQ-an-unused-modulation
 Scenario: A finished glide ends on a plain value (REQ-a-finished-pitch-glide-is-pinned)
   Given an oscillator gliding to a new pitch
   Then its last scheduled event is a setValueAtTime at that pitch, after the glide
+# pinned by: tests/audio/oscillator-glide.test.ts
+
+Scenario: A settled control is a plain value (REQ-a-settled-filter-or-panner-is-pinned)
+  Given a param moved with glideTo
+  Then its last scheduled event is a setValueAtTime at the target, after the glide
+  And writing the same target again schedules nothing
 # pinned by: tests/audio/oscillator-glide.test.ts
 
 Scenario: The sub is off the mix at level 0 (REQ-a-silent-source-is-not-rendered)

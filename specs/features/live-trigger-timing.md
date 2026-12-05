@@ -3,7 +3,7 @@
 ```yaml
 id: live-trigger-timing
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - voicing          # live notes: Polyphony.playNote / releaseNote
@@ -12,7 +12,8 @@ related:
   - envelopes        # REQ-envelope-scheduling-is-future-time-safe: the attack this protects
   - ../decisions/adr-010-musical-stable-cheap-dsp
 source:
-  - src/audio/param-utils.ts                  # liveStartTime, LIVE_MARGIN_MAX_S
+  - src/audio/param-utils.ts                  # liveStartTime, LIVE_MARGIN_MAX_S, moveLag, rampTo
+  - src/audio/lifecycle.ts                    # the master volume's move
   - src/audio/polyphony.ts
   - src/audio/transport/drum-machine.ts
   - src/audio/transport/sampler-machine.ts
@@ -64,12 +65,22 @@ reports the burst as `baseLatency`.
   ceiling, because 10 ms was measured too short there; that is the added
   key-to-sound latency a Firefox player pays.
 
+- **REQ-a-control-move-starts-ahead-in-gecko** — A control move (`rampTo`, the master
+  volume) is an approach from *now*, and Gecko renders one anchored in the past as if it had
+  been running all along: a volume move under a held sound began with a step, a click. So it
+  starts `moveLag(ctx)` later: `LIVE_MARGIN_MAX_S` where the context reports no burst, 0
+  elsewhere. Blink starts a late approach at the block it renders, and measured clean.
+- **REQ-an-edit-under-a-fade-waits-for-the-late-start** — An edit timed to land once a fade
+  has gone silent (a reverb size, a drum model, a Dirt type, a mod-matrix re-patch) waits
+  `moveLag` longer, or it would land mid-fade. The bypass's and `Edges`' 300 ms holds both.
+
 ## Technical design
 
 ```ts
 // src/audio/param-utils.ts
 export const LIVE_MARGIN_MAX_S = 0.02;
 export function liveStartTime(ctx: BaseAudioContext): number;
+export function moveLag(ctx: BaseAudioContext): number;   // seconds a move made now starts late
 ```
 
 Callers: `Polyphony.playNote` / `releaseNote` when `when` is absent,
@@ -101,6 +112,19 @@ Scenario: Stop's sampler cut lands one burst ahead (REQ-a-cut-made-now-starts-ah
   When the transport stops
   Then the hit's fade is anchored at currentTime + baseLatency, not at currentTime
 # pinned by: tests/audio/transport/sampler-machine.test.ts
+
+Scenario: A volume move in Firefox does not click (REQ-a-control-move-starts-ahead-in-gecko, regression)
+  Given a context reporting a baseLatency of 0
+  When a control ramps a param
+  Then the approach starts LIVE_MARGIN_MAX_S ahead
+  And a context reporting a burst, or an offline one, starts it at currentTime
+# pinned by: tests/audio/param-utils.test.ts
+
+Scenario: A Dirt type swap waits for the late fade (REQ-an-edit-under-a-fade-waits-for-the-late-start, edge)
+  Given a context reporting a baseLatency of 0
+  When Dirt's TYPE changes while it sounds
+  Then the voicing is rewired TYPE_SWAP_MS plus the late start after the change
+# pinned by: tests/audio/effects/dirt-types.test.ts
 
 Scenario: A scheduled hit is untouched (REQ-a-live-trigger-starts-ahead-of-the-render)
   Given a note or a step that carries its own time

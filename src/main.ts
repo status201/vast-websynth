@@ -392,6 +392,7 @@ async function boot() {
       // The wave shapes, imported on the first custom oscillator wave (custom-waves.md REQ-shapes-load-on-first-use).
       () => import('./state/wave-shapes'),
       () => import('./ui/components/wave-editor'),
+      () => import('./ui/components/mod-matrix-table'),
       // Sync works offline (MIDI; WiFi on a LAN), so its lazy halves are warmed too
       // (midi-clock-sync.md REQ-the-sync-roles-load-with-the-mode, webrtc-sync.md REQ-the-wifi-transport-loads-at-pairing).
       () => import('./audio/transport/sync/sync-roles'),

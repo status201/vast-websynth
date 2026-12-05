@@ -15,12 +15,12 @@ import { SYNC_LABELS } from '../src/utils/tempo';
 
 const EIGHTH = SYNC_LABELS.indexOf('1/8');
 
-// Reaches `Delay`'s private `delay` node at runtime through an `any` cast, as
-// `e2e/lfo-sync.spec.ts` reaches `engine.lfo.osc`. The delayTime is a
+// Reaches `Delay`'s private `time` param at runtime through an `any` cast, as
+// `e2e/lfo-sync.spec.ts` reaches `engine.lfo.osc`. It glides with a
 // `setTargetAtTime`, so it is polled to convergence rather than read once.
 const delaySeconds = (page: any): Promise<number> =>
   page.evaluate(
-    () => (window as any).__synth.engine.synthFx.fx.delay.delay.delayTime.value as number,
+    () => (window as any).__synth.engine.synthFx.fx.delay.time.value as number,
   );
 
 /**

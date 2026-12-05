@@ -96,6 +96,7 @@ describe('Equalizer — sweeping in cents (REQ-a-real-highpass-and-lowpass)', ()
   it('cannot drive a corner to 0 Hz at either extreme of the knob', () => {
     const { bus, hp, lp } = build();
     // The registered extremes, which is as far as a user or a payload can go.
+    bus.set('fx.eq.hp', bus.def('fx.eq.hp')!.max); // away first: a write of the same value is none
     bus.set('fx.eq.hp', bus.def('fx.eq.hp')!.min);
     bus.set('fx.eq.lp', bus.def('fx.eq.lp')!.min);
     const hpHz = EQ_HP_REF * Math.pow(2, (hp.detune.setTargetAtTime.mock.calls.at(-1)![0] as number) / 1200);
@@ -106,22 +107,21 @@ describe('Equalizer — sweeping in cents (REQ-a-real-highpass-and-lowpass)', ()
 });
 
 describe('Equalizer — parameter writes (REQ-a-real-highpass-and-lowpass, REQ-one-q-knob-over-the-bands)', () => {
-  it('ramps a band gain and never cancels automation', () => {
+  it('ramps a band gain, anchored at the value it has', () => {
     const { bus, bands } = build();
     bus.set('fx.eq.b3', -9);
     expect(bands[3]!.gain.setTargetAtTime).toHaveBeenCalled();
     expect(bands[3]!.gain.setTargetAtTime.mock.calls.at(-1)![0]).toBe(-9);
-    for (const b of bands) {
-      expect(b.gain.cancelScheduledValues).not.toHaveBeenCalled();
-      expect(b.Q.cancelScheduledValues).not.toHaveBeenCalled();
-    }
+    const { cancelScheduledValues, setValueAtTime } = bands[3]!.gain;
+    const at = cancelScheduledValues.mock.calls[0]![0] as number;
+    expect(setValueAtTime.mock.calls[0]).toEqual([0, at]);
   });
 
   it('subscribes all twelve ids, so every band reaches its own filter', () => {
     const { bus, bands } = build();
-    for (let i = 0; i < EQ_BAND_COUNT; i++) bus.set(`fx.eq.b${i}`, i - 4);
+    for (let i = 0; i < EQ_BAND_COUNT; i++) bus.set(`fx.eq.b${i}`, i - 10);
     bands.forEach((b, i) => {
-      expect(b.gain.setTargetAtTime.mock.calls.at(-1)![0], `band ${i}`).toBe(i - 4);
+      expect(b.gain.setTargetAtTime.mock.calls.at(-1)![0], `band ${i}`).toBe(i - 10);
     });
   });
 

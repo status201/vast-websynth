@@ -116,6 +116,7 @@ class HardwareCompressorProcessor extends AudioWorkletProcessor {
     this.all = false;
     this.blend = false;
     this.mkT = 1;
+    this.quiet = 0;
 
     // 'reset' is the effect's quiesce: the disconnect that follows a bypass would
     // freeze the reduction (REQ-a-re-enabled-compressor-starts-at-rest).
@@ -177,6 +178,9 @@ class HardwareCompressorProcessor extends AudioWorkletProcessor {
     this.aRFast = fet ? aR : auto ? Math.exp(-1 / (0.08 * sr)) : aR;
     this.blend = fet || auto;
     this.mkT = Math.pow(10, makeupDb / 20);
+    // The linear level under which the curve asks for nothing, so the loop can skip
+    // the log. The margin keeps a rounding difference on the side that computes it.
+    this.quiet = Math.exp((threshold - (fet ? 0 : KNEE_DB / 2)) / DB_PER_LOG) * (1 - 1e-9) - DB_EPS;
   }
 
   process(inputs, outputs, params) {
@@ -203,6 +207,7 @@ class HardwareCompressorProcessor extends AudioWorkletProcessor {
     const aRFast = this.aRFast;
     const blend = this.blend;
     const mkT = this.mkT;
+    const quiet = this.quiet;
     const mkA = this.mkA;
     const dcR = this.dcR;
 
@@ -238,12 +243,13 @@ class HardwareCompressorProcessor extends AudioWorkletProcessor {
       // Stereo-linked sidechain. fet = feedback (post-gain), vca = feed-forward.
       let sc = Math.max(Math.abs(xL), Math.abs(xR));
       if (fet) sc *= gPrev;
-      const lv = DB_PER_LOG * Math.log(sc + DB_EPS);
 
       // Gain computer (static curve, dB in → desired reduction out).
-      const over = lv - threshold;
+      const over = sc < quiet ? 0 : DB_PER_LOG * Math.log(sc + DB_EPS) - threshold;
       let gDes;
-      if (fet) {
+      if (sc < quiet) {
+        gDes = 0;
+      } else if (fet) {
         gDes = over > 0 ? over * slope : 0;
         if (all && over > 0) gDes += Math.min(10, 0.12 * over * over);
       } else if (2 * over < -KNEE_DB) {
@@ -268,7 +274,7 @@ class HardwareCompressorProcessor extends AudioWorkletProcessor {
         gr = gDes + (gr - gDes) * aEff;
       }
 
-      const g = Math.exp(-gr * LN10_OVER_20);
+      const g = gr === 0 ? 1 : Math.exp(-gr * LN10_OVER_20);
       gPrev = g;
       mk += (1 - mkA) * (mkT - mk);
       let yL = xL * g * mk;
