@@ -9,7 +9,6 @@
 import { Modal } from './modal';
 import { createButton } from './button';
 import { copyText, flashCopied } from '../clipboard';
-import { qrcode } from '../../vendor/qr';
 import { SignalDecodeError } from '../../audio/transport/sync/webrtc-signaling';
 import type { WifiLink } from '../../audio/transport/sync/wifi-sync';
 import type { SyncController } from '../../audio/transport/sync/sync-controller';
@@ -17,16 +16,10 @@ import { type WebRtcDiagnostics, summarizeDiagnostics } from '../../audio/transp
 import modalStyles from '../styles/modal.module.css';
 import { UI_ICONS, iconLabel, iconTextEl, type IconName } from './ui-icons';
 import { NOT_DOWNLOADED_YET, PLAY_OFFLINE_HINT } from '../offline-wording';
-import { viewportWidth } from '../ui-scale';
 import { el } from '../dom';
+import { renderQr } from './qr-canvas';
 
 type El = HTMLElement;
-
-// QR render tuning (webrtc-sync REQ-pairing-is-serverless-and-non-trickle): 1 device-px per module + a 4-module
-// quiet zone, then CSS-upscaled to QR_MAX_PX (never downscaled) so a dense
-// full-SDP code stays camera-scannable.
-const QR_QUIET = 4;
-const QR_MAX_PX = 420;
 
 // Textareas are half the shared modal heights (aiText 320 / aiBrief 84) — the QR
 // + Copy are the primary transfer; the text blob is a fallback (REQ-pairing-is-serverless-and-non-trickle).
@@ -633,46 +626,5 @@ function scanDecoderFailureText(): string {
     : `Couldn't start the scanner — ${NOT_DOWNLOADED_YET}. Paste the code instead. ${PLAY_OFFLINE_HINT}`;
 }
 
-/**
- * Paint a QR of `text` onto `canvas` (auto version, EC level L) so it is
- * **camera-scannable** (webrtc-sync REQ-pairing-is-serverless-and-non-trickle). The bitmap is drawn at **one
- * device-pixel per module** plus a 4-module quiet zone, then CSS-**upscaled**
- * (never downscaled) with `image-rendering: pixelated` to a viewport-responsive
- * display size — crisp, square modules with plenty of pixels each. Exported for
- * the regression test. Hidden on overflow (blob too large for any version).
- */
-export function renderQr(canvas: HTMLCanvasElement, text: string): void {
-  try {
-    const qr = qrcode(0, 'L');
-    qr.addData(text);
-    qr.make();
-    const count = qr.getModuleCount();
-    const dim = count + QR_QUIET * 2; // 1px/module + quiet zone on all sides
-    canvas.width = dim;
-    canvas.height = dim;
-
-    // Upscale a small crisp bitmap to a large display box — do NOT draw a big
-    // bitmap and clamp it down (the v1 bug: ~2 px/module, unscannable).
-    const vw = typeof window !== 'undefined' ? viewportWidth() : QR_MAX_PX; // local px (ui-scale.md)
-    const displayPx = Math.min(QR_MAX_PX, Math.round(vw * 0.92));
-    canvas.style.width = `${displayPx}px`;
-    canvas.style.height = `${displayPx}px`;
-    canvas.style.imageRendering = 'pixelated';
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return; // jsdom / no 2d context — paste still works, sizing already set
-    // Literal black on white in every theme: a scanner needs the contrast
-    // (ui-themes.md REQ-the-pairing-qr-stays-black-on-white).
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, dim, dim);
-    ctx.fillStyle = '#000000';
-    for (let r = 0; r < count; r++) {
-      for (let c = 0; c < count; c++) {
-        if (qr.isDark(r, c)) ctx.fillRect(QR_QUIET + c, QR_QUIET + r, 1, 1);
-      }
-    }
-    canvas.style.display = 'block';
-  } catch {
-    canvas.style.display = 'none'; // blob too large for a QR — copy-paste covers it
-  }
-}
+/** The pairing QR's renderer, shared with the share window (share-dialog.md REQ-the-share-qr-is-scannable). Re-exported for the regression test. */
+export { renderQr };

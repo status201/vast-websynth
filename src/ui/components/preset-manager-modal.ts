@@ -20,6 +20,8 @@ import dialogStyles from '../styles/dialog.module.css';
 import styles from '../styles/preset-manager.module.css';
 import { plural } from '../../utils/format';
 import { triggerDownload } from '../../utils/download';
+import { encodePresetLink, buildPresetShareUrl } from '../../state/preset-link';
+import { showShareWindow } from './share-door';
 
 /**
  * The preset manager — `specs/features/presets.md` REQ-one-door-for-saving/REQ-preset-import-is-a-two-step-wizard. One door for
@@ -44,6 +46,20 @@ export interface PresetManagerOptions {
    * lands on the home step showing its reason, exactly like a bad file.
    */
   initialImport?: PresetParse;
+  /**
+   * Called once the review step's confirm has stored everything it meant to —
+   * a preset link clears its hash here (preset-share-link.md
+   * REQ-a-preset-link-clears-when-imported). Not called on cancel or a refusal.
+   */
+  onImported?: () => void;
+  /**
+   * A one-sound link: the confirm also loads the sound, and reads "Import and
+   * load" (preset-share-link.md REQ-a-one-sound-link-imports-and-loads). Ignored
+   * for more than one incoming preset.
+   */
+  loadSingle?: boolean;
+  /** Load a stored preset by name, as a Preset dropdown pick does. Needed by `loadSingle`. */
+  loadPreset?: (name: string) => void;
 }
 
 type BankScope = 'modified' | 'all';
@@ -96,6 +112,11 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
     'One file holding the sound you are hearing right now.',
     'preset-mgr-export-preset',
   );
+  const shareRow = chooserRow(
+    'Share link…',
+    'A link that opens the sound you are hearing — copy it, or scan it as a QR code.',
+    'preset-mgr-share',
+  );
   const exportBankRow = chooserRow(
     'Export bank (.bank.websynth.json)',
     'One file holding many presets — for backup or sharing a whole set.',
@@ -116,7 +137,7 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
     'Remove a sound you saved, or put an edited factory preset back. What you hear is not touched.',
     'preset-mgr-delete',
   );
-  rows.append(saveRow, exportPresetRow, exportBankRow, importRow, aiRow, deleteRow);
+  rows.append(saveRow, exportPresetRow, shareRow, exportBankRow, importRow, aiRow, deleteRow);
   home.appendChild(rows);
 
   // Bank scope — which presets the bank export includes (REQ-modified-is-computed-not-tracked).
@@ -217,6 +238,14 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
     if (names.length === 0) return;
     const name = scope === 'all' ? 'websynth-all' : 'websynth-bank';
     download(bankFilename(name), buildBankFile(name, Presets.entries(names)));
+  });
+
+  // The live sound as a link, named like Export preset names it
+  // (preset-share-link.md REQ-the-preset-manager-shares-a-link).
+  shareRow.addEventListener('click', () => {
+    const name = opts.session.label || 'sound';
+    void encodePresetLink(opts.bus, name, Presets.capture(opts.bus)).then((payload) =>
+      showShareWindow(`Share "${name}"`, buildPresetShareUrl(window.location.origin, payload)));
   });
 
   importRow.addEventListener('click', () => fileInput.click());
@@ -460,12 +489,16 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
     const parts = [`${c.new} new`];
     if (c.conflict) parts.push(`${c.conflict} clashing`);
     if (c.identical) parts.push(`${c.identical} already identical`);
-    reviewIntro.textContent = `This file holds ${plural(plan.rows.length, 'preset')} — ${parts.join(', ')}. Your current sound is not touched.`;
+    const load = loadTarget();
+    reviewIntro.textContent = `This file holds ${plural(plan.rows.length, 'preset')} — ${parts.join(', ')}. ` +
+      (load ? 'It is loaded when you confirm.' : 'Your current sound is not touched.');
     policyRow.style.display = c.conflict ? '' : 'none';
-    confirmBtn.disabled = c.writes === 0;
-    confirmBtn.textContent = c.writes === 0
-      ? 'Nothing to import'
-      : `Import ${plural(c.writes, 'preset')}`;
+    confirmBtn.disabled = c.writes === 0 && !load;
+    confirmBtn.textContent = load
+      ? (c.writes === 0 ? 'Load' : 'Import and load')
+      : c.writes === 0
+        ? 'Nothing to import'
+        : `Import ${plural(c.writes, 'preset')}`;
 
     // What the file gets wrong but can still be loaded with (REQ-the-preset-wizard-reports-every-problem). Rendered
     // here, next to the decision, and never touching confirmBtn.disabled.
@@ -475,7 +508,21 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
     fillRows(warnList, styles.warnRow!, w);
   }
 
+  /**
+   * The stored name a one-sound link loads once confirmed, or null: it is the
+   * row's target, or its own name when that is already stored identically. A
+   * conflict skipped by the policy loads nothing
+   * (preset-share-link.md REQ-a-one-sound-link-imports-and-loads).
+   */
+  function loadTarget(): string | null {
+    if (!opts.loadSingle || !opts.loadPreset || plan.rows.length !== 1) return null;
+    const row = plan.rows[0]!;
+    if (row.status === 'identical') return row.source;
+    return plan.writes.some((w) => w.source === row.source) ? row.target : null;
+  }
+
   function applyImport(): void {
+    const load = loadTarget();
     // What fits is stored; what the browser refuses is counted and reported
     // (storage-failures.md REQ-a-failed-save-says-so).
     let refused: unknown = null;
@@ -499,6 +546,12 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
         message: `${plural(stored, 'preset')} imported; ${plural(missed, 'preset')} could not be saved`,
         error: refused,
       });
+      return;
+    }
+    opts.onImported?.();
+    if (load) {
+      opts.loadPreset!(load);
+      showToast({ message: stored > 0 ? `Imported and loaded "${load}"` : `Loaded "${load}"`, testId: 'preset-toast' });
       return;
     }
     const n = stored;

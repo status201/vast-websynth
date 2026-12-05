@@ -296,8 +296,6 @@ Scenario: Both guides explain every filter model (regression, REQ-preset-guide-i
 
 ## Open questions / future
 
-- A **preset share link** (`#preset=…`), mirroring
-  [song-share-link](song-share-link.md). (issue #162)
 - Bank files carry no migration path beyond the `version` tag; if `Snapshot`
   stops being a flat `Record<string, number>` this needs
   [ADR-007](../decisions/adr-007-songfile-additive-versioning.md)-style rules.

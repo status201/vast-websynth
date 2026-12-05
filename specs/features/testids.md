@@ -291,6 +291,7 @@ song panel — files:
   export-modal · export-kind-<json|project> · export-project-note ·
     export-fmt-<wav|mp3> · export-confirm · export-cancel
   song-share-link                                   # Copy Link (features/song-share-link.md)
+  share-dialog · share-qr · share-qr-too-long · share-url · share-copy  # features/share-dialog.md
 
 transport row & window:                             # features/transport-window.md
   transport-open · transport-window · transport-window-resize
@@ -339,7 +340,7 @@ audio capture:
     voc-sibilance · voc-dry · voc-audition · voc-apply · voc-hint   # features/vocoder.md
 
 presets:                                            # features/presets.md
-  preset-manager · preset-mgr-save · preset-mgr-export-preset ·
+  preset-manager · preset-mgr-save · preset-mgr-export-preset · preset-mgr-share ·
     preset-mgr-export-bank · preset-mgr-bank-scope-<modified|all> ·
     preset-mgr-import · preset-mgr-file · preset-mgr-ai · preset-mgr-close ·
     preset-toast

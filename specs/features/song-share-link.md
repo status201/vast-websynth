@@ -18,6 +18,7 @@ source:
   - src/main.ts                           # boot hook (next to the launchQueue consumer)
   - src/ui/components/export-song-modal.ts # the Copy Link action (song-share-link testid)
   - src/ui/panels/song-panel.ts           # wires makeShareUrl into the export modal
+  - src/state/link-payload.ts             # the payload codec, shared with sound links
   - src/utils/compression.ts              # shared deflate-raw helpers (reused, unchanged)
 ```
 
@@ -215,7 +216,11 @@ Scenario: Round-trip encode/decode
 
 ## Open questions / future
 
-- A QR code for the share URL (the WiFi-sync pair modal already renders QR). (issue #162)
+- A **QR code** for a song link is not offered: even an empty song's link is
+  about 3,300 characters, past the largest QR code's 2,953 bytes, so it would
+  nearly always say "too long". A sound link fits, and has one
+  ([share-dialog](share-dialog.md)). A song QR would need a hosted copy of the
+  song (`#songUrl=`), which means a server this app does not have.
 - A **remembered per-origin allow-list** for `#songUrl=`, so a host the user
   already trusted stops prompting. (The size cap and the consent gate are in
   place: REQ-a-linked-fetch-needs-consent/REQ-share-payload-is-capped.) Not built:

@@ -308,16 +308,29 @@ export function makeTools(core, opts = {}) {
     {
       name: 'make_share_link',
       description:
-        'Validate a song (either format) and return a shareable URL that loads it in the ' +
-        'synth (deflate + base64url in the #song= hash — the payload never reaches a server). ' +
+        'Validate a song (either format) or a preset (one sound or a bank) and return a shareable ' +
+        'URL that opens it in the synth (deflate + base64url in the #song= or #preset= hash — the ' +
+        'payload never reaches a server). A preset link opens the import review and, for one sound, ' +
+        'loads it. Pass exactly one of song or preset. ' +
         `Base URL from $WEBSYNTH_BASE_URL (currently ${baseUrl}).`,
       inputSchema: {
         type: 'object',
-        properties: { song: SONG_ARG },
-        required: ['song'],
+        properties: { song: SONG_ARG, preset: PRESET_ARG },
         additionalProperties: false,
       },
-      handler: async ({ song }) => {
+      handler: async ({ song, preset }) => {
+        if ((song === undefined) === (preset === undefined)) {
+          return json({ ok: false, errors: ['Pass exactly one of song or preset.'] });
+        }
+        if (preset !== undefined) {
+          // preset-share-link.md REQ-an-agent-can-share-a-sound: validated like
+          // validate_preset, then the app's own sparse link file, deflated here.
+          const res = resolvePreset(core, preset, bus());
+          if (!res.ok) return json({ ok: false, errors: res.errors });
+          const file = core.sparsePresetLinkFile(bus(), res.name, res.presets);
+          const payload = toBase64Url(deflateRawSync(Buffer.from(JSON.stringify(file), 'utf8')));
+          return json({ ok: true, url: `${baseUrl}/#preset=${payload}` });
+        }
         const res = resolveSong(core, song);
         if (!res.ok) return json({ ok: false, errors: res.errors });
         // Compact + minified (no pretty-print) so the URL stays short; the

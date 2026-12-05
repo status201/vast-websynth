@@ -218,8 +218,15 @@ function buildPresetGroup(
   // The paste door lives in the Song panel but preset imports belong to this
   // manager (and must refresh the dropdown above) — so they meet on the bridge
   // (paste-import.md REQ-paste-confirm-routes-by-kind).
-  bridge.openPresetImport = (parse) =>
-    void openPresetManagerModal({ ...managerOptions, initialImport: parse });
+  // A `#preset=` link (preset-share-link.md) arrives here too, with its hash to
+  // clear once confirmed; a one-sound link also loads the sound, through the
+  // dropdown's own pick (REQ-a-one-sound-link-imports-and-loads).
+  bridge.openPresetImport = (parse, link) =>
+    void openPresetManagerModal({
+      ...managerOptions,
+      initialImport: parse,
+      ...(link ? { onImported: link.onImported, loadSingle: true, loadPreset: (name: string) => void pickPreset(name) } : {}),
+    });
 
   const presetLabel = document.createElement('span');
   presetLabel.className = headerStyles.presetLabel!;

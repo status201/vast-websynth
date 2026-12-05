@@ -184,12 +184,13 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
 - **REQ-modified-is-computed-not-tracked** — **"Modified or new" is computed,
   not tracked.** `Presets.modified()` returns every stored preset whose rounded
   snapshot differs from its factory definition, plus every preset whose name is
-  not a factory name. No dirty flag is persisted — the comparison is derivable
-  at any time, so it can never go stale or need migrating. Export-bank offers
+  not a factory name. No dirty flag is persisted, so it can never go stale or
+  need migrating. Export-bank offers
   this set by default and "all" as the alternative.
 - **REQ-one-door-for-saving** — **One door.** The header Save button (testid
   `preset-save`) opens the **preset manager** modal offering
-  six actions: *Save current sound*, *Export preset*, *Export bank*, *Import*,
+  seven actions: *Save current sound*, *Export preset*, *Share link*,
+  *Export bank*, *Import*,
   *AI Prompt* ([ai-prompt](ai-prompt.md) REQ-one-window-serves-songs-and-sounds)
   and *Delete or revert*.
   Export-preset exports the **live** sound under the

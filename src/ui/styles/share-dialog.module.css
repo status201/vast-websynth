@@ -1,0 +1,30 @@
+/* The share window (share-dialog.md): a QR of a link, the link itself, and
+   Copy link. The canvas sizes itself in renderQr (qr-canvas.ts). */
+@layer components {
+  .qr {
+    display: block;
+    margin: 0 auto 12px;
+    max-width: 100%;
+  }
+
+  .tooLong {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--text-dim);
+  }
+
+  .url {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 6px 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    background: var(--field);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+  }
+}

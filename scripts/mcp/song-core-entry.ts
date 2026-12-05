@@ -40,6 +40,8 @@ export {
   presetFilename,
   bankFilename,
 } from '../../src/state/preset-file';
+// The sparse file a `#preset=` link carries (preset-share-link.md REQ-an-agent-can-share-a-sound).
+export { sparsePresetLinkFile } from '../../src/state/preset-link';
 export {
   SEQ_LENGTH,
   MIN_BANK_COUNT,

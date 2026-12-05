@@ -226,6 +226,32 @@ describe('make_share_link', () => {
   });
 });
 
+describe('make_share_link with a preset (preset-share-link.md REQ-an-agent-can-share-a-sound)', () => {
+  const SOUND = {
+    format: 'websynth-preset', version: 1, name: 'Linked',
+    params: { 'filter.cutoff': 40, 'filter.resonance': 2.4 },
+  };
+  const inflate = (url: string, key: string): Record<string, unknown> =>
+    JSON.parse(inflateRawSync(Buffer.from(url.split(`#${key}=`)[1]!, 'base64url')).toString('utf8'));
+
+  it('builds a #preset= URL whose payload is the sparse sound', async () => {
+    const { ok, url } = jsonOf(await tool('make_share_link', { baseUrl: 'https://synth.example' }).handler({ preset: SOUND }));
+    expect(ok).toBe(true);
+    expect(url.startsWith('https://synth.example/#preset=')).toBe(true);
+    const file = inflate(url, 'preset') as { format: string; name: string; params: Record<string, number> };
+    expect(file.format).toBe('websynth-preset');
+    expect(file.name).toBe('Linked');
+    expect(file.params).toEqual({ 'filter.cutoff': 40, 'filter.resonance': 2.4 });
+  });
+
+  it('refuses an invalid preset, and neither or both arguments', async () => {
+    const bad = jsonOf(await tool('make_share_link').handler({ preset: { ...SOUND, params: { 'no.such': 1 } } }));
+    expect(bad.ok).toBe(false);
+    expect(jsonOf(await tool('make_share_link').handler({})).ok).toBe(false);
+    expect(jsonOf(await tool('make_share_link').handler({ preset: SOUND, song: AUTHOR })).ok).toBe(false);
+  });
+});
+
 /* ---------------- presets (preset-authoring.md) ---------------- */
 
 const PRESET = {
