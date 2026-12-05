@@ -3,7 +3,8 @@
 // a 4/4 bar 384).
 import { describe, it, expect } from 'vitest';
 import { parseMidiFile, type MidiFile } from '../../src/state/midi-file';
-import { draftMidiSong, DRAFT_BPM_MIN, DRAFT_BPM_MAX, type MidiDraftOptions } from '../../src/state/midi-draft';
+import { draftMidiSong, gmSound, DRAFT_BPM_MIN, DRAFT_BPM_MAX, type MidiDraftOptions } from '../../src/state/midi-draft';
+import { FACTORY_NAMES } from '../../src/state/preset';
 import { expandAuthorSong } from '../../src/state/song-author';
 import { LANE_RATES } from '../../src/state/meter';
 import { ParamBus, registerDefaults, DRUM_MODEL_LABELS } from '../../src/state/params';
@@ -219,5 +220,17 @@ describe('the song (REQ-the-draft-is-an-author-song, REQ-the-draft-keeps-the-cur
     if (!res.ok) throw new Error(res.errors.join('; '));
     expect(res.file.params).toMatchObject({ 'filter.cutoff': 70, 'voicing.mode': 1, 'seq.on': 1, 'drum.on': 1 });
     expect(res.file.name).toBe('Test');
+  });
+});
+
+describe('the suggested sound (REQ-a-gm-program-suggests-a-sound)', () => {
+  it('names a factory sound for every GM program', () => {
+    for (let p = 0; p < 128; p++) expect(FACTORY_NAMES, `program ${p}`).toContain(gmSound(p));
+  });
+
+  it('picks the family sound, or a closer one', () => {
+    expect([0, 4, 19, 32, 33, 56, 81, 89].map(gmSound))
+      .toEqual(['piano', 'rhodes', 'pipes', 'upright', 'pbass', 'brass', 'lead', 'pad']);
+    expect(gmSound(-1)).toBe('piano');
   });
 });

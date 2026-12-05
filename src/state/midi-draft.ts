@@ -506,6 +506,45 @@ function report(m: MachineDraft | null): MidiMachineReport | null {
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
+/* ---------------- the suggested sound ---------------- */
+
+/**
+ * A factory sound per GM family of eight programs (midi-import.md
+ * REQ-a-gm-program-suggests-a-sound). Plain names, not an import of `preset.ts`:
+ * this module rides in the MCP core, which must not open `localStorage`. A test
+ * pins every name to `FACTORY_NAMES`.
+ */
+const GM_FAMILY_SOUNDS: readonly string[] = [
+  'piano', 'bells', 'b3', 'pluck', // piano, chromatic percussion, organ, guitar
+  'bass', 'solina', 'solina', 'brass', // bass, strings, ensemble, brass
+  'brass', 'breath', 'lead', 'pad', // reed, pipe, synth lead, synth pad
+  'pad', 'pluck', 'bells', 'basic', // synth effects, ethnic, percussive, sound effects
+];
+
+/** Programs closer to another sound than their family's. */
+const GM_PROGRAM_SOUNDS: Readonly<Record<number, string>> = {
+  4: 'rhodes', 5: 'tines', 6: 'pluck', 7: 'pluck', // electric pianos, harpsichord, clavinet
+  14: 'chime', // tubular bells
+  19: 'pipes', 20: 'pipes', // church and reed organ
+  29: 'lead', 30: 'lead', // overdriven and distortion guitar
+  32: 'upright', 33: 'pbass', 34: 'pbass', 35: 'pbass', 36: 'pbass', 37: 'pbass',
+  45: 'pluck', 46: 'pluck', 47: 'bass', // pizzicato, harp, timpani
+  52: 'aria', 53: 'aria', 54: 'aria', // choir, voice, synth voice
+  68: 'breath', 69: 'breath', 70: 'breath', 71: 'breath', // oboe, english horn, bassoon, clarinet
+  85: 'vox', // lead 6 (voice)
+  91: 'aria', 92: 'solina', // pad 4 (choir), pad 5 (bowed)
+  98: 'frost', // FX 3 (crystal)
+  110: 'solina', // fiddle
+  113: 'clang', 114: 'clang', // agogo, steel drums
+  115: 'pluck', 116: 'bass', 117: 'bass', 118: 'bass', 119: 'pad', // woodblock, taiko, toms, reverse cymbal
+};
+
+/** The factory sound a GM program (0-127) suggests; out of range falls back to the piano. */
+export function gmSound(program: number): string {
+  const p = Number.isInteger(program) && program >= 0 && program < 128 ? program : 0;
+  return GM_PROGRAM_SOUNDS[p] ?? GM_FAMILY_SOUNDS[p >> 3]!;
+}
+
 /* ---------------- the draft ---------------- */
 
 /**

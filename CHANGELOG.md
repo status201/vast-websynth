@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   what it had to drop or approximate to fit sixteen banks before anything
   changes. Undo takes it back like any import (#171). Drum rolls and fast
   repeated notes come in as ratchets. The installed app opens `.mid` files too.
+  The review can also swap in the factory sound that the busiest part's GM
+  instrument suggests (a bass gets a bass, an organ an organ); keeping the
+  current sound stays the default.
 - MCP: `draft_midi` drafts a song from a `.mid` with the app's own MIDI import
   drafter: the busiest channel and the drums by default, or the channels asked
   for, as an author-dialect song with no sound yet, plus the report of what was

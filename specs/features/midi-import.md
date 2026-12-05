@@ -3,7 +3,7 @@
 ```yaml
 id: midi-import
 status: implemented
-version: 1
+version: 2
 owner: state
 related:
   - midi-file-reader      # the parser this drafts from
@@ -16,6 +16,7 @@ related:
   - session-autosave      # the stash + Undo every apply gets
   - paste-import          # the window drop routes a .mid here
   - untrusted-input       # a .mid picked or dropped is an ingest surface
+  - presets               # the factory sound a GM program suggests
 source:
   - src/state/midi-draft.ts                 # draftMidiSong (pure)
   - src/state/import-cap.ts                 # the 'midi' file kind and its cap
@@ -73,7 +74,22 @@ leave out.
   patch (`patchSnapshot` of the bus) plus what the draft decides: the transport
   (`transport.bpm`/`beats`/`beatUnit`), each drafted machine's `rate` and `len`,
   the drum rows' `model`s, and `voicing.mode` = poly when any bank uses more than
-  one track. The import changes the notes, not the sound.
+  one track. The import changes the notes, not the sound — unless the review's
+  suggested sound is picked (REQ-a-gm-program-suggests-a-sound), which replaces
+  the patch and nothing else.
+- **REQ-a-gm-program-suggests-a-sound** — `gmSound(program)` names a factory
+  preset (`FACTORY_NAMES`) for each of the 128 GM programs: one per GM family of
+  eight (pianos → `piano`, organs → `b3`, basses → `bass`, strings and ensembles
+  → `solina`, brass → `brass`, pipes → `breath`, synth leads → `lead`, synth pads
+  → `pad`, …), with a few programs closer to another sound (Electric Piano 1 →
+  `rhodes`, Church Organ → `pipes`, Acoustic Bass → `upright`, Choir Aahs →
+  `aria`, …). The review offers it for the busiest **selected** melodic channel,
+  as an opt-in: **Keep current** is on when the dialog opens. Picking the
+  suggestion drafts with that factory sound as the patch — the pristine factory
+  definition, not a stored copy the user may have edited. The rest of
+  REQ-the-draft-keeps-the-current-sound still applies on top (`voicing.mode`, the
+  transport). The row is absent when no melodic channel is selected, and when the
+  factory bank cannot load.
 - **REQ-one-meter-one-tempo** — The song takes the file's first time signature and
   first tempo, and re-bars the whole file in that one signature from tick 0:
   - `n/4` → `n` beats of 1/4, `n/8` → `n` beats of 1/8, `n/2` → `2n` beats of 1/4.
@@ -178,6 +194,8 @@ leave out.
     [mcp-server](mcp-server.md) REQ-draft-midi-drafts-a-song);
   - channel 10, when present, as one toggle for the drum machine, plus the drum
     mapping (GM name → row or voice, or *not played*);
+  - a **Sound** choice while a melodic channel is on: *Keep current*, or the
+    factory sound its GM program suggests (REQ-a-gm-program-suggests-a-sound);
   - a report re-drafted on every toggle: per machine, the rate, bars per bank,
     banks used, approximated bars and cut/dropped notes, then the warnings.
 
@@ -203,6 +221,7 @@ leave out.
 // src/state/midi-draft.ts — pure: no DOM, no AudioContext
 export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft;
 export function defaultMidiParts(file: MidiFile): { synthChannels: number[]; drums: boolean };  // the review's starting parts; MCP draft_midi's defaults
+export function gmSound(program: number): string;  // GM program 0-127 → a FACTORY_NAMES entry
 // src/state/import-cap.ts
 export type FileKind = 'zip' | 'json' | 'midi' | 'audio' | 'other';
 // src/ui/panels/song-io.ts
@@ -255,6 +274,7 @@ hands the draft to `SongIo`, which owns the apply — so the apply's own dialogs
 | Import (Song panel) | press, pick a `.mid` | the review dialog opens |
 | window | drop a `.mid` | the review dialog opens (ignored while a dialog is open) |
 | channel / drums toggle | press | on/off; the report re-drafts |
+| Keep current · suggested sound | press | picks the draft's patch; the other turns off |
 | Import (dialog) | press | the draft is applied; the dialog closes |
 | Cancel · ✕ · Escape | press / key | the dialog closes; nothing changes |
 | backdrop | click | nothing (`dismissOnBackdrop: false`) |
@@ -324,6 +344,20 @@ Scenario: The draft is a valid song that keeps the sound (REQ-the-draft-is-an-au
   Then expandAuthorSong accepts the draft, the patch values are in its params and voicing.mode is poly
 # pinned by: tests/state/midi-draft.test.ts
 
+Scenario: Every GM program suggests a factory sound (REQ-a-gm-program-suggests-a-sound)
+  Then gmSound names a FACTORY_NAMES entry for each of programs 0-127
+  And program 0 is piano, 4 rhodes, 19 pipes, 32 upright, 33 pbass, 56 brass, 81 lead and 89 pad
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: The suggested sound is opt-in (REQ-a-gm-program-suggests-a-sound)
+  Given a file whose busiest channel is an Electric Bass (finger)
+  When the dialog opens
+  Then Keep current is on and the suggestion names pbass
+  When the suggestion is picked and Import pressed
+  Then the draft's params carry the factory pbass sound
+  And with only the drums on, the Sound choice is hidden
+# pinned by: tests/ui/midi-import-modal.test.ts
+
 Scenario: A .mid is its own kind with its own cap (REQ-a-midi-file-opens-the-review)
   Given "song.mid" and a file of type audio/midi
   Then fileKindOf is midi and importCapFor is MAX_MIDI_FILE_BYTES
@@ -355,5 +389,6 @@ Scenario: Importing a .mid lands a song that Undo takes back (REQ-an-import-land
 
 ## Open questions / future
 
-- Choosing a sound from the GM program (a factory preset per GM family).
+- A sound per channel: the four tracks share one synth, so only one sound is
+  suggested.
 - Keeping tempo and meter changes.

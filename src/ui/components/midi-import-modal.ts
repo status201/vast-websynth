@@ -16,8 +16,10 @@ import dialogStyles from '../styles/dialog.module.css';
 import styles from '../styles/midi-import.module.css';
 import { parseMidiFile, analyzeMidi, type MidiChannelSummary } from '../../state/midi-file';
 import {
-  draftMidiSong, defaultMidiParts, type MidiDraft, type MidiDraftSong, type MidiMachineReport,
+  draftMidiSong, defaultMidiParts, gmSound, type MidiDraft, type MidiDraftSong, type MidiMachineReport,
 } from '../../state/midi-draft';
+import { GM_PROGRAMS } from '../../state/gm-names';
+import { Presets, type FactoryBank } from '../../state/preset';
 import { cleanName } from '../../state/names';
 
 export interface MidiImportOptions {
@@ -71,11 +73,15 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
 
   const name = cleanName(opts.fileName.replace(/\.midi?$/i, '')) || 'MIDI import';
   const patch = opts.patch();
+  // The suggested sound's source (REQ-a-gm-program-suggests-a-sound): usually
+  // loaded since boot; a bank that fails to load just offers no suggestion.
+  const factory: FactoryBank | null = await Presets.ready().catch(() => null);
   const melodic = analysis.channels.filter((c) => c.channel !== DRUM_CHANNEL);
   const drumChannel = analysis.channels.find((c) => c.channel === DRUM_CHANNEL);
   const parts = defaultMidiParts(file);
   const synth = new Set<number>(parts.synthChannels);
   let drums = parts.drums;
+  let suggest = false;
   let draft: MidiDraft | null = null;
   let confirmed = false;
 
@@ -127,6 +133,28 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
       }
       modal.body.appendChild(rows);
     }
+
+    // The Sound choice (REQ-a-gm-program-suggests-a-sound): Keep current, or the
+    // factory sound the busiest selected channel's GM program names.
+    const soundHeading = heading('Sound');
+    const soundRows = chooserRows();
+    const keepRow = chooserRow('Keep current', 'the sound you have loaded now', 'midi-import-sound-keep');
+    const suggestRow = chooserRow('', '', 'midi-import-sound-suggest');
+    for (const [row, on] of [[keepRow, false], [suggestRow, true]] as const) {
+      onPress(row, () => { suggest = on; render(); });
+      toggles.push({ el: row, on: () => suggest === on });
+      soundRows.appendChild(row);
+    }
+    if (factory) modal.body.append(soundHeading, soundRows);
+
+    /** The busiest selected melodic channel's suggested factory sound, if any. */
+    const suggestion = (): { sound: string; instrument: string } | null => {
+      const lead = melodic.filter((c) => synth.has(c.channel))
+        .reduce<MidiChannelSummary | null>((a, c) => (!a || c.notes > a.notes ? c : a), null);
+      if (!lead || !factory) return null;
+      const sound = gmSound(Math.max(0, GM_PROGRAMS.indexOf(lead.instrument)));
+      return factory[sound] ? { sound, instrument: lead.instrument } : null;
+    };
 
     const drumMap = document.createElement('ul');
     drumMap.className = styles.drumMap!;
@@ -183,7 +211,14 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
       }
       const any = synth.size > 0 || drums;
       importBtn.disabled = !any;
-      draft = any ? draftMidiSong(file, { name, synthChannels: [...synth], drums, patch }) : null;
+      const sug = suggestion();
+      soundHeading.hidden = soundRows.hidden = !sug;
+      if (sug) {
+        suggestRow.firstElementChild!.textContent = sug.sound;
+        suggestRow.lastElementChild!.textContent = `the factory sound for ${sug.instrument}`;
+      }
+      const sound = suggest && sug ? factory![sug.sound]! : patch;
+      draft = any ? draftMidiSong(file, { name, synthChannels: [...synth], drums, patch: sound }) : null;
 
       report.replaceChildren();
       drumMap.replaceChildren();

@@ -2,11 +2,13 @@
 // midi-import.md REQ-the-review-shows-the-draft-before-it-lands, REQ-a-midi-file-opens-the-review.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { openMidiImport, type MidiImportOptions } from '../../src/ui/components/midi-import-modal';
-import { notesFile } from '../fixtures/smf';
+import { notesFile, program } from '../fixtures/smf';
+import { Presets } from '../../src/state/preset';
 
 const S = 24;
 const byId = (id: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
-const tick = () => new Promise((r) => setTimeout(r, 0));
+/** The dialog opens once the factory bank has loaded (REQ-a-gm-program-suggests-a-sound). */
+const tick = () => vi.waitFor(() => expect(byId('midi-import-modal')).not.toBeNull());
 
 /** Channel 1 (busier), channel 2 and drums on channel 10. */
 const bytes = notesFile([
@@ -74,5 +76,40 @@ describe('midi-import-modal', () => {
     expect(await done).toBe(false);
     expect(onErrors).toHaveBeenCalledTimes(1);
     expect(byId('midi-import-modal')).toBeNull();
+  });
+
+  // REQ-a-gm-program-suggests-a-sound
+  it("offers the busiest channel's factory sound as an opt-in", async () => {
+    const factory = await Presets.ready();
+    // Channel 1 is an Electric Bass (finger): program 33 → pbass.
+    const a = open({ bytes: notesFile([[0, S, 40, 0], [4 * S, S, 43, 0], [0, S, 36, 9]], 96, [[0, program(0, 33)]]) });
+    await tick();
+    expect(byId('midi-import-sound-keep')!.getAttribute('aria-pressed')).toBe('true');
+    const suggest = byId('midi-import-sound-suggest')!;
+    expect(suggest.getAttribute('aria-pressed')).toBe('false');
+    expect(suggest.textContent).toContain('pbass');
+    expect(suggest.textContent).toContain('Electric Bass (finger)');
+
+    suggest.click();
+    expect(suggest.getAttribute('aria-pressed')).toBe('true');
+    expect(byId('midi-import-sound-keep')!.getAttribute('aria-pressed')).toBe('false');
+    byId('midi-import-confirm')!.click();
+    expect(await a.done).toBe(true);
+    const song = (a.onImport.mock.calls[0] as unknown[])[0] as { params: Record<string, number> };
+    for (const [k, v] of Object.entries(factory.pbass!)) expect(song.params[k], k).toBe(v);
+    expect(song.params['filter.cutoff']).toBe(factory.pbass!['filter.cutoff']);
+  });
+
+  it('keeps the current sound by default, and hides the choice with only the drums on', async () => {
+    const a = open();
+    await tick();
+    byId('midi-import-channel-1')!.click();
+    expect(byId('midi-import-sound-suggest')!.parentElement!.hidden).toBe(true);
+    byId('midi-import-channel-1')!.click();
+    expect(byId('midi-import-sound-suggest')!.parentElement!.hidden).toBe(false);
+    byId('midi-import-confirm')!.click();
+    await a.done;
+    const song = (a.onImport.mock.calls[0] as unknown[])[0] as { params: Record<string, number> };
+    expect(song.params['filter.cutoff']).toBe(70);
   });
 });

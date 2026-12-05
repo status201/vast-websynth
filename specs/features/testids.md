@@ -290,6 +290,7 @@ song panel — files:
     paste-cancel · paste-read-clipboard             # features/paste-import.md
   midi-import-modal · midi-import-summary · midi-import-channel-<1..16> ·
     midi-import-drums · midi-import-drum-map · midi-import-report ·
+    midi-import-sound-keep · midi-import-sound-suggest ·
     midi-import-confirm · midi-import-cancel · midi-import-close   # features/midi-import.md
   export-modal · export-kind-<json|project> · export-project-note ·
     export-fmt-<wav|mp3> · export-confirm · export-cancel
