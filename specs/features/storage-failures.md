@@ -93,6 +93,7 @@ main.ts boot: void Presets.ensureFactoryPresets() — never rejects (REQ-seeding
 song-panel.ts Save: Song.saveSlot in try; on failure Song.download + alertStorageFailure
 preset-manager-modal.ts: Save and applyImport catch per Presets.save
 song-io.ts saveImportedSlot: Song.saveSlot in try; on failure alertStorageFailure, returns false
+song-clips.ts: a saved song's clips that will not store → alertSongClipsFailed (sample-persistence.md REQ-a-song-clip-failure-says-so)
 ```
 
 ## Scenarios (BDD)

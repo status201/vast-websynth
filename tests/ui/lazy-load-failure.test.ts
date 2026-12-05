@@ -279,6 +279,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
     ['src/audio/transport/sync/wifi-sync.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the WiFi transport body at the first pairing step; the pair modal reports a failed step and the next one retries (webrtc-sync.md)'],
     ['src/state/preset.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the factory bank; the header\'s preset pick and the preset manager report through loadSurface, and the boot seed retries next boot (presets.md REQ-the-factory-bank-loads-after-boot)'],
     ['src/audio/transport/sync/sync-controller.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the sync roles when a mode is selected; a failure is logged, the selection stays armed and the next mode or port change retries (midi-clock-sync.md)'],
+    ['src/ui/panels/song-clips.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the clip store mid-Save/Load; a Save reports it as a storage failure, a Load leaves the slots on their hints (sample-persistence.md REQ-a-song-clip-failure-says-so)'],
   ]);
 
   it('leaves no runtime import() in src/ without a report or a documented exemption', async () => {

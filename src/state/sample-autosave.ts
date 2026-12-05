@@ -21,10 +21,12 @@ import { audioBufferView } from '../audio/recorder/audio-buffer';
 
 export { LEGACY_CLIP_SESSION };
 
-/** One slot's persisted audio: WAV file bytes, under the session it belongs to.
+/** One slot's persisted audio: WAV file bytes, under the owner it belongs to.
  *  Names are NOT stored (REQ-clip-names-are-not-stored). */
 export interface StoredClip {
-  /** A `SessionAutosave` key, or `LEGACY_CLIP_SESSION`. */
+  /** The owner: a `SessionAutosave` key, a saved song's slot key
+   *  (`Song.clipOwner`, REQ-a-saved-song-owns-its-clips), or `LEGACY_CLIP_SESSION`.
+   *  Named `session` because it is the IndexedDB key path. */
   session: string;
   slot: number;
   data: Uint8Array;
@@ -63,7 +65,22 @@ export interface SampleAutosaveOptions {
   sessionExists: () => boolean;
 }
 
+/** One slot of a song's clips to store: a buffer to encode, bytes kept as they
+ *  are (a project zip's own WAV or MP3), or nothing (the slot's record goes). */
+export type ClipInput = AudioBuffer | Uint8Array | null;
+
 const DEFAULT_DEBOUNCE_MS = 800;
+
+/**
+ * The one encode path for a stored clip, session or song
+ * (REQ-clips-persist-in-indexeddb): 16-bit WAV, one channel when both are equal.
+ * Read uncopied: the encode is synchronous, so nothing can change the buffer
+ * between the read and the bytes (audioBufferView).
+ */
+export async function encodeClip(buf: AudioBuffer): Promise<Uint8Array> {
+  const { left, right, sampleRate } = audioBufferView(buf);
+  return new Uint8Array(await encodeClipWav(left, right, sampleRate).arrayBuffer());
+}
 
 /** One shared connection for the whole app — opened lazily on first use. */
 let defaultKv: ClipKv | undefined;
@@ -220,10 +237,7 @@ export class SampleAutosave {
           this.bytes[slot] = 0;
           continue;
         }
-        // Read uncopied: the encode is synchronous, so nothing can change the
-        // buffer between the read and the write (audioBufferView).
-        const { left, right, sampleRate } = audioBufferView(buf);
-        const data = new Uint8Array(await encodeClipWav(left, right, sampleRate).arrayBuffer());
+        const data = await encodeClip(buf);
         await this.kv.write({ session: this.session, slot, data });
         this.written[slot] = buf;
         this.bytes[slot] = data.length;
@@ -295,12 +309,53 @@ export class SampleAutosave {
     }
   }
 
-  /** Wipe the store (factory reset, or a boot with no session). Never rejects. */
+  /** Wipe the store, saved songs' clips included (factory reset). Never rejects. */
   static async clear(kv: ClipKv = sharedKv()): Promise<void> {
     try {
       await kv.clear();
     } catch {
       // storage unavailable — nothing to clear
     }
+  }
+
+  /**
+   * Every clip one owner holds, in slot order — a saved song's, for its Load
+   * (REQ-loading-a-saved-song-restores-its-clips). Never rejects (none on failure).
+   */
+  static async readOwner(owner: string, kv: ClipKv = sharedKv()): Promise<StoredClip[]> {
+    try {
+      return await kv.readSession(owner);
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Make one owner's clips exactly `slots` (REQ-a-song-save-stores-its-clips):
+   * a buffer is encoded and written, bytes are written as they are, and a slot
+   * with nothing has its record deleted — so a song saved over another keeps
+   * none of the old song's audio. Sequential, one encode at a time (the memory
+   * rationale of REQ-boot-restores-clips-before-the-ui).
+   *
+   * Never rejects. Resolves the first error of a slot that **had audio to
+   * store**, or null: a song's failure is reported (REQ-a-song-clip-failure-says-so),
+   * but a failed delete of an empty slot's record loses nothing the player has.
+   */
+  static async storeOwner(owner: string, slots: readonly ClipInput[], kv: ClipKv = sharedKv()): Promise<unknown> {
+    let failure: unknown = null;
+    for (let slot = 0; slot < SAMPLER_SLOT_COUNT; slot++) {
+      const input = slots[slot] ?? null;
+      try {
+        if (input === null) {
+          await kv.delete(owner, slot);
+          continue;
+        }
+        const data = input instanceof Uint8Array ? input : await encodeClip(input);
+        await kv.write({ session: owner, slot, data });
+      } catch (e) {
+        if (input !== null) failure ??= e;
+      }
+    }
+    return failure;
   }
 }

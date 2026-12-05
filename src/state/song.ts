@@ -445,6 +445,20 @@ export const Song = {
   deleteSlot(name: string): void {
     store.remove(name);
   },
+
+  /**
+   * The owner id a saved song's sampler clips are filed under: the slot's own
+   * storage key, as a session's clips are filed under the session's key
+   * (sample-persistence.md REQ-a-saved-song-owns-its-clips).
+   */
+  clipOwner(name: string): string {
+    return store.keyOf(name);
+  },
+
+  /** Every saved song's clip owner — what the boot sweep keeps (REQ-a-deleted-song-takes-its-clips). */
+  clipOwners(): string[] {
+    return store.readIndex().map((name) => store.keyOf(name));
+  },
 };
 
 /* ---------------- Demo songs ---------------- */
