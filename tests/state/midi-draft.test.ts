@@ -178,6 +178,19 @@ describe('rolls (REQ-a-roll-is-a-ratchet)', () => {
     expect(drums([[0, 6, 38, 9], [2, 6, 38, 9]])[0]!.snare).toEqual([{ step: 0, velocity: 0.79 }]);
   });
 
+  // Regression: the roll used to fill consecutive cells, so a long run of
+  // triplets finished early and every bar after it drifted.
+  it('keeps a run of 16th-note triplets on its span: each ratchet on its own first onset', () => {
+    // Two bars of closed hats in 16th-note triplets (16 ticks apart, 2/3 of a cell).
+    const hats = Array.from({ length: 48 }, (_, i): [number, number, number, number] => [i * 16, 8, 42, 9]);
+    const { song, report } = draft(notesFile(hats), { synthChannels: [], drums: true });
+    const chat = (song.drums as Record<string, { step: number; ratchet?: number }[]>[])[0]!.chat!;
+    expect(chat.map((h) => h.step)).toEqual([0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15]);
+    expect(chat.every((h) => h.ratchet === 2)).toBe(true);
+    expect(song.drumChain).toBe('A A');
+    expect(report.drums!.droppedNotes).toBe(0);
+  });
+
   it('ratchets a repeated note on the synth, gated at its share of each sub-hit', () => {
     const { song } = draft(notesFile([[0, 12, 60], [12, 12, 60], [4 * S, S, 62]]));
     expect((song.seq as Entry[][])[0]![0]).toEqual({ note: 60, velocity: 0.79, gate: 1, ratchet: 2 });
@@ -279,5 +292,47 @@ describe('tempo (REQ-tempo-changes-ride-a-motion-track)', () => {
     expect(report.tempo).toEqual({ changes: 19, banks: 16, approximatedBars: 4 });
     expect((song.motionTracks as unknown[]).length).toBe(16);
     expect((song.motionChain as string).split(' ')).toHaveLength(20);
+  });
+});
+
+// Regressions from the code review of #171.
+describe('nothing lost silently', () => {
+  it('counts the second of two onsets that land on one cell (REQ-onsets-quantize-to-a-cell-and-a-micro)', () => {
+    // A 32nd at 0.5 cell and a triplet at 1.333: too far apart for one note or a roll, both round to cell 1.
+    const { song, report } = draft(notesFile([[12, 6, 38, 9], [32, 6, 38, 9]]), { synthChannels: [], drums: true });
+    expect((song.drums as Record<string, unknown[]>[])[0]!.snare).toHaveLength(1);
+    expect(report.drums!.droppedNotes).toBe(1);
+  });
+
+  it('warns when whole pages cut the song under the chain cap (REQ-the-chains-cover-the-song)', () => {
+    // 1022 distinct 3/4 bars of quarter-note drums: five bars per bank wins, and
+    // 1022 rounds up to 1025 pages' worth, over the cap, so 1020 are kept.
+    const rows = [36, 38, 42, 46, 41, 45, 48, 39];
+    const bar = 12 * S;
+    const notes: [number, number, number, number][] = [];
+    for (let b = 0; b < 1022; b++) {
+      for (let bit = 0; bit < 24; bit++) {
+        if ((b + 1) & (1 << bit)) notes.push([b * bar + (bit % 3) * 4 * S, S, rows[(bit / 3) | 0]!, 9]);
+      }
+    }
+    const { report } = draft(notesFile(notes, 96, [[0, meter(3, 2)]]), { synthChannels: [], drums: true });
+    expect(report.drums!.barsPerBank).toBe(5);
+    expect(report.bars).toBe(1020);
+    expect(report.warnings).toContain('The song is 1022 bars long; only the first 1020 are drafted.');
+  });
+
+  it('opens and ends the song on notes the instrument can play (REQ-one-meter-throughout)', () => {
+    // A crash in bar 1 and another in bar 4 (no row); the kick is in bar 2.
+    const { report } = draft(notesFile([[0, S, 49, 9], [BAR, S, 36, 9], [3 * BAR, S, 49, 9]]), { synthChannels: [], drums: true });
+    expect(report.startBar).toBe(2);
+    expect(report.bars).toBe(1);
+  });
+
+  it('cleans the name it is given (untrusted-input.md REQ-names-are-capped)', () => {
+    const name = ' Gro' + String.fromCharCode(1) + 'ove ' + 'x'.repeat(500);
+    const { song } = draft(notesFile([[0, S, 60]]), { name });
+    expect((song.name as string).startsWith('Groove x')).toBe(true);
+    expect((song.name as string).length).toBeLessThan(200);
+    expect(draft(notesFile([[0, S, 60]]), { name: '  ' }).song.name).toBe('MIDI draft');
   });
 });

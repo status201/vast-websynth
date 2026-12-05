@@ -210,7 +210,6 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
         t.el.setAttribute('aria-pressed', String(t.on()));
       }
       const any = synth.size > 0 || drums;
-      importBtn.disabled = !any;
       const sug = suggestion();
       soundHeading.hidden = soundRows.hidden = !sug;
       if (sug) {
@@ -219,12 +218,19 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
       }
       const sound = suggest && sug ? factory![sug.sound]! : patch;
       draft = any ? draftMidiSong(file, { name, synthChannels: [...synth], drums, patch: sound }) : null;
+      // Nothing to play is nothing to import: a channel 10 of cymbals only drafts
+      // an empty song, which would replace the current one.
+      const playable = !!draft && (draft.report.seq !== null || draft.report.drums !== null);
+      importBtn.disabled = !playable;
 
       report.replaceChildren();
       drumMap.replaceChildren();
       drumMap.hidden = !drums;
-      if (!draft) {
-        item(report, 'Turn on a part to import.', styles.warning);
+      for (const d of draft?.report.drumMap ?? []) {
+        item(drumMap, `${d.name} → ${d.target ?? 'not played'}`, d.target ? undefined : styles.unplayed);
+      }
+      if (!draft || !playable) {
+        item(report, draft ? 'Nothing in the parts that are on can play here.' : 'Turn on a part to import.', styles.warning);
         return;
       }
       const r = draft.report;
@@ -238,9 +244,6 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
           + (t.approximatedBars ? ` · ${t.approximatedBars} bar${t.approximatedBars === 1 ? '' : 's'} approximated` : ''));
       }
       for (const w of r.warnings) item(report, w, styles.warning);
-      for (const d of r.drumMap) {
-        item(drumMap, `${d.name} → ${d.target ?? 'not played'}`, d.target ? undefined : styles.unplayed);
-      }
     }
 
     render();

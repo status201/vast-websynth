@@ -14,6 +14,7 @@ import { MAX_CHAIN_STEPS, MAX_CHAIN_TRANSPOSE, MICRO_UNITS, MAX_RATCHET } from '
 import { MAX_BANK_COUNT, BANK_LABELS, SEQ_TRACK_COUNT, DRUM_TRACK_COUNT } from './pattern-model';
 import { DRUM_MODEL_LABELS, DRUM_TRACK_LABELS } from './params';
 import { AUTHOR_FORMAT, AUTHOR_VERSION } from './song-author-format';
+import { cleanName } from './names';
 
 export interface MidiDraftOptions {
   /** The song name. */
@@ -84,7 +85,11 @@ const STRAIGHT_RATES = ['1/32', '1/16', '1/8', '1/4'].map((l) => LANE_RATES.find
 const MIN_GATE = 0.1;
 /** Onsets closer than this (in cells) are one onset, not a roll (REQ-a-roll-is-a-ratchet). */
 const ROLL_GAP = 1 / 8;
-/** Onsets at most this far apart (in cells) are a roll; a looser run is separate notes. */
+/**
+ * Onsets at most this far apart (in cells) are a roll; a looser run is separate
+ * notes. Over 2/3, so 16th-note triplets at 1/16 (24 onsets on 16 cells) are a
+ * roll, every hit kept, rather than onsets that collide on shared cells.
+ */
 const ROLL_MAX_GAP = 3 / 4;
 
 const round = (x: number, places: number): number => {
@@ -196,9 +201,9 @@ function mergeCell(list: Placed[]): Placed {
 /**
  * Rolls → ratchets (REQ-a-roll-is-a-ratchet). Per key (a pitch, or a drum row):
  * onsets closer than `ROLL_GAP` are one onset; a run of onsets at most
- * `ROLL_MAX_GAP` apart is a roll, written as ratchets of `round(1 / gap)` sub-hits
- * (2..`MAX_RATCHET`) on consecutive cells from the run's first cell and micro —
- * exact for an even roll whose rate divides the cell.
+ * `ROLL_MAX_GAP` apart is a roll, cut into chunks of `round(1 / gap)` onsets
+ * (2..`MAX_RATCHET`), each one ratchet on the cell and micro of its own first
+ * onset, so the roll keeps its span; exact for an even roll whose rate divides the cell.
  */
 function rollUp(placed: Placed[], keyOf: (p: Placed) => number): Placed[] {
   const groups = new Map<number, Placed[]>();
@@ -224,13 +229,10 @@ function rollUp(placed: Placed[], keyOf: (p: Placed) => number): Placed[] {
       const run = onsets.slice(i, j + 1);
       const gaps = run.slice(1).map((p, g) => p.pos - run[g]!.pos).sort((a, b) => a - b);
       const per = Math.min(MAX_RATCHET, Math.max(2, Math.round(1 / gaps[gaps.length >> 1]!)));
-      const head = run[0]!;
       for (let s = 0; s * per < run.length; s++) {
         const chunk = run.slice(s * per, s * per + per);
         const hit: Placed = {
           ...chunk[0]!,
-          cell: head.cell + s,
-          micro: head.micro,
           velocity: chunk.reduce((m, p) => Math.max(m, p.velocity), 0),
         };
         if (chunk.length > 1) {
@@ -266,7 +268,12 @@ function seqPage(notes: Placed[], base: number, len: number, counts: SeqCounts):
 
   for (const c of [...byCell.keys()].sort((a, b) => a - b)) {
     for (let t = 0; t < SEQ_TRACK_COUNT; t++) if (busy[t] && busy[t]!.last < c) busy[t] = null;
-    const onsets = [...byCell.get(c)!.values()].map(mergeCell).sort((a, b) => b.note - a.note);
+    // Same-pitch onsets left on one cell are past the roll rules: keep the
+    // earliest, count the rest (REQ-onsets-quantize-to-a-cell-and-a-micro).
+    const onsets = [...byCell.get(c)!.values()].map((list) => {
+      counts.dropped += list.length - 1;
+      return mergeCell(list);
+    }).sort((a, b) => b.note - a.note);
     const held = busy.filter((h): h is Held => h !== null);
     let keep = new Set<Placed | Held>([...held, ...onsets]);
     if (keep.size > SEQ_TRACK_COUNT) {
@@ -321,7 +328,7 @@ function seqPage(notes: Placed[], base: number, len: number, counts: SeqCounts):
   return { kind: 'seq', tracks, low, high };
 }
 
-function drumPage(hits: Placed[], base: number): DrumPage {
+function drumPage(hits: Placed[], base: number, counts: SeqCounts): DrumPage {
   const rows: DrumHit[][] = Array.from({ length: DRUM_TRACK_COUNT }, () => []);
   const cells = new Map<string, { row: number; list: Placed[] }>();
   for (const p of hits) {
@@ -331,6 +338,7 @@ function drumPage(hits: Placed[], base: number): DrumPage {
     else cells.set(key, { row: p.row!, list: [p] });
   }
   for (const { row, list } of cells.values()) {
+    counts.dropped += list.length - 1; // REQ-onsets-quantize-to-a-cell-and-a-micro
     const p = mergeCell(list);
     const hit: DrumHit = { step: p.cell - base, velocity: p.velocity };
     if (p.micro !== 0) hit.micro = p.micro;
@@ -427,7 +435,8 @@ function fold(pages: (Page | null)[]): Fold {
 interface MachineDraft {
   cand: Candidate;
   fold: Fold;
-  counts: SeqCounts;
+  /** Per page, so a cut song reports only the pages it keeps. */
+  counts: SeqCounts[];
   /** Pages before folding, so the song can be cut and refolded. */
   pages: (Page | null)[];
   /** Bars this machine needs — one more than the file's when a last onset rounds over the bar line. */
@@ -458,11 +467,11 @@ function draftMachine(
       const pg = Math.floor(p.cell / cand.len);
       if (pg < pageCount) perPage[pg]!.push(i);
     });
-    const counts: SeqCounts = { cut: 0, dropped: 0 };
+    const counts: SeqCounts[] = perPage.map(() => ({ cut: 0, dropped: 0 }));
     const pages: (Page | null)[] = perPage.map((idx, pg) => {
       if (idx.length === 0) return null;
-      if (kind === 'seq') return seqPage(idx.map((i) => placed[i]!), pg * cand.len, cand.len, counts);
-      return drumPage(idx.map((i) => placed[i]!), pg * cand.len);
+      if (kind === 'seq') return seqPage(idx.map((i) => placed[i]!), pg * cand.len, cand.len, counts[pg]!);
+      return drumPage(idx.map((i) => placed[i]!), pg * cand.len, counts[pg]!);
     });
     const f = fold(pages);
     const d: MachineDraft = { cand, fold: f, counts, pages, span };
@@ -508,8 +517,8 @@ function report(m: MachineDraft | null): MidiMachineReport | null {
     barsPerBank: m.cand.k,
     banks: m.fold.banks.length,
     approximatedBars: m.fold.approximatedPages * m.cand.k,
-    cutNotes: m.counts.cut,
-    droppedNotes: m.counts.dropped,
+    cutNotes: m.counts.reduce((n, c) => n + c.cut, 0),
+    droppedNotes: m.counts.reduce((n, c) => n + c.dropped, 0),
   };
 }
 
@@ -534,24 +543,34 @@ interface TempoDraft {
 
 /**
  * The tempo track: one page per bar, folded into at most sixteen banks; null
- * when the tempo never changes inside the song.
+ * when the tempo never changes inside the song. One pass over the (sorted) tempo
+ * events: a hostile file holds tens of thousands of them, times up to
+ * `MAX_CHAIN_STEPS` bars (untrusted-input.md REQ-bounds-in-the-validator-sizes-in-the-codec).
  */
 function draftTempo(
-  file: MidiFile, tempoAt: (tick: number) => number, start: number, barLen: number, barTicks: number, length: number,
+  file: MidiFile, start: number, barLen: number, barTicks: number, length: number,
 ): TempoDraft | null {
   const cand = candidates(barTicks, [], file.ppq)[0];
   if (!cand || length === 0) return null;
   const f = cellFraction(cand.rate, file.ppq);
+  const tempos = file.tempos;
+  let next = 0; // the first tempo event after the current bar line
+  let now = 120; // the tempo in force at it
+  const advance = (tick: number): void => {
+    while (next < tempos.length && tempos[next]!.tick <= tick) now = tempos[next++]!.bpm;
+  };
+  advance(start);
   let changes = 0;
-  let prev = clampBpm(tempoAt(start));
+  let prev = clampBpm(now);
   const pages: TempoPage[] = [];
   for (let b = 0; b < length; b++) {
     const from = start + b * barLen;
-    const page: TempoPage = [[0, clampBpm(tempoAt(from))]];
+    advance(from);
+    const page: TempoPage = [[0, clampBpm(now)]];
     if (page[0]![1] !== prev) changes++;
     prev = page[0]![1];
-    for (const t of file.tempos) {
-      if (t.tick <= from || t.tick >= from + barLen) continue;
+    for (let i = next; i < tempos.length && tempos[i]!.tick < from + barLen; i++) {
+      const t = tempos[i]!;
       const cell = Math.min(cand.cellsPerBar - 1, Math.round(((t.tick - from) * f.num) / f.den));
       const bpm = clampBpm(t.bpm);
       const last = page[page.length - 1]!;
@@ -668,7 +687,34 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
   const synthSet = new Set(opts.synthChannels.map((c) => c - 1).filter((c) => c !== DRUM_CHANNEL));
   const synthNotes = file.notes.filter((n) => synthSet.has(n.channel));
   const drumNotes = opts.drums ? file.notes.filter((n) => n.channel === DRUM_CHANNEL) : [];
-  const all = [...synthNotes, ...drumNotes];
+
+  // Drum rows (REQ-drum-notes-map-to-rows) — before the song's span, which only
+  // playable notes decide (REQ-one-meter-throughout).
+  const rowsUsed = new Set<number>();
+  const voiceHits = new Map<string, number>();
+  for (const n of drumNotes) {
+    const w = gmDrum(n.note)?.websynth;
+    if (!w) continue;
+    const key = DRUM_KEYS.indexOf(w as typeof DRUM_KEYS[number]);
+    if (key >= 0) rowsUsed.add(key);
+    else voiceHits.set(w.slice('model:'.length), (voiceHits.get(w.slice('model:'.length)) ?? 0) + 1);
+  }
+  const freeRows = Array.from({ length: DRUM_TRACK_COUNT }, (_, i) => i).filter((r) => !rowsUsed.has(r));
+  const voiceRow = new Map<string, number>();
+  for (const [voice] of [...voiceHits].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+    const row = freeRows.shift();
+    if (row === undefined) break;
+    voiceRow.set(voice, row);
+  }
+  const rowOf = (n: MidiNote): number | null => {
+    const w = gmDrum(n.note)?.websynth;
+    if (!w) return null;
+    const key = DRUM_KEYS.indexOf(w as typeof DRUM_KEYS[number]);
+    return key >= 0 ? key : voiceRow.get(w.slice('model:'.length)) ?? null;
+  };
+  const playableDrums = drumNotes.filter((n) => rowOf(n) !== null);
+
+  const all = [...synthNotes, ...playableDrums];
   const firstTick = all.reduce((m, n) => Math.min(m, n.tick), Infinity);
   const startBar = all.length ? barOf(firstTick) : 0;
   const start = startBar * barLen;
@@ -694,35 +740,8 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
     lastMeter = label;
   }
 
-  let bars = all.length ? all.reduce((m, n) => Math.max(m, barOf(n.tick)), 0) - startBar + 1 : 0;
-  if (bars > MAX_CHAIN_STEPS) {
-    warnings.push(`The song is ${bars} bars long; only the first ${MAX_CHAIN_STEPS} are drafted.`);
-    bars = MAX_CHAIN_STEPS;
-  }
-
-  // Drum rows (REQ-drum-notes-map-to-rows).
-  const rowsUsed = new Set<number>();
-  const voiceHits = new Map<string, number>();
-  for (const n of drumNotes) {
-    const w = gmDrum(n.note)?.websynth;
-    if (!w) continue;
-    const key = DRUM_KEYS.indexOf(w as typeof DRUM_KEYS[number]);
-    if (key >= 0) rowsUsed.add(key);
-    else voiceHits.set(w.slice('model:'.length), (voiceHits.get(w.slice('model:'.length)) ?? 0) + 1);
-  }
-  const freeRows = Array.from({ length: DRUM_TRACK_COUNT }, (_, i) => i).filter((r) => !rowsUsed.has(r));
-  const voiceRow = new Map<string, number>();
-  for (const [voice] of [...voiceHits].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
-    const row = freeRows.shift();
-    if (row === undefined) break;
-    voiceRow.set(voice, row);
-  }
-  const rowOf = (n: MidiNote): number | null => {
-    const w = gmDrum(n.note)?.websynth;
-    if (!w) return null;
-    const key = DRUM_KEYS.indexOf(w as typeof DRUM_KEYS[number]);
-    return key >= 0 ? key : voiceRow.get(w.slice('model:'.length)) ?? null;
-  };
+  const fileBars = all.length ? all.reduce((m, n) => Math.max(m, barOf(n.tick)), 0) - startBar + 1 : 0;
+  const bars = Math.min(fileBars, MAX_CHAIN_STEPS);
   const drumCount = new Map<number, number>();
   for (const n of drumNotes) drumCount.set(n.note, (drumCount.get(n.note) ?? 0) + 1);
   const drumMap: MidiDrumMapEntry[] = [...drumCount].sort((a, b) => a[0] - b[0]).map(([note, count]) => {
@@ -740,7 +759,7 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
   const inSong = (n: MidiNote): boolean => barOf(n.tick) - startBar < bars;
   let seq = synthNotes.length
     ? draftMachine('seq', synthNotes.filter(inSong), null, start, bars, barTicks, ppq) : null;
-  const playable = drumNotes.filter((n) => rowOf(n) !== null && inSong(n));
+  const playable = playableDrums.filter(inSong);
   let drums = playable.length ? draftMachine('drum', playable, rowOf, start, bars, barTicks, ppq) : null;
 
   // REQ-the-chains-cover-the-song: whole pages of every machine, within the chain cap.
@@ -753,11 +772,13 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
     const refold = (m: MachineDraft | null): MachineDraft | null => {
       if (!m) return null;
       const pages = m.pages.slice(0, length / m.cand.k);
-      return { ...m, pages, fold: fold(pages) };
+      return { ...m, pages, counts: m.counts.slice(0, pages.length), fold: fold(pages) };
     };
     seq = refold(seq);
     drums = refold(drums);
   }
+  const needed = Math.max(fileBars, span);
+  if (length < needed) warnings.push(`The song is ${needed} bars long; only the first ${length} are drafted.`);
 
   // REQ-tempo-changes-ride-a-motion-track.
   const songEnd = start + length * barLen;
@@ -766,7 +787,7 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
   if (outside !== undefined) {
     warnings.push(`The file's ${round(outside, 1)} BPM is outside ${DRAFT_BPM_MIN}-${DRAFT_BPM_MAX}; the song plays at ${clampBpm(outside)}.`);
   }
-  const tempo = seq || drums ? draftTempo(file, tempoAt, start, barLen, barTicks, length) : null;
+  const tempo = seq || drums ? draftTempo(file, start, barLen, barTicks, length) : null;
 
   const params: Record<string, number> = {
     ...opts.patch,
@@ -774,7 +795,9 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
     'transport.beats': meter.beats,
     'transport.beatUnit': meter.unit,
   };
-  const song: MidiDraftSong = { format: AUTHOR_FORMAT, version: AUTHOR_VERSION, name: opts.name, params };
+  // A caller's name is untrusted (untrusted-input.md REQ-names-are-capped).
+  const name = cleanName(opts.name) || 'MIDI draft';
+  const song: MidiDraftSong = { format: AUTHOR_FORMAT, version: AUTHOR_VERSION, name, params };
   if (seq) {
     params['seq.rate'] = seq.cand.rate;
     params['seq.len'] = seq.cand.len;

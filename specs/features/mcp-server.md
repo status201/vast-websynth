@@ -323,7 +323,11 @@ question of which tools a stranger may call.
   - `channels` (1-16) and `drums` choose the parts. Left out, they default to
     `defaultMidiParts`, the same parts the app's review starts with.
   - `name` defaults to the file name without its extension, or `MIDI draft` for
-    `base64`.
+    `base64`. The drafter cleans and caps it like every name
+    ([untrusted-input](untrusted-input.md) REQ-names-are-capped). `channels` holds
+    at most sixteen entries.
+  - A selection that leaves nothing to play (no melodic channel with notes, and no
+    playable drum) is `{ok:false, errors}`, not an empty song.
   - The draft carries **no sound**: its `patch` is empty, so its `params` hold
     only what the drafter decides (transport, lane rates, drum models, voicing,
     and the tempo track's motion settings).
@@ -465,7 +469,7 @@ Scenario: draft_midi drafts a song an agent can finish (v10, REQ-draft-midi-draf
   Then the payload is ok true with a websynth-song-author song and a report
   And the song's params hold no sound, and expandAuthorSong accepts it
   And channels, drums and name choose the parts and the name; a path names the song after the file
-  And bad arguments and a file that is not MIDI return ok false, never isError
+  And bad arguments, a selection with nothing to play and a file that is not MIDI return ok false, never isError
   And over real stdio the built core drafts too
 # pinned by: tests/mcp/tools.test.ts, tests/mcp/integration.test.ts
 

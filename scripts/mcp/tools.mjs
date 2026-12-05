@@ -423,9 +423,10 @@ export function makeTools(core, opts = {}) {
       },
       handler: async (args) => {
         const { channels, drums, name, path } = args;
-        if (!isChannels(channels) || (drums !== undefined && typeof drums !== 'boolean')
+        if (!isChannels(channels) || (channels && channels.length > 16)
+          || (drums !== undefined && typeof drums !== 'boolean')
           || (name !== undefined && typeof name !== 'string')) {
-          return json({ ok: false, errors: ['channels must be integers 1-16, drums a boolean and name a string.'] });
+          return json({ ok: false, errors: ['channels must be at most 16 integers 1-16, drums a boolean and name a string.'] });
         }
         const src = midiBytes(core, args, allowWrites, cwd);
         if (src.errors) return json({ ok: false, errors: src.errors });
@@ -438,6 +439,10 @@ export function makeTools(core, opts = {}) {
           drums: drums ?? parts.drums,
           patch: {},
         });
+        // An empty song is not a draft (mcp-server.md REQ-draft-midi-drafts-a-song).
+        if (!draft.report.seq && !draft.report.drums) {
+          return json({ ok: false, errors: ['Nothing to draft: the chosen channels have no notes the synth or the drum machine can play. Call read_midi to see the channels.'] });
+        }
         return json({ ok: true, song: draft.song, report: draft.report, warnings: parse.warnings });
       },
     },

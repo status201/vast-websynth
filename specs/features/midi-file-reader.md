@@ -30,9 +30,9 @@ an eighth means `seq.rate` 1/8 holds two bars per bank) and the **parts** (which
 channel is which instrument and over what range). That half is mechanical and
 belongs in code; arranging stays with the agent. This spec is the reader: a pure
 parser plus an analysis shaped for an arranger. The MCP tool `read_midi`
-([mcp-server](mcp-server.md) REQ-read-midi-reads-a-file-for-an-arranger) is its
-first consumer; it lives in `src/state/` so the app can import a `.mid` later
-without a second parser.
+([mcp-server](mcp-server.md) REQ-read-midi-reads-a-file-for-an-arranger) was its
+first consumer; it lives in `src/state/` so the app's MIDI import
+([midi-import](midi-import.md)) and the `draft_midi` tool share it.
 
 ## Requirements
 

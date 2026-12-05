@@ -48,6 +48,17 @@ describe('midi-import-modal', () => {
     expect(byId('midi-import-report')!.textContent).toMatch(/Tempo: 1 change on motion track A · 2 banks/);
   });
 
+  // Regression: Import used to apply an empty song over the current one.
+  it('disables Import when the parts that are on have nothing to play', async () => {
+    // Channel 10 holds only cymbals, which no drum row plays.
+    open({ bytes: notesFile([[0, S, 49, 9], [4 * S, S, 51, 9]]) });
+    await tick();
+    expect(byId('midi-import-drums')!.getAttribute('aria-pressed')).toBe('true');
+    expect(byId('midi-import-confirm')!.disabled).toBe(true);
+    expect(byId('midi-import-report')!.textContent).toMatch(/Nothing in the parts that are on can play/);
+    expect(byId('midi-import-drum-map')!.textContent).toContain('Crash Cymbal 1 → not played');
+  });
+
   it('re-drafts on a toggle and disables Import with every part off', async () => {
     open();
     await tick();

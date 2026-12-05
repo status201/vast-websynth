@@ -98,8 +98,9 @@ leave out.
     becomes 4/4.
   - The fallback, and every later change of signature, is a report warning naming
     the bar.
-  - The song starts at the bar holding the first selected note; the empty bars
-    before it are not drafted.
+  - The song starts at the bar holding the first selected note the instrument can
+    play, and ends at the last one: a drum note with no row (a crash cymbal)
+    neither opens nor extends the song. The empty bars before it are not drafted.
   - `transport.bpm` is the tempo in force where the song starts (120 before a
     file's first tempo event), rounded and clamped to the param's range; a tempo
     outside it is a warning.
@@ -119,6 +120,8 @@ leave out.
     approximated. `motionChain` has one slot per bar, the length of the others.
   - A song whose tempo never changes gets no motion content at all.
   - The report gives the number of changes, the banks and the approximated bars.
+  - The tempo events are walked once, whatever the bar count: a hostile file
+    holds tens of thousands of them ([untrusted-input](untrusted-input.md)).
 
   The motion lane writes the tempo when the step is **heard**, so a change lands
   up to one look-ahead late on the clock (motion-sequencer.md
@@ -142,6 +145,10 @@ leave out.
     played performance) snaps to the cell with `micro` 0, so its repeated bars
     can still be found.
   - Velocity is `velocity / 127`.
+  - Two onsets of one pitch or drum row that are neither one note nor a roll
+    (REQ-a-roll-is-a-ratchet) but still round onto one cell — a 32nd and a
+    triplet — keep the earlier; each other one is **dropped** and counted in its
+    machine's report, never lost silently.
 - **REQ-a-long-note-is-tied** — A note that lasts `d` cells from its cell `c` is
   ON on every cell from `c` to its last cell, `⌈c + d⌉ − 1` (at least `c`), all at
   the same pitch:
@@ -174,14 +181,14 @@ leave out.
   ratchets, not dropped:
   - `per = round(1 / gap)`, from the run's median gap and clamped to
     `2..MAX_RATCHET`, sub-hits go on each cell;
-  - the cells are consecutive, from the run's first cell, and every one takes the
-    first onset's micro;
-  - each cell takes the next `per` onsets as its ratchet, and the last cell takes
-    whatever is left;
+  - the run is cut into chunks of `per` onsets (the last takes whatever is left),
+    and each chunk is one ratchet on the cell of **its own** first onset, with
+    that onset's micro — so a roll keeps its span, whatever its spacing;
   - a seq roll's gate is the notes' average share of a sub-hit.
 
   An even roll whose rate divides the cell (32nds or 64ths at 1/16) lands exactly.
-  Other rolls keep their count and their span, not their spacing.
+  Other rolls — 16th-note triplets at 1/16 are one, ⅔ of a cell apart — keep
+  their count and their span, not their spacing inside a cell.
 - **REQ-pages-fold-into-at-most-sixteen-banks** — Each machine's pages are grouped
   into banks by content:
   - **Grouping key.** Seq pages compare on (track, cell, micro, pitch, ratchet)
@@ -204,8 +211,10 @@ leave out.
     that bar; no note is lost off the end.
   - The song is padded with rests to a whole number of every drafted machine's
     pages.
-  - A song longer than `MAX_CHAIN_STEPS` bars is cut there (on a page boundary),
-    with a warning.
+  - A song longer than `MAX_CHAIN_STEPS` bars — or one that rounding up to whole
+    pages pushes past it — is cut on a page boundary below it, with a warning
+    naming the bars kept. The report's cut and dropped notes count only the kept
+    pages.
   - A machine with no selected notes gets no banks and no chain, so it stays off.
 
 ### The dialog
@@ -224,7 +233,9 @@ leave out.
     banks used, approximated bars and cut/dropped notes; the tempo track's changes
     and banks (REQ-tempo-changes-ride-a-motion-track); then the warnings.
 
-  **Import** is disabled while nothing is on. **Cancel**, Escape and the ✕ change
+  **Import** is disabled while the draft holds nothing to play: no part is on, or
+  the parts that are on have no note the instrument can play (a channel 10 of
+  cymbals only), which the report says. **Cancel**, Escape and the ✕ change
   nothing, and a stray backdrop click does not close the dialog.
 - **REQ-an-import-lands-like-any-import** — Import parses the draft through
   `Song.parse` and hands it to `SongIo.applyProjectBundle` with `persist: true`. It
@@ -339,6 +350,12 @@ Scenario: A roll is a ratchet (REQ-a-roll-is-a-ratchet)
   And a repeated 32nd note on the synth is one step at ratchet 2
 # pinned by: tests/state/midi-draft.test.ts
 
+Scenario: A run of 16th-note triplets keeps its span (REQ-a-roll-is-a-ratchet, regression)
+  Given two bars of closed hats in 16th-note triplets at 1/16
+  Then each bar's hats are ratchet 2 on cells 0 1 3 4 5 7 8 9 11 12 13 15, and the chain is "A A"
+  And no hit is dropped, and no bar after it drifts early
+# pinned by: tests/state/midi-draft.test.ts
+
 Scenario: A transposed repeat shares a bank (REQ-pages-fold-into-at-most-sixteen-banks)
   Given bar 2 equals bar 1 a fourth higher
   Then both play bank A and the chain is "A A+5"
@@ -352,6 +369,16 @@ Scenario: Twenty distinct bars fold into sixteen banks (REQ-pages-fold-into-at-m
 Scenario: A last onset that rounds over the bar line is kept (REQ-the-chains-cover-the-song, regression)
   Given a one-bar file whose last onset is five ticks before the bar line
   Then the song is two bars long and the note plays on the first cell of bar 2
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: Nothing is lost silently (REQ-onsets-quantize-to-a-cell-and-a-micro, REQ-the-chains-cover-the-song, REQ-one-meter-throughout, regression)
+  Given a snare 32nd at half a cell and a snare triplet at 1.333 cells
+  Then the snare row has one hit and the report counts one dropped note
+  Given 1022 distinct 3/4 bars of quarter-note drums, drafted five bars per bank
+  Then 1020 bars are drafted and a warning says so
+  Given a crash cymbal in bars 1 and 4 and a kick in bar 2
+  Then the song starts at bar 2 and is one bar long
+  And a name with control characters and 500 more characters is cleaned and capped
 # pinned by: tests/state/midi-draft.test.ts
 
 Scenario: Percussion takes a free row (REQ-drum-notes-map-to-rows)
@@ -405,6 +432,7 @@ Scenario: The review lists the parts and re-drafts (REQ-the-review-shows-the-dra
   Then the busier channel and the drums are on, the report names the banks
   And a file whose tempo changes reports its tempo track
   And with every toggle off, Import is disabled
+  And a channel 10 of cymbals only disables Import and says nothing can play (regression)
 # pinned by: tests/ui/midi-import-modal.test.ts
 
 Scenario: Importing a .mid lands a song that Undo takes back (REQ-an-import-lands-like-any-import)

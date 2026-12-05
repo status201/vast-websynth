@@ -571,8 +571,15 @@ describe('draft_midi', () => {
     expect(jsonOf(await remote.handler({ path: 'x.mid' })).ok).toBe(false);
   });
 
+  it('returns ok:false when the selection leaves nothing to draft, never an empty song', async () => {
+    const out = jsonOf(await tool('draft_midi').handler({ base64: b64, channels: [10], drums: false }));
+    expect(out.ok).toBe(false);
+    expect(out.errors[0]).toMatch(/Nothing to draft/);
+  });
+
   it('returns ok:false for bad arguments and for a file that is not MIDI', async () => {
     const t = tool('draft_midi');
+    expect(jsonOf(await t.handler({ base64: b64, channels: Array(17).fill(1) })).ok).toBe(false);
     expect(jsonOf(await t.handler({ base64: b64, channels: [0] })).ok).toBe(false);
     expect(jsonOf(await t.handler({ base64: b64, drums: 'yes' })).ok).toBe(false);
     const bad = await t.handler({ base64: Buffer.from('not a midi file').toString('base64') });
