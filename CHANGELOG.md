@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Drums, samples, EQ and the compressors are a little lighter too (#155).
 - **Phones on Medium use a slightly larger audio buffer** against crackling, so
   a key sounds a little later. Choose Strong in Settings to keep the short delay (#153).
+- **A smaller header on phones.** SWING, the meter and Mono/Poly moved behind the
+  menu button, which leaves more room for the synth (#156).
 
 ### Fixed
 
