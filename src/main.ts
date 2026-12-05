@@ -417,6 +417,8 @@ async function boot() {
       () => import('./utils/zip'),
       () => import('./ui/components/paste-import'),
       () => import('./ui/components/export-song-modal'),
+      // The MIDI import review, its parser and drafter (midi-import.md REQ-the-importer-loads-on-demand).
+      () => import('./ui/components/midi-import-modal'),
       () => import('./ui/components/perf-settings-modal'),
       // The flanger's DSP, imported on its first switch-on (flanger.md REQ-the-flanger-loads-on-first-use).
       () => import('./audio/effects/flanger-live'),

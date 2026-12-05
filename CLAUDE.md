@@ -156,7 +156,8 @@ material keyed by feature name).
 | any **new ingest surface** (a link, file, paste, peer, MCP arg or a request to the public endpoint) | `features/untrusted-input.md` + ADR-015 — bounds live in the validator, byte budgets in the codec, and `src/state/limits.ts` is the only place they're written down (pattern dimensions — bank count, grid cells — stay with `patterns.ts` / `meter.ts`) |
 | anything **per-frame, per-tick or at boot** | `features/runtime-performance.md` (the app-wide cost contract), `features/performance-mode.md`. A display that follows the transport paints when a step is **heard**, not when the clock hands it out up to the look-ahead early (100 ms, 200 ms on the weak tier): go through `ui/audible.ts` (`transport-position.md` REQ-the-playhead-is-drawn-when-it-is-heard) |
 | `tests/`, `e2e/` | `recipes/write-a-test.md`, `features/testids.md`, `e2e/CLAUDE.md` |
-| `scripts/mcp/` | `features/mcp-server.md` — two transports: stdio (local, all eleven tools) and Streamable HTTP (public, read-only nine, ADR-020). `read_midi`'s parser is `src/state/midi-file.ts` → `features/midi-file-reader.md`. Hosting it: `DEPLOYMENT.md` |
+| a **MIDI import** — `src/state/midi-draft.ts`, `components/midi-import-modal.ts` | `features/midi-import.md` (the drafter, the review, the doors) on `features/midi-file-reader.md` (the parser). The drafter is pure and ships in the MCP core too (`draft_midi`), so it never imports `preset.ts`; a factory sound is a plain name, pinned to `FACTORY_NAMES` by test |
+| `scripts/mcp/` | `features/mcp-server.md` — two transports: stdio (local, all twelve tools) and Streamable HTTP (public, read-only ten, ADR-020). `read_midi`'s parser is `src/state/midi-file.ts` → `features/midi-file-reader.md`; `draft_midi` is the app's drafter → `features/midi-import.md`. Hosting it: `DEPLOYMENT.md` |
 
 ## Directory-scoped guidance
 

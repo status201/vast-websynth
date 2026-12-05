@@ -21,7 +21,8 @@
       "action": "/",
       "accept": {
         "application/json": [".json"],
-        "application/zip": [".zip"]
+        "application/zip": [".zip"],
+        "audio/midi": [".mid", ".midi"]
       }
     }
   ],

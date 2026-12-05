@@ -1501,7 +1501,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'you can reach it again. A project zip also brings its sampler audio back into the slots.</p>' +
       '<p>It is the counterpart to <strong>Export</strong>: Export writes the file, Import reads ' +
       'it back in. You can also just <strong>drag</strong> a song, project zip or preset file ' +
-      'onto the window.</p>',
+      'onto the window.</p>' +
+      '<p>A <strong>MIDI file</strong> (.mid) opens a review first: pick which parts play on the ' +
+      'synth (they share its four tracks and keep the current sound, or take the factory sound ' +
+      'their instrument suggests) and whether channel 10 plays the drums. It drafts the banks and chains for you, and says what it had to drop or ' +
+      'approximate to fit sixteen banks. Tempo changes come in on motion track A. A draft is a ' +
+      'starting point to arrange from.</p>',
   },
   'song.export': {
     title: 'Export',

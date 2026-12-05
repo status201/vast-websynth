@@ -19,6 +19,7 @@ import { validatePresetPayload, expandPresetParams } from '../../src/state/prese
 import { buildPresetFile, buildBankFile, presetFilename, bankFilename } from '../../src/state/preset-file';
 import { buildParamCatalog } from '../../src/state/param-catalog';
 import { parseMidiFile, analyzeMidi } from '../../src/state/midi-file';
+import { draftMidiSong, defaultMidiParts } from '../../src/state/midi-draft';
 import { MAX_MIDI_FILE_BYTES } from '../../src/state/limits';
 import { sparsePresetLinkFile } from '../../src/state/preset-link';
 
@@ -33,4 +34,6 @@ export const core = {
   sparsePresetLinkFile,
   // read_midi (midi-file-reader.md)
   parseMidiFile, analyzeMidi, MAX_MIDI_FILE_BYTES,
+  // draft_midi (midi-import.md)
+  draftMidiSong, defaultMidiParts,
 };

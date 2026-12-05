@@ -30,9 +30,9 @@ an eighth means `seq.rate` 1/8 holds two bars per bank) and the **parts** (which
 channel is which instrument and over what range). That half is mechanical and
 belongs in code; arranging stays with the agent. This spec is the reader: a pure
 parser plus an analysis shaped for an arranger. The MCP tool `read_midi`
-([mcp-server](mcp-server.md) REQ-read-midi-reads-a-file-for-an-arranger) is its
-first consumer; it lives in `src/state/` so the app can import a `.mid` later
-without a second parser.
+([mcp-server](mcp-server.md) REQ-read-midi-reads-a-file-for-an-arranger) was its
+first consumer; it lives in `src/state/` so the app's MIDI import
+([midi-import](midi-import.md)) and the `draft_midi` tool share it.
 
 ## Requirements
 
@@ -232,7 +232,6 @@ Scenario: Repeated bars are grouped despite different releases (REQ-repeats-are-
 
 ## Open questions / future
 
-- An in-app **Import MIDI** that drafts banks from this analysis — the parser is
-  in `src/state/` for that reason, but drafting an arrangement is a judgement
-  call this spec deliberately leaves to the agent. (issue #171)
+- The in-app import that drafts banks from a parsed file is
+  [midi-import](midi-import.md); this spec stays the reader.
 - Key-signature meta (`59`) is skipped; the grid and listing don't need it.

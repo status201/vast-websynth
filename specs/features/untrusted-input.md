@@ -71,10 +71,10 @@ decision and the alternatives. This spec is the contract.
 
 - **REQ-the-untrusted-surfaces-are-enumerated** — **The surfaces are
   enumerated.** The trust boundary is: `#song=`, `#songUrl=`, `#preset=`, the file input
-  (`.json` / `.zip`) and a **file dropped on the window**, the PWA `launchQueue`, paste, demo fetches, the WebRTC
+  (`.json`/`.zip`/`.mid`) and a **file dropped on the window**, the PWA `launchQueue`, paste, demo fetches, the WebRTC
   data channel, a scanned QR blob, rehydration from `localStorage` / IndexedDB,
   MCP tool arguments, **`POST` bodies to the public MCP endpoint** and
-  a **Standard MIDI File** handed to `read_midi`
+  a **Standard MIDI File** (MCP or the app)
   ([midi-file-reader](midi-file-reader.md) REQ-a-midi-file-is-bounded).
   Anything reading one of these obeys REQ-bounds-in-the-validator-sizes-in-the-codec … REQ-deserialized-state-is-validated-never-cast. A new ingest surface owes an
   entry here.

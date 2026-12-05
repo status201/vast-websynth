@@ -3,7 +3,7 @@
 ```yaml
 id: mcp-server
 status: implemented
-version: 9
+version: 10
 owner: tooling
 related:
   - song-authoring-dialect
@@ -13,6 +13,7 @@ related:
   - ai-prompt
   - untrusted-input
   - midi-file-reader
+  - midi-import         # draft_midi is the app's own drafter
   - pwa-install
   - ../decisions/adr-003-no-runtime-dependencies
   - ../decisions/adr-013-authoring-dialect-input-only
@@ -82,7 +83,7 @@ question of which tools a stranger may call.
   `stderr` are both piped into the server's `stderr` (`logLevel: 'silent'` and
   the process-wide `console` redirect remain as belt-and-braces). This is the
   profile `.mcp.json` registers (REQ-mcp-json-registers-the-server) and it keeps
-  **all eleven** tools.
+  **all twelve** tools.
 
 - **REQ-streamable-http-is-one-message-per-post** — **Streamable HTTP**
   (remote): one JSON-RPC message per `POST`, one JSON response per request, no
@@ -90,7 +91,7 @@ question of which tools a stranger may call.
   `stdout`/`stderr` freely — there is no protocol stream to poison, which is the
   one rule that does *not* carry over from
   REQ-stdio-is-newline-delimited-json-rpc. It serves the read-only
-  **nine**-tool profile (REQ-the-remote-profile-is-read-only) and is bounded by
+  **ten**-tool profile (REQ-the-remote-profile-is-read-only) and is bounded by
   REQ-the-public-endpoint-is-bounded-not-authenticated.
 
 - **REQ-initialize-echoes-the-protocol-version** — `initialize` echoes the
@@ -273,9 +274,9 @@ question of which tools a stranger may call.
   read-only, and named.** `makeTools(core, {allowWrites})` defaults
   `allowWrites` to **`true`**, so the stdio profile and every existing test are
   untouched. The HTTP entries pass `false`, which omits exactly `save_song` and
-  `save_preset` and leaves these nine, in this order: `get_params`,
+  `save_preset` and leaves these ten, in this order: `get_params`,
   `get_song_format`, `validate_song`, `expand_song`, `make_share_link`,
-  `read_midi` (without its `path` argument —
+  `read_midi` and `draft_midi` (both without their `path` argument —
   REQ-read-midi-reads-a-file-for-an-arranger), `get_preset_format`,
   `validate_preset`, `expand_preset`.
 
@@ -310,6 +311,28 @@ question of which tools a stranger may call.
     file that does not parse are both **successful** calls returning `{ok:false,
     errors}`, the rule `validate_song` follows; a `path` that cannot be read is a
     runtime failure (`isError`), like an unwritable save.
+
+- **REQ-draft-midi-drafts-a-song** — (v10) **`draft_midi` drafts a song from a
+  Standard MIDI File** with the app's own drafter: `parseMidiFile`, then
+  `draftMidiSong` ([midi-import](midi-import.md)). It returns `{ok, song, report,
+  warnings}`, where `song` is a `websynth-song-author` file and `report` is the
+  drafter's account of what was dropped, cut short or approximated. It sits after
+  `read_midi`, and takes its file the same way: `base64`, or `path` on the local
+  profile only, under the same bounds and error rules
+  (REQ-read-midi-reads-a-file-for-an-arranger).
+  - `channels` (1-16) and `drums` choose the parts. Left out, they default to
+    `defaultMidiParts`, the same parts the app's review starts with.
+  - `name` defaults to the file name without its extension, or `MIDI draft` for
+    `base64`. The drafter cleans and caps it like every name
+    ([untrusted-input](untrusted-input.md) REQ-names-are-capped). `channels` holds
+    at most sixteen entries.
+  - A selection that leaves nothing to play (no melodic channel with notes, and no
+    playable drum) is `{ok:false, errors}`, not an empty song.
+  - The draft carries **no sound**: its `patch` is empty, so its `params` hold
+    only what the drafter decides (transport, lane rates, drum models, voicing,
+    and the tempo track's motion settings).
+    The agent adds the sound, which is the half of the job the drafter cannot do,
+    then validates, saves or shares the song with the other tools.
 
 - **REQ-the-public-endpoint-is-bounded-not-authenticated** — (v8) **The public
   endpoint is bounded, not authenticated.** There is no auth (ADR-020); the
@@ -358,10 +381,10 @@ app.js:                'deployed HTTP entry (prebuilt bundle only)'
 
 ```yaml
 stdio (local):   websynth-mcp.mjs -> loadCore({selfBuild:true})       # REQ-stdio-is-newline-delimited-json-rpc, REQ-local-entries-self-build-the-core
-                 -> makeTools(core, {cwd})                            # 11 tools
+                 -> makeTools(core, {cwd})                            # 12 tools
                  -> createDispatcher -> readline loop
 http  (local):   websynth-mcp-http.mjs -> loadCore({selfBuild:true})  # REQ-streamable-http-is-one-message-per-post
-                 -> makeTools(core, {allowWrites:false})              # 9 tools, REQ-the-remote-profile-is-read-only
+                 -> makeTools(core, {allowWrites:false})              # 10 tools, REQ-the-remote-profile-is-read-only
                  -> createDispatcher -> createRequestListener -> :8787
 http  (public):  app.js -> loadCore({selfBuild:false})                # REQ-local-entries-self-build-the-core, throws if absent
                  -> makeTools(core, {allowWrites:false})
@@ -441,6 +464,15 @@ Scenario: path is local-only (v9, REQ-read-midi-reads-a-file-for-an-arranger)
   And neither or both of path/base64 returns ok false
 # pinned by: tests/mcp/tools.test.ts
 
+Scenario: draft_midi drafts a song an agent can finish (v10, REQ-draft-midi-drafts-a-song)
+  When tools/call draft_midi receives a small SMF as base64
+  Then the payload is ok true with a websynth-song-author song and a report
+  And the song's params hold no sound, and expandAuthorSong accepts it
+  And channels, drums and name choose the parts and the name; a path names the song after the file
+  And bad arguments, a selection with nothing to play and a file that is not MIDI return ok false, never isError
+  And over real stdio the built core drafts too
+# pinned by: tests/mcp/tools.test.ts, tests/mcp/integration.test.ts
+
 Scenario: Unknown method
   When the client sends method "resources/list"
   Then the response error code is -32601
@@ -460,14 +492,14 @@ Scenario: A notification over HTTP is accepted, not answered (v8, REQ-the-http-t
 
 Scenario: The remote profile has no write tools (v8, REQ-the-remote-profile-is-read-only)
   When tools/list runs against the HTTP transport
-  Then it lists exactly the nine read-only tools, in REQ-the-remote-profile-is-read-only's order
+  Then it lists exactly the ten read-only tools, in REQ-the-remote-profile-is-read-only's order
   And save_song and save_preset are absent
   And tools/call save_song answers -32602 (unknown tool), never a write
 # pinned by: tests/mcp/http.test.ts, tests/mcp/tools.test.ts
 
 Scenario: The local profile is unchanged by the remote one (v8, REQ-the-remote-profile-is-read-only)
   When makeTools is called with no allowWrites option
-  Then it returns all eleven tools in the original order
+  Then it returns all twelve tools in the original order
 # pinned by: tests/mcp/tools.test.ts, tests/mcp/integration.test.ts
 
 Scenario: An oversized body dies in transit (v8, REQ-the-public-endpoint-is-bounded-not-authenticated)
@@ -537,7 +569,7 @@ Scenario: A rebuild leaves node_modules replaceable (v7, REQ-local-entries-self-
   `req`/`res` would pin the wrong thing): the handshake, `202` on a
   notification, `400`/`-32700`, `415`, `405` + `Allow`, `413` at the byte cap,
   `429` at the rate cap, the key-count ceiling, `Origin` present/absent, and the
-  nine-tool profile.
+  ten-tool profile.
 - Manual: in Claude Code (this repo's `.mcp.json`) run `get_song_format`, feed
   a broken author file to `validate_song`, then `save_song` and import the
   written file in the app. Same round for `get_preset_format` →

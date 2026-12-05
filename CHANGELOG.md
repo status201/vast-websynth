@@ -18,6 +18,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Import a MIDI file.** Song → **Import** (or drag it onto the window) now takes
+  a **.mid**. A review lists the parts: pick which play on the synth (they share
+  its four tracks and keep the sound you have loaded) and whether channel 10
+  plays the drums. It drafts the banks and chains, finds repeated bars, and says
+  what it had to drop or approximate to fit sixteen banks before anything
+  changes. Undo takes it back like any import (#171). Drum rolls and fast
+  repeated notes come in as ratchets. The installed app opens `.mid` files too.
+  The review can also swap in the factory sound that the busiest part's GM
+  instrument suggests (a bass gets a bass, an organ an organ); keeping the
+  current sound stays the default. A file whose tempo changes keeps its changes:
+  they come in as `transport.bpm` steps on motion track A.
+- MCP: `draft_midi` drafts a song from a `.mid` with the app's own MIDI import
+  drafter: the busiest channel and the drums by default, or the channels asked
+  for, as an author-dialect song with no sound yet, plus the report of what was
+  dropped or approximated. The agent adds the sound and refines it (#171).
 - **Mono note priority.** In Mono, letting go of a key while others are still
   held now falls back to one of them instead of going silent, as mono hardware
   does. LAST / LOW / HIGH on the MIXER panel picks which held key sounds;
