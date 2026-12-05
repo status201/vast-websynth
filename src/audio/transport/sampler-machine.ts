@@ -388,10 +388,6 @@ export class SamplerMachine {
       const gate = chokeAt + shift;
       hard = hard === undefined ? gate : Math.min(hard, gate);
     }
-    // A hit already scheduled for later ends this one as it starts
-    // (REQ-a-slot-can-cut-another-slot): hits go out of time order.
-    const next = this.nextCut(slot, t);
-    if (next !== undefined) hard = hard === undefined ? next : Math.min(hard, next);
     if (hard !== undefined) hard = Math.max(hard, t + atk);
     const decay = this.decayS[slot] ?? 0;
     const decayEnd = decay > 0 ? t + atk + decay : undefined;
@@ -424,6 +420,10 @@ export class SamplerMachine {
     for (const other of this.inFlight) {
       if (other.t0 <= t && this.cuts(slot, other.slot)) this.cutHit(other, t);
     }
+    // And a hit already scheduled for later ends this one as it starts: hits go out
+    // of time order.
+    const next = this.nextCut(slot, t);
+    if (next !== undefined) this.cutHit(hit, next);
 
     this.inFlight.add(hit);
 

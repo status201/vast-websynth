@@ -499,7 +499,7 @@ Scenario: A choke leaves hits that start later (REQ-a-slot-can-cut-another-slot,
 Scenario: A pad tapped just before a mono slot's step keeps the step (REQ-a-slot-can-cut-another-slot, regression)
   Given slot 0 is mono and its next step is already scheduled
   When the pad is tapped before that step sounds
-  Then the step still plays, and the tap ends as it starts
+  Then the step still plays, and the tap ends as it starts, even in the middle of its attack
 # pinned by: tests/audio/transport/sampler-machine.test.ts
 
 Scenario: A choked decay keeps its slope up to the cut (REQ-a-slot-can-cut-another-slot, regression)

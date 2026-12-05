@@ -668,6 +668,21 @@ describe('choke groups, mono and the voice cap (v9, REQ-a-slot-can-cut-another-s
     expect(stopOf(tap)).toBeCloseTo(0.08 + 0.03, 6);
   });
 
+  it('a later hit cuts a pad tap in the middle of its attack (regression)', () => {
+    const { ctx, clock, patterns, sm } = loaded();
+    sm.setSlotMono(0, true);
+    sm.setSlotAttack(0, 0.5);
+    patterns.setSamplerCell(0, 0, { on: true });
+    clock.fireTick(0.08);
+    sm.triggerSlot(0, 1);
+    expect(stopOf(sources(ctx)[1]!)).toBeCloseTo(0.08 + 0.03, 6);
+    // It fades from where the attack had got to, not from full.
+    const gain = ctx.createGain.mock.results.at(-1)!.value.gain;
+    const [level, at] = gain.linearRampToValueAtTime.mock.calls.at(-2) as [number, number];
+    expect(at).toBeCloseTo(0.08, 6);
+    expect(level).toBeLessThan(0.2);
+  });
+
   it('a hit stopped before it started ends nothing (edge)', () => {
     const { ctx, clock, patterns, sm } = loaded();
     sm.setSlotMono(0, true);

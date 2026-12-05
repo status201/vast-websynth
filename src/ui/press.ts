@@ -31,7 +31,7 @@ const isTouchLike = (e: PointerEvent): boolean => e.pointerType === 'touch' || e
  * script's `el.click()` both arrive with `detail` 0 — so those are never
  * swallowed (REQ-a-press-fires-exactly-once).
  */
-export const mayEchoTouch = (e: MouseEvent): boolean => {
+const mayEchoTouch = (e: MouseEvent): boolean => {
   const type = (e as Partial<PointerEvent>).pointerType;
   return type !== 'mouse' && e.detail > 0;
 };
@@ -43,6 +43,27 @@ export const mayEchoTouch = (e: MouseEvent): boolean => {
  */
 export const isInert = (el: Element): boolean =>
   (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true';
+
+/**
+ * Stop this gesture's click if it lands outside `el`: a dialog that loaded first
+ * may have mounted under the finger by now (REQ-a-press-fires-exactly-once). Every
+ * gesture starts with a pointerdown, so the next one ends the watch.
+ */
+function catchGhostClick(el: HTMLElement): void {
+  const off = (): void => {
+    window.removeEventListener('click', onClick, true);
+    window.removeEventListener('pointerdown', off, true);
+  };
+  const onClick = (e: MouseEvent): void => {
+    if (!mayEchoTouch(e)) return;
+    off();
+    if (el.contains(e.target as Node)) return;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  window.addEventListener('click', onClick, true);
+  window.addEventListener('pointerdown', off, true);
+}
 
 /**
  * Wire `handler` as `el`'s press. Returns a disposer. The handler gets the
@@ -84,10 +105,9 @@ export function onPress(el: HTMLElement, handler: PressHandler): () => void {
     firedStopped = e.cancelBubble;
     // Did the press change what is under the finger? Then the browser's click
     // would land on that instead — cancel it at the touchend that follows.
-    // Only a touch has a touchend to cancel it at; a pen's ghost click is not
-    // caught (it has no such event), which is rare enough to leave.
     const after = document.elementFromPoint(e.clientX, e.clientY);
     cancelTouchEnd = e.pointerType === 'touch' && (!el.isConnected || !after || !el.contains(after));
+    if (!cancelTouchEnd) catchGhostClick(el);
   };
   const onTouchEnd = (e: TouchEvent): void => {
     if (!cancelTouchEnd) return;

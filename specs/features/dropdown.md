@@ -76,11 +76,8 @@ without anyone remembering to ask.
     its button), `'content'` releases it (a menu wider or narrower than its
     toggle).
   - `dismissMenu(root, isOpen, close)` closes the menu on an outside click and on
-    Escape, and **consumes** that Escape. Before v11 the anchor was written out
-    four times, and two of the copies (the Clear menu and the lane popover)
-    closed on Escape without consuming it. Escape then reached the window's
-    Panic shortcut and stopped the song, the bug v9 had fixed in `Dropdown`
-    alone. `Dropdown` keeps its own key handler, which also walks the options,
+    Escape, and **consumes** that Escape. An Escape left unconsumed reaches the window's
+    Panic shortcut and stops the song. `Dropdown` keeps its own key handler, which also walks the options,
     and shares only the anchor.
   - `dismissMenu(root, isOpen, close, inside)`: `inside` lists triggers
     that sit outside `root` but belong to the control, such as the FX slot's
@@ -229,8 +226,7 @@ without anyone remembering to ask.
     filter (REQ-a-long-list-carries-a-filter), `disabled` to this requirement. A disabled option still
     matches the filter and still shows.
   - The component only paints the state; *which* options are unselectable is the
-    caller's rule. The first consumer is the LFO panel's mutually exclusive
-    destinations ([lfo](lfo.md) REQ-destinations-are-no-longer-exclusive), reached through `ParamDropdown`'s
+    caller's rule. A param-bound list reaches it through `ParamDropdown`'s
     `setDisabledLabels`, which keeps the full label array as the index authority
     so the index↔label mapping cannot drift with the offered set.
 - **REQ-a-list-can-be-split-by-dividers** (v7) — **A list can be split into

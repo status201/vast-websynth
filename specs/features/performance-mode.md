@@ -49,8 +49,9 @@ preset or song.
 v3 (the mobile-crackle work, with the worker clock / idle gating / ADR-012 true
 bypass) teaches the weak tier to reach the remaining **fixed FX costs**: reverb
 IR length, WaveShaper oversampling, and the transport look-ahead horizon. All
-three are boot-time fields, and only **weak** deviates — medium and strong keep
-sharing one audio profile, so the v2 "Medium↔Strong needs no reload" UX holds.
+three are boot-time fields, and only **weak** deviates — medium and strong share
+one audio profile, so switching between them needs no reload, except on a phone
+(REQ-a-phone-on-medium-gets-a-larger-buffer).
 
 v4/v5 scale `analyserFftSize` per tier. The three scope analysers (mono + L/R,
 [scope](scope.md)) sit permanently in the pulled master path and each runs an FFT
@@ -78,7 +79,8 @@ differ only by live-applied scope fps + fftSize).
   latencyHint:'playback', voiceCount:5, fps:15, scheduleAheadS:0.2,
   reverbIrMaxS:1.5, fxOversample:false, analyserFftSize:256 }`, `medium = {
   'interactive', 8, 30, 0.1, 4, true, 512 }`, `strong = { 'interactive', 8, 60,
-  0.1, 4, true, 1024 }`. Strong and medium share the same **audio** profile;
+  0.1, 4, true, 1024 }`. Strong and medium share the same **audio** profile
+  (but see REQ-a-phone-on-medium-gets-a-larger-buffer);
   they differ only by the live-applied scope fps + analyser fftSize.
 
 - **REQ-a-phone-on-medium-gets-a-larger-buffer** — On a phone UA (REQ-tier-detection-errs-toward-medium's
@@ -188,7 +190,7 @@ differ only by live-applied scope fps + fftSize).
   reallocates each channel's time-domain + frequency read buffers to match
   ([scope](scope.md) REQ-all-analysers-share-fft-settings). Because it
   applies live, it is **not** a boot-time field and is **excluded** from
-  `sameAudioProfile` (so Medium↔Strong needs no reload).
+  `sameAudioProfile`.
 
 - **REQ-the-settings-modal-loads-on-click** — **The settings modal loads on
   click** ([runtime-performance](runtime-performance.md)
@@ -367,7 +369,7 @@ Scenario: Drum-track shapers only oversample when driven (all tiers, v3)
 - Typecheck: `npm run typecheck`
 - Manual: force **Weak**, reload, check `window.__synth.engine.voices.length === 5`,
   `window.__synth.engine.analyser.fftSize === 256` (v4/v6), and a larger `ctx.baseLatency`;
-  switch **Medium↔Strong** and confirm the scope fps changes with no reload prompt; open
+  switch **Medium↔Strong** on a computer and confirm the scope fps changes with no reload prompt; open
   **About → Debug** and confirm the tier/cores/memory rows; background the tab and confirm
   the scope stops redrawing.
 

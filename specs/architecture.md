@@ -51,12 +51,10 @@ means a UI control and its audio effect can be reasoned about independently.
   Engine(bus, …)` + `await engine.init()` before any input — and it is wired all
   the way to `ctx.destination` there.
 
-  **What is NOT guaranteed is that the context is suspended.** That was the
-  standing assumption, stated as fact here and as a comment in `main.ts`, and it
-  is only true where the browser's autoplay policy blocks us: an
-  autoplay-permitted browser returns a context already `running`, so the whole
-  boot renders into an open output stream. The invariant that actually holds is
-  the one the master bus enforces — seeded at 0, raised only by `fadeInMaster()`
+  **What is NOT guaranteed is that the context is suspended.** That is only true
+  where the browser's autoplay policy blocks us: an autoplay-permitted browser
+  returns a context already `running`, so the whole boot renders into an open
+  output stream. The invariant that holds is the one the master bus enforces — seeded at 0, raised only by `fadeInMaster()`
   (`features/audio-lifecycle.md` REQ-nothing-is-audible-before-the-first-start). Whether a **user gesture** is required
   is therefore the browser's call, not ours, and REQ-the-gesture-is-required-only-when-required there reads the answer off
   the created state to decide if the "Tap to start" modal is shown at all.
@@ -494,9 +492,8 @@ Blank step grids likewise have one source: `emptyPatternBanks()`
 (`state/patterns.ts`) returns `MIN_BANK_COUNT` banks per machine from the same
 `makeSeqBank`/`makeDrumBank`/`makeSamplerBank`/`makeMotionBank` builders
 `PatternStore` boots with, so "New Song" can never drift from a fresh store.
-(The demo-authoring helper in `song.ts` — `seqFromNotes` — stays
-separate on purpose: they use different constants that are already serialized
-into the committed demos and share links.)
+(`seqFromNotes` in `song.ts` stays separate on purpose: its constants are already
+serialized into the committed demos and share links.)
 
 ## Global conventions (constrain every feature)
 

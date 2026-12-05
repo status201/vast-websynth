@@ -473,6 +473,7 @@ src/
     frequency-line.ts  the note-by-note frequency + glide curve, shared by oscillators and the sync pair
     sync-osc/        AudioWorklet wrapper + engagement crossfade for oscillator sync
     cross-mod.ts     ring mod + linear FM (OSC 1 modulating OSC 2), engaged only while in use
+    edges.ts         connects a modulation source only while it is in use
     mod-matrix.ts    the six free modulation routes, each a GainNode into an AudioParam
     tempo-bind.ts    resolves a rate/time param against its tempo lock + BPM
     metronome.ts     the sample studio's beat source + click (straight to the speakers, never recorded)

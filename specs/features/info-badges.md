@@ -236,7 +236,7 @@ where a badge may show, and which controls carry one.
   - Deliberate: not on `preset-save`, one button from the ⓘ toggle, where the
     loudest mark in the header would pull the eye off the control
     REQ-the-glyph-inverts-while-badges-show makes findable. The selector is where
-    the copy begins ("The dropdown flips through 16 factory sounds…").
+    the copy begins ("The dropdown flips through the factory sounds…").
   - Everything else is unchanged: default `'corner'` placement, the `inHeader`
     exemption from the scrolled-under-the-header rule, and hiding on a zero-size
     anchor when the cluster collapses behind the hamburger below 720px

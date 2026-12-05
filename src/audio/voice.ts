@@ -172,7 +172,7 @@ export class Voice {
   // is derived from these plus `currentNote`, never stored.
   private baseCutoff = 90;
   private keytrack = 0;
-  /** Key-tracked cutoffs scheduled for notes still ahead; see `applyCutoff`. */
+  /** The key-tracked note sounding now and those scheduled ahead, in order; see `applyCutoff`. */
   private cutoffLandings: { note: number; when: number }[] = [];
   /**
    * How much of the filter envelope's depth velocity controls (envelopes.md
@@ -488,9 +488,10 @@ export class Voice {
     if (this.keytrack !== 0) {
       this.filter.cutoffNote.setValueAtTime(this.effectiveCutoff(), when);
       const now = this.ctx.currentTime;
-      this.cutoffLandings = this.cutoffLandings.filter((l) => l.when > now);
+      // Drop each note whose successor has landed too.
+      this.cutoffLandings = this.cutoffLandings.filter((_, i, all) => (all[i + 1]?.when ?? Infinity) > now);
       this.cutoffLandings.push({ note, when });
-    }
+    } else this.cutoffLandings = [];
     // Matrix sources land with the note, like key tracking above — they describe
     // *this* note, so a ramp from the previous note's values would smear two notes
     // together (mod-matrix.md REQ-per-voice-sources-cannot-drive-bus-destinations). Key is normalised around middle C over ±4
@@ -673,14 +674,16 @@ export class Voice {
     this.applyCutoff();
   }
 
-  /** Ramp to the current cutoff, and re-land the notes scheduled ahead on it: each
-   *  holds the value it was scheduled with (REQ-keytrack-lands-at-note-on). A second
-   *  `setValueAtTime` at the same time wins. */
+  /** Ramp to the sounding note's cutoff, and re-land the notes scheduled ahead on their
+   *  own: each holds the value it was scheduled with (REQ-keytrack-lands-at-note-on). A
+   *  second `setValueAtTime` at the same time wins. */
   private applyCutoff(): void {
     const p = this.filter.cutoffNote;
-    rampTo(p, this.effectiveCutoff(), this.ctx, RAMP_FAST);
+    const now = this.ctx.currentTime;
+    const sounding = this.cutoffLandings.filter((l) => l.when <= now).pop();
+    rampTo(p, this.effectiveCutoff(sounding?.note), this.ctx, RAMP_FAST);
     for (const l of this.cutoffLandings) {
-      if (l.when > this.ctx.currentTime) p.setValueAtTime(this.effectiveCutoff(l.note), l.when);
+      if (l.when > now) p.setValueAtTime(this.effectiveCutoff(l.note), l.when);
     }
   }
 

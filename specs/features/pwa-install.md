@@ -416,10 +416,8 @@ Scenario: the MCP endpoint is never cached (v3, REQ-service-worker-is-registered
 
 ## Open questions / future
 
-- ~~Close the first-visit offline gap without a build step~~ — resolved in v4
-  the other way: the build writes the file list, and the user asks for the copy
-  ([play-offline](play-offline.md)). Precaching it for *every* visitor is still
-  not done — the whole build, tens of MB nobody asked for, is the boot-cost rule
+- Precaching the offline copy ([play-offline](play-offline.md)) for *every* visitor is
+  not done: the whole build, tens of MB nobody asked for, is the boot-cost rule
   ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request) at its worst.
 - A narrow-form-factor manifest screenshot (the generator's `--screenshot`
   flag) for the mobile install sheet.

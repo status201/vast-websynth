@@ -1,5 +1,6 @@
 import { noteName } from '../utils/music';
 import { signed } from '../utils/format';
+import type { ParamFamily } from './components/family-picker';
 
 /**
  * The filter models as the player sees them (filter-models.md): the categories
@@ -11,25 +12,18 @@ import { signed } from '../utils/format';
  * name an index that is not registered yet; it is simply not offered until it is.
  */
 
-export interface FilterCategory {
-  /** Shown as the FILTER title's value. */
-  readonly name: string;
-  /** Its models, in switch order. */
-  readonly models: readonly number[];
-}
-
 /** Category order is menu order (filter-models.md "The model table"). */
-export const FILTER_CATEGORIES: readonly FilterCategory[] = [
-  { name: 'LADDER', models: [0, 1, 4] },
-  { name: '2-POLE', models: [2, 3] },
-  { name: 'SPECIAL', models: [5, 6, 7] },
+export const FILTER_CATEGORIES: readonly ParamFamily[] = [
+  { name: 'LADDER', members: [0, 1, 4] },
+  { name: '2-POLE', members: [2, 3] },
+  { name: 'SPECIAL', members: [5, 6, 7] },
 ];
 
 /** The categories that have a registered model, each listing only those (`count` = registered models). */
-export function offeredCategories(count: number): FilterCategory[] {
+export function offeredCategories(count: number): ParamFamily[] {
   return FILTER_CATEGORIES
-    .map((c) => ({ name: c.name, models: c.models.filter((m) => m < count) }))
-    .filter((c) => c.models.length > 0);
+    .map((c) => ({ name: c.name, members: c.members.filter((m) => m < count) }))
+    .filter((c) => c.members.length > 0);
 }
 
 /** One knob under one model (REQ-each-model-has-a-knob-face). Omitted = the knob as registered. */

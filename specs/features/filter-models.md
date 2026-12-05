@@ -223,8 +223,8 @@ Per [ADR-006](../decisions/adr-006-no-op-param-defaults.md) the default is index
   end.
 - **REQ-mix-coefficients-resolve-once-per-block** — The five mix coefficients
   are resolved **once per block** when the `shape` array is all-equal (the
-  common case — the LFO is permanently connected, so a full 128-length array
-  always arrives), with a **per-sample** fallback when it is genuinely
+  common case: a single value while nothing is connected, else a full block that
+  is not moving), with a **per-sample** fallback when it is genuinely
   modulated. Same scan-with-early-exit shape as
   [ladder-filter.md](ladder-filter.md) REQ-filter-coefficients-hoist-per-block.
 - **REQ-switching-model-mid-note-is-safe** — Switching model **mid-note is
@@ -299,7 +299,7 @@ Voice setters (per-voice, called by the engine):
 LFO:  # src/audio/lfo.ts
   toShape: GainNode    # fed from the SMOOTHED oscillator path (REQ-shape-is-an-lfo-destination)
 UI table:  # src/ui/filter-model-faces.ts (REQ-categories-are-a-ui-table, REQ-each-model-has-a-knob-face)
-  FILTER_CATEGORIES: readonly { name: string; models: readonly number[] }[]
+  FILTER_CATEGORIES: readonly ParamFamily[]   # { name, members }, the family picker's own type
   offeredCategories(registered) -> the categories with a registered model
   FILTER_FACES: Record<model, Partial<Record<knob, { label?, format?, unused? }>>>
 FILTER panel wiring:  # src/ui/components/filter-model-controls.ts

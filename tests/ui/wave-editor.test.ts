@@ -86,6 +86,20 @@ describe('drawing', () => {
     expect(bus.get('osc2.drawEdge')).toBe(1);
   });
 
+  it('Undo takes back an edge on its own (regression)', () => {
+    stroke('wave-graph', [5, 0]);
+    const drawn = points();
+    const edge = bus.get('osc1.drawEdge');
+    bus.set('osc1.drawEdge', 2);
+    vi.runOnlyPendingTimers();
+    $('wave-undo').click();
+    expect(points()).toEqual(drawn);
+    expect(bus.get('osc1.drawEdge')).toBe(edge);
+    vi.runOnlyPendingTimers();
+    $('wave-undo').click();
+    expect(points()).toEqual(new Array(SHAPE_POINTS).fill(0));
+  });
+
   it('a loaded preset empties the history', () => {
     stroke('wave-graph', [5, 0]);
     bus.restore({ [drawPointId('osc1', 3)]: 0.5 });

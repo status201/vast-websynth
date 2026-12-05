@@ -64,7 +64,7 @@ exact. All three edit the same 32 points, so nothing has to be chosen up front.
   the field and applies it, as one undo step. While the drawing comes from a formula, a tip
   under the dropdown says how to layer it on the other oscillator.
 - **REQ-one-gesture-is-one-undo** — Undo and Redo step through whole gestures, points and
-  edge. A stroke ends when anything else happens to the editor (another tab or tool, its
+  edge. Picking another edge is a gesture of its own. A stroke ends when anything else happens to the editor (another tab or tool, its
   window closing), and belongs to the oscillator it began on. A preset or
   song load from outside clears the history: undo never puts an old drawing into a new
   sound.
@@ -147,6 +147,12 @@ Scenario: Undo steps over a whole stroke (REQ-one-gesture-is-one-undo)
   When Undo is pressed
   Then all ten return, and Redo draws them again
   And a preset load empties the history
+# pinned by: tests/ui/wave-editor.test.ts
+
+Scenario: Undo takes back an edge on its own (REQ-one-gesture-is-one-undo, regression)
+  Given a stroke, and another edge picked after it
+  When Undo is pressed
+  Then the edge returns and the stroke stays
 # pinned by: tests/ui/wave-editor.test.ts
 
 Scenario: A stroke ends when the editor moves on (REQ-one-gesture-is-one-undo, regression)

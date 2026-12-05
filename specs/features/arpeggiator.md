@@ -392,10 +392,3 @@ Scenario: Panic forgets what the arp holds (REQ-a-held-chord-changes-hands, edge
 
 - `tests/audio/transport/arpeggiator.test.ts`, `e2e/arp.spec.ts`.
 - `npm test` / `npm run e2e`.
-
-## Open questions / future
-
-- ~~The arp and the sequencer both suppress passthrough.~~ Stale: only the arp
-  ever did. `Engine.handleNote` gates on `arpPassthroughSuppressed`; the sequencer
-  plays its pattern alongside live keys and suppresses nothing. The engine's own
-  `passthroughSuppressed` field, which nothing set or read, was removed.

@@ -279,11 +279,3 @@ Scenario: no deferred surface is left silent (REQ-every-lazy-trigger-reports, dr
   chunk may grow**: adding a guard is a pure control-flow change, so a chunk that
   gets bigger means the destructure trap above was tripped. Compare against the
   previous build's chunk table.
-
-## Open questions / future
-
-- ~~REQ-lazy-scope-is-surfaces-not-operations's two mid-operation imports
-  (`lamejs`, `jsqr`) are weakly reported.~~ Both are fixed in their own
-  feature's error path, not this toast: the MP3 encoder by
-  [audio-export](audio-export.md) REQ-a-failed-encode-keeps-the-take, the QR
-  decoder by [webrtc-sync](webrtc-sync.md) REQ-a-failed-scan-leaves-the-camera-off.

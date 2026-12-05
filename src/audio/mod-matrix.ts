@@ -1,5 +1,5 @@
 import type { Voice } from './voice';
-import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, moveLag } from './param-utils';
+import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, afterFadeMs } from './param-utils';
 import {
   MOD_ROWS, MOD_SRC, MOD_DST, MOD_DEST_SCALE, isPerVoiceSource, isBusWideDest,
 } from '../state/mod-routing';
@@ -132,7 +132,7 @@ export class ModMatrix {
       r.rewiring = false;
       this.rewire(row);
       this.applyGain(row);
-    }, MUTE_SETTLE_MS + moveLag(this.ctx) * 1000);
+    }, afterFadeMs(this.ctx, MUTE_SETTLE_MS));
   }
 
   /** Disconnect whatever the row's chains hold, then connect what they should. */

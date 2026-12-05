@@ -275,12 +275,5 @@ Scenario: Dragging past the ceiling still sets the real value (REQ-soft-ceiling-
 - The **XY pad** can be assigned `lfo.rate` too (`xy-pad.md`) and has no arc, so
   the same dead travel is undisclosed there. It needs a different visual answer —
   a tick on the axis, most likely — rather than a reuse of this one. Not built.
-- ~~`lfo.rate` is **linear** over `0.05..20`, which spends half the travel between
-  10 and 20 Hz while everything musically useful is crammed into the first ~5%.~~
-  — done: `lfo.rate` is now `taper: 'exp'` ([lfo](lfo.md) REQ-lfo-rate-is-exponentially-tapered). The ceiling
-  consequently sits at ~88% of the sweep rather than ~50%, so the dead region is
-  a narrow band at the top of the dial instead of half of it. Note the taper
-  change was *not* free the way a param-value change is: motion anchors are
-  stored in taper space, see lfo REQ-lfo-rate-is-exponentially-tapered.
 - No consumer yet needs a soft **floor**. If one appears, it is the same clamp on
   the other side plus a dash offset, but do not build it speculatively.

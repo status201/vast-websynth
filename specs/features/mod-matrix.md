@@ -33,10 +33,9 @@ graph, so a route costs one `GainNode` and no main-thread work.
 
 ## Background / Why
 
-Each LFO used to hold exactly one destination. The audio graph is already a
-statically wired matrix: `LFO` keeps all six of its taps wired for the session, and
-`setDest` only cross-fades their gains. So this feature raises the gain count and
-lets the player address them.
+An LFO holds exactly one destination. The audio graph is already a matrix: each LFO
+has one gain per destination, summing into the same `AudioParam`s as everything else.
+So this feature adds gains and lets the player address them.
 [ADR-017](../decisions/adr-017-modulation-in-graph.md) records the boundary:
 **modulation is a graph concern, automation is a bus concern.**
 

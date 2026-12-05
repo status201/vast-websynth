@@ -53,14 +53,14 @@ function mount(b: ParamBus) {
 
 describe('the category table (REQ-categories-are-a-ui-table)', () => {
   it('puts every reserved index in exactly one category', () => {
-    const all = FILTER_CATEGORIES.flatMap((c) => c.models).sort((a, b) => a - b);
+    const all = FILTER_CATEGORIES.flatMap((c) => c.members).sort((a, b) => a - b);
     expect(all).toEqual(RESERVED.map((_, i) => i));
   });
 
   it('offers only categories with a registered model, listing only those', () => {
     const offered = offeredCategories(FILTER_MODEL_LABELS.length);
-    expect(offered.flatMap((c) => c.models).sort((a, b) => a - b)).toEqual(FILTER_MODEL_LABELS.map((_, i) => i));
-    expect(offeredCategories(2)).toEqual([{ name: 'LADDER', models: [0, 1] }]);
+    expect(offered.flatMap((c) => c.members).sort((a, b) => a - b)).toEqual(FILTER_MODEL_LABELS.map((_, i) => i));
+    expect(offeredCategories(2)).toEqual([{ name: 'LADDER', members: [0, 1] }]);
   });
 
   it('has a face for every registered model, naming only FILTER knobs', () => {

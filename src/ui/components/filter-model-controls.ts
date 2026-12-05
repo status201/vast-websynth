@@ -16,14 +16,9 @@ function modelLabels(bus: ParamBus): string[] {
   return bus.def('filter.model')!.labels!;
 }
 
-/** How many models are registered. */
-function registeredCount(bus: ParamBus): number {
-  return modelLabels(bus).length;
-}
-
-/** The categories as the shared family picker takes them. */
+/** The categories that have a registered model. */
 function families(bus: ParamBus): ParamFamily[] {
-  return offeredCategories(registeredCount(bus)).map((c) => ({ name: c.name, members: c.models }));
+  return offeredCategories(modelLabels(bus).length);
 }
 
 /** The title: a `FILTER` legend over the current category (REQ-the-filter-title-is-the-category-dropdown). */

@@ -72,7 +72,7 @@ reports the burst as `baseLatency`.
   elsewhere. Blink starts a late approach at the block it renders, and measured clean.
 - **REQ-an-edit-under-a-fade-waits-for-the-late-start** — An edit timed to land once a fade
   has gone silent (a reverb size, a drum model, a Dirt type, a mod-matrix re-patch) waits
-  `moveLag` longer, or it would land mid-fade. The bypass's and `Edges`' 300 ms holds both.
+  `moveLag` longer, through `afterFadeMs`, or it would land mid-fade. The bypass's and `Edges`' 300 ms holds both.
 
 ## Technical design
 
@@ -81,6 +81,7 @@ reports the burst as `baseLatency`.
 export const LIVE_MARGIN_MAX_S = 0.02;
 export function liveStartTime(ctx: BaseAudioContext): number;
 export function moveLag(ctx: BaseAudioContext): number;   // seconds a move made now starts late
+export function afterFadeMs(ctx: BaseAudioContext, fadeMs: number): number;   // the timer for an edit under a fade
 ```
 
 Callers: `Polyphony.playNote` / `releaseNote` when `when` is absent,

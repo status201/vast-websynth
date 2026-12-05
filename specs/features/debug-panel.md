@@ -436,8 +436,3 @@ Scenario: Share report appears only where the platform can share (v14, REQ-the-r
 - E2E: `e2e/debug-panel.spec.ts` (the actions against a real AudioContext +
   clipboard) — `npm run e2e`
 - Typecheck: `npm run typecheck`
-
-## Open questions / future
-
-- ~~A rolling in-app error log~~ and ~~a "share" action~~ — both v14
-  (REQ-the-panel-keeps-the-last-errors, REQ-the-report-can-be-shared).
