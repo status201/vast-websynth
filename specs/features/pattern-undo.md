@@ -202,6 +202,6 @@ Scenario: Ctrl+Z in a text field keeps native undo
 
 ## Open questions / future
 
-- Redo (Ctrl+Shift+Z) — deliberately out; revisit only on real demand.
+- Redo (Ctrl+Shift+Z) — deliberately out; revisit only on real demand. (issue #168)
 - Undo for arrangement-chain edits (per-lane) — separate surface, separate
   spec if wanted.

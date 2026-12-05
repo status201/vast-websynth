@@ -362,4 +362,6 @@ Scenario: dragging previews, release commits (REQ-the-slider-commits-on-release)
   the breakpoints move by its width.
 - Crossing the 1630 px breakpoint logs "ResizeObserver loop completed with
   undelivered notifications". A plain window resize does it too, on the code
-  from before this feature, so it is not the scale's; it is unexplored.
+  from before this feature, so it is not the scale's; it is unexplored. Left
+  alone: it is a console message only, and no layout, gesture or sound has been
+  seen to go wrong with it.

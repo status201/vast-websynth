@@ -415,6 +415,8 @@ Scenario: The Bend controls edit the selected seq step (gesture inventory)
   clamped start ([drum-machine](drum-machine.md) REQ-a-clamped-hit-carries-its-choke,
   [sampler](sampler.md) REQ-a-slot-starts-from-zero), so the gate keeps its length.
 - Bend, not built yet: a per-step bend *time*, a drawn pitch curve, sampler bend
-  through `playbackRate`, bend as a bank-level dialect default.
+  through `playbackRate`, bend as a bank-level dialect default. Scoop and fall over
+  half the gate cover the sung and played gesture; each of these is another song
+  field (ADR-007) for a finer one.
 - A **per-lane** shift (a track delay) would reuse `microOffset`. Nudging the lane's
   steps covers it.

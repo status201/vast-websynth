@@ -339,6 +339,7 @@ Scenario: The Dirt header fits its panel at every width (regression, REQ-dirt-ty
 - The swap's dip is a ~40 ms gap in the wet at each TYPE change, measured on
   both engines. It is click-free, but a motion lane that changes TYPE every step
   makes it a rhythm of its own. If it is heard as a stutter, shorten it
-  (`TYPE_SWAP_MS` 20 ms is still about −58 dB).
+  (`TYPE_SWAP_MS` 20 ms is still about −58 dB). (issue #183)
 - More rows (a bit-crusher, a rectifier) are one table row plus one voicing each.
-- Whether FUZZ's dead zone stays depends on the listening test.
+  Not added until a song wants one: each is a new sound to sign off by ear.
+- Whether FUZZ's dead zone stays depends on the listening test. (issue #183)

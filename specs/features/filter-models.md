@@ -634,7 +634,7 @@ Scenario: A silent tail settles the pole states to exactly zero (REQ-scream-outp
   the *passband*; broadband, SCREAM reads ~2 dB hotter on saw material. Matching
   broadband instead would cost ~2 dB of the low end the model exists to keep.
   The passband was chosen because that is what the bass-preservation claim is
-  about, but it is one constant and one ear away from the other answer.
+  about, but it is one constant and one ear away from the other answer. (issue #183)
 - **Burst metrics read high on BP/HP shapes, legitimately.** A band-pass strips
   the fundamental and leaves a sawtooth's edges, so `bench:metrics` reports
   ~190 bursts/s on the `basic` patch under BP12 where LP24 reports none. Verified

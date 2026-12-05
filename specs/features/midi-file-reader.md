@@ -234,5 +234,5 @@ Scenario: Repeated bars are grouped despite different releases (REQ-repeats-are-
 
 - An in-app **Import MIDI** that drafts banks from this analysis — the parser is
   in `src/state/` for that reason, but drafting an arrangement is a judgement
-  call this spec deliberately leaves to the agent.
+  call this spec deliberately leaves to the agent. (issue #171)
 - Key-signature meta (`59`) is skipped; the grid and listing don't need it.

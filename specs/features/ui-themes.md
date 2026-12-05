@@ -614,7 +614,7 @@ Scenario: a theme change repaints a canvas once, and a destroyed one is not told
   machine in one colour, the sampler in another), but they share one tab
   container, so a tint there would change with the tab rather than mark a place.
 - High contrast's focus rings use the accent like every theme's; a thicker ring
-  would need a ring-width token the modules do not read yet.
+  means a ring-width token in every module, too much for one theme.
 - The header button keeps its gauge icon and its tier colour, because the perf
   tier is the one setting worth seeing at a glance; its label says "Settings".
 - Light's key roles are lightened (tan scale, pale slate extra, near-white out)

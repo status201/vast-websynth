@@ -380,7 +380,7 @@ Scenario: Drum-track shapers only oversample when driven (all tiers, v3)
 - Strong could request **sub-`interactive`** latency via a numeric `latencyHint`; left
   out for now (glitch-prone, platform-dependent).
 - A future adaptive mode could *measure* underruns and step the tier automatically;
-  today detection is static.
+  today detection is static. (issue #182)
 - **The weak tier does not touch the sequencer's spread stage, deliberately.** A
   panned track makes the synth insert chain 2-channel for as long as it is off
   centre ([sequencer](sequencer.md) REQ-the-spread-stage-engages-off-centre), and
@@ -394,4 +394,4 @@ Scenario: Drum-track shapers only oversample when driven (all tiers, v3)
   keep detection as-is and revisit the thresholds once the worker clock / idle
   gating / true bypass have been validated on device — medium may now be viable
   on such phones; if not, tighten the phone rule rather than forcing all phones
-  weak.
+  weak. (issue #167)

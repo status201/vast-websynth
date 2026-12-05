@@ -344,7 +344,7 @@ Scenario: Song New confirms via the custom dialog before clearing
 
 ## Open questions / future
 
-- Scope is intentionally tight (per the change that introduced this): guard the
-  Clear button + convert the existing native dialogs only. Other unguarded
-  destructive actions (Load / Import / Demo whole-session replace, the ✕
-  chain-step remove, same-name overwrite) could adopt `confirmDialog` later.
+- Two destructive actions still go ahead without asking: Load / Import / Demo,
+  which replace the whole session, and the chain step's ✕. They could adopt
+  `confirmDialog` (issue #164). Overwriting a saved song of the same name
+  already asks.

@@ -351,6 +351,9 @@ Scenario: OSC 1 carries the modulator controls (REQ-the-modulator-controls-live-
 
 - Through-zero FM inside the sync pair: the slave would run backwards on a
   negative increment, which needs a reversed hard reset.
-- FM from the sub-oscillator, or OSC 2 → OSC 1 (feedback-style) FM.
+- FM from the sub-oscillator, or OSC 2 → OSC 1 (feedback-style) FM. Not built: the
+  first is a second FM path for one more ratio, and the second, beside today's
+  route, is a loop Web Audio allows only through a delay of at least one render
+  quantum (128 samples), far too late for audio-rate FM.
 - An `fm` entry in `LFO_DEST_LABELS`, if routing the LFO through the matrix
   proves clumsy.

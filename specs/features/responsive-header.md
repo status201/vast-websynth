@@ -327,4 +327,4 @@ Scenario: Utility buttons are icon buttons with accessible names
 ## Open questions / future
 
 - Auto-close the menu after a preset is chosen (currently the user closes it with
-  the toggle).
+  the toggle). (issue #180)

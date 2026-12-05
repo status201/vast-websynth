@@ -458,5 +458,5 @@ Scenario: Each type is musical and switches without a click (ADR-010)
 ## Open questions / future
 
 - A per-type FEEDBACK ceiling (TAPE self-oscillating into its saturator, the
-  authentic Space Echo runaway) is deferred until heard.
+  authentic Space Echo runaway) is deferred until heard. (issue #183)
 - A dedicated spring-reverb character belongs to the reverb, not here.

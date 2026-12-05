@@ -433,8 +433,9 @@ Scenario: The SYNC knob is only on show while sync is engaged
   oscillators render quieter (sync-off RMS 0.0160 against 0.0248), while the pair is
   the same on both. So on Firefox engaging is ~4 dB louder. A pair freed for a pulse
   carrier has the same step. The gap is in the native path. Settle it by ear before
-  compensating either side.
+  compensating either side. (issue #165)
 - Threshold ("weak") sync is the cheapest next mode: the same DSP behind a gate.
+  Not built: no sound has asked for it yet.
 - FM on a synced basic wave is not through-zero yet ([cross-modulation](cross-modulation.md)).
 - The sub-oscillator could join the pair as a third phase if a locked sub matters
   by ear.

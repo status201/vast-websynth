@@ -199,6 +199,4 @@ Scenario: A thrown non-Error still names what went wrong (v4, REQ-a-thrown-value
 
 ## Open questions / future
 
-- *(closed in v2)* The Preset Import wizard's inline error strip rendered
-  `errors[0]` only. It now lists every message and carries its own copy control —
-  [presets](presets.md) REQ-the-preset-wizard-reports-every-problem.
+None.

@@ -256,4 +256,5 @@ Scenario: Every Motion lane dims while the motion lane rests (REQ-a-resting-mach
 ## Open questions / future
 
 - A rest currently applies per lane per bar. A global "all lanes rest" shortcut
-  could be added later but is out of scope.
+  could be added later but is out of scope: a full-band break is one rest per
+  lane, a few taps, and a shortcut would be a second door to the same cells.

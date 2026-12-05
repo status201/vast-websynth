@@ -430,7 +430,8 @@ Scenario: Every drawn label is haloed so a bright bar cannot swallow it (REQ-eve
   the weak tier (256) a bin is 187.5 Hz wide, so REQ-bars-are-drawn-per-pixel-column
   draws a smooth ramp where there is no detail. A Spectrum-only `fftSize` would
   fight [performance-mode](performance-mode.md) REQ-analyser-fft-size-follows-the-tier;
-  it is open, not decided.
+  it is open, not decided. Until it is, the tier wins: its cost rule is written
+  down, and the missing bass detail shows only on the weak tier.
 - **`SPECTRUM_F_MAX` is 20 kHz, so the top of the plot is usually empty** — chosen
   because "20 Hz to 20 kHz" is a range the user can check. Revisit if the empty
   right edge annoys more than the round number helps.

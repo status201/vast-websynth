@@ -543,7 +543,7 @@ Scenario: The last file picked into a slot wins (REQ-slots-are-filled-by-load-or
 
 - **Per-step pitch / slice (p-locks)** need a field on `SamplerStep`, which is exactly
   `TriggerCell`; splitting them costs a sampler branch in `serialize.ts`,
-  `song-validate.ts` and `song-author.ts`. Any such field must be optional and a no-op.
+  `song-validate.ts` and `song-author.ts`. Any such field must be optional and a no-op. (issue #170)
 - **Loop mode / bar-synced varispeed**: `bindTempoLocked` + `TEMPO_LOCKS`
   ([tempo-lock](tempo-lock.md)) make the sync half nearly free. Offline time-stretch
   exists ([time-stretch](time-stretch.md)); a slot that re-fits itself on a BPM change

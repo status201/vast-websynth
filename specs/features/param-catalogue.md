@@ -237,7 +237,9 @@ Scenario: an agent fetches the catalogue over MCP
 ## Open questions / future
 
 - The format table in `llms.txt` is hand-kept; it could be generated from
-  `AUTHOR_VERSION`, `PRESET_VERSION` and `BANK_VERSION`.
+  `AUTHOR_VERSION`, `PRESET_VERSION` and `BANK_VERSION`. Not built: the song row is
+  already pinned by `tests/state/authoring-docs.test.ts`, and the other three have
+  stayed at 1 since they shipped. Pin a row the day its version first moves.
 - The JSON Schemas still describe `params` as an open `{string: number}` map
   ([preset-authoring](preset-authoring.md) REQ-preset-schemas-are-published). Now that a machine-readable id list
   exists, a generated `enum` is possible — but it would make every schema reject files

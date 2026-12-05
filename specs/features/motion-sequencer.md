@@ -676,7 +676,8 @@ Scenario: Dialect motion bank expands
 ## Open questions / future
 
 - Free per-step param choice: whether a lane's parameter could change *within* a
-  bank, decoupling the XY lane from the XY Pad.
+  bank, decoupling the XY lane from the XY Pad. Not built: a lane's curve glides
+  between steps, which means something only while they share one param.
 - The lane count is fixed at four, not grown on demand like a bank
   ([banks](banks.md) REQ-a-bank-is-added-on-demand). Folding buys the space back. If
   four stops being enough, the count is one constant, but the per-bank array would

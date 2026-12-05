@@ -432,6 +432,6 @@ Scenario: The lit step waits for its sound (REQ-the-playhead-is-drawn-when-it-is
 
 - **Scrub-drag** across the ruler is deferred: it would fire a seek per column, each a
   full arrangement re-seek plus a voice release. It needs coalescing (seek on
-  pointerup, preview during the drag).
+  pointerup, preview during the drag). (issue #179)
 - Cancelling the in-flight look-ahead would need every machine to retain handles to
   its scheduled voices. Only worth it if the artefact ever proves audible.

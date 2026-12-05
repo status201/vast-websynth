@@ -661,8 +661,8 @@ Scenario: The handle holds no global listener at rest (REQ-the-resize-obeys-the-
 
 ## Open questions / future
 
-- A future **goniometer / Lissajous** (X-Y L-vs-R) view could reuse `analyserL/R`;
-  out of scope here.
+- A **goniometer** (X-Y, L vs R) could reuse `analyserL/R`; not built until a
+  player needs to judge stereo phase.
 - The Wave auto-gain is deliberately **not exposed** — no third overlay button
   on an already three-cornered panel, and no persisted preference *of its own*. If a
   "1×" (calibrated) escape hatch is ever wanted, `WAVE_NORM_STRENGTH = 0` is already

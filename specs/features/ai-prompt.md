@@ -401,5 +401,9 @@ Scenario: A song pasted into the sound window still loads (edge, REQ-one-window-
 
 ## Open questions / future
 
-- Optionally let the brief seed from the current loaded song's name/mood.
-- A one-click "open in <AI tool>" deep link.
+- Optionally let the brief seed from the current loaded song's name/mood. Not
+  built: the brief is the player's own words, and pre-filling it guesses at what
+  they want next.
+- A one-click "open in <AI tool>" deep link. Not built: it would name one
+  vendor's product on a control ([control-labels](control-labels.md)) and depend
+  on a URL format that vendor can change.

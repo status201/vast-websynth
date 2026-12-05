@@ -158,4 +158,4 @@ Scenario: An automated knob writes its ARIA value only when its readout changes 
 
 - The **XY pad** is pointer-only: it is two-dimensional and wants its own
   gesture design (arrows for one axis, Shift+arrows for the other collides with
-  seeking), so it is left for a change of its own.
+  seeking), so it is left for a change of its own. (issue #173)

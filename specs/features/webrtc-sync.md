@@ -463,5 +463,5 @@ Scenario: Two real pages link and follow (E2E loopback)
 - **Configurable STUN**: one opt-in server would cross simple NATs, still with no TURN
   and no signaling server. Kept out for the offline, zero-config promise.
 - **Note forwarding**: the `SyncMessage` union can grow note variants; the control
-  channel is already reliable and ordered.
+  channel is already reliable and ordered. (issue #169)
 - **Pulse batching** is possible if a much higher pulse rate is ever needed.

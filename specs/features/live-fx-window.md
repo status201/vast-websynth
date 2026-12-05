@@ -221,4 +221,4 @@ Scenario: A momentary ends even if its button left the page mid-hold (REQ-a-mome
 ## Open questions / future
 
 - A header entry point (always-visible button) could complement the Song-panel
-  launcher; deferred — the window persists across tabs once opened.
+  launcher; deferred — the window persists across tabs once opened. (issue #160)

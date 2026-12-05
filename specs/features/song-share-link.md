@@ -215,7 +215,9 @@ Scenario: Round-trip encode/decode
 
 ## Open questions / future
 
-- A QR code for the share URL (the WiFi-sync pair modal already renders QR).
+- A QR code for the share URL (the WiFi-sync pair modal already renders QR). (issue #162)
 - A **remembered per-origin allow-list** for `#songUrl=`, so a host the user
   already trusted stops prompting. (The size cap and the consent gate are in
-  place: REQ-a-linked-fetch-needs-consent/REQ-share-payload-is-capped.)
+  place: REQ-a-linked-fetch-needs-consent/REQ-share-payload-is-capped.) Not built:
+  a linked song is a rare gesture, one prompt per link is cheap, and a remembered
+  trust is one more store to bound, clear on factory reset and explain.

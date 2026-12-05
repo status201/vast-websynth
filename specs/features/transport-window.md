@@ -467,9 +467,9 @@ Scenario: The row carries a help badge on its launcher (REQ-the-transport-row-ca
 - A **header** entry point would make the window reachable without visiting the
   Song tab first — the same open question [live-fx-window](live-fx-window.md)
   records, and it should be answered for both at once rather than growing two
-  header buttons.
+  header buttons. (issue #160)
 - `Arrangement.songBars()` counts the motion lane; [audio export](audio-export.md)
   deliberately still asks only about the three audible lanes, so a motion chain
   longer than every audio chain lengthens the scrubber but not the export. That
   asymmetry is arguably an export bug, but changing export length is its own
-  change with its own regression surface.
+  change with its own regression surface. (issue #161)

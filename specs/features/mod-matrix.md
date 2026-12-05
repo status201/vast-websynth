@@ -414,6 +414,6 @@ Scenario: The matrix does not run on the main thread (REQ-one-gain-per-route-rew
   and it is per-voice, so "which voice?" needs an answer first.
 - **XY Pad and motion lanes as matrix sources** are blocked on the automation
   defect ADR-017 records: three uncoordinated restore caches over one `ParamBus`
-  slot.
+  slot. (issue #166)
 - Six free rows is fixed. A pool would make the params non-scalar, which costs a
   `SONG_VERSION` bump.

@@ -254,4 +254,4 @@ Scenario: An export is not shown as your recording (REQ-an-export-is-named-as-an
 
 - A **header entry point** for floating windows is deferred for all of them at once
   ([live-fx-window](live-fx-window.md), [transport-window](transport-window.md)). If
-  one lands, this window's shortcut and launcher fold into it.
+  one lands, this window's shortcut and launcher fold into it. (issue #160)

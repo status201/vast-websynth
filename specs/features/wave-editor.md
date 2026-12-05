@@ -175,4 +175,4 @@ Scenario: Draw a wave from the panel (REQ-the-draw-button-opens-the-editor)
 
 ## Open questions / future
 
-- Importing a single-cycle audio file as a drawing.
+- Importing a single-cycle audio file as a drawing. (issue #181)

@@ -407,8 +407,11 @@ Scenario: A modulating LFO on the hidden page lights its tab (REQ-the-two-lfos-s
 - The LFOs are global by design; a per-voice LFO would be a separate feature.
 - **Two is a hard-coded count.** `LFO_PREFIXES`, `lfoParams`, `PwmDriver`'s owner
   arbitration and the two-tab panel assume exactly two. A third is: register
-  `lfo3.*`, and it becomes another matrix source.
-- `Engine` never calls `pwm.dispose()`. It is one shared driver, so one gap.
+  `lfo3.*`, and it becomes another matrix source. Not built: no sound has asked
+  for a third.
+- `Engine` never calls `pwm.dispose()`. It is one shared driver, so one gap, and a
+  harmless one: the `Engine` lives as long as the page and has no teardown of its
+  own, so there is no moment to release it in.
 - Motion lanes and XY assignments store values **normalized 0..1**, so a lane
   targeting `lfo.dest` shifts meaning when the label range grows. Presets and songs
   store raw values. Accepted, since automating a discrete destination is not a

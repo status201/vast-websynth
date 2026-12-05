@@ -291,4 +291,4 @@ Scenario: A drawing is one line of the prose reference (REQ-the-prose-table-fold
 ## Open questions / future
 
 - Custom waves for the sub-oscillator and the LFOs. The LFO would need the shape in
-  `pwm.ts` too.
+  `pwm.ts` too. (issue #181)

@@ -208,9 +208,11 @@ Scenario: The graph is CSP-safe and labelled for assistive tech
 
 - `filter.velAmount` scales the filter envelope's peak. The copy says so
   (REQ-the-copy-covers-every-control-on-the-panel), but the graph still draws the
-  full-velocity shape.
+  full-velocity shape. Left so: a curve that shrank with the last note played
+  would change under the reader while they read it.
 - With a negative `filter.envAmount`, the graph still rises. It draws the
   envelope, and the caption says the cutoff moves down. Flipping the plot, or
-  labelling its axis in Hz, would show the direction in the drawing as well.
+  labelling its axis in Hz, would show the direction in the drawing as well. Not
+  done while the caption carries it and nobody has misread it.
 - The width floor makes a 1 ms attack look like a short ramp rather than a
   vertical edge. Its label says `1ms`, so the number is still right.

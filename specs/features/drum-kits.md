@@ -143,5 +143,5 @@ Scenario: The Default kit is a no-op
 
 - Kit selection is stateless (an action menu). A persisted "current kit" with a
   "Custom" state when params diverge could be added later if users want it.
-- User-saved custom kits (beyond presets) are out of scope for v1.
+- User-saved custom kits (beyond presets) are out of scope for v1. (issue #175)
 ```

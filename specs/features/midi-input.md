@@ -313,4 +313,4 @@ Scenario: CC64 63/64 boundary (edge)
 
 - Unmapped MIDI: CC64 half-pedalling (treated as a switch), polyphonic
   aftertouch, and program change — which first needs a decision about what a
-  program number names (a factory preset by index? a saved slot?).
+  program number names (a factory preset by index? a saved slot?). (issue #178)

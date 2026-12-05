@@ -255,6 +255,6 @@ Scenario: An existing patch is unaffected (REQ-a-bypassed-ducker-costs-nothing)
 - **A tempo-locked grid mode** needs `<prefix>.period` + `.sync`, a `TEMPO_LOCKS`
   entry and sub-tick scheduling (`Clock` emits 16ths, which cannot express 1/8T).
 - **Velocity-scaled depth**: `onHit` carries velocity, and the ducker ignores it. It
-  wants a listen.
+  wants a listen. (issue #177)
 - **Ducking the drum bus from the sampler** would need the sampler to grow the same
   `onHit` surface.

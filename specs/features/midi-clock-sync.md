@@ -688,6 +688,8 @@ Scenario: A non-finite phase correction is ignored (REQ-phase-correction-uses-nu
 ## Open questions / future
 
 - **Note forwarding**: forward note-on/off so a slave voices the master's keyboard.
-  The `SyncMessage` union can grow without breaking the interface.
+  The `SyncMessage` union can grow without breaking the interface. (issue #169)
 - **Per-port routing**: sends broadcast to every MIDI output, and liveness is a
-  whole-transport question, so a slave cannot say *which* input it follows.
+  whole-transport question, so a slave cannot say *which* input it follows. Left
+  so: a rig has one clock master, and two masters on one slave is a setup to fix,
+  not to route.

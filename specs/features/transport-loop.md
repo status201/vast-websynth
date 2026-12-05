@@ -450,7 +450,8 @@ Scenario: No router unless engaged (REQ-loop-costs-nothing-unless-engaged)
 - **The machine-tab rulers do not show the loop.** A loop brace on the ruler,
   or a 16th-resolution loop set there, would reuse its geometry
   ([transport-position](transport-position.md) → Open questions), but it is a
-  separate, step-level feature.
+  separate, step-level feature. Not built: the loop is set and shown on the Song
+  ruler, where the bars are, and nobody has asked to loop inside a bar.
 - A following slave jumps in place on a wrap's `continue`, timed to its first pulse
   ([midi-clock-sync](midi-clock-sync.md) REQ-a-following-slave-jumps-in-place,
   REQ-a-join-is-timed-by-its-first-pulse).

@@ -347,3 +347,4 @@ Scenario: A bypassed effect still anchors its help badge (regression)
 - The FX knob size is hardcoded in JS (`fxGroup` `opts.knobSize`, default 22). A
   CSS custom property shrinking at breakpoints — the `--knob-size` 44→40→36→30
   idiom — would let the cluster stay single-row a little longer before wrapping.
+  Left hardcoded until a wrap is seen to cost a row where it matters.

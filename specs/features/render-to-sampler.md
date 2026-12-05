@@ -204,4 +204,4 @@ Scenario: The Render button explains itself (REQ-the-render-button-carries-a-bad
   falls outside the crop. Following them would make the length depend on content,
   which REQ-the-rendered-buffer-has-exact-length forbids. Nudge interior cells.
 - A "render drum bank" sibling would reuse `BankRenderController` with a tap on the
-  drum chain's output and a drum-lane prepare closure.
+  drum chain's output and a drum-lane prepare closure. (issue #176)

@@ -242,7 +242,7 @@ Scenario: The Debug panel shows the iOS audio-unlock status
 
 ## Open questions / future
 
-- A future adaptive layer could *measure* underruns; out of scope here.
+- A future adaptive layer could *measure* underruns; out of scope here. (issue #182)
 - There is no web API to set AVAudioSession categories directly; if a live, advancing
   silent loop still does not sound on a muted iPhone, the remaining suspect is the
   device/rig itself — which the Debug rows make visible rather than leaving us guessing.

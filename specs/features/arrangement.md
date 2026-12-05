@@ -336,4 +336,5 @@ Scenario: A replacement still resets the lane (REQ-an-edit-keeps-the-lane-on-its
 ## Open questions / future
 
 - Per-bank or per-slot meter (a signature change mid-song): the advance math would have
-  to integrate bar lengths rather than divide by one.
+  to integrate bar lengths rather than divide by one. Not built until a song asks
+  for a change of meter ([meter](meter.md)).

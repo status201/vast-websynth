@@ -404,6 +404,6 @@ Scenario: The voice is intelligible and lands on the beat (by ear, ADR-010)
 
 - Turning echo cancellation on for voice takes would let speakers be used instead
   of headphones. Whether the browser's AEC damages the envelope enough to hear has
-  to be judged by ear.
+  to be judged by ear. (issue #183)
 - A spectral (STFT) variant on `fft.ts`, if a smoother, more "robotic-free" sound
   is wanted alongside the channel bank.

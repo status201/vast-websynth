@@ -148,4 +148,5 @@ Scenario: A collapsing title companion hides with the knobs (v5, REQ-a-group-can
 ## Open questions / future
 
 - A width/opacity transition on collapse could soften the layout shift; kept
-  as plain `display: none` for now.
+  as plain `display: none`: a width transition lays the whole row out again on
+  every frame of it, for a one-off click that reads fine as an instant change.

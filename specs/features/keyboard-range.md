@@ -303,4 +303,4 @@ Scenario: No spare height means the page scrolls, not the keys shrinking (edge)
 ## Open questions / future
 
 - The octave labels (8px) are small at every size; scaling them with the key
-  width is a separate polish.
+  width is a separate polish, left until someone finds them hard to read.

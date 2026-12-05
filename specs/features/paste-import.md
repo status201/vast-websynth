@@ -305,4 +305,4 @@ Scenario: A failed import keeps the pasted text (edge)
   so this needs a wire format that does not exist yet.
 - Dropping an **audio** file on the window only explains where audio goes; dropping one onto a
   sampler slot to load it would be the natural next door, and needs a per-slot
-  drop target the grid does not have.
+  drop target the grid does not have. (issue #163)

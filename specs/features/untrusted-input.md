@@ -674,4 +674,4 @@ Scenario: Every shipped demo validates without warnings (v3, REQ-an-unresolvable
 ## Open questions / future
 
 - **`#songUrl=` allow-list.** Consent covers the drive-by; a remembered
-  per-origin allow-list would remove the prompt for a host the user trusts.
+  allow-list is not built ([song-share-link](song-share-link.md) says why).

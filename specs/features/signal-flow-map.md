@@ -296,4 +296,6 @@ Scenario: It reads and moves well (REQ-the-map-can-be-explored-freely)
 ## Open questions / future
 
 - A deep link from places other than help topics (a panel's own header, the
-  FX slot picker) would reuse `openSignalFlow(link)` unchanged.
+  FX slot picker) would reuse `openSignalFlow(link)` unchanged. Not added: each is
+  one more control on a crowded header, and help is where someone asks where a
+  block sits.

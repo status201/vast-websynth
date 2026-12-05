@@ -473,4 +473,7 @@ Scenario: fromJSON is canonical-only (edge — REQ-the-expander-loads-with-the-f
 ## Open questions / future
 
 - Bar-multiplying shorthands (e.g. `"kick": "x...x...x...x..."` step strings).
-- A `swing`/`humanize` authoring hint once the engine grows one.
+  Not built: a second notation for the same cells is a second parser to bound
+  ([untrusted-input](untrusted-input.md)).
+- A `humanize` authoring hint once the engine grows one. Swing needs no hint of
+  its own: it is the `transport.swing` param, set like any other.

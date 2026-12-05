@@ -219,16 +219,8 @@ Scenario: End-to-end click-to-snap in the browser
 
 ## Open questions / future
 
-- **Done for the effects too** (v3): the wah/phaser rates and the delay times are
-  now really lockable, through the shared facility [tempo-lock](tempo-lock.md) —
-  the promotion the second bullet below asked for. The badges are unchanged except
-  for REQ-a-locked-knob-badge-follows-the-lock, and they still read from the same table, so the recommendation and
-  the lock cannot disagree on any of the nine.
-- **Done for the LFO** (`lfo.sync`, [lfo](lfo.md) REQ-lfo-sync-locks-rate-to-tempo): the divisions helper is
-  now a real tempo lock there, not just advice. Doing it moved the module from
-  `src/ui/onboarding/tempo-sync.ts` to `src/utils/tempo.ts` — the audio layer may
-  not import from `src/ui/` (architecture REQ-ui-and-audio-never-call-each-other, ADR-001), and that import rule is
-  what had kept the math advisory. The badges are unchanged and still read from
-  the same table, so the recommendation and the lock cannot disagree.
-- Relationship badges are display-only for now; some (e.g. env sweep target)
-  could gain click-to-set presets.
+- Relationship badges are display-only; some (e.g. env sweep target) could gain
+  click-to-set presets. Not built: a badge that sets the value would be a second
+  door to the knob beside it ([ADR-014](../decisions/adr-014-dont-make-me-think.md)
+  law 1), and the rates where a division matters already lock through
+  [tempo-lock](tempo-lock.md).

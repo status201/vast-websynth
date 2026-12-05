@@ -412,9 +412,10 @@ Scenario: 7/8 feels like 7/8
 ## Open questions / future
 
 - **Per-bank or per-slot meter** (4/4 to 7/8 mid-song): the model allows it; the
-  arrangement's seek math and the UI do not.
+  arrangement's seek math and the UI do not. Not built until a song asks for one.
 - **A 32-cell grid with pages**, the only route to 5/4 at 1/16. `GRID_CELLS` is the one
-  constant it would change (ADR-019).
+  constant it would change (ADR-019). Not built: paging is a new editing surface on
+  every lane, for a meter no song has asked for.
 - **`'1/1'` in `src/utils/tempo.ts`** is a whole note, no longer a bar in 3/4.
   `SYNC_LABELS` is append-only, so a meter-aware `1 BAR` would be appended. Tempo-locked
   LFOs and delays are free-running and never bar-reset, so they are meter-neutral.

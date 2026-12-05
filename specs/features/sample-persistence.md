@@ -342,4 +342,4 @@ Scenario: clips saved before v3 are adopted once (v3, REQ-legacy-clips-are-adopt
 - A per-origin size cap / LRU eviction if users ever hit quota; today a failed
   write is simply a silent no-op (REQ-every-clip-storage-failure-is-survivable).
 - Persisting clips per *saved song slot* as well, so loading a saved song brings
-  its audio back. v3 keys clips by working session only.
+  its audio back. v3 keys clips by working session only. (issue #158)

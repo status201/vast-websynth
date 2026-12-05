@@ -372,7 +372,7 @@ requirement to revisit first.
   `segmentedStyles.root`. `PanelTabs` is the first component to formalise the
   pattern; extracting a `SegmentedGroup` primitive beneath it and migrating those
   call sites is the natural follow-up, and would give this component a `bar` it
-  does not have to build itself.
+  does not have to build itself. (issue #174)
 - No other panel is tabbed yet. OSC 1 / OSC 2 and the two envelope panels are the
   obvious candidates, and each would free a faceplate column — but they change
   panels players already know, so they are their own change.

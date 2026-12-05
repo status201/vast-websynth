@@ -496,4 +496,5 @@ Scenario: Insecure context is reported, not crashed (edge)
 - New edit operations belong in `buffer-dsp.ts` (pure) when possible, falling back
   to `offline-render.ts` only when rendering is unavoidable.
 - Input-latency compensation for the count-in crop (`MediaStreamTrack` settings
-  `latency` where a browser reports it).
+  `latency` where a browser reports it). Not built: few browsers report it, so it
+  would correct some takes and not others; wait for a report of late takes.

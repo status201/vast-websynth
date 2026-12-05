@@ -444,4 +444,4 @@ Scenario: A key held as the arp comes on still releases (REQ-passthrough-remembe
 
 - New voice params keep **no-op defaults** ([add-a-parameter](../recipes/add-a-parameter.md)).
 - Mono note priority with fallback (last / low / high) is unbuilt. With it, Single
-  trigger would also continue (not re-strike) the note a released key falls back to.
+  trigger would also continue (not re-strike) the note a released key falls back to. (issue #159)

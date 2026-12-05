@@ -350,5 +350,7 @@ Scenario: The pad never grows past 960 px or out of the viewport (REQ-the-pad-is
 ## Open questions / future
 
 - A future need for **latching** (leave the pad parked, no spring-back) could add a
-  hold toggle; today it is always momentary.
-- More than two axes / a Z on pressure is out of scope.
+  hold toggle; today it is always momentary. (issue #172)
+- More than two axes / a Z on pressure is out of scope: pens and a few
+  touchscreens report pressure, a mouse does not, so a third axis would work on
+  some devices and silently do nothing on the rest.

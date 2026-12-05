@@ -420,4 +420,5 @@ Scenario: the MCP endpoint is never cached (v3, REQ-service-worker-is-registered
   not done: the whole build, tens of MB nobody asked for, is the boot-cost rule
   ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request) at its worst.
 - A narrow-form-factor manifest screenshot (the generator's `--screenshot`
-  flag) for the mobile install sheet.
+  flag) for the mobile install sheet. Not made: the sheet works without one, and a
+  screenshot is one more asset to regenerate whenever the UI changes.
