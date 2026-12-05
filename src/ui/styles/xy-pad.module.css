@@ -168,11 +168,45 @@
     pointer-events: none;
   }
 
+  /* Footer: the hint, then HOLD at the right (REQ-hold-parks-the-pad). */
+  .footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   .hint {
+    flex: 1;
+    min-width: 0;
     font-family: var(--sans);
     font-size: 10px;
     letter-spacing: 0.04em;
     text-align: center;
     color: var(--text-dim);
+  }
+
+  /* HOLD: lit while on. No transition — it is a performance switch. */
+  .holdBtn {
+    flex: none;
+    padding: 3px 8px;
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    background: var(--raised);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .holdBtn:hover {
+    color: var(--text);
+  }
+  .holdBtn[aria-pressed='true'] {
+    color: var(--lit-text);
+    background: var(--lit);
+    border-color: var(--lit-ring);
+    text-shadow: 0 1px 0 var(--lit-text-shadow);
   }
 }

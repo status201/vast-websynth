@@ -247,7 +247,7 @@ sampler slots:                                      # features/sampler.md
   seq-import-slot · seq-import-render               # features/render-to-sampler.md
 
 xy pad:                                             # features/xy-pad.md
-  xypad-surface · xypad-dot · xypad-hint · xypad-gear ·
+  xypad-surface · xypad-dot · xypad-hint · xypad-hold · xypad-gear ·
   xypad-axis-<x|y> · xypad-assign-<x|y> · xypad-window · xypad-window-resize
 
 song panel — lanes, chains & live FX:

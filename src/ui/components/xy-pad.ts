@@ -7,12 +7,14 @@ import { clamp01 } from '../../utils/math';
 import styles from '../styles/xy-pad.module.css';
 import { UI_ICONS } from './ui-icons';
 import { MOTION_XY_LANE, motionTargetAllowed } from '../../state/motion-lanes';
+import { onPress } from '../press';
 
 /**
  * XY Pad surface — a Kaoss-pad-style square whose two axes each drive an
  * assignable `ParamBus` param. Dragging (or two-finger scroll) sweeps both
  * params through their tapers; on gesture end both **spring back** to their
- * pre-gesture values (momentary DJ-FX semantics). The axis assignment lives in
+ * pre-gesture values (momentary DJ-FX semantics) — unless HOLD is on, which
+ * leaves a released sweep parked (REQ-hold-parks-the-pad). The axis assignment lives in
  * the pure `XyPadStore` (persisted via SongFile v3). No audio wiring here —
  * assignable params drive the live graph through the existing `bus.subscribe`.
  * See `specs/features/xy-pad.md`.
@@ -130,17 +132,49 @@ export function createXyPad(
   surface.appendChild(dot);
   el.appendChild(surface);
 
-  // --- Trackpad hint ---
+  // --- Footer: trackpad hint + HOLD ---
+  const footer = document.createElement('div');
+  footer.className = styles.footer!;
   const hint = document.createElement('div');
   hint.className = styles.hint!;
   hint.dataset.testid = 'xypad-hint';
   hint.textContent = 'Two-finger scroll to nudge';
-  el.appendChild(hint);
+  const holdBtn = document.createElement('button');
+  holdBtn.type = 'button';
+  holdBtn.className = styles.holdBtn!;
+  holdBtn.dataset.testid = 'xypad-hold';
+  holdBtn.textContent = 'HOLD';
+  holdBtn.title = 'Hold: a released sweep stays where you let go';
+  footer.appendChild(hint);
+  footer.appendChild(holdBtn);
+  el.appendChild(footer);
 
   // --- Gesture state ---
   let state: GestureState = 'idle';
-  let pre: { x: number; y: number } | null = null;
+  /**
+   * The value each held param returns to; empty = holding nothing. It is also a
+   * snapshot overlay, so a capture taken mid-gesture or while parked stores
+   * these, not the swept values (REQ-a-held-param-saves-its-return-value).
+   */
+  const pre = new Map<string, number>();
+  const removeOverlay = bus.addSnapshotOverlay(pre);
+  /** HOLD: a gesture's end parks instead of springing back (REQ-hold-parks-the-pad). */
+  let hold = false;
   let rampRaf = 0;
+  /** True while the pad itself writes, so its own writes never move `pre`. */
+  let selfWrite = false;
+  const write = (id: string, v: number): void => {
+    selfWrite = true;
+    try { bus.set(id, v); } finally { selfWrite = false; }
+  };
+  // A user edit or a load of a held param replaces what it returns to, so
+  // HOLD off never brings back a value the player has replaced.
+  const unsubEdit = bus.onChange((id, v) => {
+    if (!selfWrite && pre.has(id)) pre.set(id, v);
+  });
+  const unsubBulk = bus.onBulkApply((ids) => {
+    for (const id of ids) if (pre.has(id)) pre.set(id, bus.get(id));
+  });
   // Running normalized position for the (incremental) wheel gesture.
   let wheelNx = 0;
   let wheelNy = 0;
@@ -164,8 +198,8 @@ export function createXyPad(
   function apply(nx: number, ny: number): void {
     const dx = bus.def(ax);
     const dy = bus.def(ay);
-    if (dx) bus.set(ax, fromNorm(dx, clamp01(nx)));
-    if (dy) bus.set(ay, fromNorm(dy, clamp01(ny)));
+    if (dx) write(ax, fromNorm(dx, clamp01(nx)));
+    if (dy) write(ay, fromNorm(dy, clamp01(ny)));
   }
 
   function applyFromEvent(e: PointerEvent): void {
@@ -184,56 +218,79 @@ export function createXyPad(
   }
 
   function startGesture(next: GestureState): void {
-    // Mid-ramp restart keeps the ORIGINAL pre so a flurry of gestures still
-    // returns to the true starting point, not a half-sprung one.
-    if (rampRaf !== 0) cancelRamp();
-    else pre = { x: bus.get(ax), y: bus.get(ay) };
+    // A restart mid-ramp or while parked keeps the ORIGINAL pre, so a flurry of
+    // gestures still returns to the true starting point.
+    cancelRamp();
+    if (pre.size === 0) {
+      pre.set(ax, bus.get(ax));
+      pre.set(ay, bus.get(ay));
+    }
     state = next;
+  }
+
+  /** Parked: HOLD left a released gesture where it was. */
+  const parked = (): boolean => state === 'idle' && pre.size > 0 && rampRaf === 0;
+
+  /** Every gesture's end: park under HOLD, else spring back. */
+  function release(): void {
+    if (hold) state = 'idle';
+    else springBack();
   }
 
   function springBack(): void {
     state = 'idle';
-    if (!pre) return;
+    if (pre.size === 0) return;
     const axL = ax;
     const ayL = ay;
     const fromX = bus.get(axL);
     const fromY = bus.get(ayL);
-    const toX = pre.x;
-    const toY = pre.y;
     // `pre` stays set for the duration of the ramp: a gesture that restarts
     // mid-ramp (startGesture cancels the ramp but keeps `pre`) must spring back
     // to the ORIGINAL start, not the half-sprung value. It is cleared only when
     // the ramp actually completes (below) or a gesture aborts (abortGesture).
+    // Read per frame: an edit during the ramp moves where it lands.
+    const toX = (): number => pre.get(axL) ?? fromX;
+    const toY = (): number => pre.get(ayL) ?? fromY;
     const t0 = performance.now();
     const tick = (): void => {
       const k = Math.min(1, (performance.now() - t0) / SPRING_MS);
       const e = 1 - (1 - k) * (1 - k); // ease-out
-      bus.set(axL, fromX + (toX - fromX) * e);
-      bus.set(ayL, fromY + (toY - fromY) * e);
+      write(axL, fromX + (toX() - fromX) * e);
+      write(ayL, fromY + (toY() - fromY) * e);
       if (k < 1) {
         rampRaf = requestAnimationFrame(tick);
       } else {
-        bus.set(axL, toX); // exact snap
-        bus.set(ayL, toY);
+        write(axL, toX()); // exact snap
+        write(ayL, toY());
         rampRaf = 0;
-        pre = null; // ramp finished cleanly -> next gesture recaptures fresh
+        pre.clear(); // ramp finished cleanly -> next gesture recaptures fresh
       }
     };
     cancelRamp();
     rampRaf = requestAnimationFrame(tick);
   }
 
-  /** Snap the current (old) axes back to `pre` and drop the gesture — used on
-   *  axis reassignment and destroy. */
+  /** Snap the held params back to `pre` and drop the gesture — used on axis
+   *  reassignment and destroy. */
   function abortGesture(): void {
     cancelRamp();
-    if (pre) {
-      bus.set(ax, pre.x);
-      bus.set(ay, pre.y);
-    }
-    pre = null;
+    for (const [id, v] of pre) write(id, v);
+    pre.clear();
     state = 'idle';
   }
+
+  // --- HOLD (REQ-hold-parks-the-pad): onPress, so it toggles while the other
+  // hand holds a chord or the pad.
+  function renderHold(): void {
+    holdBtn.setAttribute('aria-pressed', String(hold));
+  }
+  const unPressHold = onPress(holdBtn, () => {
+    hold = !hold;
+    renderHold();
+    // Off while parked sends the sweep home; off mid-drag waits for the release.
+    if (!hold && parked()) springBack();
+  });
+  renderHold();
 
   // --- Pointer / wheel handlers ---
   const onPointerDown = (e: PointerEvent): void => {
@@ -249,12 +306,12 @@ export function createXyPad(
   const onPointerUp = (e: PointerEvent): void => {
     if (state !== 'drag') return;
     surface.releasePointerCapture?.(e.pointerId);
-    springBack();
+    release();
   };
   const onPointerLeave = (): void => {
     // A captured drag also fires leave, but a drag ends on pointerup — only a
     // wheel gesture ends on leaving the surface.
-    if (state === 'wheel') springBack();
+    if (state === 'wheel') release();
   };
   const onWheel = (e: WheelEvent): void => {
     if (state === 'drag') return;
@@ -303,8 +360,9 @@ export function createXyPad(
   });
 
   /**
-   * End a gesture that is still live, springing the params back
-   * (xy-pad.md REQ-wheel-nudges-the-dot). Idle is a no-op.
+   * End a gesture that is still live, or a park, springing the params back
+   * (xy-pad.md REQ-wheel-nudges-the-dot, REQ-hold-parks-the-pad). HOLD itself
+   * stays on. Idle (or a ramp already in flight) is a no-op.
    *
    * The window needs this and cannot use `destroy()`: it keeps the pad alive
    * across closes so the axis assignment survives. A wheel gesture's only other
@@ -312,11 +370,15 @@ export function createXyPad(
    * this, closing the window mid-scroll parked both params at the swept value.
    */
   function endGesture(): void {
-    if (state !== 'idle') springBack();
+    if (state !== 'idle' || parked()) springBack();
   }
 
   function destroy(): void {
     abortGesture();
+    removeOverlay();
+    unsubEdit();
+    unsubBulk();
+    unPressHold();
     unsubX();
     unsubY();
     unsubStore();
