@@ -307,6 +307,9 @@ export const OSC_SYNC_LABELS = ['off', 'hard', 'soft'];
 // (tempo-lock.md REQ-sync-defaults-to-free). Index 0 is free-running, and the array is append-only:
 // an index here is a stored value in every preset, song and share link.
 export const VOICING_LABELS = ['mono', 'poly'];
+/** `voicing.priority`: which held key a mono voice sounds, and falls back to
+ *  (voicing.md REQ-mono-keys-fall-back-by-priority). Append-only. */
+export const NOTE_PRIORITY_LABELS = ['last', 'low', 'high'];
 export const GLIDE_MODE_LABELS = ['off', 'always', 'legato'];
 /** `env.amp.trigger` / `env.fil.trigger` (voicing.md REQ-single-trigger-legatos-a-mono-line). Append-only. */
 export const ENV_TRIGGER_LABELS = ['multi', 'single'];
@@ -364,6 +367,7 @@ export function registerDefaults(bus: ParamBus): void {
   bus.registerMany([
     // ----- Voicing -----
     { id: 'voicing.mode', min: 0, max: 1, default: 1, step: 1, taper: 'discrete', labels: VOICING_LABELS },
+    { id: 'voicing.priority', min: 0, max: 2, default: 0, step: 1, taper: 'discrete', labels: NOTE_PRIORITY_LABELS },
 
     // ----- OSC 1 -----
     { id: 'osc1.wave', min: 0, max: OSC_WAVE_LABELS.length - 1, default: 2, step: 1, taper: 'discrete', labels: OSC_WAVE_LABELS, autoMax: FIRST_CUSTOM_WAVE - 1 },

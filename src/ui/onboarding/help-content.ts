@@ -461,7 +461,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Poly</strong> plays chords — up to 8 notes together (5 on the Weak performance tier). Best for pads, keys and ' +
       'anything harmonic.</p>' +
       '<p><strong>Mono</strong> plays one note at a time, like a classic bass or lead synth. ' +
-      'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note.</p>',
+      'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note. ' +
+      'Let go of a key while others are held and Mono falls back to one of them; ' +
+      '<strong>LAST / LOW / HIGH</strong> on the MIX / FEEL panel picks which.</p>',
   },
   panic: {
     title: 'Panic',
@@ -595,8 +597,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>SPRD</strong> (spread) sets how far apart they detune. 1 voice = off.</p>',
   },
   mixer: {
-    title: 'Mixer & Glide',
+    title: 'Mix & Feel',
     body:
+      '<p><strong>MIX</strong> adds noise to the sound; <strong>FEEL</strong> shapes how ' +
+      'notes play into each other.</p>' +
       '<ul>' +
       '<li><strong>NOISE</strong> — blends in white noise. A touch adds breath; a lot makes wind ' +
       'and percussion.</li>' +
@@ -606,7 +610,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'hardware.</li>' +
       '</ul>' +
       '<p>The mode switch sets <em>when</em> glide applies: <strong>ON</strong> slides into every ' +
-      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>',
+      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>' +
+      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
+      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
+      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
+      'line. With the envelopes on SINGLE the fallback carries on without a new attack, and ' +
+      'with glide on LEGATO it slides back. Dimmed in Poly, where every key sounds.</p>',
   },
   filter: {
     title: 'Filter',

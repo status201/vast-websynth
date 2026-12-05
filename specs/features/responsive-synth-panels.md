@@ -39,7 +39,7 @@ grid that is 2×2 above 1280px and a single row at/below 1280px. Grid (unlike
 flex-wrap) never produces a 3+1.
 
 Once the 4-knob panels distribute their knobs across the full panel width on the
-reflow, the remaining **3-knob** (OSC 1/2, MIXER) and **2-knob** (LFO) panels —
+reflow, the remaining **3-knob** (OSC 1/2, MIX / FEEL) and **2-knob** (LFO) panels —
 which keep a centred flex row with a tight 4px gap — read as **cramped** beside
 them. So on the same ≤1280px reflow those rows also spread their knobs evenly
 across the widened panel (`justify-content: space-evenly`), matching the `.quad`
@@ -124,7 +124,7 @@ count changes.
   the only two layouts possible are 2×2 (1281–2560px) and one row (≤1280px and
   ≥2561px).
 - **REQ-spread-rows-distribute-when-wide** — The **3-knob** (OSC 1, OSC 2,
-  MIXER) and **2-knob** (LFO) panels carry a `.spread` modifier on their knob
+  MIX / FEEL) and **2-knob** (LFO) panels carry a `.spread` modifier on their knob
   row. **From 1281px to 2560px** it is inert — the row stays a centred flex
   cluster (`.panelRow`), unchanged. **At/below 1280px and from 2561px** the row
   distributes its knobs `space-evenly` across the widened panel, so their
@@ -146,7 +146,7 @@ count changes.
   | width | `.hex` | shape | why |
   | --- | --- | --- | --- |
   | ≥3200px | 6 columns | one row | REQ-ultrawide-panels-are-one-row — the row is ≥361px, 60px cells for a 52px box |
-  | 1630–3199px | 3 columns | 3×2 | the panel finally fits three, so it stops standing a row taller than the whole faceplate and reads like the 3-up OSC/MIXER rows next to it |
+  | 1630–3199px | 3 columns | 3×2 | the panel finally fits three, so it stops standing a row taller than the whole faceplate and reads like the 3-up OSC and MIX / FEEL rows next to it |
   | 1281–1629px | 2 columns | 2×3 | `.quad`'s desktop ceiling is 2 per row; six knobs cannot beat it |
   | ≤1280px | 3 columns | 3×2 | panels widen on the reflow, where `.quad` fits 4 — three long labels sit comfortably inside that |
 
@@ -158,7 +158,7 @@ count changes.
 
   | from | change | row needed | row at the step |
   | --- | --- | --- | --- |
-  | 2561px | `.spread` goes `space-evenly` (OSC 1, OSC 2, MIXER, LFO); `.quad` 4 columns (SUB/UNI, AMP ENV); `.quint` 5 columns, dice-five undone (FILTER ENV) | 220 / 276px | 285px |
+  | 2561px | `.spread` goes `space-evenly` (OSC 1, OSC 2, MIX / FEEL, LFO); `.quad` 4 columns (SUB/UNI, AMP ENV); `.quint` 5 columns, dice-five undone (FILTER ENV) | 220 / 276px | 285px |
   | 3200px | `.hex` 6 columns (FILTER) | 332px | 365px — 61px cells |
 
   - **OSC 1/2's WIDTH joins the row.** On the square wave each oscillator
@@ -204,7 +204,7 @@ count changes.
 - **REQ-selectors-pin-to-the-panel-edges** — (v10) **A synth panel body is three
   zones, and the selectors sit on its edges.** The wave / model selector opens
   the body (OSC 1, OSC 2, SUB / UNI and LFO's wave pickers, FILTER's GROWL /
-  SCREAM); the mode control closes it (OSC 2's SYNC, MIXER's glide mode, the LFO
+  SCREAM); the mode control closes it (OSC 2's SYNC, MIX / FEEL's glide mode, the LFO
   destination dropdown); and the knobs sit in a zone that takes all the height
   between them and centres its contents. A panel with no selector at an edge has
   nothing there, so its knobs centre in what is left — AMP ENV and FILTER ENV
@@ -248,7 +248,7 @@ count changes.
     sweep below proves the ranges. Everywhere else the switches keep their
     natural padding.
   - **What it fixed.** Measured at natural width, the glide switch (169px)
-    spilled past the MIXER panel's border at every 8-column width below ~1470px
+    spilled past the MIX / FEEL panel's border at every 8-column width below ~1470px
     (12px a side at 1281px) and on a 360px phone. At 1281px OSC 2's sync switch
     (141px) and the wave pickers (156px) ran into the panel padding too. Tightening
     alone was not enough for the glide switch: OFF / ALWAYS / LEGATO is still
@@ -324,7 +324,7 @@ export function knobRow(children: HTMLElement[], shape?: string): HTMLElement {
   `knobRow([...], styles.quad!)` / `knobRow([...], styles.hex!)`, where they
   once stacked two.
 - **AMP ENV** passes `styles.quad!` and **FILTER ENV** `styles.quint!`.
-- **OSC 1**, **OSC 2**, **MIXER** (3 knobs) and **LFO** (2 knobs) pass
+- **OSC 1**, **OSC 2**, **MIX / FEEL** (3 knobs) and **LFO** (2 knobs) pass
   `styles.spread!` (REQ-spread-rows-distribute-when-wide). The LFO's is in
   `src/ui/panels/lfo-panel.ts`, not `synth-panels.ts`.
 
@@ -415,7 +415,7 @@ LFO page passes its knob row **and** the pulse-rate hint as `knobs`.
   `!important`.
 - `src/ui/panels/synth-panels.ts` — seven `panel()` call sites, each a `knobRow`: two `.quad`
   (SUB/UNI, AMP ENV), one `.hex` (FILTER), one `.quint` (FILTER ENV) and three
-  `.spread` (OSC 1, OSC 2, MIXER). The eighth faceplate panel, **LFO**, is built
+  `.spread` (OSC 1, OSC 2, MIX / FEEL). The eighth faceplate panel, **LFO**, is built
   by `buildLfoPanel` through `createTabbedPanel` and carries the fourth
   `.spread`. No other construction changes.
 
@@ -471,7 +471,7 @@ Scenario: FILTER ENV takes each of its shapes (REQ-quad-panels-use-a-fixed-grid)
 
 Scenario: 3-knob panels spread across the widened panel on a tablet
   Given the app is open at an 820px-wide viewport
-  Then the MIXER knobs (NOISE, GLIDE, DRIFT) are distributed evenly across the panel
+  Then the MIX / FEEL knobs (NOISE, GLIDE, DRIFT) are distributed evenly across the panel
   And they are not clustered in the centre with a tight gap
 # pinned by: e2e/responsive-panels.spec.ts (3-knob rows spread on a tablet …)
 
@@ -499,7 +499,7 @@ Scenario: An ultrawide lays each panel on one even row (REQ-ultrawide-panels-are
   Given the app is open at a 2800px-wide viewport
   Then the SUB / UNI, AMP ENV and FILTER ENV knobs each share one row
   And the FILTER knobs still render 3x2
-  And the OSC 1 and MIXER knobs are distributed evenly across their panels
+  And the OSC 1 and MIX / FEEL knobs are distributed evenly across their panels
   When the viewport widens to 3200px
   Then the six FILTER knobs share one row
   And at 3440px and 5120px every panel's knobs share one row
@@ -532,7 +532,7 @@ Scenario: Selectors line up on the panel edges (REQ-selectors-pin-to-the-panel-e
   Given the app is open at 1440px, 820px or 400px
   Then the OSC 1, OSC 2, SUB / UNI and LFO wave pickers and FILTER's model switch
     each sit flush with the top of their panel body
-  And OSC 2's SYNC, MIXER's glide mode and the LFO destination
+  And OSC 2's SYNC, MIX / FEEL's glide mode and the LFO destination
     each sit flush with the bottom of their panel body
   And at 1440px, where all eight panels share one row, the five top selectors
     share one top edge and the three bottom controls share one bottom edge
@@ -542,7 +542,7 @@ Scenario: Selectors line up on the panel edges (REQ-selectors-pin-to-the-panel-e
 
 Scenario: No switch outgrows its panel (REQ-selectors-never-outgrow-their-panel)
   Given the app is open at any width from 360px to 1920px
-  Then every wave picker, FILTER's model switch, OSC 2's sync switch and MIXER's
+  Then every wave picker, FILTER's model switch, OSC 2's sync switch and MIX / FEEL's
     glide switch is no wider than its panel body
   And the glide switch reads OFF / ON / LEGATO (voicing.md REQ-the-glide-switch-reads-on)
 # pinned by: e2e/responsive-panels.spec.ts (no switch outgrows its panel)

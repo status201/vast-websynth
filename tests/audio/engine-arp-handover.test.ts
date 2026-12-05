@@ -21,6 +21,9 @@ function rig(scale = new ScaleQuantizer()) {
   const clock = new TestClock();
   const playNote = vi.fn();
   const releaseNote = vi.fn();
+  // The passthrough's key path (voicing.md REQ-mono-keys-fall-back-by-priority) lands on the
+  // same two spies, as Polyphony's poly branch does; `releaseKeys` also records each batch.
+  const releaseKeys = vi.fn((ns: readonly number[]) => { for (const n of ns) releaseNote(n); });
   const arpOut = { playNote: vi.fn(), releaseNote: vi.fn() };
   const arp = new Arpeggiator(arpOut, bus, clock, scale);
   const stub = {
@@ -32,12 +35,14 @@ function rig(scale = new ScaleQuantizer()) {
     get arpPassthroughSuppressed() { return arp.passthroughSuppressed; },
     playNote,
     releaseNote,
+    pressKey: playNote,
+    releaseKeys,
     handleNote: Engine.prototype.handleNote,
     setArpEnabled: Engine.prototype.setArpEnabled,
     panic: Engine.prototype.panic,
   } as unknown as Engine;
   bus.onNote((on, n, v, src) => stub.handleNote(on, n, v, src));
-  return { bus, clock, arp, arpOut, playNote, releaseNote, engine: stub };
+  return { bus, clock, arp, arpOut, playNote, releaseNote, releaseKeys, engine: stub };
 }
 
 /** [note, velocity] of each call, in order. */
@@ -105,6 +110,9 @@ describe('switching the arp on mid-hold (REQ-a-held-chord-changes-hands, regress
     r.arp.setPattern(4);                          // as played
     r.engine.setArpEnabled(true);
     expect(notes(r.releaseNote)).toEqual([64, 60]);
+    // One batch, so a mono key stack falls back to nothing on the way out
+    // (voicing.md REQ-mono-keys-fall-back-by-priority).
+    expect(r.releaseKeys.mock.calls).toEqual([[[64, 60]]]);
     expect(r.clock.playing).toBe(true);
     r.clock.fireTick(0);
     r.clock.fireTick(1);

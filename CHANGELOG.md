@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Mono note priority.** In Mono, letting go of a key while others are still
+  held now falls back to one of them instead of going silent, as mono hardware
+  does. LAST / LOW / HIGH on the MIXER panel picks which held key sounds;
+  with the envelopes on SINGLE the fallback carries on without a new attack.
+  Songs and the arpeggiator play exactly as before (#159).
 - **Share a sound as a link or a QR code.** Presets → **Share link** gives a link
   to the sound you are hearing, ready to copy or to scan with a phone. Whoever
   opens it sees the usual import review, and one click imports the sound and
@@ -57,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The MIXER panel is now MIX / FEEL.** It holds the noise you mix in and the
+  controls for how notes play into each other (glide, note priority, drift);
+  the oscillator levels were never on it. Only the name changed.
 - **Pitch bend moved to P (up) and L (down).** Firefox opens its page search on
   the old keys, `'` and `/`. The new ones are free in every browser and sit in the
   same place on every keyboard layout. Shift + L is still Loop (#142).

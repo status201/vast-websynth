@@ -120,7 +120,7 @@ test.describe('responsive header (mobile menu)', () => {
     // default ratio).
     await expect(page.getByTestId('panic')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('knob-master.volume')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('MIXER', { exact: true })).toBeInViewport();
+    await expect(page.getByText('MIX / FEEL', { exact: true })).toBeInViewport();
 
     // ≤1140px drops the "Preset:" text label; the dropdown itself stays (REQ-below-1140-the-preset-label-hides).
     await expect(page.getByText('Preset:', { exact: true })).toBeHidden();

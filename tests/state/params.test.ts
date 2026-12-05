@@ -613,6 +613,16 @@ describe('seq.tieMode and the envelope triggers', () => {
     expect(isPatchParam('env.amp.trigger')).toBe(true);
     expect(isPatchParam('env.fil.trigger')).toBe(true);
   });
+
+  // voicing.md REQ-mono-keys-fall-back-by-priority: LAST is the default, the order is
+  // stored in every sound (append-only), and a patch carries it.
+  it('note priority defaults to last, in a stored order, and is the patch’s', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    expect(bus.get('voicing.priority')).toBe(0);
+    expect(bus.def('voicing.priority')!.labels).toEqual(['last', 'low', 'high']);
+    expect(isPatchParam('voicing.priority')).toBe(true);
+  });
 });
 
 // song-file.md REQ-a-newer-builds-param-round-trips (regression): the bus kept the

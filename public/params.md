@@ -20,6 +20,7 @@ Schemas: [`llms.txt`](llms.txt).
 ## Sound parameters (what a preset carries)
 
 - "voicing.mode": number  // range 0..1, default 1, step 1, values 0=mono 1=poly
+- "voicing.priority": number  // range 0..2, default 0, step 1, values 0=last 1=low 2=high
 - "osc1.wave": number  // range 0..12, default 2, step 1, values 0=sine 1=triangle 2=saw 3=square 4=draw 5=vowel 6=bell 7=half 8=hollow 9=stair 10=grit 11=buzz 12=twin
 - "osc1.octave": number  // range -2..2, default 0, step 1
 - "osc1.detune": number  // range -50..50, default 0

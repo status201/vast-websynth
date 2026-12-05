@@ -16,17 +16,23 @@ import { SCALE_LABELS, CHORD_LABELS, EXTRA_LABELS } from '../../src/utils/music'
 function engineLike(scale = new ScaleQuantizer(), suppressed = false) {
   const playNote = vi.fn();
   const releaseNote = vi.fn();
+  // The passthrough's key path (voicing.md REQ-mono-keys-fall-back-by-priority) lands on the
+  // same two spies, as Polyphony's poly branch does; `releaseKeys` also records each batch.
+  const releaseKeys = vi.fn((ns: readonly number[]) => { for (const n of ns) releaseNote(n); });
   const stub = {
     scale,
     heldIn: new Map<number, unknown>(),
     arpPassthroughSuppressed: suppressed,
     playNote,
     releaseNote,
+    pressKey: playNote,
+    releaseKeys,
     handleNote: Engine.prototype.handleNote,
   } as unknown as Engine;
   return {
     playNote,
     releaseNote,
+    releaseKeys,
     heldIn: (stub as unknown as { heldIn: Map<number, unknown> }).heldIn,
     noteOn: (n: number, v = 0.8, source?: string) => stub.handleNote(true, n, v, source),
     noteOff: (n: number, source?: string) => stub.handleNote(false, n, 0, source),
@@ -127,6 +133,15 @@ describe('note passthrough — chord memory', () => {
     const { playNote, noteOn } = withChord('triad');
     noteOn(62);                                  // D -> ii in C major
     expect(notes(playNote)).toEqual([62, 65, 69]);
+  });
+
+  // voicing.md REQ-mono-keys-fall-back-by-priority: a key's notes go up together, so a
+  // mono stack can fall back once for the key, never once per note.
+  it('lets go of a chord key as one batch', () => {
+    const { releaseKeys, noteOn, noteOff } = withChord('triad');
+    noteOn(60);
+    noteOff(60);
+    expect(releaseKeys.mock.calls).toEqual([[[60, 64, 67]]]);
   });
 
   it('releases every note the chord started (regression)', () => {

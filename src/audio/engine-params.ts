@@ -99,6 +99,8 @@ export function bindVoiceParams(bus: ParamBus, t: VoiceParamTargets): void {
   // Mono single-trigger (voicing.md REQ-single-trigger-legatos-a-mono-line).
   bus.subscribe('env.amp.trigger', (v) => polyphony.setSingleTrigger('amp', v >= 0.5));
   bus.subscribe('env.fil.trigger', (v) => polyphony.setSingleTrigger('fil', v >= 0.5));
+  // Mono note priority (voicing.md REQ-mono-keys-fall-back-by-priority).
+  bus.subscribe('voicing.priority', (x) => polyphony.setPriority(x));
 
   // Mixer
   bus.subscribe('mixer.noise', all((v, x) => v.setNoiseLevel(x)));

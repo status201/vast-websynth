@@ -1,6 +1,6 @@
 import type { ParamBus } from '../../state/params';
 import {
-  WAVE_LABELS, GLIDE_MODE_LABELS, ENV_TRIGGER_LABELS, OSC_SYNC_LABELS,
+  WAVE_LABELS, GLIDE_MODE_LABELS, ENV_TRIGGER_LABELS, OSC_SYNC_LABELS, NOTE_PRIORITY_LABELS,
 } from '../../state/params';
 import { Knob } from '../components/knob';
 import { Segmented } from '../components/segmented';
@@ -20,7 +20,7 @@ import synthStyles from '../styles/synth-panels.module.css';
 const panel = createPanel;
 
 /**
- * The eight synth panels — OSC 1, OSC 2, SUB / UNI, MIXER, FILTER, AMP ENV,
+ * The eight synth panels — OSC 1, OSC 2, SUB / UNI, MIX / FEEL, FILTER, AMP ENV,
  * FILTER ENV and the two LFOs — in the faceplate grid that reflows 8 → 4 → 2
  * columns (responsive-synth-panels.md). Takes only the bus: nothing here reads
  * the shell's state, which is what lets it live outside `app.ts`.
@@ -30,6 +30,11 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
   // POLY, not hidden, like a FILTER knob a model ignores (voicing.md REQ-the-trigger-switches-dim-in-poly).
   const ampTrigger = new Segmented(bus, 'env.amp.trigger', ENV_TRIGGER_LABELS);
   const filTrigger = new Segmented(bus, 'env.fil.trigger', ENV_TRIGGER_LABELS);
+  // Mono note priority, in MIX / FEEL's top zone over GLIDE and its LEGATO: the mono
+  // playing controls together, in the one free zone that costs the faceplate no
+  // height on a desktop (voicing.md REQ-mono-keys-fall-back-by-priority). Dimmed in
+  // POLY with the triggers.
+  const priority = new Segmented(bus, 'voicing.priority', NOTE_PRIORITY_LABELS);
 
   const main = document.createElement('div');
   main.className = synthStyles.main!;
@@ -86,8 +91,11 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
     });
   }, 'subuni', 'osc'));
 
-  main.appendChild(panel('MIXER', (b) => {
+  // MIX / FEEL: the noise mixed in, then how notes play into each other — glide,
+  // priority, drift (voicing.md REQ-the-panel-reads-mix-feel). Its id stays `mixer`.
+  main.appendChild(panel('MIX / FEEL', (b) => {
     panelZones(b, {
+      top: priority.el,
       knobs: [knobRow([
         knob('mixer.noise', 'NOISE'),
         knob('mixer.glide', 'GLIDE'),
@@ -159,6 +167,7 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
     const why = 'Mono only: choose MONO in the header to use single trigger';
     ampTrigger.setDisabled(poly, why);
     filTrigger.setDisabled(poly, why);
+    priority.setDisabled(poly, 'Mono only: choose MONO in the header to use note priority');
   });
 
   // Two LFOs behind a tab strip, so the pair costs one grid column, not two
