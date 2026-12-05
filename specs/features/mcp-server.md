@@ -325,7 +325,8 @@ question of which tools a stranger may call.
   - `name` defaults to the file name without its extension, or `MIDI draft` for
     `base64`.
   - The draft carries **no sound**: its `patch` is empty, so its `params` hold
-    only what the drafter decides (transport, lane rates, drum models, voicing).
+    only what the drafter decides (transport, lane rates, drum models, voicing,
+    and the tempo track's motion settings).
     The agent adds the sound, which is the half of the job the drafter cannot do,
     then validates, saves or shares the song with the other tools.
 

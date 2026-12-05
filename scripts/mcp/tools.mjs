@@ -395,7 +395,8 @@ export function makeTools(core, opts = {}) {
         'The chosen melodic channels share the four sequencer tracks of the synth (past four voices the top and ' +
         'the bass are kept), channel 10 goes to the drum machine, rolls become ratchets, repeated bars share a ' +
         'bank, and past sixteen banks the rarest bars play the nearest bank. Returns {ok, song, report}: song is ' +
-        'a "websynth-song-author" file whose params hold only tempo, meter and lane rates — no sound. Add the ' +
+        'a "websynth-song-author" file whose params hold only tempo, meter and lane rates — no sound; tempo ' +
+        'changes ride a transport.bpm motion track. Add the ' +
         'sound (get_song_format), refine the arrangement, then validate_song / save_song / make_share_link it. ' +
         'report counts what was dropped, cut short or approximated. Call read_midi first to choose channels.',
       inputSchema: {

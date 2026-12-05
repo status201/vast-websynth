@@ -52,8 +52,17 @@ export interface MidiDraftReport {
   bars: number;
   seq: MidiMachineReport | null;
   drums: MidiMachineReport | null;
+  /** The tempo track, when the tempo changes inside the song (REQ-tempo-changes-ride-a-motion-track). */
+  tempo: MidiTempoReport | null;
   drumMap: MidiDrumMapEntry[];
   warnings: string[];
+}
+
+export interface MidiTempoReport {
+  /** Tempo changes inside the song, after the one it starts at. */
+  changes: number;
+  banks: number;
+  approximatedBars: number;
 }
 
 /** The author-dialect song (song-authoring-dialect.md); `Song.parse` expands it. */
@@ -83,7 +92,7 @@ const round = (x: number, places: number): number => {
   return Math.round(x * f) / f;
 };
 
-/* ---------------- meter + tempo (REQ-one-meter-one-tempo) ---------------- */
+/* ---------------- meter (REQ-one-meter-throughout) ---------------- */
 
 interface SongMeter { beats: number; unit: number; label: string }
 
@@ -506,6 +515,83 @@ function report(m: MachineDraft | null): MidiMachineReport | null {
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
+/* ---------------- tempo (REQ-tempo-changes-ride-a-motion-track) ---------------- */
+
+const clampBpm = (bpm: number): number => Math.min(DRAFT_BPM_MAX, Math.max(DRAFT_BPM_MIN, Math.round(bpm)));
+
+/** A bar's tempo anchors: `[cell, bpm]`, cell 0 first. */
+type TempoPage = [cell: number, bpm: number][];
+
+interface TempoDraft {
+  rate: number;
+  cellsPerBar: number;
+  /** Per bar, the bank it plays. */
+  slots: number[];
+  banks: TempoPage[];
+  changes: number;
+  approximatedBars: number;
+}
+
+/**
+ * The tempo track: one page per bar, folded into at most sixteen banks; null
+ * when the tempo never changes inside the song.
+ */
+function draftTempo(
+  file: MidiFile, tempoAt: (tick: number) => number, start: number, barLen: number, barTicks: number, length: number,
+): TempoDraft | null {
+  const cand = candidates(barTicks, [], file.ppq)[0];
+  if (!cand || length === 0) return null;
+  const f = cellFraction(cand.rate, file.ppq);
+  let changes = 0;
+  let prev = clampBpm(tempoAt(start));
+  const pages: TempoPage[] = [];
+  for (let b = 0; b < length; b++) {
+    const from = start + b * barLen;
+    const page: TempoPage = [[0, clampBpm(tempoAt(from))]];
+    if (page[0]![1] !== prev) changes++;
+    prev = page[0]![1];
+    for (const t of file.tempos) {
+      if (t.tick <= from || t.tick >= from + barLen) continue;
+      const cell = Math.min(cand.cellsPerBar - 1, Math.round(((t.tick - from) * f.num) / f.den));
+      const bpm = clampBpm(t.bpm);
+      const last = page[page.length - 1]!;
+      if (last[0] === cell) last[1] = bpm;
+      else page.push([cell, bpm]);
+    }
+    // Drop anchors that repeat the value before them; count the rest.
+    const kept: TempoPage = [page[0]!];
+    for (const a of page.slice(1)) {
+      if (a[1] !== kept[kept.length - 1]![1]) { kept.push(a); changes++; }
+    }
+    prev = kept[kept.length - 1]![1];
+    pages.push(kept);
+  }
+  if (changes === 0) return null;
+
+  const keyOf = (p: TempoPage): string => p.map(([c, v]) => `${c}:${v}`).join(' ');
+  const groups = new Map<string, { first: number; count: number; page: TempoPage }>();
+  pages.forEach((p, i) => {
+    const g = groups.get(keyOf(p));
+    if (g) g.count++;
+    else groups.set(keyOf(p), { first: i, count: 1, page: p });
+  });
+  const kept = [...groups.values()].sort((a, b) => b.count - a.count || a.first - b.first)
+    .slice(0, MAX_BANK_COUNT).sort((a, b) => a.first - b.first);
+  const index = new Map(kept.map((g, i) => [keyOf(g.page), i]));
+  let approximatedBars = 0;
+  const slots = pages.map((p) => {
+    const bank = index.get(keyOf(p));
+    if (bank !== undefined) return bank;
+    approximatedBars++;
+    let best = 0;
+    kept.forEach((g, i) => {
+      if (Math.abs(g.page[0]![1] - p[0]![1]) < Math.abs(kept[best]!.page[0]![1] - p[0]![1])) best = i;
+    });
+    return best;
+  });
+  return { rate: cand.rate, cellsPerBar: cand.cellsPerBar, slots, banks: kept.map((g) => g.page), changes, approximatedBars };
+}
+
 /* ---------------- the suggested sound ---------------- */
 
 /**
@@ -568,7 +654,7 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
   const { ppq } = file;
   const warnings: string[] = [];
 
-  // REQ-one-meter-one-tempo.
+  // REQ-one-meter-throughout.
   const m0 = file.meters[0] && file.meters[0].tick === 0 ? file.meters[0] : { num: 4, den: 4 };
   let meter = songMeter(m0.num, m0.den);
   if (!meter) {
@@ -579,10 +665,6 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
   const barLen = (barTicks * ppq) / 4;
   const barOf = (tick: number): number => Math.floor(tick / barLen);
 
-  const t0 = file.tempos[0] && file.tempos[0].tick === 0 ? file.tempos[0].bpm : 120;
-  const bpm = Math.min(DRAFT_BPM_MAX, Math.max(DRAFT_BPM_MIN, Math.round(t0)));
-  if (bpm !== Math.round(t0)) warnings.push(`The file's ${round(t0, 1)} BPM is outside ${DRAFT_BPM_MIN}-${DRAFT_BPM_MAX}; the song plays at ${bpm}.`);
-
   const synthSet = new Set(opts.synthChannels.map((c) => c - 1).filter((c) => c !== DRUM_CHANNEL));
   const synthNotes = file.notes.filter((n) => synthSet.has(n.channel));
   const drumNotes = opts.drums ? file.notes.filter((n) => n.channel === DRUM_CHANNEL) : [];
@@ -592,18 +674,24 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
   const start = startBar * barLen;
   const songBar = (tick: number): number => barOf(tick) - startBar + 1;
 
+  // The tempo in force at a tick: 120 until the file's first tempo event.
+  const tempoAt = (tick: number): number => {
+    let bpm = 120;
+    for (const t of file.tempos) {
+      if (t.tick > tick) break;
+      bpm = t.bpm;
+    }
+    return bpm;
+  };
+  const t0 = tempoAt(start);
+  const bpm = clampBpm(t0);
+
   let lastMeter = `${m0.num}/${m0.den}`;
   for (const m of file.meters) {
     if (m.tick === 0) continue;
     const label = `${m.num}/${m.den}`;
     if (label !== lastMeter) warnings.push(`The meter changes to ${label} at bar ${songBar(m.tick)}; the song stays in ${meter.label}.`);
     lastMeter = label;
-  }
-  let lastBpm = t0;
-  for (const t of file.tempos) {
-    if (t.tick === 0) continue;
-    if (t.bpm !== lastBpm) warnings.push(`The tempo changes to ${round(t.bpm, 1)} BPM at bar ${songBar(t.tick)}; the song stays at ${bpm}.`);
-    lastBpm = t.bpm;
   }
 
   let bars = all.length ? all.reduce((m, n) => Math.max(m, barOf(n.tick)), 0) - startBar + 1 : 0;
@@ -671,6 +759,15 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
     drums = refold(drums);
   }
 
+  // REQ-tempo-changes-ride-a-motion-track.
+  const songEnd = start + length * barLen;
+  const outside = [t0, ...file.tempos.filter((t) => t.tick > start && t.tick < songEnd).map((t) => t.bpm)]
+    .find((b) => clampBpm(b) !== Math.round(b));
+  if (outside !== undefined) {
+    warnings.push(`The file's ${round(outside, 1)} BPM is outside ${DRAFT_BPM_MIN}-${DRAFT_BPM_MAX}; the song plays at ${clampBpm(outside)}.`);
+  }
+  const tempo = seq || drums ? draftTempo(file, tempoAt, start, barLen, barTicks, length) : null;
+
   const params: Record<string, number> = {
     ...opts.patch,
     'transport.bpm': bpm,
@@ -694,6 +791,18 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
     song.drumChain = chain(drums, length);
   }
 
+  if (tempo) {
+    params['motion.rate'] = tempo.rate;
+    params['motion.len'] = tempo.cellsPerBar;
+    params['motion.t0.slide'] = 0;
+    const norm = (b: number): number => round((b - DRAFT_BPM_MIN) / (DRAFT_BPM_MAX - DRAFT_BPM_MIN), 4);
+    song.motionTracks = tempo.banks.map((page) => [{
+      param: 'transport.bpm',
+      steps: page.map(([step, b]) => ({ step, v: norm(b) })),
+    }]);
+    song.motionChain = tempo.slots.map((b) => BANK_LABELS[b]!).join(' ');
+  }
+
   return {
     song,
     report: {
@@ -703,6 +812,7 @@ export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft
       bars: seq || drums ? length : 0,
       seq: report(seq),
       drums: report(drums),
+      tempo: tempo && { changes: tempo.changes, banks: tempo.banks.length, approximatedBars: tempo.approximatedBars },
       drumMap,
       warnings,
     },

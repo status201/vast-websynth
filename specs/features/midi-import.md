@@ -3,7 +3,7 @@
 ```yaml
 id: midi-import
 status: implemented
-version: 2
+version: 3
 owner: state
 related:
   - midi-file-reader      # the parser this drafts from
@@ -17,6 +17,7 @@ related:
   - paste-import          # the window drop routes a .mid here
   - untrusted-input       # a .mid picked or dropped is an ingest surface
   - presets               # the factory sound a GM program suggests
+  - motion-sequencer      # tempo changes ride a motion track
 source:
   - src/state/midi-draft.ts                 # draftMidiSong (pure)
   - src/state/import-cap.ts                 # the 'midi' file kind and its cap
@@ -90,16 +91,39 @@ leave out.
   REQ-the-draft-keeps-the-current-sound still applies on top (`voicing.mode`, the
   transport). The row is absent when no melodic channel is selected, and when the
   factory bank cannot load.
-- **REQ-one-meter-one-tempo** — The song takes the file's first time signature and
-  first tempo, and re-bars the whole file in that one signature from tick 0:
+- **REQ-one-meter-throughout** — The song takes the file's first time signature
+  and re-bars the whole file in that one signature from tick 0:
   - `n/4` → `n` beats of 1/4, `n/8` → `n` beats of 1/8, `n/2` → `2n` beats of 1/4.
   - A signature outside `transport.beats`' range, or with another denominator,
     becomes 4/4.
-  - The tempo is rounded and clamped to `transport.bpm`'s range.
-  - Each fallback, and every later change of tempo or signature, is a report
-    warning naming the bar.
+  - The fallback, and every later change of signature, is a report warning naming
+    the bar.
   - The song starts at the bar holding the first selected note; the empty bars
     before it are not drafted.
+  - `transport.bpm` is the tempo in force where the song starts (120 before a
+    file's first tempo event), rounded and clamped to the param's range; a tempo
+    outside it is a warning.
+- **REQ-tempo-changes-ride-a-motion-track** — When the tempo changes inside the
+  song, the draft automates `transport.bpm` on motion track A, in **Step** mode
+  (`motion.t0.slide` 0), so each change is a jump, as in the file
+  ([motion-sequencer](motion-sequencer.md) REQ-set-steps-are-anchors):
+  - The motion lane runs at the finest straight rate whose bar is whole cells
+    (at most sixteen), one bar per bank (`motion.rate`, `motion.len`).
+  - Each bar is a page: an anchor on cell 0 with the tempo in force at the bar
+    line, then one on the cell where each change inside the bar lands (the later
+    change wins a shared cell; a repeat of the value before it is no anchor).
+    `v` is the tempo in the param's normalised space, `(bpm − 40) / 200`.
+  - Pages fold like the machines' (REQ-pages-fold-into-at-most-sixteen-banks):
+    identical pages share a bank, the sixteen most frequent are kept, and every
+    other bar plays the kept bank whose bar-line tempo is nearest, counted as
+    approximated. `motionChain` has one slot per bar, the length of the others.
+  - A song whose tempo never changes gets no motion content at all.
+  - The report gives the number of changes, the banks and the approximated bars.
+
+  The motion lane writes the tempo when the step is **heard**, so a change lands
+  up to one look-ahead late on the clock (motion-sequencer.md
+  REQ-the-governing-cell-is-the-latest-heard); a gradual change written as many
+  small events plays as small steps.
 - **REQ-each-machine-picks-its-own-rate-and-page** — Seq and drums each choose a
   straight lane rate (1/32, 1/16, 1/8, 1/4) and a page of `k` bars per bank:
   - The candidates are the **finest** rate whose bar is a whole number of cells
@@ -197,7 +221,8 @@ leave out.
   - a **Sound** choice while a melodic channel is on: *Keep current*, or the
     factory sound its GM program suggests (REQ-a-gm-program-suggests-a-sound);
   - a report re-drafted on every toggle: per machine, the rate, bars per bank,
-    banks used, approximated bars and cut/dropped notes, then the warnings.
+    banks used, approximated bars and cut/dropped notes; the tempo track's changes
+    and banks (REQ-tempo-changes-ride-a-motion-track); then the warnings.
 
   **Import** is disabled while nothing is on. **Cancel**, Escape and the ✕ change
   nothing, and a stray backdrop click does not close the dialog.
@@ -246,6 +271,7 @@ MidiDraftReport:
   bars: number                  # chain length
   seq: MachineReport | null
   drums: MachineReport | null
+  tempo: "{changes, banks, approximatedBars} | null"   # REQ-tempo-changes-ride-a-motion-track
   drumMap: "{note, name, count, target: string | null}[]"   # target e.g. 'kick', 'Conga (row 7)'
   warnings: string[]
 MachineReport: { rate: string, barsPerBank: number, banks: number, approximatedBars: number, cutNotes: number, droppedNotes: number }
@@ -334,9 +360,19 @@ Scenario: Percussion takes a free row (REQ-drum-notes-map-to-rows)
   And the crash is reported as not played
 # pinned by: tests/state/midi-draft.test.ts
 
-Scenario: One meter, one tempo (REQ-one-meter-one-tempo)
-  Given a 6/8 file at 100 BPM that changes to 2/4 and to 120 BPM later
-  Then the song is 6/8 at 100 BPM and the report warns about both changes
+Scenario: One meter throughout (REQ-one-meter-throughout)
+  Given a 6/8 file at 100 BPM that changes to 2/4 later
+  Then the song is 6/8 at 100 BPM and the report warns about the meter change
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: A tempo change rides motion track A (REQ-tempo-changes-ride-a-motion-track)
+  Given a four-bar 4/4 file at 100 BPM that changes to 120 at bar 3 and to 90 on beat 3 of bar 4
+  Then transport.bpm is 100, motion.t0.slide is 0 and motion.rate is 1/16
+  And motionTracks holds three banks on transport.bpm: 100 at cell 0; 120 at cell 0; 120 at cell 0 and 90 at cell 8
+  And motionChain is "A A B C", and the report counts 2 changes and 3 banks
+  And a file whose tempo never changes has no motion content
+  And expandAuthorSong accepts the draft with motion.on, and an imported .mid lands with it
+# pinned by: tests/state/midi-draft.test.ts, e2e/midi-import.spec.ts
 # pinned by: tests/state/midi-draft.test.ts
 
 Scenario: The draft is a valid song that keeps the sound (REQ-the-draft-is-an-author-song, REQ-the-draft-keeps-the-current-sound)
@@ -367,6 +403,7 @@ Scenario: The review lists the parts and re-drafts (REQ-the-review-shows-the-dra
   Given a file with two melodic channels and drums
   When the dialog opens
   Then the busier channel and the drums are on, the report names the banks
+  And a file whose tempo changes reports its tempo track
   And with every toggle off, Import is disabled
 # pinned by: tests/ui/midi-import-modal.test.ts
 
@@ -391,4 +428,4 @@ Scenario: Importing a .mid lands a song that Undo takes back (REQ-an-import-land
 
 - A sound per channel: the four tracks share one synth, so only one sound is
   suggested.
-- Keeping tempo and meter changes.
+- Keeping meter changes: one meter is a song-level param, not automatable.

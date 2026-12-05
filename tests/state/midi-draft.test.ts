@@ -184,18 +184,18 @@ describe('rolls (REQ-a-roll-is-a-ratchet)', () => {
   });
 });
 
-describe('meter and tempo (REQ-one-meter-one-tempo)', () => {
-  it('keeps the first meter and tempo and warns about the changes', () => {
+describe('meter (REQ-one-meter-throughout)', () => {
+  it('keeps the first meter and warns about a change', () => {
     const bar68 = 12 * S;
     const notes: [number, number, number][] = [0, 1, 2, 3].map((b) => [b * bar68, S, 60]);
     const { song, report } = draft(notesFile(notes, 96, [
-      [0, tempo(100)], [0, meter(6, 3)], [2 * bar68, meter(2, 2)], [2 * bar68, tempo(120)],
+      [0, tempo(100)], [0, meter(6, 3)], [2 * bar68, meter(2, 2)],
     ]));
     expect(song.params).toMatchObject({ 'transport.bpm': 100, 'transport.beats': 6, 'transport.beatUnit': 1 });
     expect(report.meter).toBe('6/8');
-    expect(report.warnings).toHaveLength(2);
-    expect(report.warnings.join(' ')).toMatch(/2\/4 at bar 3/);
-    expect(report.warnings.join(' ')).toMatch(/120 BPM at bar 3/);
+    expect(report.warnings).toHaveLength(1);
+    expect(report.warnings[0]).toMatch(/2\/4 at bar 3/);
+    expect(song.motionTracks).toBeUndefined();
   });
 
   it('clamps the tempo to the transport range, which it mirrors', () => {
@@ -232,5 +232,52 @@ describe('the suggested sound (REQ-a-gm-program-suggests-a-sound)', () => {
     expect([0, 4, 19, 32, 33, 56, 81, 89].map(gmSound))
       .toEqual(['piano', 'rhodes', 'pipes', 'upright', 'pbass', 'brass', 'lead', 'pad']);
     expect(gmSound(-1)).toBe('piano');
+  });
+});
+
+describe('tempo (REQ-tempo-changes-ride-a-motion-track)', () => {
+  const four: [number, number, number][] = [0, 1, 2, 3].map((b) => [b * BAR, S, 60]);
+  const v = (bpm: number) => (bpm - DRAFT_BPM_MIN) / (DRAFT_BPM_MAX - DRAFT_BPM_MIN);
+
+  it('automates transport.bpm on motion track A, in step mode', () => {
+    const { song, report } = draft(notesFile(four, 96, [
+      [0, tempo(100)], [2 * BAR, tempo(120)], [3 * BAR + 8 * S, tempo(90)],
+    ]));
+    expect(song.params).toMatchObject({
+      'transport.bpm': 100, 'motion.t0.slide': 0, 'motion.rate': rate('1/16'), 'motion.len': 16,
+    });
+    expect(song.motionTracks).toEqual([
+      [{ param: 'transport.bpm', steps: [{ step: 0, v: v(100) }] }],
+      [{ param: 'transport.bpm', steps: [{ step: 0, v: v(120) }] }],
+      [{ param: 'transport.bpm', steps: [{ step: 0, v: v(120) }, { step: 8, v: v(90) }] }],
+    ]);
+    expect(song.motionChain).toBe('A A B C');
+    expect(report.tempo).toEqual({ changes: 2, banks: 3, approximatedBars: 0 });
+    expect(report.warnings).toEqual([]);
+    const res = expandAuthorSong(song);
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.file.params['motion.on']).toBe(1);
+  });
+
+  it('adds no motion when the tempo never changes', () => {
+    const { song, report } = draft(notesFile(four, 96, [[0, tempo(100)], [2 * BAR, tempo(100)]]));
+    expect(song.motionTracks).toBeUndefined();
+    expect(song.motionChain).toBeUndefined();
+    expect(report.tempo).toBeNull();
+  });
+
+  it('starts at the tempo in force where the song starts', () => {
+    // The tempo changes in bar 1; the first note is in bar 3.
+    const { song, report } = draft(notesFile([[2 * BAR, S, 60]], 96, [[0, tempo(90)], [S, tempo(110)]]));
+    expect(song.params['transport.bpm']).toBe(110);
+    expect(report.tempo).toBeNull();
+  });
+
+  it('folds more than sixteen tempi into sixteen banks, nearest by tempo', () => {
+    const bars: [number, number, number][] = Array.from({ length: 20 }, (_, b) => [b * BAR, S, 60]);
+    const { song, report } = draft(notesFile(bars, 96, bars.map(([t], b) => [t, tempo(100 + b)])));
+    expect(report.tempo).toEqual({ changes: 19, banks: 16, approximatedBars: 4 });
+    expect((song.motionTracks as unknown[]).length).toBe(16);
+    expect((song.motionChain as string).split(' ')).toHaveLength(20);
   });
 });

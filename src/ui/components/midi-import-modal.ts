@@ -231,6 +231,12 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
       item(report, `Song: ${r.bars} bars from bar ${r.startBar} · ${r.bpm} BPM · ${r.meter}`);
       if (r.seq) item(report, machineLine('Synth', r.seq));
       if (r.drums) item(report, machineLine('Drums', r.drums));
+      if (r.tempo) {
+        const t = r.tempo;
+        item(report, `Tempo: ${t.changes} change${t.changes === 1 ? '' : 's'} on motion track A · `
+          + `${t.banks} bank${t.banks === 1 ? '' : 's'}`
+          + (t.approximatedBars ? ` · ${t.approximatedBars} bar${t.approximatedBars === 1 ? '' : 's'} approximated` : ''));
+      }
       for (const w of r.warnings) item(report, w, styles.warning);
       for (const d of r.drumMap) {
         item(drumMap, `${d.name} → ${d.target ?? 'not played'}`, d.target ? undefined : styles.unplayed);

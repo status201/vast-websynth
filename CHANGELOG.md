@@ -27,7 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   repeated notes come in as ratchets. The installed app opens `.mid` files too.
   The review can also swap in the factory sound that the busiest part's GM
   instrument suggests (a bass gets a bass, an organ an organ); keeping the
-  current sound stays the default.
+  current sound stays the default. A file whose tempo changes keeps its changes:
+  they come in as `transport.bpm` steps on motion track A.
 - MCP: `draft_midi` drafts a song from a `.mid` with the app's own MIDI import
   drafter: the busiest channel and the drums by default, or the channels asked
   for, as an author-dialect song with no sound yet, plus the report of what was

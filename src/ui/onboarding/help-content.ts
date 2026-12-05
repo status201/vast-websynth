@@ -1505,7 +1505,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>A <strong>MIDI file</strong> (.mid) opens a review first: pick which parts play on the ' +
       'synth (they share its four tracks and keep the current sound, or take the factory sound ' +
       'their instrument suggests) and whether channel 10 plays the drums. It drafts the banks and chains for you, and says what it had to drop or ' +
-      'approximate to fit sixteen banks. A draft is a starting point to arrange from.</p>',
+      'approximate to fit sixteen banks. Tempo changes come in on motion track A. A draft is a ' +
+      'starting point to arrange from.</p>',
   },
   'song.export': {
     title: 'Export',

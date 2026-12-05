@@ -2,7 +2,7 @@
 // midi-import.md REQ-the-review-shows-the-draft-before-it-lands, REQ-a-midi-file-opens-the-review.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { openMidiImport, type MidiImportOptions } from '../../src/ui/components/midi-import-modal';
-import { notesFile, program } from '../fixtures/smf';
+import { notesFile, program, tempo } from '../fixtures/smf';
 import { Presets } from '../../src/state/preset';
 
 const S = 24;
@@ -40,6 +40,12 @@ describe('midi-import-modal', () => {
     expect(report).toMatch(/Synth: 1\/16, 1 bar per bank, 1 bank/);
     expect(report).toMatch(/Drums:/);
     expect(byId('midi-import-drum-map')!.textContent).toContain('Crash Cymbal 1 → not played');
+  });
+
+  it('reports the tempo track of a file whose tempo changes', async () => {
+    open({ bytes: notesFile([[0, S, 60], [16 * S, S, 62]], 96, [[0, tempo(100)], [16 * S, tempo(120)]]) });
+    await tick();
+    expect(byId('midi-import-report')!.textContent).toMatch(/Tempo: 1 change on motion track A · 2 banks/);
   });
 
   it('re-drafts on a toggle and disables Import with every part off', async () => {

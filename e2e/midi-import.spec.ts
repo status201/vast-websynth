@@ -1,15 +1,19 @@
-// midi-import.md REQ-an-import-lands-like-any-import, REQ-a-midi-file-opens-the-review:
-// a generated .mid through the Song panel's Import and through a window drop.
+// midi-import.md REQ-an-import-lands-like-any-import, REQ-a-midi-file-opens-the-review,
+// REQ-tempo-changes-ride-a-motion-track: a generated .mid through the Song panel's
+// Import and through a window drop.
 import { test, expect, type Page } from '@playwright/test';
 import { gotoAndStart, busGet } from './helpers';
 import { notesFile, tempo } from '../tests/fixtures/smf';
 
 const S = 24;
-/** One 4/4 bar at 133 BPM: a C-E-G line on channel 1, kick and snare on channel 10. */
+/**
+ * Two 4/4 bars, the first at 133 BPM and the second at 140: a C-E-G line on
+ * channel 1, kick and snare on channel 10, and one note in bar 2.
+ */
 const MIDI = Buffer.from(notesFile(
-  [[0, S, 60, 0], [4 * S, S, 64, 0], [8 * S, S, 67, 0], [0, S, 36, 9], [8 * S, S, 38, 9]],
+  [[0, S, 60, 0], [4 * S, S, 64, 0], [8 * S, S, 67, 0], [0, S, 36, 9], [8 * S, S, 38, 9], [16 * S, S, 60, 0]],
   96,
-  [[0, tempo(133)]],
+  [[0, tempo(133)], [16 * S, tempo(140)]],
 ));
 
 const seqStep = (page: Page, step: number) =>
@@ -31,6 +35,9 @@ test('a .mid chosen with Import lands through the review, and Undo takes it back
   expect(await seqStep(page, 4)).toEqual({ on: true, note: 64 });
   expect(await busGet(page, 'seq.on')).toBe(1);
   expect(await busGet(page, 'drum.on')).toBe(1);
+  // The tempo change rides motion track A, in step mode.
+  expect(await busGet(page, 'motion.on')).toBe(1);
+  expect(await busGet(page, 'motion.t0.slide')).toBe(0);
 
   await expect(page.getByTestId('song-undo-toast')).toBeVisible();
   await page.getByTestId('toast-action').click();
