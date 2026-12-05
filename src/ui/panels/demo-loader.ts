@@ -17,12 +17,14 @@ import { Song, DEMO_SONGS, JSON_DEMOS, ZIP_DEMOS, resolveDemoName, type SongFile
 import { parseProjectZip } from '../../state/project';
 import { failureAlert, thrownAlert, type SongIo } from './song-io';
 import type { SlotPicker, SongSession } from './song-session';
+import type { SongClips } from './song-clips';
 
 export interface DemoLoaderDeps {
   bridge: UiBridge;
   song: SongSession;
   picker: SlotPicker;
   io: Pick<SongIo, 'applyProjectBundle'>;
+  clips: Pick<SongClips, 'restore'>;
 }
 
 export interface DemoLoader {
@@ -40,7 +42,7 @@ export interface DemoLoader {
 }
 
 export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
-  const { bridge, song, picker, io } = deps;
+  const { bridge, song, picker, io, clips } = deps;
 
   /**
    * The latest demo asked for (session-autosave.md REQ-superseded-async-work-must-not-leak).
@@ -84,6 +86,9 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
     song.applyWithUndo(file);
     song.slot = name; // the session now IS this slot — Save it back freely
     bridge.cuePlay();   // a loaded song is silent until Play (play-button-blink.md REQ-silent-actions-arm-a-green-cue)
+    // Its sampler audio, decoded after the apply; a newer apply stops it
+    // (sample-persistence.md REQ-loading-a-saved-song-restores-its-clips).
+    void clips.restore(name);
   };
 
   const loadZipDemo = async (name: string, url: string, req: DemoRequest): Promise<void> => {

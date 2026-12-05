@@ -110,3 +110,45 @@ test.describe('sampler clips per session', () => {
     expect(stores).toEqual(['sessionClips']);
   });
 });
+
+test.describe('a saved song keeps its samples (v4)', () => {
+  // REQ-loading-a-saved-song-restores-its-clips / REQ-a-deleted-song-takes-its-clips
+  // (regression #158): a saved song came back with every sampled slot on needs-reload.
+  test('save, reload with no session, load: the sample plays again', async ({ page }) => {
+    await gotoAndStart(page);
+    await loadAndPersist(page, 'kick.wav', 0.2);
+
+    await page.getByTestId('tab-song').click();
+    const download = page.waitForEvent('download');
+    await page.getByTestId('song-save').click();
+    await page.getByTestId('dialog-input').fill('e2e-clips');
+    await page.getByTestId('dialog-confirm').click();
+    await download;
+    const owner = 'websynth.song.e2e-clips';
+    await expect.poll(async () => (await clipKeys(page)).some(([s, slot]) => s === owner && slot === 0), { timeout: 5000 })
+      .toBe(true);
+
+    // Boot with no session at all: its sweep drops every session's clips and
+    // must keep the saved song's.
+    await page.addInitScript(() => {
+      for (const k of Object.keys(localStorage)) if (k.startsWith('websynth.session.')) localStorage.removeItem(k);
+    });
+    await page.reload();
+    await startAudio(page);
+    await expect.poll(async () => {
+      const keys = await clipKeys(page);
+      return !keys.some(([s]) => s.startsWith('websynth.session.')) && keys.some(([s]) => s === owner);
+    }, { timeout: 5000 }).toBe(true);
+    expect(await slotSeconds(page, 0)).toBeNull();   // nothing restored: there was no session
+
+    await page.getByTestId('tab-song').click();
+    await page.getByTestId('song-slot-select').locator('button').first().click();
+    await page.getByTestId('song-slot-select').getByRole('button', { name: 'e2e-clips', exact: true }).click();
+    await page.getByTestId('song-load').click();
+
+    await page.getByTestId('tab-sampler').click();
+    await expect(page.getByTestId('sampler-name-0')).toHaveText('kick.wav');
+    await expect(page.getByTestId('sampler-name-0')).not.toHaveClass(/needs-reload/);
+    await expect.poll(() => slotSeconds(page, 0)).toBeCloseTo(0.2, 2);
+  });
+});

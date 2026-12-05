@@ -45,9 +45,11 @@ function harness() {
     song,
     picker: { value: '', refresh: vi.fn(), select: vi.fn() },
     io,
+    clips: { restore: vi.fn(async () => {}) },
   } as unknown as DemoLoaderDeps;
   return {
     loader: createDemoLoader(deps),
+    deps,
     loaded,
     /** Any other apply landing — Load, Import, New, Undo. */
     otherApply: () => { token++; },
@@ -121,5 +123,15 @@ describe('demo loading — the last demo asked for wins (regression)', () => {
     net.finish(zip.url, { bytes: await buildProjectZip(anySong(), []) });
     await pending;
     expect(loaded).toEqual([zip.name]);
+  });
+});
+
+describe('loading a stored slot (sample-persistence.md REQ-loading-a-saved-song-restores-its-clips)', () => {
+  it("brings the song's sampler audio back, after the apply", () => {
+    const { loader, deps } = harness();
+    const file = anySong();
+    loader.loadStoredSlot('Mine', file);
+    expect(deps.song.applyWithUndo).toHaveBeenCalledWith(file);
+    expect(deps.clips.restore).toHaveBeenCalledWith('Mine');
   });
 });

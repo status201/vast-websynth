@@ -53,6 +53,7 @@ import { createRecordWindowLauncher } from '../components/record-window';
 import { createSongSession, type SlotPicker } from './song-session';
 import { createSongIo } from './song-io';
 import { createDemoLoader } from './demo-loader';
+import { createSongClips } from './song-clips';
 import { el } from '../dom';
 
 /** Demo buttons shown inline; the rest hide behind "All Demos" (song-mode.md REQ-the-demo-row-overflows-into-a-menu).
@@ -236,9 +237,11 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   };
   // The loaded song's state, its import/export paths and the demo door
   // (song-session.ts, song-io.ts, demo-loader.ts) — the panel only wires buttons.
+  // A saved song's sampler audio goes through song-clips.ts (sample-persistence.md).
   const song = createSongSession({ bus, engine, session, xy, picker });
-  const io = createSongIo({ engine, bridge, song, picker });
-  const demos = createDemoLoader({ bridge, song, picker, io });
+  const clips = createSongClips({ engine, song });
+  const io = createSongIo({ engine, bridge, song, picker, clips });
+  const demos = createDemoLoader({ bridge, song, picker, io, clips });
 
   const loadBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Load');
   loadBtn.dataset.testid = 'song-load';
@@ -310,6 +313,9 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     Song.download(file);
     refreshList();
     selectSlot(name);
+    // Its sampler audio, now that the slot has landed (sample-persistence.md
+    // REQ-a-song-save-stores-its-clips). Alerts itself if the samples will not store.
+    await clips.store(name);
   });
 
   deleteBtn.addEventListener('click', async () => {
@@ -324,6 +330,8 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     });
     if (!ok) return;
     Song.deleteSlot(name);
+    // Its sampler audio goes with it (sample-persistence.md REQ-a-deleted-song-takes-its-clips).
+    void clips.drop(name);
     // The session no longer comes from a slot, so the next Save of this name is
     // a new slot, not a silent overwrite (session-autosave.md REQ-every-slot-write-is-guarded).
     if (song.slot === name) song.slot = null;

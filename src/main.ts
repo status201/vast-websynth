@@ -124,10 +124,18 @@ async function boot() {
   const restoredClips = clips ? await restoreSamplerClips(clips, engine, clipsPromise, ownSession) : null;
   // The boot's catch-all (REQ-clips-go-with-their-session): clips of a session
   // that is neither stored nor this tab's go. The v2 store's records stay only
-  // while this boot is holding them (REQ-legacy-clips-are-adopted-once).
-  if (clips && restoredClips) {
-    const adopted = restoredClips.clips.length > 0 ? [restoredClips.from] : [];
-    void clips.SampleAutosave.sweep(() => [...SessionAutosave.liveKeys(), ownSession, ...adopted]);
+  // while this boot is holding them (REQ-legacy-clips-are-adopted-once), and a
+  // saved song's stay as long as the song does (REQ-a-deleted-song-takes-its-clips).
+  // With no session restored, this tab's own clips are orphans too: they named
+  // a session that is gone, and kept they could come back under another
+  // sample's name. That leaves the saved songs' and any session another tab
+  // stores meanwhile.
+  if (clips) {
+    const adopted = restoredClips && restoredClips.clips.length > 0 ? [restoredClips.from] : [];
+    const own = restoredClips ? [ownSession] : [];
+    void clips.SampleAutosave.sweep(() => [
+      ...SessionAutosave.liveKeys(), ...own, ...adopted, ...Song.clipOwners(),
+    ]);
   }
 
   // Per-machine step-grid undo — pure state like session/xy, so it lives here
@@ -427,7 +435,8 @@ async function boot() {
  * the autosaver can seed its identity table with them — or null with no session.
  *
  * Clips only make sense next to the session that named them: with no restored
- * session the whole store is orphaned and dropped, and within one, a clip whose
+ * session there is nothing to restore (the boot sweep drops the orphans and
+ * keeps the saved songs' clips), and within one, a clip whose
  * slot the session does not name is dropped too — keeping the invariant that a
  * named slot is either loaded or shows `.needs-reload`.
  */
@@ -437,10 +446,9 @@ async function restoreSamplerClips(
   clipsPromise: Promise<ClipRestore> | null,
   ownSession: string,
 ): Promise<ClipRestore | null> {
-  if (!clipsPromise) {
-    void SampleAutosave.clear();
-    return null;
-  }
+  // No session: nothing to restore. Its orphans go in the boot sweep, which
+  // keeps the saved songs' clips (REQ-a-deleted-song-takes-its-clips).
+  if (!clipsPromise) return null;
   const { from, clips } = await clipsPromise;
   const restored: StoredClip[] = [];
   // Sequentially, like the project-zip import: 8 × multi-MB decodes at once

@@ -63,6 +63,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Saved songs keep their samples.** Loading a song you saved used to bring
+  its sampler slots back as names waiting for their files. Save now keeps the
+  audio in the browser along with the song, Load brings it back, and Delete
+  removes it. Importing a project zip keeps its samples with its slot too (#158).
 - **Exports run as long as the song plays.** When the motion chain was longer than
   the synth, drum and sampler chains, the export stopped at the end of those and
   cut the rest off. It now renders the length the transport bar shows (#161).

@@ -15,6 +15,7 @@ related:
   - param-reset-baseline
   - xy-pad
   - sampler
+  - sample-persistence # a song's audio
   - project-export
   - dialog
   - session-autosave

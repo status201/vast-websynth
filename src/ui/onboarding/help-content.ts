@@ -1463,8 +1463,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     title: 'Load',
     body:
       '<p>Loads the song chosen in the <strong>Slot</strong> dropdown back from your browser, ' +
-      "replacing the current banks, chains and settings. Slots are the songs you've " +
-      '<strong>Saved</strong> (plus the demos).</p>' +
+      "replacing the current banks, chains and settings, and brings its sampler audio back. " +
+      "Slots are the songs you've <strong>Saved</strong> (plus the demos).</p>" +
       '<p>Loading replaces your current work. The <strong>Undo</strong> toast that appears right ' +
       'after brings it back; <strong>Save</strong> first if you want to keep it as a song.</p>',
   },
@@ -1473,11 +1473,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     body:
       '<p><strong>Save</strong> keeps the whole song. It asks for a name, then does two things: ' +
       'stores it in your browser so it appears in the <strong>Slot</strong> list (ready to ' +
-      '<strong>Load</strong> later) <em>and</em> downloads a <strong>.json</strong> backup file.</p>' +
+      '<strong>Load</strong> later) <em>and</em> downloads a <strong>.json</strong> backup file. ' +
+      'The browser copy keeps your sampler audio too; the .json file does not, so to back up a ' +
+      'sampled song outside the browser, <strong>Export</strong> it as a <strong>Project (.zip)</strong>.</p>' +
       '<p>This is the one to use to keep a song you are working on. By contrast, ' +
       '<strong>Export</strong> only downloads the file — it does <em>not</em> add a slot.</p>' +
-      '<p><strong>Delete</strong>, beside it, removes the selected saved song from your browser ' +
-      'after asking. It leaves what is loaded alone, and demos cannot be deleted.</p>',
+      '<p><strong>Delete</strong>, beside it, removes the selected saved song and its samples from ' +
+      'your browser after asking. It leaves what is loaded alone, and demos cannot be deleted.</p>',
   },
   'song.import': {
     title: 'Import',

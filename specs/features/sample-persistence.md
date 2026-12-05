@@ -3,19 +3,25 @@
 ```yaml
 id: sample-persistence
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - architecture
   - session-autosave   # the song half of the same safety net; owns the session a clip belongs to
+  - song-mode          # the saved songs that own clips too (Save / Load / Delete)
   - sampler            # owns the buffers this spec persists
   - factory-reset      # must wipe this store too
   - project-export     # the other place a slot is filled from stored bytes
+  - storage-failures   # a song's clips that will not store say so
   - toast              # the "restored N clips" hint
   - debug-panel        # surfaces the store's size
 source:
   - src/state/sample-autosave.ts
   - src/state/idb-clip-kv.ts
+  - src/state/song.ts            # clipOwner / clipOwners
+  - src/state/slot-store.ts      # keyOf: the slot key a song's clips are filed under
+  - src/ui/panels/song-clips.ts  # store / restore / drop a saved song's clips (the entry-side shell)
+  - src/ui/panels/song-clips-impl.ts  # its body, a lazy chunk beside the clip store
   - src/audio/transport/sampler-machine.ts
   - src/main.ts
 ```
@@ -37,6 +43,12 @@ A clip belongs to a session, the way the song does: the session is per tab
 so each tab's reload brings back its own audio, never another tab's under its
 own sample names. A safety net that swaps your audio for someone else's is
 worse than none.
+
+A **saved song** owns clips the same way (issue #158). Before v4 a song slot
+kept names only, so loading a saved song brought every sampled slot back on
+`.needs-reload`, and the audio was gone unless the player had also exported a
+project zip. Saving is the one place a player says "keep this", so a saved song
+keeps its audio too, filed under the song's own slot key in the same store.
 
 ## Requirements
 
@@ -106,9 +118,10 @@ worse than none.
   REQ-clip-codec-is-memory-aware).
 - **REQ-clips-restore-only-with-a-session** — Clips are restored **only
   alongside a restored session, only that session's (REQ-clips-belong-to-a-session),
-  and only for slots that session names**. No session ⇒ the whole store is
-  cleared; an orphaned clip (no name for its slot) of this tab's own session (or the
-  legacy store) is deleted rather than
+  and only for slots that session names**. No session ⇒ every session's clips
+  are dropped, and saved songs' clips stay (REQ-a-deleted-song-takes-its-clips);
+  an orphaned clip (no name for its slot) of this tab's own session (or the
+  legacy store) is deleted rather than
   restored. Another session's orphan is only skipped: that tab may still
   be about to save the session that names it. This keeps the "a named slot is either loaded
   or shows `.needs-reload`" invariant intact. Names and buffers are kept in step
@@ -146,6 +159,58 @@ worse than none.
   and the action is disabled (debug-panel
   REQ-an-unbound-action-renders-disabled).
 
+### Saved songs
+
+- **REQ-a-saved-song-owns-its-clips** — A saved [song](song-mode.md) slot owns
+  clips the way a session does: same store, same record, keyed by an **owner**
+  and a slot. A session's owner id is its localStorage key; a saved song's is
+  *its* slot's localStorage key (`Song.clipOwner(name)`, the
+  `websynth.song.<name>` key `SlotStore.keyOf` builds, escape included). The
+  record field stays `session`, so the database needs no upgrade. Owner ids
+  cannot collide: session keys, song keys and `legacy` have distinct prefixes.
+- **REQ-a-song-save-stores-its-clips** — Every write of a song slot stores that
+  song's clips: **Save**, and an import that persists (file, share link,
+  launchQueue, project zip). It runs only once the slot itself has landed, as a
+  session's clips wait for the session (REQ-a-session-is-written-before-its-clips).
+  Each sampler slot that holds audio is written under the owner and every other
+  slot's record is deleted, so a song saved over another never keeps the old
+  song's audio. Save stores the buffers the sampler holds at the click (encoded
+  with `encodeClipWav`, the session's codec). A project zip stores its clips'
+  bytes as they arrived (WAV or MP3), each sliced out of the archive so a record
+  never carries the whole zip, and so it does not wait for the decodes. A song
+  file with no clips that matches its stored slot byte for byte (the JSON every
+  Save downloads, imported again) **is** that saved song: it restores the
+  song's clips (REQ-loading-a-saved-song-restores-its-clips) instead of storing
+  over them. Save waits for a restore still in flight, so saving a song straight
+  after loading it stores all of its audio.
+- **REQ-loading-a-saved-song-restores-its-clips** — Loading a stored slot
+  (**Load**, or *Load mine* when a slot shadows a demo) reads that song's clips
+  and decodes them one at a time into the slots the loaded song names. A song's
+  own clip replaces whatever the slot held: a buffer kept because its name did
+  not change ([song-mode](song-mode.md) REQ-stale-sampler-audio-is-evicted) is the
+  session's audio, not this song's. The slot's name is set again, so it drops
+  its `.needs-reload` hint. A slot with no stored clip behaves as before, and so
+  does a song saved before v4, which has none until its next Save. A newer apply
+  of any kind (Load, Import, New, Undo, a demo) stops the restore: no clip lands
+  in a session that has moved on ([session-autosave](session-autosave.md)
+  REQ-superseded-async-work-must-not-leak). An undecodable clip is skipped
+  (REQ-an-undecodable-clip-is-skipped).
+- **REQ-a-deleted-song-takes-its-clips** — Deleting a saved song drops its
+  owner's clips. The boot sweep (REQ-clips-go-with-their-session) keeps every
+  saved song's owner (`Song.clipOwners()`) beside the live sessions, so it
+  deletes a song's clips only once the song is gone. A boot with no session
+  sweeps too, keeping only the saved songs, instead of clearing the store.
+  `keep` is read after the store is listed and a song's clips are written after
+  its slot, so a song another tab saves meanwhile is kept.
+- **REQ-a-song-clip-failure-says-so** — A song's clips that will not store
+  (quota, no IndexedDB, the store's chunk not loading) are **not** silent,
+  unlike a session's (REQ-every-clip-storage-failure-is-survivable): the player
+  asked for this save and believes the samples are in it. The song is saved, and
+  `alertStorageFailure` ([storage-failures](storage-failures.md)
+  REQ-a-failed-save-says-so) says the samples are not, and that a project zip
+  keeps them. Only a song with audio to store can raise it; a failed delete of
+  an empty slot's record stays silent.
+
 ## Technical design
 
 ### Contract / public interface
@@ -181,6 +246,31 @@ export class SampleAutosave {
   static dropSession(session: string, kv?: ClipKv): Promise<void>;         // never rejects
   static sweep(keep: () => readonly string[], kv?: ClipKv): Promise<void>; // never rejects; keep read after listing
   static clear(kv?: ClipKv): Promise<void>;                                // never rejects
+  // v4 — a saved song's clips (REQ-a-saved-song-owns-its-clips)
+  static readOwner(owner: string, kv?: ClipKv): Promise<StoredClip[]>;     // never rejects ([] on failure)
+  static storeOwner(owner: string, slots: readonly ClipInput[], kv?: ClipKv): Promise<unknown>;
+                                        // never rejects; resolves the first error of a slot with audio, else null
+}
+export type ClipInput = AudioBuffer | Uint8Array | null;   // a buffer to encode, bytes as they are, or nothing
+export function encodeClip(buf: AudioBuffer): Promise<Uint8Array>;  // the one encode path (session and song)
+
+// src/state/slot-store.ts
+SlotStore.keyOf(name: string): string;          // the slot's storage key (was private keyFor)
+
+// src/state/song.ts
+Song.clipOwner(name: string): string;           // the owner id of a saved song's clips
+Song.clipOwners(): string[];                    // every saved song's owner id
+
+// src/ui/panels/song-clips.ts — the Song panel's door to a saved song's clips.
+// A shell: its body (song-clips-impl.ts, createSongClipsImpl) loads on first use,
+// off the entry chunk; a body that will not load counts as a storage failure.
+export function createSongClips(deps: { engine: StudioApi; song: SongSession }): SongClips;
+export function alertSongClipsFailed(name: string, error: unknown): Promise<void>;  // REQ-a-song-clip-failure-says-so
+interface SongClips {
+  store(name: string): Promise<void>;                         // the sampler's buffers now; alerts on failure
+  storeBytes(name: string, clips: readonly ProjectClipIn[]): Promise<void>;   // a zip's own bytes
+  restore(name: string): Promise<void>;                       // after the apply; stops on a newer apply
+  drop(name: string): Promise<void>;
 }
 
 // src/state/session-autosave.ts (added for this spec)
@@ -222,7 +312,9 @@ IndexedDB:
   database: websynth        # version 2 (v3 of this spec)
   store: sessionClips       # keyPath ['session', 'slot']
   record: { session: string, slot: number, data: Uint8Array }   # 16-bit WAV file bytes; mono when the clip is
-  session: a SessionAutosave key (websynth.session.<tab>), or 'legacy'
+                                                                # (a zip import's clip: its own WAV or MP3 bytes)
+  session: the owner — a SessionAutosave key (websynth.session.<tab>),
+           a saved song's slot key (websynth.song.<name>, v4), or 'legacy'
 upgrade 1 -> 2:
   every record of store clips -> sessionClips with session 'legacy'; store clips deleted
 ```
@@ -238,7 +330,8 @@ main.ts boot order:
   preset seed
   Song.apply(restored.file)         # names land here
   restore clips (awaited)           # setBuffer per named slot; orphans dropped from their session
-  SampleAutosave.sweep(live keys + own key + legacy if adopted)
+  SampleAutosave.sweep(live keys + own key + legacy if adopted + Song.clipOwners())
+                                    # no session: sweep(Song.clipOwners()) — saved songs' clips stay
   mountApp                          # sampler panel sees loaded slots
   new SessionAutosave(...).attach()
   new SampleAutosave(sampler, kv, { session: ownKey, sessionExists }).noteRestored(...).attach()
@@ -247,14 +340,24 @@ main.ts boot order:
 src/ui/components/about-debug.ts: Debug row 'Sampler clips' <- SampleAutosave.stats();
   Clear -> null every slot + SampleAutosave.dropSession(SessionAutosave.ownKey())
 src/state/factory-reset.ts: await SampleAutosave.clear() (timeout-capped) -> reload
+  # every owner, saved songs included: factory reset erases the songs too
+song-panel Save:   Song.saveSlot(name) -> songClips.store(name)          # after the slot landed
+song-panel Delete: Song.deleteSlot(name) -> songClips.drop(name)
+song-io import:    saveImportedSlot -> project zip: songClips.storeBytes(name, clips)  # before its decodes
+                                       same bytes as the slot: songClips.restore(name)  # it IS that song
+                                       otherwise: songClips.store(name)                 # what the sampler holds
+demo-loader loadStoredSlot: song.applyWithUndo(file) -> songClips.restore(name)
+                   # token = song.applyToken; each decoded clip lands only while it is unchanged
 ```
 
 ### Persistence
 
 - IndexedDB `websynth` → `sessionClips`: this spec.
 - Deliberately **not** stored: clip names (REQ-clip-names-are-not-stored — the
-  session owns them). Which *saved song* a clip belonged to is not stored either:
-  clips follow the working session, as the autosave does.
+  session owns them, and a saved song's names are in its slot).
+- A saved song's audio is a **copy** of the session's, not shared with it: a
+  song loaded and then autosaved is stored twice. Sharing would need a reference
+  count across two owners' lifetimes for a saving of a few MB per song.
 
 ## Scenarios (BDD)
 
@@ -323,23 +426,89 @@ Scenario: clips saved before v3 are adopted once (v3, REQ-legacy-clips-are-adopt
   Then slot 0 is audible, and the clip is stored under this tab's session once a pass runs
   And the legacy record is gone afterwards
 # pinned by: e2e/sample-persistence.spec.ts, tests/state/sample-autosave.test.ts
+
+Scenario: a saved song brings its samples back (v4, REQ-loading-a-saved-song-restores-its-clips, regression #158)
+  Given a WAV is loaded into slot 0 and the song is saved as "Mine"
+  When the page is reloaded with no session and "Mine" is loaded
+  Then the boot sweep has kept Mine's clip, and slot 0 is audible with no needs-reload hint
+# pinned by: e2e/sample-persistence.spec.ts
+
+Scenario: a song's own clip replaces a same-name buffer (v4, REQ-loading-a-saved-song-restores-its-clips)
+  Given slot 0 holds audio X named "kick.wav", and saved song B stores audio Y for its "kick.wav" in slot 0
+  When B is loaded
+  Then slot 0 plays Y, and its name is set again
+# pinned by: tests/ui/song-clips.test.ts
+
+Scenario: a newer apply stops a restore (v4, REQ-loading-a-saved-song-restores-its-clips, edge)
+  Given saved song B's clips are still decoding after its load
+  When another apply happens (Undo, Load, Import, New, a demo)
+  Then none of B's remaining clips lands in a slot
+# pinned by: tests/ui/song-clips.test.ts
+
+Scenario: saving a song replaces the clips it had (v4, REQ-a-song-save-stores-its-clips)
+  Given song "Mine" is stored with clips in slots 0 and 1
+  When slot 1 is cleared and "Mine" is saved again
+  Then slot 0's record is rewritten and slot 1's is deleted
+# pinned by: tests/state/sample-autosave.test.ts
+
+Scenario: a zip import stores each clip's own bytes (v4, REQ-a-song-save-stores-its-clips)
+  Given a project zip with an MP3 in slot 2 is imported and its slot is saved
+  Then the record for slot 2 holds exactly that MP3's bytes, not the archive around them
+# pinned by: tests/ui/song-clips.test.ts
+
+Scenario: re-importing a saved song's own JSON keeps its audio (v4, REQ-a-song-save-stores-its-clips, edge)
+  Given "Mine" is saved with a clip in slot 0, and a New song has emptied the sampler
+  When the JSON that Save downloaded for "Mine" is imported
+  Then slot 0 plays Mine's clip, and the stored clip is not deleted
+# pinned by: tests/ui/song-io.test.ts
+
+Scenario: saving right after a load stores the whole song (v4, REQ-a-song-save-stores-its-clips, edge)
+  Given saved song B's clips are still decoding after its load
+  When B is saved again
+  Then the save stores every clip B had, not only those decoded so far
+# pinned by: tests/ui/song-clips.test.ts
+
+Scenario: deleting a song takes its clips, and the boot sweep keeps the others (v4, REQ-a-deleted-song-takes-its-clips)
+  Given saved songs "A" and "B" both hold clips, and no session is stored
+  When "A" is deleted and the app boots
+  Then A's clips are gone and B's remain
+# pinned by: tests/ui/song-clips.test.ts, tests/state/sample-autosave.test.ts, tests/state/song-clip-owner.test.ts, e2e/sample-persistence.spec.ts
+
+Scenario: clips that will not store say so (v4, REQ-a-song-clip-failure-says-so, failure)
+  Given every clip write is refused
+  When a song with a sample is saved
+  Then the song is saved and an alert says its samples were not
+  And saving a song with no samples raises nothing
+# pinned by: tests/ui/song-clips.test.ts, tests/ui/song-clips-chunk.test.ts
 ```
 
 ## Tests & verification
 
 - Unit: `tests/state/sample-autosave.test.ts` (in-memory `ClipKv` + fake
   timers), `tests/state/session-autosave.test.ts` (the `onRemoved` / `onWritten`
-  hooks), `tests/ui/about.test.ts` (Debug Clear drops this tab's session only) —
+  hooks), `tests/ui/about.test.ts` (Debug Clear drops this tab's session only),
+  `tests/ui/song-clips.test.ts` (a saved song's store / restore / drop),
+  `tests/ui/song-clips-chunk.test.ts` (its lazy body will not load),
+  `tests/state/song-clip-owner.test.ts` (a song's owner key),
+  `tests/ui/song-io.test.ts` (an import stores or restores) and
+  `tests/ui/demo-loader.test.ts` (a stored slot's Load restores) —
   `npm test`
 - E2E: `e2e/sampler.spec.ts` (load → autosave → reload → still loaded) and
-  `e2e/sample-persistence.spec.ts` (two tabs; the v2 → v3 upgrade, in a real
-  IndexedDB) — `npm run e2e`
+  `e2e/sample-persistence.spec.ts` (two tabs; the v2 → v3 upgrade; a saved song's
+  samples after a no-session reload, in a real IndexedDB) — `npm run e2e`
 - Typecheck: `npm run typecheck`
 - Dev-bridge assertions: `window.__synth.engine.sampler.buffers[0] != null`
 
 ## Open questions / future
 
-- A per-origin size cap / LRU eviction if users ever hit quota; today a failed
-  write is simply a silent no-op (REQ-every-clip-storage-failure-is-survivable).
-- Persisting clips per *saved song slot* as well, so loading a saved song brings
-  its audio back. v3 keys clips by working session only. (issue #158)
+- A per-origin size cap / LRU eviction if users ever hit quota. A session's
+  failed write is a silent no-op (REQ-every-clip-storage-failure-is-survivable)
+  and a song's says so (REQ-a-song-clip-failure-says-so). Not built: evicting a
+  saved song's audio to make room is the loss this store exists to prevent, and
+  sessions are already bounded by `MAX_SESSIONS`.
+- `navigator.storage.persist()` would protect saved songs' audio from the
+  browser's own eviction under disk pressure. Not requested: Firefox asks the
+  player with a permission prompt, and the saved songs themselves sit in
+  localStorage, which is evicted with it.
+- The Debug panel reports this tab's session clips only; saved songs' clips
+  would need an IndexedDB read to count (REQ-debug-shows-the-clip-store-size).

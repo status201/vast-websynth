@@ -82,8 +82,11 @@ export class SlotStore {
    * escape is injective, so no two names can collide: `index` → `_index`,
    * `_index` → `__index`, and anything else is left alone. Re-namespacing the
    * slot keys instead would strand everything already saved under the old one.
+   *
+   * Public because a saved song's sampler clips are filed under this key
+   * (sample-persistence.md REQ-a-saved-song-owns-its-clips).
    */
-  private keyFor(name: string): string {
+  keyOf(name: string): string {
     return this.prefix + (/^_*index$/.test(name) ? `_${name}` : name);
   }
 
@@ -91,7 +94,7 @@ export class SlotStore {
    *  storage cannot be read at all (storage-failures.md REQ-a-slot-read-never-throws). */
   readRaw(name: string): string | null {
     try {
-      return localStorage.getItem(this.keyFor(name));
+      return localStorage.getItem(this.keyOf(name));
     } catch {
       return null;
     }
@@ -100,7 +103,7 @@ export class SlotStore {
   /** Write the slot value only — the index is the caller's concern. Throws when
    *  the browser refuses it, for the caller to report (storage-failures.md REQ-a-failed-save-says-so). */
   writeRaw(name: string, json: string): void {
-    localStorage.setItem(this.keyFor(name), json);
+    localStorage.setItem(this.keyOf(name), json);
   }
 
   /**
@@ -116,8 +119,8 @@ export class SlotStore {
       this.addToIndex(name);
     } catch (e) {
       try {
-        if (before === null) localStorage.removeItem(this.keyFor(name));
-        else localStorage.setItem(this.keyFor(name), before);
+        if (before === null) localStorage.removeItem(this.keyOf(name));
+        else localStorage.setItem(this.keyOf(name), before);
       } catch {
         // nothing more can be done; the error below still reaches the caller
       }
@@ -127,7 +130,7 @@ export class SlotStore {
 
   /** Drop the slot and its index entry. */
   remove(name: string): void {
-    localStorage.removeItem(this.keyFor(name));
+    localStorage.removeItem(this.keyOf(name));
     this.removeFromIndex(name);
   }
 }

@@ -31,6 +31,7 @@ import { triggerDownload } from '../../utils/download';
 import { audioBufferView } from '../../audio/recorder/audio-buffer';
 import { SAMPLER_SLOT_COUNT } from '../../state/patterns';
 import type { SlotPicker, SongSession } from './song-session';
+import type { SongClips } from './song-clips';
 
 /**
  * Report a list of parse failures: the first few bulleted, **all** of them on
@@ -110,6 +111,8 @@ export interface SongIoDeps {
   bridge: UiBridge;
   song: SongSession;
   picker: SlotPicker;
+  /** A persisted import's sampler audio (sample-persistence.md REQ-a-song-save-stores-its-clips). */
+  clips: Pick<SongClips, 'store' | 'storeBytes' | 'restore'>;
 }
 
 export interface SongIo {
@@ -156,8 +159,18 @@ export function createSongIo(deps: SongIoDeps): SongIo {
     // a late clip may not touch the restored session's slots
     // (session-autosave.md REQ-superseded-async-work-must-not-leak).
     const token = song.applyToken;
-    // JSON only — after a reload, .needs-reload correctly reappears.
+    // A song file with no clips that matches its stored slot byte for byte (the
+    // JSON every Save downloads) IS that saved song: it brings the song's audio
+    // back rather than storing over it (sample-persistence.md REQ-a-song-save-stores-its-clips).
+    // Asked before the save, which would make every file match.
+    const ownSong = persist && clips.length === 0 && Song.hasSlot(file.name) && !Song.slotDiffers(file);
     const saved = persist && await saveImportedSlot(file);
+    if (saved) {
+      // The zip's own bytes need no session; the other two read the session, so
+      // only while it is still this import's.
+      if (clips.length > 0) void deps.clips.storeBytes(file.name, clips);
+      else if (token === song.applyToken) void (ownSong ? deps.clips.restore(file.name) : deps.clips.store(file.name));
+    }
     // A demo syncs the picker the way applyDemo always has; an import only
     // once its slot exists (a declined overwrite leaves the old selection).
     if (saved || !persist) {

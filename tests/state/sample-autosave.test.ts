@@ -401,3 +401,65 @@ describe('SampleAutosave — a mono clip is stored as mono', () => {
     expect(storedChannels(get(A, 1)!)).toBe(2);
   });
 });
+
+// ---------- Saved songs (v4, REQ-a-saved-song-owns-its-clips) ----------
+
+describe('a saved song as a clip owner', () => {
+  const SONG = 'websynth.song.Mine';
+  const isWav = (rec: StoredClip | undefined): boolean =>
+    !!rec && new TextDecoder().decode(rec.data.subarray(0, 4)) === 'RIFF';
+
+  it('replaces the clips it had: audio is written, an empty slot is deleted (REQ-a-song-save-stores-its-clips)', async () => {
+    const { kv, get, put } = makeKv();
+    put(SONG, 0);
+    put(SONG, 1);
+    const failure = await SampleAutosave.storeOwner(SONG, [makeStubBuffer(100), null], kv);
+    expect(failure).toBeNull();
+    expect(isWav(get(SONG, 0))).toBe(true);   // rewritten from the buffer
+    expect(get(SONG, 1)).toBeUndefined();     // cleared slot: its record goes
+  });
+
+  it('writes bytes as they are — a zip clip is not re-encoded', async () => {
+    const { kv, get } = makeKv();
+    const mp3 = new Uint8Array([0xff, 0xfb, 1, 2, 3]);
+    await SampleAutosave.storeOwner(SONG, [null, null, mp3], kv);
+    expect(get(SONG, 2)!.data).toEqual(mp3);
+  });
+
+  it('never touches another owner', async () => {
+    const { kv, get, put } = makeKv();
+    put(A, 0);
+    await SampleAutosave.storeOwner(SONG, [], kv);
+    expect(get(A, 0)).toBeDefined();
+  });
+
+  it('resolves the error of a slot with audio, and null when only empty slots failed (REQ-a-song-clip-failure-says-so)', async () => {
+    const kv = makeFailingKv();
+    await expect(SampleAutosave.storeOwner(SONG, [makeStubBuffer(100)], kv)).resolves.toBeInstanceOf(Error);
+    await expect(SampleAutosave.storeOwner(SONG, [], kv)).resolves.toBeNull();
+  });
+
+  it('reads an owner, and reads nothing when storage fails', async () => {
+    const { kv, put } = makeKv();
+    put(SONG, 3);
+    expect((await SampleAutosave.readOwner(SONG, kv)).map((c) => c.slot)).toEqual([3]);
+    await expect(SampleAutosave.readOwner(SONG, makeFailingKv())).resolves.toEqual([]);
+  });
+
+  it("the boot sweep keeps a saved song's clips, with or without a session (REQ-a-deleted-song-takes-its-clips)", async () => {
+    const { kv, get, put } = makeKv();
+    const GONE = 'websynth.song.Deleted';
+    put(A, 0);
+    put(SONG, 0);
+    put(GONE, 0);
+    // A boot with a session keeps the sessions and the saved songs.
+    await SampleAutosave.sweep(() => [A, SONG], kv);
+    expect(get(A, 0)).toBeDefined();
+    expect(get(SONG, 0)).toBeDefined();
+    expect(get(GONE, 0)).toBeUndefined();   // its song was deleted
+    // A boot with no session keeps the saved songs only.
+    await SampleAutosave.sweep(() => [SONG], kv);
+    expect(get(A, 0)).toBeUndefined();
+    expect(get(SONG, 0)).toBeDefined();
+  });
+});
