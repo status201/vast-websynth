@@ -148,15 +148,13 @@ export class Arrangement {
    * How many bars the song runs before it repeats: the longest **enabled** lane,
    * or `0` when no lane is enabled (each caller applies its own fallback).
    *
-   * `lanes` narrows which lanes count, because "how long is the song" has two
-   * legitimate answers here. The transport scrubber
-   * ([transport-window.md](../../../specs/features/transport-window.md)) asks
-   * about all four; audio export asks only about the three audible ones, since
-   * that is the length it has always rendered.
+   * All four lanes count, motion included: this is the one song length, so the
+   * loop, the scrubber (transport-window.md REQ-the-bar-scrubber) and audio
+   * export (audio-export.md REQ-export-song-renders-from-the-top) never disagree.
    */
-  songBars(lanes: readonly LaneName[] = ALL_LANES): number {
+  songBars(): number {
     let bars = 0;
-    for (const name of lanes) {
+    for (const name of ALL_LANES) {
       const lane = this[name];
       if (lane.enabled && lane.steps.length > bars) bars = lane.steps.length;
     }

@@ -63,6 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Exports run as long as the song plays.** When the motion chain was longer than
+  the synth, drum and sampler chains, the export stopped at the end of those and
+  cut the rest off. It now renders the length the transport bar shows (#161).
 - **Turning a volume knob no longer clicks in Firefox.** The same goes for the master
   volume and the delay's TIME (#155).
 - **Sweeping the delay's TIME no longer buzzes in Chrome.** It did with any stereo
