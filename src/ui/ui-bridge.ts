@@ -1,5 +1,11 @@
 import type { PresetParse } from '../state/preset-file';
 
+/** What a `#preset=` link adds to an import (preset-share-link.md). */
+export interface PresetLinkImport {
+  /** Clear the link's hash once the import is confirmed (REQ-a-preset-link-clears-when-imported). */
+  onImported: () => void;
+}
+
 export class UiBridge {
   pressKey = (_note: number): void => {};
   releaseKey = (_note: number): void => {};
@@ -19,7 +25,7 @@ export class UiBridge {
    * payload (paste-import.md REQ-paste-confirm-routes-by-kind). The preset manager is owned by the header
    * (where the dropdown that must refresh lives) while the paste door is in the
    * Song panel, so the two meet here rather than importing each other. */
-  openPresetImport = (_parse: PresetParse): void => {};
+  openPresetImport = (_parse: PresetParse, _link?: PresetLinkImport): void => {};
   /** Undo the active machine tab's last grid edit (Ctrl/Cmd+Z routing —
    * pattern-undo.md REQ-ctrl-z-undoes-the-active-machine). Returns whether an undo actually ran, so the
    * shortcut only preventDefaults when it did. Assigned in buildPatternRow;

@@ -10,19 +10,12 @@
  * so it is unit-testable under jsdom and bundleable for Node (the MCP server
  * builds share links with node:zlib instead — same wire format).
  */
-import { deflateRaw, inflateRaw, hasCompression } from '../utils/compression';
-import { toBase64Url, fromBase64Url } from '../utils/base64url';
+import { encodeLinkPayload, decodeLinkPayload } from './link-payload';
 import { MAX_SONG_JSON_BYTES } from './limits';
 
 export type SongLink =
   | { kind: 'data'; payload: string }
   | { kind: 'url'; url: string };
-
-/**
- * Marker for the compression-free fallback payload (plain base64url of the
- * UTF-8 JSON). Unambiguous: base64url never contains ':'.
- */
-const JSON_PREFIX = 'j:';
 
 /** Recognise a share link in a location hash; null when the hash carries none. */
 export function parseSongLink(hash: string): SongLink | null {
@@ -40,36 +33,16 @@ export function parseSongLink(hash: string): SongLink | null {
 }
 
 /**
- * Encode song JSON into a URL-safe payload: deflate-raw → base64url, or the
- * `'j:'` + base64url(utf8) fallback where Compression Streams are missing.
+ * Encode song JSON into a URL-safe payload — the shared link codec
+ * (link-payload.ts), kept under its song name for every existing caller.
  */
-export async function encodeSongPayload(json: string): Promise<string> {
-  const bytes = new TextEncoder().encode(json);
-  if (!hasCompression()) return JSON_PREFIX + toBase64Url(bytes);
-  return toBase64Url(await deflateRaw(bytes));
+export function encodeSongPayload(json: string): Promise<string> {
+  return encodeLinkPayload(json);
 }
 
-/**
- * Invert {@link encodeSongPayload}. Throws on an undecodable payload, and on one
- * that expands past `MAX_SONG_JSON_BYTES` — deflate reaches ~1032:1, so a hash
- * that fits in an address bar can otherwise inflate to gigabytes
- * (untrusted-input.md REQ-bounds-in-the-validator-sizes-in-the-codec). The uncompressed `'j:'` form is bounded by the URL
- * itself, but is checked too so both branches carry the same guarantee.
- */
-export async function decodeSongPayload(payload: string): Promise<string> {
-  if (payload.startsWith(JSON_PREFIX)) {
-    const bytes = fromBase64Url(payload.slice(JSON_PREFIX.length));
-    if (bytes.length > MAX_SONG_JSON_BYTES) {
-      throw new Error(`This song link is larger than the ${MAX_SONG_JSON_BYTES} byte limit.`);
-    }
-    return new TextDecoder().decode(bytes);
-  }
-  if (!hasCompression()) {
-    throw new Error('This browser cannot decompress the song link.');
-  }
-  return new TextDecoder().decode(
-    await inflateRaw(fromBase64Url(payload), MAX_SONG_JSON_BYTES),
-  );
+/** Invert {@link encodeSongPayload}, capped at `MAX_SONG_JSON_BYTES` (REQ-share-payload-is-capped). */
+export function decodeSongPayload(payload: string): Promise<string> {
+  return decodeLinkPayload(payload, MAX_SONG_JSON_BYTES, 'song');
 }
 
 /**

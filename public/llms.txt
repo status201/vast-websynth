@@ -131,6 +131,10 @@ Import (or by pasting them into the app):
   (`presets`). Vintage naming: a preset is one sound, a bank is a collection.
   Schema: /schema/websynth-preset-bank.schema.json
 
+A sound also travels as a link: `make_share_link` with `preset` returns a
+`#preset=` URL. Opening it shows the import review, and a single sound is
+loaded when the user confirms.
+
 `filter.cutoff` is a MIDI note number here too. Every synth insert effect is
 gated by its own `.on` flag. Song-level ids (transport/seq/drum/sampler/arp) are
 accepted in a preset but belong in a song.

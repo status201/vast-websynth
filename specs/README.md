@@ -340,6 +340,8 @@ specs/
     sample-persistence.md ·  sampler clips in IndexedDB, per session, so audio survives a reload
     presets.md         ·  sound snapshots (param-only)
     preset-authoring.md ·  AI preset/bank guide + validator + sparse→full expansion (MCP)
+    preset-share-link.md ·  #preset= sound links → the import wizard (Import and load) + the manager's Share link
+    share-dialog.md    ·  the share window: a link as a QR, as text and as Copy link (lazy, shared QR renderer)
     param-catalogue.md ·  published param list (/params.json, /params.md) + format/version table
     param-reset-baseline.md ·  knob double-tap resets to the loaded preset/song value
     ai-prompt.md       ·  copyable prompt that has an AI generate a song or a sound

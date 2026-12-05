@@ -7,6 +7,11 @@ import { installLocalStorageMock } from '../storage-mock';
 import { Presets } from '../../src/state/preset';
 import { MAX_SONG_JSON_BYTES } from '../../src/state/limits';
 import styles from '../../src/ui/styles/preset-manager.module.css';
+import { readPresetLink, decodePresetLink } from '../../src/state/preset-link';
+import { defaultPatchParams } from '../../src/state/preset-validate';
+
+const showShareWindow = vi.hoisted(() => vi.fn());
+vi.mock('../../src/ui/components/share-door', () => ({ showShareWindow }));
 
 // The factory sounds load lazily (presets.md REQ-the-factory-bank-loads-after-boot).
 beforeAll(() => Presets.ready());
@@ -269,3 +274,77 @@ describe('preset manager without the factory bank', () => {
     expect(home).toContain(`${missing} presets could not be loaded and are left out.`);
   });
 });
+
+describe('a preset link in the wizard (preset-share-link.md)', () => {
+  beforeEach(() => {
+    installLocalStorageMock();
+    document.body.innerHTML = '';
+  });
+
+  /** Open the manager as main.ts does for a `#preset=` link. */
+  function openLink(payload: unknown, b = bus()) {
+    const loadPreset = vi.fn();
+    const onImported = vi.fn();
+    openPresetManagerModal({
+      bus: b,
+      session: new PresetSession(),
+      onPresetsChanged: () => {},
+      openAiPrompt: () => {},
+      initialImport: readPresetLink(JSON.stringify(payload), b),
+      onImported,
+      loadSingle: true,
+      loadPreset,
+    });
+    return { loadPreset, onImported, confirm: byId('preset-import-confirm') as HTMLButtonElement };
+  }
+  const sound = (name: string, params: Record<string, number>) =>
+    ({ format: 'websynth-preset', version: 1, name, params });
+
+  it('one new sound: Import and load stores it, loads it and reports (REQ-a-one-sound-link-imports-and-loads)', () => {
+    const { loadPreset, onImported, confirm } = openLink(sound('linked', { 'filter.cutoff': 40 }));
+    expect(confirm.textContent).toBe('Import and load');
+    confirm.click();
+    expect(Presets.load('linked')?.['filter.cutoff']).toBe(40);
+    expect(loadPreset).toHaveBeenCalledWith('linked');
+    expect(onImported).toHaveBeenCalledOnce();
+  });
+
+  it("a stored sound's own link reads identical, and Load just loads it (REQ-a-preset-link-opens-the-import-wizard)", () => {
+    const b = bus();
+    Presets.save('mine', { ...defaultPatchParams(b), 'filter.cutoff': 40 });
+    const { loadPreset, confirm } = openLink(sound('mine', { 'filter.cutoff': 40 }), b);
+    expect(byId('preset-import-row-mine')!.textContent).toContain('identical');
+    expect(confirm.disabled).toBe(false);
+    expect(confirm.textContent).toBe('Load');
+    confirm.click();
+    expect(loadPreset).toHaveBeenCalledWith('mine');
+  });
+
+  it('a bank link imports only (REQ-a-one-sound-link-imports-and-loads)', () => {
+    const { loadPreset, onImported, confirm } = openLink({
+      format: 'websynth-preset-bank', version: 1, name: 'Two',
+      presets: { a: { 'filter.cutoff': 40 }, b: { 'filter.cutoff': 50 } },
+    });
+    expect(confirm.textContent).toBe('Import 2 presets');
+    confirm.click();
+    expect(loadPreset).not.toHaveBeenCalled();
+    expect(onImported).toHaveBeenCalledOnce();
+  });
+
+  it('the Share link row opens the share window on the live sound (REQ-the-preset-manager-shares-a-link)', async () => {
+    showShareWindow.mockClear();
+    const b = bus();
+    b.set('filter.cutoff', 40);
+    const session = new PresetSession();
+    openPresetManagerModal({ bus: b, session, onPresetsChanged: () => {}, openAiPrompt: () => {} });
+    byId('preset-mgr-share')!.click();
+    await vi.waitFor(() => expect(showShareWindow).toHaveBeenCalledOnce());
+    const [, url] = showShareWindow.mock.calls[0]! as [string, string];
+    const payload = url.split('#preset=')[1]!;
+    expect(url.startsWith(`${window.location.origin}/#preset=`)).toBe(true);
+    const parse = readPresetLink(await decodePresetLink(payload), b);
+    expect(parse.ok).toBe(true);
+    if (parse.ok) expect(Object.values(parse.presets)[0]!['filter.cutoff']).toBe(40);
+  });
+});
+

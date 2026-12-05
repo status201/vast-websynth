@@ -70,7 +70,7 @@ decision and the alternatives. This spec is the contract.
 ## Requirements
 
 - **REQ-the-untrusted-surfaces-are-enumerated** — **The surfaces are
-  enumerated.** The trust boundary is: `#song=`, `#songUrl=`, the file input
+  enumerated.** The trust boundary is: `#song=`, `#songUrl=`, `#preset=`, the file input
   (`.json` / `.zip`) and a **file dropped on the window**, the PWA `launchQueue`, paste, demo fetches, the WebRTC
   data channel, a scanned QR blob, rehydration from `localStorage` / IndexedDB,
   MCP tool arguments, **`POST` bodies to the public MCP endpoint** and
@@ -424,12 +424,12 @@ export function paramIds(): ReadonlySet<string>;
 ### Data shapes (the limits)
 
 ```yaml
-# Sized against the demo corpus plus generous headroom (ADR-015): raising a
-# limit later is additive and safe; lowering one is a breaking change.
+# Sized with generous headroom; raise freely, never lower (ADR-015).
 # The ingest-door subset. src/state/limits.ts also holds the value bounds
 # (MAX_STEP, MAX_NAME_CHARS, MIDI_NOTE_MIN/MAX, MICRO_MAX, BEND_MAX, MAX_RATCHET,
 # the stretch and scratch bounds) — read it there, not here.
 MAX_SONG_JSON_BYTES:  8388608     # 8 MB   — the largest demo is ~2 orders below
+MAX_PRESET_JSON_BYTES: 1048576    # 1 MB   — a #preset= payload
 MAX_ZIP_ENTRY_BYTES:  67108864    # 64 MB  — one sampler clip (multi-MB WAVs)
 MAX_ZIP_TOTAL_BYTES:  268435456   # 256 MB — 8 slots of clip audio + headroom
 MAX_ZIP_ENTRIES:      64          # 8 clips + song.json + folder entries

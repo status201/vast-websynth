@@ -17,6 +17,9 @@
 /** Decoded `#song=` payload / fetched `songUrl` body. The largest demo is ~2 orders below. */
 export const MAX_SONG_JSON_BYTES = 8 * 1024 * 1024;
 
+/** Decoded `#preset=` payload (preset-share-link.md REQ-a-preset-link-is-bounded). Every factory sound as one bank is ~100 kB. */
+export const MAX_PRESET_JSON_BYTES = 1024 * 1024;
+
 /** One decompressed zip entry — a sampler clip is a multi-MB WAV. */
 export const MAX_ZIP_ENTRY_BYTES = 64 * 1024 * 1024;
 

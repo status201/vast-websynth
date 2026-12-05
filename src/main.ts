@@ -19,6 +19,7 @@ import { Song } from './state/song';
 import { XyPadStore } from './state/xy-pad';
 import { UiBridge } from './ui/ui-bridge';
 import { parseSongLink, decodeSongPayload, readCappedBody } from './state/song-link';
+import { parsePresetLink, decodePresetLink, readPresetLink } from './state/preset-link';
 import { MAX_SONG_JSON_BYTES } from './state/limits';
 import { Modal } from './ui/components/modal';
 import { createBrand } from './ui/components/brand';
@@ -288,6 +289,31 @@ async function boot() {
   // restored-clips toast does.
   if (link?.kind === 'data') void applySongLink(link);
 
+  // A sound link (preset-share-link.md). A song link wins when a hash carries
+  // both (REQ-a-preset-link-opens-the-import-wizard). Its whole path waits for
+  // the start handler: it opens the import wizard, a modal, which raised now
+  // would sit under the start modal, unreachable — and so would its error dialog.
+  const presetLink = link ? null : parsePresetLink(window.location.hash);
+  const openPresetLink = async (l: NonNullable<typeof presetLink>): Promise<void> => {
+    let text: string;
+    try {
+      text = await decodePresetLink(l.payload); // capped (REQ-a-preset-link-is-bounded)
+    } catch (e) {
+      await alertDialog({
+        title: 'Could not load the shared sound',
+        message: thrownMessage(e),
+        copyable: buildFailureReportFor('Could not load the shared sound', thrownMessage(e), 'shared link (embedded payload)'),
+        copyLabel: 'Copy error',
+      });
+      return; // the hash stays, to inspect or retry
+    }
+    // The wizard reviews it; confirming stores (and, for one sound, loads) it and
+    // clears the hash (REQ-a-one-sound-link-imports-and-loads, REQ-a-preset-link-clears-when-imported).
+    bridge.openPresetImport(readPresetLink(text, bus), {
+      onImported: () => history.replaceState(null, '', window.location.pathname + window.location.search),
+    });
+  };
+
   // Everything the start gesture used to carry beyond unlocking the audio
   // itself (audio-lifecycle.md REQ-post-gesture-work-is-deferred). `deferPlatform` is the auto-start path:
   // there is no gesture yet, so the two pieces that genuinely want one wait for
@@ -325,6 +351,7 @@ async function boot() {
     // A #songUrl= link needs consent (song-share-link.md REQ-a-linked-fetch-needs-consent); same reason it
     // waited — its dialog would have been trapped under the start modal.
     if (link?.kind === 'url') void applySongLink(link);
+    if (presetLink) void openPresetLink(presetLink);
   };
 
   // The start modal exists to buy a user gesture, so it is shown only when the

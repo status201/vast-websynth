@@ -20,6 +20,7 @@ import { buildPresetFile, buildBankFile, presetFilename, bankFilename } from '..
 import { buildParamCatalog } from '../../src/state/param-catalog';
 import { parseMidiFile, analyzeMidi } from '../../src/state/midi-file';
 import { MAX_MIDI_FILE_BYTES } from '../../src/state/limits';
+import { sparsePresetLinkFile } from '../../src/state/preset-link';
 
 export const core = {
   validateSongFile, isAuthorSong, expandAuthorSong,
@@ -28,6 +29,8 @@ export const core = {
   // presets (preset-authoring.md)
   buildPresetGuide, validatePresetPayload, expandPresetParams,
   buildPresetFile, buildBankFile, presetFilename, bankFilename,
+  // make_share_link's preset (preset-share-link.md REQ-an-agent-can-share-a-sound)
+  sparsePresetLinkFile,
   // read_midi (midi-file-reader.md)
   parseMidiFile, analyzeMidi, MAX_MIDI_FILE_BYTES,
 };

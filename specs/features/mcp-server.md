@@ -142,7 +142,9 @@ question of which tools a stranger may call.
   - `save_song` — validate (either format), write
     `<safe-name>.websynth.json` (canonical compact), return the absolute path.
   - `make_share_link` — canonical compact JSON → `node:zlib.deflateRawSync` →
-    base64url → `<base>/#song=…` (the wire format of song-share-link.md);
+    base64url → `<base>/#song=…` (the wire format of song-share-link.md). Given a
+    `preset` instead (exactly one of the two), the sparse sound file →
+    `<base>/#preset=…` (preset-share-link.md REQ-an-agent-can-share-a-sound);
     base URL from `$WEBSYNTH_BASE_URL`, default the published site (REQ-base-url-defaults-to-the-published-site).
 
 - **REQ-four-preset-tools** — (v2) Four **preset** tools, same shape and same "a

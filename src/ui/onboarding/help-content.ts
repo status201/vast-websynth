@@ -507,6 +507,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>Save current sound</strong> — keep what you are hearing under a name of your ' +
       'own, in this browser.</li>' +
       '<li><strong>Export preset</strong> — one sound as a file, to back up or send to someone.</li>' +
+      '<li><strong>Share link…</strong> — the sound you are hearing as a link: copy it, or scan its ' +
+      'QR code with a phone. Whoever opens it sees the import review and can load the sound.</li>' +
       '<li><strong>Export bank</strong> — many sounds in one file. It offers just the ones you ' +
       'have made or changed (worked out by comparing against the factory sounds), or all of them.</li>' +
       '<li><strong>Import</strong> — read either kind back in.</li>' +

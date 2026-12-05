@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Share a sound as a link or a QR code.** Presets → **Share link** gives a link
+  to the sound you are hearing, ready to copy or to scan with a phone. Whoever
+  opens it sees the usual import review, and one click imports the sound and
+  plays it. AI agents can make these links too (#162).
 - **HOLD on the XY Pad.** Turn it on and a sweep stays where you let go
   instead of springing back, so both hands are free to play; turn it off and it
   returns to where it started. Saving while it is parked keeps the sound you
