@@ -516,7 +516,9 @@ ${CUSTOM_WAVE_NOTE}
 - "voicing.mode": 0 = mono (one note at a time — basses, leads, acid), 1 = poly (chords, pads).
   Glide bends between notes in mono (and, in either mode, into a sequencer step that a tie runs into):
   set "glide.mode" 1/2 and "mixer.glide" > 0. "env.amp.trigger" / "env.fil.trigger" 1 (single) stop a
-  mono note played over a held one re-starting that envelope.
+  mono note played over a held one re-starting that envelope. "voicing.priority" 0/1/2 (last/low/high)
+  picks which held key a mono patch sounds when the player holds several, and the one it falls back to
+  on release; it never affects the sequencer or the arp.
 - Fatten with "unison.voices"/"unison.detune", "analog.drift" (per-voice tuning wander), a detuned
   osc2, or "sub.level" for weight an octave down. "mixer.noise" adds breath/attack transient.
 - "fx.flanger.*" is a jet-sweep flanger (rate/depth/feedback/mix; "sync" locks the rate to the tempo) — for

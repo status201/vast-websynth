@@ -461,7 +461,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Poly</strong> plays chords — up to 8 notes together (5 on the Weak performance tier). Best for pads, keys and ' +
       'anything harmonic.</p>' +
       '<p><strong>Mono</strong> plays one note at a time, like a classic bass or lead synth. ' +
-      'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note.</p>',
+      'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note. ' +
+      'Let go of a key while others are held and Mono falls back to one of them; ' +
+      '<strong>LAST / LOW / HIGH</strong> on the SUB / UNI panel picks which.</p>',
   },
   panic: {
     title: 'Panic',
@@ -592,7 +594,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>S.LVL</strong> (level) for body and bass.</p>' +
       '<p><strong>Unison</strong> stacks detuned copies of each voice for a huge, wide sound. ' +
       '<strong>UNI</strong> (unison) sets how many copies play, 1 to 4 voices; ' +
-      '<strong>SPRD</strong> (spread) sets how far apart they detune. 1 voice = off.</p>',
+      '<strong>SPRD</strong> (spread) sets how far apart they detune. 1 voice = off.</p>' +
+      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
+      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
+      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
+      'line. With the envelopes on SINGLE the fallback carries on without a new attack. ' +
+      'Dimmed in Poly, where every key sounds.</p>',
   },
   mixer: {
     title: 'Mixer & Glide',

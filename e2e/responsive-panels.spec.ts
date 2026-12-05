@@ -390,7 +390,7 @@ test.describe('responsive synth panels', () => {
   // box — the glide switch used to spill 14px a side past MIXER's border at 1281px.
   test('no switch outgrows its panel', async ({ page }) => {
     const SWITCHES = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-filter.model',
-      'seg-lfo.wave', 'seg-osc2.sync', 'seg-glide.mode'];
+      'seg-lfo.wave', 'seg-osc2.sync', 'seg-glide.mode', 'seg-voicing.priority'];
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoAndStart(page);
     await expect(page.getByTestId('seg-glide.mode')).toHaveText(/off\s*on\s*legato/i);

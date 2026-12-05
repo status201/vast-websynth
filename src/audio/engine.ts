@@ -692,6 +692,17 @@ export class Engine {
     this.polyphony.releaseNote(note, when);
   }
 
+  /** A held key's note, through mono note priority (voicing.md REQ-mono-keys-fall-back-by-priority).
+   *  The passthrough's way in; the sequencer and the arp use `playNote`. */
+  pressKey(note: number, velocity: number): void {
+    this.polyphony.pressKey(note, velocity);
+  }
+
+  /** Held keys' notes let go of at once — in mono, one fallback at most. */
+  releaseKeys(notes: readonly number[]): void {
+    this.polyphony.releaseKeys(notes);
+  }
+
   /**
    * The keyboard/MIDI note passthrough (voicing.md REQ-note-events-flow-through-the-bus/REQ-passthrough-remembers-what-it-played).
    *
@@ -717,12 +728,12 @@ export class Engine {
       // so its one note-off still ends its hold.
       if (held) {
         held.holders.add(source);
-        for (const n of held.notes) this.playNote(n, velocity);
+        for (const n of held.notes) this.pressKey(n, velocity);
         return;
       }
       const notes = this.scale.chord(note);
       this.heldIn.set(note, { notes, holders: new Set([source]) });
-      for (const n of notes) this.playNote(n, velocity);
+      for (const n of notes) this.pressKey(n, velocity);
       return;
     }
     // Another source still holds the key: it keeps sounding until the last lets
@@ -742,7 +753,7 @@ export class Engine {
     // MIDI message, or a key held across a panic) — otherwise the map always hits.
     const notes = played ?? [this.scale.get(note)];
     this.heldIn.delete(note);
-    for (const n of notes) this.releaseNote(n);
+    this.releaseKeys(notes);
   }
 
   /**
@@ -760,7 +771,9 @@ export class Engine {
   setArpEnabled(on: boolean): void {
     if (this.arp.passthroughSuppressed === on) return;
     if (on) {
-      for (const { notes } of this.heldIn.values()) for (const n of notes) this.releaseNote(n);
+      // One batch, so a mono stack falls back to nothing on the way out
+      // (voicing.md REQ-mono-keys-fall-back-by-priority).
+      this.releaseKeys([...this.heldIn.values()].flatMap(({ notes }) => notes));
       this.heldIn.clear();
       this.arp.setEnabled(true);
       return;
@@ -770,7 +783,7 @@ export class Engine {
       if (this.heldIn.has(note)) continue;
       const notes = this.scale.chord(note);
       this.heldIn.set(note, { notes, holders: new Set(holders) });
-      for (const n of notes) this.playNote(n, velocity);
+      for (const n of notes) this.pressKey(n, velocity);
     }
   }
 

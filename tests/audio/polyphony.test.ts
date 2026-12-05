@@ -472,4 +472,138 @@ describe('Polyphony', () => {
       expect(strikes(voices[1]!)).toEqual([true]);
     });
   });
+
+  describe('mono keys fall back by priority (voicing.md REQ-mono-keys-fall-back-by-priority)', () => {
+    /** The notes voice 0 was struck or moved to, in order. */
+    const played = (v: ReturnType<typeof fakeVoice>) => v.noteOn.mock.calls.map((c) => c[0]);
+    const mono = (priority = 0) => {
+      const b = build();
+      b.poly.setPoly(false);
+      b.poly.setPriority(priority);
+      return b;
+    };
+
+    it('LAST: releasing the newest key falls back to the held one, at its own velocity', () => {
+      const { voices, poly } = mono();
+      poly.pressKey(48, 0.5);
+      poly.pressKey(52, 0.9);
+      poly.releaseKeys([52]);
+      expect(played(voices[0]!)).toEqual([48, 52, 48]);
+      expect(voices[0]!.noteOn.mock.calls[2]![1]).toBe(0.5);
+      expect(voices[0]!.noteOff).not.toHaveBeenCalled();
+      poly.releaseKeys([48]);
+      expect(voices[0]!.noteOff).toHaveBeenCalledTimes(1);
+    });
+
+    it('LOW: a higher key stays silent until the lower one lets go', () => {
+      const { voices, poly } = mono(1);
+      poly.pressKey(48, 0.8);
+      poly.pressKey(52, 0.8);
+      expect(played(voices[0]!)).toEqual([48]);
+      poly.pressKey(45, 0.8); // lower: it wins at once
+      expect(played(voices[0]!)).toEqual([48, 45]);
+      poly.releaseKeys([45]);
+      poly.releaseKeys([48]);
+      expect(played(voices[0]!)).toEqual([48, 45, 48, 52]);
+    });
+
+    it('HIGH: the highest held key sounds, and falls back downward', () => {
+      const { voices, poly } = mono(2);
+      poly.pressKey(52, 0.8);
+      poly.pressKey(48, 0.8);
+      expect(played(voices[0]!)).toEqual([52]);
+      poly.releaseKeys([52]);
+      expect(played(voices[0]!)).toEqual([52, 48]);
+    });
+
+    it('releasing a key that is not sounding changes nothing', () => {
+      const { voices, poly } = mono();
+      poly.pressKey(48, 0.8);
+      poly.pressKey(52, 0.8);
+      poly.releaseKeys([48]);
+      expect(played(voices[0]!)).toEqual([48, 52]);
+      expect(voices[0]!.noteOff).not.toHaveBeenCalled();
+    });
+
+    it('a re-pressed winning key re-strikes, as a plain note-on did', () => {
+      const { voices, poly } = mono(1);
+      poly.pressKey(48, 0.8);
+      poly.pressKey(48, 0.6);
+      expect(played(voices[0]!)).toEqual([48, 48]);
+    });
+
+    it('re-sounds the winner when another note took its voice', () => {
+      const { voices, poly } = mono(1);
+      poly.pressKey(48, 0.8);
+      poly.playNote(60, 0.8, 0.1); // a sequenced note on the mono voice
+      poly.pressKey(52, 0.8);      // loses to 48, which no longer sounds
+      expect(played(voices[0]!)).toEqual([48, 60, 48]);
+    });
+
+    it('a fallback under SINGLE continues the running envelopes, with no level glide', () => {
+      const { voices, poly } = mono();
+      poly.setSingleTrigger('amp', true);
+      poly.setSingleTrigger('fil', true);
+      poly.pressKey(48, 0.8);
+      poly.pressKey(52, 0.8);
+      poly.releaseKeys([52]);
+      expect(strikes(voices[0]!)).toEqual([true, false, false]);
+      expect(sweeps(voices[0]!)).toEqual([true, false, false]);
+      const glide = (voices[0]!.noteOn.mock.calls[2] as unknown as [number, number, number, { levelGlide?: number }])[3].levelGlide;
+      expect(glide).toBeUndefined();
+    });
+
+    it('a fallback under MULTI re-strikes both envelopes (REQ-a-fallback-obeys-the-trigger-switches)', () => {
+      const { voices, poly } = mono();
+      poly.pressKey(48, 0.8);
+      poly.pressKey(52, 0.8);
+      poly.releaseKeys([52]);
+      expect(strikes(voices[0]!)).toEqual([true, true, true]);
+      expect(sweeps(voices[0]!)).toEqual([true, true, true]);
+    });
+
+    it('releasing every key in one batch falls back to nothing', () => {
+      const { voices, poly } = mono();
+      poly.pressKey(48, 0.8);
+      poly.pressKey(52, 0.8);
+      poly.releaseKeys([48, 52]);
+      expect(played(voices[0]!)).toEqual([48, 52]);
+      expect(voices[0]!.noteOff).toHaveBeenCalledTimes(1);
+    });
+
+    it('a note the stack never held is released as any note is', () => {
+      const { voices, poly } = mono();
+      poly.playNote(48, 0.8, 0);
+      poly.releaseKeys([48]);
+      expect(voices[0]!.noteOff).toHaveBeenCalledTimes(1);
+    });
+
+    it('sequenced notes never enter the stack', () => {
+      const { voices, poly } = mono(1);
+      poly.pressKey(48, 0.8);
+      poly.playNote(52, 0.8, 0.1); // the sequencer, over a held lower key
+      expect(played(voices[0]!)).toEqual([48, 52]);
+    });
+
+    it('killAll forgets the stack', () => {
+      const { voices, poly } = mono();
+      poly.pressKey(48, 0.8);
+      poly.pressKey(52, 0.8);
+      poly.killAll();
+      poly.releaseKeys([52]);
+      expect(played(voices[0]!)).toEqual([48, 52]);
+    });
+
+    it('is ignored in poly, where every key has its own voice', () => {
+      const { voices, poly } = build();
+      poly.setPriority(1);
+      poly.pressKey(48, 0.8);
+      poly.pressKey(52, 0.8);
+      expect(played(voices[0]!)).toEqual([48]);
+      expect(played(voices[1]!)).toEqual([52]);
+      poly.releaseKeys([52]);
+      expect(voices[1]!.noteOff).toHaveBeenCalledTimes(1);
+      expect(played(voices[0]!)).toEqual([48]);
+    });
+  });
 });

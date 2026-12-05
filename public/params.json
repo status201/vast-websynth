@@ -2,7 +2,7 @@
   "format": "websynth-params",
   "version": 1,
   "songVersion": 9,
-  "count": 516,
+  "count": 517,
   "params": [
     {
       "id": "voicing.mode",
@@ -15,6 +15,20 @@
       "labels": [
         "mono",
         "poly"
+      ]
+    },
+    {
+      "id": "voicing.priority",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "patch": true,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "last",
+        "low",
+        "high"
       ]
     },
     {

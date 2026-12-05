@@ -3,7 +3,7 @@
 ```yaml
 id: voicing
 status: implemented
-version: 15
+version: 16
 owner: core
 related:
   - architecture
@@ -23,7 +23,7 @@ source:
   - src/audio/oscillator.ts    # Osc.setFrequency: the anchored glide
   - src/state/params.ts
   - src/ui/shell/header.ts           # the VOICE segmented
-  - src/ui/panels/synth-panels.ts    # UNI (unison) + GLIDE + the AMP ENV trigger switch
+  - src/ui/panels/synth-panels.ts    # UNI (unison) + PRIORITY + GLIDE + the AMP ENV trigger switch
   - src/ui/shell/bottom.ts           # pitch-bend + transpose strips
   - src/audio/transport/note-output.ts  # NoteOptions.legatoFrom
 ```
@@ -131,9 +131,9 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   entry is dropped. The invariant: *a voice appears in at most one `heldNotes`
   entry*. Without it, releasing the robbed note stops the thief. **Mono is not
   exempt**: in mono every note plays `voices[0..count-1]`, so `evictVoice` runs
-  there too, leaving one entry, the newest note. That is last-note priority
-  without fallback: releasing the newest key while an older one is held leaves
-  silence. Fallback is a feature (last / low / high priority), not this rule.
+  there too, leaving one entry, the newest note. Which held key that note belongs
+  to, and what sounds when it is let go, is not this rule's business: that is
+  note priority (REQ-mono-keys-fall-back-by-priority).
   A note never steals a voice it has just taken for another of its own unison copies,
   and of voices struck at the same time the one taken longest ago goes first. So a
   chord too big for the pool keeps its last notes whole. This is not refcounting. The map is keyed by
@@ -175,8 +175,40 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   its level is a new strike, one that only re-sweeps its filter is not. A re-swept
   filter takes the new note's velocity for its depth (envelopes.md
   REQ-filter-env-follows-velocity).
+- **REQ-mono-keys-fall-back-by-priority** — In mono, the keys held through the
+  passthrough (on-screen and computer keys, MIDI: everything `Engine.handleNote`
+  plays) form a stack, and `voicing.priority` picks which of them sounds:
+  **LAST** (0, default) the newest, **LOW** (1) the lowest sounded note, **HIGH**
+  (2) the highest; a tie on pitch goes to the newer key. A press sounds the winner
+  when the winner is the pressed key (so a re-pressed key re-strikes, as before) or
+  when the winner is not sounding; a key that loses under LOW or HIGH stays silent
+  until it wins. Releasing the **sounding** key **falls back** to the new winner, at
+  the velocity that key was pressed with; releasing the last key releases the note;
+  releasing a key that is not sounding changes nothing. That is how every mono
+  hardware synth plays, and leads and basslines are played that way: before this,
+  releasing the newest key while an older one was held left silence.
+  **Only keys enter the stack.** The sequencer and the arpeggiator schedule each
+  release when they schedule the note (`releaseNote(n, gateEnd)`), so at call time
+  nothing of theirs is "held", and a priority that could refuse a sequenced note
+  would break the pattern. They play exactly as before, which is also why the
+  default LAST, though it changes how a mono patch answers overlapping keys, changes
+  no song, demo or render (ADR-006: the stored sound is untouched; the old behaviour
+  was the defect). A key held by the MIDI sustain pedal is still held, since the
+  pedal defers its note-off ([midi-input](midi-input.md)). A priority change applies
+  from the next key event; `killAll` (Panic, a mode switch) forgets the stack;
+  POLY ignores the param. The stack is keyed by sounded note, so two keys that
+  quantize onto one note share an entry, the quirk
+  REQ-passthrough-remembers-what-it-played already accepts. Handing the held keys
+  to the arp releases them as **one** batch, so no fallback sounds on the way out.
+- **REQ-a-fallback-obeys-the-trigger-switches** — A fallback is a note arriving
+  while another is still sounding, so it plays through the same mono path as any
+  overlapping note: **Single** continues it on the running envelope (no re-strike,
+  and no level glide: it keeps the first strike's level), **Multi** re-strikes it,
+  and glide **LEGATO** glides to it (REQ-single-trigger-legatos-a-mono-line). The
+  old note is never released first, which would make every fallback a fresh strike.
 - **REQ-the-trigger-switches-dim-in-poly** — While `voicing.mode` is POLY both
-  MULTI | SINGLE switches are **dimmed** (opacity 0.45, the `Knob` disabled look) and
+  MULTI | SINGLE switches, and the LAST | LOW | HIGH priority switch in SUB / UNI's
+  bottom zone, are **dimmed** (opacity 0.45, the `Knob` disabled look) and
   take no clicks, with a tooltip saying they are Mono only. They keep their place
   rather than hiding, as SHAPE does under GROWL (filter-models.md
   REQ-shape-is-scream-only, ADR-014): the switch reads as "not in play in this mode",
@@ -191,6 +223,7 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
 
 ```yaml
 voicing.mode:      { discrete, labels: VOICING_LABELS, range: 0..1, default: 1 }
+voicing.priority:  { discrete, labels: NOTE_PRIORITY_LABELS, range: 0..2, default: 0 }  # last; append-only
 unison.voices:     { discrete, labels: UNISON_LABELS, range: 1..4, default: 1 }   # no-op default
 unison.detune:     { range: 0..50, default: 12, unit: cents }
 mixer.glide:       { range: 0..1, default: 0, format: ms }
@@ -207,6 +240,7 @@ keyboard.transpose:{ discrete, range: -2..2, default: 0 }
 ```yaml
 engine (subscribeParams → bindVoiceParams, engine-params.ts) -> Polyphony setters (poly/unison/glide/drift live there):
   voicing.mode  -> polyphony.setPoly(v >= 0.5)        # kills all voices on change
+  voicing.priority -> polyphony.setPriority(x)        # mono key stack only
   unison.voices -> polyphony.setUnisonCount(x)        # max(1, round(x))
   unison.detune -> polyphony.setUnisonDetune(x)
   mixer.glide   -> all((v, x) => v.setGlide(x))        # per-voice
@@ -215,12 +249,14 @@ engine (subscribeParams → bindVoiceParams, engine-params.ts) -> Polyphony sett
   env.fil.trigger -> polyphony.setSingleTrigger('fil', v >= 0.5)
   analog.drift  -> polyphony.setDrift(x)               # drift source owned by Polyphony
   master.pitchBend -> rampTo(this.pitchBend.offset, x * PITCH_BEND_RANGE_CENTS, FAST)
-note flow: bus.onNote -> Engine.playNote/ releaseNote -> Polyphony (unless passthroughSuppressed)
-ui: src/ui/shell/header.ts (VOICE), src/ui/panels/synth-panels.ts (UNI, GLIDE, and a
+note flow: bus.onNote -> Engine.handleNote -> Engine.pressKey / releaseKeys -> Polyphony (unless passthroughSuppressed)
+  sequencer / arp -> Engine.playNote / releaseNote -> Polyphony (never the key stack)
+ui: src/ui/shell/header.ts (VOICE), src/ui/panels/synth-panels.ts (UNI, a LAST | LOW | HIGH
+  Segmented in SUB / UNI's bottom zone (seg-voicing.priority), GLIDE, and a
   MULTI | SINGLE Segmented in the top zone of AMP ENV (seg-env.amp.trigger) and of
   FILTER ENV (seg-env.fil.trigger)), src/ui/shell/bottom.ts (pitch-bend + transpose)
-  gestures (ADR-014) for the trigger switches: click a segment; no drag, wheel or long-press;
-  in POLY none at all (dimmed, REQ-the-trigger-switches-dim-in-poly)
+  gestures (ADR-014) for the trigger and priority switches: click a segment; no drag, wheel
+  or long-press; in POLY none at all (dimmed, REQ-the-trigger-switches-dim-in-poly)
 ```
 
 ### Contract
@@ -229,6 +265,11 @@ ui: src/ui/shell/header.ts (VOICE), src/ui/panels/synth-panels.ts (UNI, GLIDE, a
 Polyphony:                       # src/audio/polyphony.ts
   playNote(note, velocity, when?, opts?)   # opts.legatoFrom continues that held note
   setSingleTrigger(env: 'amp' | 'fil', on)  # single-trigger per envelope (mono only)
+  setPriority(index)                         # NOTE_PRIORITY_LABELS index (mono only)
+  pressKey(note, velocity)                   # a held key: mono goes through the priority stack,
+                                             #   poly is playNote
+  releaseKeys(notes)                         # let go of keys at once; mono falls back at most once,
+                                             #   poly (and an untracked note) is releaseNote
 Voice.noteOn(note, velocity, when, opts?: VoiceNoteOptions)  # opts.retriggerAmp = false: amp envelope runs on,
                                            #   velocity source and noteOnAt untouched
                                            # opts.retriggerFil = false: filter envelope runs on
@@ -397,12 +438,54 @@ Scenario: Each envelope keeps its own trigger (REQ-single-trigger-legatos-a-mono
   Then E3 re-sweeps the filter envelope but leaves the amp envelope running
 # pinned by: tests/audio/polyphony.test.ts
 
+Scenario: Releasing the newest key falls back to the one still held (REQ-mono-keys-fall-back-by-priority)
+  Given voicing.mode is mono and voicing.priority is last
+  And the user holds C3 at velocity 0.5, then E3 over it
+  When the user releases E3
+  Then C3 sounds again, at velocity 0.5
+  And releasing C3 then stops it
+# pinned by: tests/audio/polyphony.test.ts
+
+Scenario: Low and high priority keep the lowest or highest key sounding (REQ-mono-keys-fall-back-by-priority)
+  Given voicing.mode is mono and voicing.priority is low
+  When the user holds C3, then E3 over it
+  Then E3 does not sound and C3 keeps sounding
+  And releasing C3 sounds E3
+  And with voicing.priority high the same keys keep E3 and fall back to C3
+# pinned by: tests/audio/polyphony.test.ts
+
+Scenario: Releasing a key that is not sounding changes nothing (REQ-mono-keys-fall-back-by-priority, edge)
+  Given voicing.mode is mono, C3 then E3 are held and E3 is sounding
+  When the user releases C3
+  Then no voice is struck or released, and E3 sounds on
+# pinned by: tests/audio/polyphony.test.ts
+
+Scenario: Sequenced and arp notes never enter the key stack (REQ-mono-keys-fall-back-by-priority, back-compat)
+  Given voicing.mode is mono and voicing.priority is low
+  When the sequencer plays E3 over a held C3 key
+  Then E3 sounds, as it did before priority existed
+  And Poly ignores voicing.priority, playing every key
+# pinned by: tests/audio/polyphony.test.ts
+
+Scenario: Handing the held keys to the arp releases them without a fallback (REQ-mono-keys-fall-back-by-priority, edge)
+  Given voicing.mode is mono and C3 and E3 are held through the passthrough
+  When the arpeggiator is switched on
+  Then both keys are released in one batch and nothing is struck
+# pinned by: tests/audio/polyphony.test.ts, tests/audio/engine-scale.test.ts
+
+Scenario: A fallback follows the trigger switches (REQ-a-fallback-obeys-the-trigger-switches)
+  Given voicing.mode is mono and C3 then E3 are held
+  When E3 is released with env.amp.trigger and env.fil.trigger single
+  Then C3 is played on the running envelopes, with neither retriggered and no level glide
+  And with both multi it re-strikes both envelopes
+# pinned by: tests/audio/polyphony.test.ts
+
 Scenario: The trigger switches dim in Poly and come back in Mono (REQ-the-trigger-switches-dim-in-poly)
   Given env.amp.trigger is single and voicing.mode is poly
-  Then both MULTI | SINGLE switches are dimmed, their buttons disabled and titled Mono only
+  Then both MULTI | SINGLE switches and the priority switch are dimmed, their buttons disabled and titled Mono only
   And a click on one changes nothing
   When voicing.mode becomes mono
-  Then both are enabled again and AMP ENV still reads SINGLE
+  Then all three are enabled again and AMP ENV still reads SINGLE
 # pinned by: tests/ui/segmented.test.ts, tests/ui/synth-panels-trigger.test.ts
 
 Scenario: Glide defaults reproduce legacy behaviour (backward compat, edge)
@@ -435,7 +518,9 @@ Scenario: A key held as the arp comes on still releases (REQ-passthrough-remembe
 - **By ear** (ADR-010): voice stealing with a nine-note chord released
   oldest-first, `npm run bench:audio -- --stagger 0.7`
   ([verify-audio-by-ear](../recipes/verify-audio-by-ear.md); a chord released at
-  once cannot expose an allocation bug). The anchored glide is pinned by the suite
+  once cannot expose an allocation bug). Note priority is heard live, on a mono
+  lead in Firefox and Chrome: each priority's fallback, Single against Multi, and
+  glide LEGATO. The anchored glide is pinned by the suite
   and was A/B'd on Blink; the **Gecko** correction is still owed a Firefox listen.
 - **Audio-thread cost**: `npm run bench:perf` (Blink tracing) for
   REQ-an-idle-voice-is-unplugged — compare `--name` runs before and after.
@@ -443,5 +528,3 @@ Scenario: A key held as the arp comes on still releases (REQ-passthrough-remembe
 ## Open questions / future
 
 - New voice params keep **no-op defaults** ([add-a-parameter](../recipes/add-a-parameter.md)).
-- Mono note priority with fallback (last / low / high) is unbuilt. With it, Single
-  trigger would also continue (not re-strike) the note a released key falls back to. (issue #159)

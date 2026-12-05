@@ -1,6 +1,6 @@
 import type { ParamBus } from '../../state/params';
 import {
-  WAVE_LABELS, GLIDE_MODE_LABELS, ENV_TRIGGER_LABELS, OSC_SYNC_LABELS,
+  WAVE_LABELS, GLIDE_MODE_LABELS, ENV_TRIGGER_LABELS, OSC_SYNC_LABELS, NOTE_PRIORITY_LABELS,
 } from '../../state/params';
 import { Knob } from '../components/knob';
 import { Segmented } from '../components/segmented';
@@ -30,6 +30,9 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
   // POLY, not hidden, like a FILTER knob a model ignores (voicing.md REQ-the-trigger-switches-dim-in-poly).
   const ampTrigger = new Segmented(bus, 'env.amp.trigger', ENV_TRIGGER_LABELS);
   const filTrigger = new Segmented(bus, 'env.fil.trigger', ENV_TRIGGER_LABELS);
+  // Mono note priority, beside unison: both decide how keys become voices
+  // (voicing.md REQ-mono-keys-fall-back-by-priority); dimmed in POLY with the triggers.
+  const priority = new Segmented(bus, 'voicing.priority', NOTE_PRIORITY_LABELS);
 
   const main = document.createElement('div');
   main.className = synthStyles.main!;
@@ -83,6 +86,7 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
         knob('unison.voices', 'UNI'),
         knob('unison.detune', 'SPRD'),
       ], panelStyles.quad!)],
+      bottom: priority.el,
     });
   }, 'subuni', 'osc'));
 
@@ -159,6 +163,7 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
     const why = 'Mono only: choose MONO in the header to use single trigger';
     ampTrigger.setDisabled(poly, why);
     filTrigger.setDisabled(poly, why);
+    priority.setDisabled(poly, 'Mono only: choose MONO in the header to use note priority');
   });
 
   // Two LFOs behind a tab strip, so the pair costs one grid column, not two

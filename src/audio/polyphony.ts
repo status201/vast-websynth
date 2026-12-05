@@ -24,6 +24,13 @@ export class Polyphony {
   private glideMode = 1; // 0 off · 1 always · 2 legato
   /** Per envelope: single-trigger (true) or multi — mono only (voicing.md REQ-single-trigger-legatos-a-mono-line). */
   private readonly singleTrigger = { amp: false, fil: false };
+  /** `voicing.priority`: 0 last · 1 low · 2 high — mono keys only (voicing.md REQ-mono-keys-fall-back-by-priority). */
+  private priority = 0;
+  /** Mono: the keys held through the passthrough, by sounded note → the press that holds it. */
+  private readonly keys = new Map<number, { velocity: number; seq: number }>();
+  private keySeq = 0;
+  /** The key the stack last sounded; null when none has. */
+  private keySounding: number | null = null;
   private readonly heldNotes = new Map<number, Voice[]>();
   /** Voices notes have taken, longest ago first: the order a tie on time is stolen in. */
   private readonly byTaken = new Set<Voice>();
@@ -62,6 +69,7 @@ export class Polyphony {
   setUnisonDetune(cents: number): void { this.unisonDetune = cents; }
   setGlideMode(mode: number): void { this.glideMode = Math.round(mode); }
   setSingleTrigger(env: 'amp' | 'fil', on: boolean): void { this.singleTrigger[env] = on; }
+  setPriority(index: number): void { this.priority = Math.round(index); }
   setDrift(amount: number): void {
     this.driftAmount = amount;
     this.driftFeed.set(amount > 0);
@@ -214,11 +222,88 @@ export class Polyphony {
     }
   }
 
-  /** Force-silence every voice and forget held notes (no transport change). */
+  // ---------- Held keys (the live passthrough) ----------
+
+  /**
+   * A key went down. Poly plays it; mono files it in the key stack and sounds
+   * whichever key `voicing.priority` picks (voicing.md REQ-mono-keys-fall-back-by-priority).
+   * The pressed key, when it wins, always sounds — so a re-press re-strikes as a
+   * plain note-on would. A key that loses sounds nothing, unless the winner has
+   * lost its voice to some other note and must be sounded again.
+   *
+   * Only keys come through here: the sequencer and the arp release each note as
+   * they schedule it, so a stack of theirs would hold nothing true.
+   */
+  pressKey(note: number, velocity: number): void {
+    if (this.polyMode) {
+      this.playNote(note, velocity);
+      return;
+    }
+    this.keys.set(note, { velocity, seq: ++this.keySeq });
+    const winner = this.keyWinner()!;
+    if (winner === note || !this.keyIsSounding(winner)) this.soundKey(winner);
+  }
+
+  /**
+   * Keys went up, all at once. In mono, losing the sounding key falls back to the
+   * new winner — played over the old note rather than after releasing it, so the
+   * mono path treats it as an overlap and the trigger switches and LEGATO glide
+   * decide how it lands (REQ-a-fallback-obeys-the-trigger-switches). A batch falls
+   * back at most once, so handing every key to the arp sounds nothing on the way
+   * out. A note the stack never held (poly, a stuck MIDI note-off) is released as
+   * any note is.
+   */
+  releaseKeys(notes: readonly number[]): void {
+    if (this.polyMode) {
+      for (const n of notes) this.releaseNote(n);
+      return;
+    }
+    let lostSounding = false;
+    for (const n of notes) {
+      if (!this.keys.delete(n)) this.releaseNote(n);
+      else if (n === this.keySounding) lostSounding = true;
+    }
+    if (!lostSounding) return;
+    const winner = this.keyWinner();
+    if (winner !== null) {
+      this.soundKey(winner);
+      return;
+    }
+    const last = this.keySounding!;
+    this.keySounding = null;
+    this.releaseNote(last);
+  }
+
+  /** The held key `voicing.priority` sounds, or null with none held. The stack is
+   *  keyed by note, so two entries never tie on pitch. */
+  private keyWinner(): number | null {
+    let best: number | null = null;
+    let bestSeq = -1;
+    for (const [note, { seq }] of this.keys) {
+      const wins = best === null
+        || (this.priority === 1 ? note < best : this.priority === 2 ? note > best : seq > bestSeq);
+      if (wins) { best = note; bestSeq = seq; }
+    }
+    return best;
+  }
+
+  private keyIsSounding(note: number): boolean {
+    return this.keySounding === note && this.heldNotes.has(note);
+  }
+
+  /** Sound a held key at the velocity it was pressed with. */
+  private soundKey(note: number): void {
+    this.keySounding = note;
+    this.playNote(note, this.keys.get(note)!.velocity);
+  }
+
+  /** Force-silence every voice and forget held notes and keys (no transport change). */
   killAll(): void {
     const t = this.ctx.currentTime;
     for (const v of this.voices) v.kill(t);
     this.heldNotes.clear();
+    this.keys.clear();
+    this.keySounding = null;
   }
 
   // ---------- Internals ----------
