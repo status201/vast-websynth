@@ -113,8 +113,8 @@ leave out.
     kept first, then new notes before held ones, higher first.
   - A held note that loses its track is **cut** (it ends on the cell before), and
     a new note that gets no track is **dropped**. The report counts both.
-  - Two onsets of one pitch in one cell are one note: the longer, at the louder
-    velocity.
+  - Onsets of one pitch less than ⅛ of a cell apart are one note: the longer, at
+    the louder velocity. A faster run is a roll (REQ-a-roll-is-a-ratchet).
 - **REQ-drum-notes-map-to-rows** — Channel 10's notes go to drum rows by
   `gmDrum(note).websynth`:
   - A track key (`kick`, `snare`, `chat`, `ohat`, `ltom`, `mtom`, `htom`, `clap`)
@@ -123,11 +123,26 @@ leave out.
     first, and sets that row's `drum.t{i}.model`.
   - A note with no websynth equivalent (`null`), or a voice with no free row left,
     is not played. The report names it with its GM name and count.
-  - Two hits on one row in one cell are one hit, at the louder velocity.
+  - Hits on one row less than ⅛ of a cell apart are one hit, at the louder
+    velocity (a flam, or two GM notes that share a row). A faster run is a roll
+    (REQ-a-roll-is-a-ratchet).
+- **REQ-a-roll-is-a-ratchet** — A **roll** is a run of onsets, of one drum row
+  or one seq pitch, each at most ¾ of a cell after the last. It is written as
+  ratchets, not dropped:
+  - `per = round(1 / gap)`, from the run's median gap and clamped to
+    `2..MAX_RATCHET`, sub-hits go on each cell;
+  - the cells are consecutive, from the run's first cell, and every one takes the
+    first onset's micro;
+  - each cell takes the next `per` onsets as its ratchet, and the last cell takes
+    whatever is left;
+  - a seq roll's gate is the notes' average share of a sub-hit.
+
+  An even roll whose rate divides the cell (32nds or 64ths at 1/16) lands exactly.
+  Other rolls keep their count and their span, not their spacing.
 - **REQ-pages-fold-into-at-most-sixteen-banks** — Each machine's pages are grouped
   into banks by content:
-  - **Grouping key.** Seq pages compare on (track, cell, micro, pitch) and drum
-    pages on (row, cell, micro). Velocity and gate are not compared, the same
+  - **Grouping key.** Seq pages compare on (track, cell, micro, pitch, ratchet)
+    and drum pages on (row, cell, micro, ratchet). Velocity and gate are not compared, the same
     "onsets and pitches" rule as [midi-file-reader](midi-file-reader.md)
     REQ-repeats-are-grouped.
   - **Transposes.** A seq page that equals a group up to a shift of every pitch
@@ -265,6 +280,13 @@ Scenario: A six-note chord keeps its top and bass (REQ-four-tracks-hold-the-top-
   And the report counts two dropped notes
 # pinned by: tests/state/midi-draft.test.ts
 
+Scenario: A roll is a ratchet (REQ-a-roll-is-a-ratchet)
+  Given a four-stroke 32nd-note snare roll on channel 10
+  Then the snare row has ratchet 2 on two consecutive cells
+  And four 64th notes are one cell at ratchet 4, and two hits two ticks apart are one hit
+  And a repeated 32nd note on the synth is one step at ratchet 2
+# pinned by: tests/state/midi-draft.test.ts
+
 Scenario: A transposed repeat shares a bank (REQ-pages-fold-into-at-most-sixteen-banks)
   Given bar 2 equals bar 1 a fourth higher
   Then both play bank A and the chain is "A A+5"
@@ -329,5 +351,5 @@ Scenario: Importing a .mid lands a song that Undo takes back (REQ-an-import-land
 
 - `.mid` in the installed PWA's `file_handlers` (the `launchQueue` door).
 - Choosing a sound from the GM program (a factory preset per GM family).
-- Ratchets for rolls finer than the lane's cell; keeping tempo and meter changes.
+- Keeping tempo and meter changes.
 - An MCP `draft_midi` tool over `draftMidiSong`, so an agent starts from the draft.

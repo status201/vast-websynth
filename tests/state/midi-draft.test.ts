@@ -22,7 +22,7 @@ function file(bytes: Uint8Array): MidiFile {
 const draft = (bytes: Uint8Array, opts: Partial<MidiDraftOptions> = {}) =>
   draftMidiSong(file(bytes), { name: 'Test', synthChannels: [1], drums: false, patch: {}, ...opts });
 
-type Entry = { note: number; velocity: number; gate: number; tie?: boolean; micro?: number } | null;
+type Entry = { note: number; velocity: number; gate: number; tie?: boolean; micro?: number; ratchet?: number } | null;
 /** One distinct onset shape per bar: an always-on cell plus the bits of `b` over `cells`. */
 function shapes(count: number, cells: (bit: number) => number, unit: number, always = 0): [number, number, number][] {
   const out: [number, number, number][] = [];
@@ -155,6 +155,31 @@ describe('drums (REQ-drum-notes-map-to-rows)', () => {
     expect(report.drumMap.find((d) => d.note === 49)).toMatchObject({ name: 'Crash Cymbal 1', target: null });
     expect(report.drumMap.find((d) => d.note === 63)!.target).toMatch(/^Conga/);
     expect(song.seq).toBeUndefined();
+  });
+});
+
+describe('rolls (REQ-a-roll-is-a-ratchet)', () => {
+  const drums = (notes: [number, number, number, number][]) =>
+    draft(notesFile(notes), { synthChannels: [], drums: true }).song.drums as Record<string, unknown[]>[];
+
+  it('writes a 32nd-note snare roll as ratchet 2 on consecutive cells', () => {
+    const roll = [0, 12, 24, 36].map((t): [number, number, number, number] => [t, 6, 38, 9]);
+    expect(drums(roll)[0]!.snare).toEqual([
+      { step: 0, velocity: 0.79, ratchet: 2 },
+      { step: 1, velocity: 0.79, ratchet: 2 },
+    ]);
+  });
+
+  it('packs four 64th notes into one cell, and keeps a flam one hit', () => {
+    const four = [0, 6, 12, 18].map((t): [number, number, number, number] => [t, 3, 38, 9]);
+    expect(drums(four)[0]!.snare).toEqual([{ step: 0, velocity: 0.79, ratchet: 4 }]);
+    // Two ticks apart (1/12 of a cell) is one stroke, not a roll.
+    expect(drums([[0, 6, 38, 9], [2, 6, 38, 9]])[0]!.snare).toEqual([{ step: 0, velocity: 0.79 }]);
+  });
+
+  it('ratchets a repeated note on the synth, gated at its share of each sub-hit', () => {
+    const { song } = draft(notesFile([[0, 12, 60], [12, 12, 60], [4 * S, S, 62]]));
+    expect((song.seq as Entry[][])[0]![0]).toEqual({ note: 60, velocity: 0.79, gate: 1, ratchet: 2 });
   });
 });
 

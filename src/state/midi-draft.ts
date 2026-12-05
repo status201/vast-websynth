@@ -10,7 +10,7 @@
 import type { MidiFile, MidiNote } from './midi-file';
 import { gmDrum } from './gm-names';
 import { LANE_RATES, MIN_BEATS, MAX_BEATS, GRID_CELLS } from './meter';
-import { MAX_CHAIN_STEPS, MAX_CHAIN_TRANSPOSE, MICRO_UNITS } from './limits';
+import { MAX_CHAIN_STEPS, MAX_CHAIN_TRANSPOSE, MICRO_UNITS, MAX_RATCHET } from './limits';
 import { MAX_BANK_COUNT, BANK_LABELS, SEQ_TRACK_COUNT, DRUM_TRACK_COUNT } from './pattern-model';
 import { DRUM_MODEL_LABELS, DRUM_TRACK_LABELS } from './params';
 import { AUTHOR_FORMAT, AUTHOR_VERSION } from './song-author-format';
@@ -73,6 +73,10 @@ const DRUM_KEYS = ['kick', 'snare', 'chat', 'ohat', 'ltom', 'mtom', 'htom', 'cla
 /** Straight lane rates, finest first (REQ-each-machine-picks-its-own-rate-and-page). */
 const STRAIGHT_RATES = ['1/32', '1/16', '1/8', '1/4'].map((l) => LANE_RATES.findIndex((r) => r.label === l));
 const MIN_GATE = 0.1;
+/** Onsets closer than this (in cells) are one onset, not a roll (REQ-a-roll-is-a-ratchet). */
+const ROLL_GAP = 1 / 8;
+/** Onsets at most this far apart (in cells) are a roll; a looser run is separate notes. */
+const ROLL_MAX_GAP = 3 / 4;
 
 const round = (x: number, places: number): number => {
   const f = 10 ** places;
@@ -99,16 +103,22 @@ function songMeter(num: number, den: number): SongMeter | null {
 /** One note on a lane: an absolute cell from the song start, its micro and its length in cells. */
 interface Placed {
   cell: number;
+  /** The exact position in cells, before rounding. */
+  pos: number;
   micro: number;
   cells: number;
   note: number;
   velocity: number;
+  /** Set when a roll packs several onsets into this cell (REQ-a-roll-is-a-ratchet). */
+  ratchet?: number;
+  /** The drum row, for drum notes. */
+  row?: number;
 }
 
 /** A seq step as the dialect writes it. */
-interface SeqEntry { note: number; velocity: number; gate: number; tie?: true; micro?: number }
+interface SeqEntry { note: number; velocity: number; gate: number; tie?: true; micro?: number; ratchet?: number }
 /** A drum hit as the dialect writes it. */
-interface DrumHit { step: number; velocity: number; micro?: number }
+interface DrumHit { step: number; velocity: number; micro?: number; ratchet?: number }
 
 interface SeqPage { kind: 'seq'; tracks: (SeqEntry | null)[][]; low: number; high: number }
 interface DrumPage { kind: 'drum'; rows: DrumHit[][] }
@@ -152,6 +162,7 @@ function place(notes: MidiNote[], start: number, rate: number, ppq: number): Pla
     const cell = Math.round(pos);
     return {
       cell,
+      pos,
       micro: microExact ? Math.round((pos - cell) * MICRO_UNITS) : 0,
       cells: (n.dur * f.num) / f.den,
       note: n.note,
@@ -162,27 +173,91 @@ function place(notes: MidiNote[], start: number, rate: number, ppq: number): Pla
 
 interface SeqCounts { cut: number; dropped: number }
 
+/** Notes of one pitch (or drum row) left on one cell: the longest, at the loudest velocity. */
+function mergeCell(list: Placed[]): Placed {
+  const first = list.reduce((a, b) => (b.pos < a.pos ? b : a));
+  // Reduced, not spread: a hostile file can stack thousands of notes on one cell.
+  return {
+    ...first,
+    velocity: list.reduce((m, p) => Math.max(m, p.velocity), 0),
+    cells: list.reduce((m, p) => Math.max(m, p.cells), 0),
+  };
+}
+
+/**
+ * Rolls → ratchets (REQ-a-roll-is-a-ratchet). Per key (a pitch, or a drum row):
+ * onsets closer than `ROLL_GAP` are one onset; a run of onsets at most
+ * `ROLL_MAX_GAP` apart is a roll, written as ratchets of `round(1 / gap)` sub-hits
+ * (2..`MAX_RATCHET`) on consecutive cells from the run's first cell and micro —
+ * exact for an even roll whose rate divides the cell.
+ */
+function rollUp(placed: Placed[], keyOf: (p: Placed) => number): Placed[] {
+  const groups = new Map<number, Placed[]>();
+  for (const p of placed) {
+    const k = keyOf(p);
+    const g = groups.get(k);
+    if (g) g.push(p);
+    else groups.set(k, [p]);
+  }
+  const out: Placed[] = [];
+  for (const group of groups.values()) {
+    group.sort((a, b) => a.pos - b.pos);
+    const onsets: Placed[] = [];
+    for (const p of group) {
+      const last = onsets[onsets.length - 1];
+      if (last && p.pos - last.pos < ROLL_GAP) onsets[onsets.length - 1] = mergeCell([last, p]);
+      else onsets.push(p);
+    }
+    for (let i = 0; i < onsets.length;) {
+      let j = i;
+      while (j + 1 < onsets.length && onsets[j + 1]!.pos - onsets[j]!.pos <= ROLL_MAX_GAP) j++;
+      if (j === i) { out.push(onsets[i++]!); continue; }
+      const run = onsets.slice(i, j + 1);
+      const gaps = run.slice(1).map((p, g) => p.pos - run[g]!.pos).sort((a, b) => a - b);
+      const per = Math.min(MAX_RATCHET, Math.max(2, Math.round(1 / gaps[gaps.length >> 1]!)));
+      const head = run[0]!;
+      for (let s = 0; s * per < run.length; s++) {
+        const chunk = run.slice(s * per, s * per + per);
+        const hit: Placed = {
+          ...chunk[0]!,
+          cell: head.cell + s,
+          micro: head.micro,
+          velocity: chunk.reduce((m, p) => Math.max(m, p.velocity), 0),
+        };
+        if (chunk.length > 1) {
+          hit.ratchet = chunk.length;
+          // Each sub-hit is 1/ratchet of the cell; its gate is the notes' share of that.
+          const avg = chunk.reduce((sum, p) => sum + p.cells, 0) / chunk.length;
+          hit.cells = Math.min(1, Math.max(MIN_GATE, round(avg * chunk.length, 3)));
+        }
+        out.push(hit);
+      }
+      i = j + 1;
+    }
+  }
+  return out;
+}
+
 /** Lay one page's notes onto the four tracks (REQ-four-tracks-hold-the-top-and-the-bass, REQ-a-long-note-is-tied). */
 function seqPage(notes: Placed[], base: number, len: number, counts: SeqCounts): SeqPage {
-  interface Held { note: number; velocity: number; micro: number; first: number; last: number; gate: number; track: number }
+  interface Held { note: number; velocity: number; micro: number; first: number; last: number; gate: number; track: number; ratchet?: number }
   const placed: Held[] = [];
   const busy: (Held | null)[] = Array(SEQ_TRACK_COUNT).fill(null);
 
-  // One note per pitch per cell: the longer, at the louder velocity.
-  const byCell = new Map<number, Map<number, Placed>>();
+  // One step per pitch per cell (mergeCell): a note, or a roll.
+  const byCell = new Map<number, Map<number, Placed[]>>();
   for (const n of notes) {
     const c = n.cell - base;
-    const cell = byCell.get(c) ?? new Map<number, Placed>();
+    const cell = byCell.get(c) ?? new Map<number, Placed[]>();
     byCell.set(c, cell);
-    const prev = cell.get(n.note);
-    cell.set(n.note, prev
-      ? { ...prev, cells: Math.max(prev.cells, n.cells), velocity: Math.max(prev.velocity, n.velocity) }
-      : n);
+    const list = cell.get(n.note);
+    if (list) list.push(n);
+    else cell.set(n.note, [n]);
   }
 
   for (const c of [...byCell.keys()].sort((a, b) => a - b)) {
     for (let t = 0; t < SEQ_TRACK_COUNT; t++) if (busy[t] && busy[t]!.last < c) busy[t] = null;
-    const onsets = [...byCell.get(c)!.values()].sort((a, b) => b.note - a.note);
+    const onsets = [...byCell.get(c)!.values()].map(mergeCell).sort((a, b) => b.note - a.note);
     const held = busy.filter((h): h is Held => h !== null);
     let keep = new Set<Placed | Held>([...held, ...onsets]);
     if (keep.size > SEQ_TRACK_COUNT) {
@@ -214,6 +289,7 @@ function seqPage(notes: Placed[], base: number, len: number, counts: SeqCounts):
       const last = Math.min(len - 1, Math.max(c, Math.ceil(end - 1e-6) - 1));
       const gate = end > len ? 1 : Math.min(1, Math.max(MIN_GATE, round(end - last, 3)));
       const h: Held = { note: o.note, velocity: o.velocity, micro: o.micro, first: c, last, gate, track };
+      if (o.ratchet) h.ratchet = o.ratchet;
       busy[track] = h;
       placed.push(h);
     }
@@ -229,20 +305,27 @@ function seqPage(notes: Placed[], base: number, len: number, counts: SeqCounts):
       const e: SeqEntry = { note: h.note, velocity: h.velocity, gate: c === h.last ? h.gate : 1 };
       if (c < h.last) e.tie = true;
       if (c === h.first && h.micro !== 0) e.micro = h.micro;
+      if (c === h.first && h.ratchet) e.ratchet = h.ratchet;
       tracks[h.track]![c] = e;
     }
   }
   return { kind: 'seq', tracks, low, high };
 }
 
-function drumPage(hits: { row: number; p: Placed }[], base: number): DrumPage {
+function drumPage(hits: Placed[], base: number): DrumPage {
   const rows: DrumHit[][] = Array.from({ length: DRUM_TRACK_COUNT }, () => []);
-  for (const { row, p } of hits) {
-    const step = p.cell - base;
-    const prev = rows[row]!.find((h) => h.step === step);
-    if (prev) { prev.velocity = Math.max(prev.velocity, p.velocity); continue; }
-    const hit: DrumHit = { step, velocity: p.velocity };
+  const cells = new Map<string, { row: number; list: Placed[] }>();
+  for (const p of hits) {
+    const key = `${p.row!}:${p.cell}`;
+    const at = cells.get(key);
+    if (at) at.list.push(p);
+    else cells.set(key, { row: p.row!, list: [p] });
+  }
+  for (const { row, list } of cells.values()) {
+    const p = mergeCell(list);
+    const hit: DrumHit = { step: p.cell - base, velocity: p.velocity };
     if (p.micro !== 0) hit.micro = p.micro;
+    if (p.ratchet) hit.ratchet = p.ratchet;
     rows[row]!.push(hit);
   }
   for (const r of rows) r.sort((a, b) => a.step - b.step);
@@ -258,10 +341,10 @@ function tokens(page: Page, shift = 0, withTrack = true): string[] {
     page.tracks.forEach((list, t) => list.forEach((e, c) => {
       // Only onsets: a tie continuation is the same note, not a new token.
       if (!e || (c > 0 && list[c - 1]?.tie)) return;
-      out.push(`${withTrack ? `${t}:` : ''}${c}:${e.micro ?? 0}:${e.note - shift}`);
+      out.push(`${withTrack ? `${t}:` : ''}${c}:${e.micro ?? 0}:${e.note - shift}x${e.ratchet ?? 1}`);
     }));
   } else {
-    page.rows.forEach((hits, r) => hits.forEach((h) => out.push(`${r}:${h.step}:${h.micro ?? 0}`)));
+    page.rows.forEach((hits, r) => hits.forEach((h) => out.push(`${r}:${h.step}:${h.micro ?? 0}x${h.ratchet ?? 1}`)));
   }
   return out.sort();
 }
@@ -353,7 +436,9 @@ function draftMachine(
 ): MachineDraft {
   let best: MachineDraft | null = null;
   for (const cand of candidates(barTicks, notes.map((n) => n.tick - start), ppq)) {
-    const placed = place(notes, start, cand.rate, ppq);
+    const raw = place(notes, start, cand.rate, ppq);
+    if (rowOf) raw.forEach((p, i) => { p.row = rowOf(notes[i]!)!; });
+    const placed = rollUp(raw, rowOf ? (p) => p.row! : (p) => p.note);
     // An onset in the last bar's final half-cell rounds onto the next bar: that
     // lengthens the song rather than losing the note (REQ-the-chains-cover-the-song).
     const lastCell = placed.reduce((m, p) => Math.max(m, p.cell), 0);
@@ -368,11 +453,7 @@ function draftMachine(
     const pages: (Page | null)[] = perPage.map((idx, pg) => {
       if (idx.length === 0) return null;
       if (kind === 'seq') return seqPage(idx.map((i) => placed[i]!), pg * cand.len, cand.len, counts);
-      const hits = idx.flatMap((i) => {
-        const row = rowOf!(notes[i]!);
-        return row === null ? [] : [{ row, p: placed[i]! }];
-      });
-      return hits.length ? drumPage(hits, pg * cand.len) : null;
+      return drumPage(idx.map((i) => placed[i]!), pg * cand.len);
     });
     const f = fold(pages);
     const d: MachineDraft = { cand, fold: f, counts, pages, span };
