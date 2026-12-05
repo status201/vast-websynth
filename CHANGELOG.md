@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **HOLD on the XY Pad.** Turn it on and a sweep stays where you let go
+  instead of springing back, so both hands are free to play; turn it off and it
+  returns to where it started. Saving while it is parked keeps the sound you
+  started from (#172).
 - **Custom oscillator waves.** Tap the OSC 1 or OSC 2 title for new wave
   families: NATURAL and DIGITAL bring eight richer shapes, and DRAW plays a wave
   of your own. Draw it by hand, drag its harmonic bars, type a formula or pick a

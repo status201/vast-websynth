@@ -281,3 +281,165 @@ describe('createXyPad with an effective-axes source (motion-panel.md REQ-the-xy-
     pad.destroy();
   });
 });
+
+describe('HOLD (xy-pad.md REQ-hold-parks-the-pad)', () => {
+  const pads: Array<{ destroy(): void }> = [];
+  beforeEach(() => { document.body.innerHTML = ''; });
+  afterEach(() => { pads.forEach((p) => p.destroy()); pads.length = 0; vi.unstubAllGlobals(); });
+
+  function rig() {
+    const raf = installRaf();
+    const bus = mkBus();
+    const m = mountPad(bus, new XyPadStore());
+    pads.push(m.pad);
+    const hold = m.pad.el.querySelector('[data-testid="xypad-hold"]') as HTMLButtonElement;
+    const cut = bus.def('filter.cutoff')!;
+    const res = bus.def('filter.resonance')!;
+    /** Drag to (nx, ny) in normalized space and let go. */
+    const dragTo = (nx: number, ny: number): void => {
+      m.surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: nx * 200, clientY: (1 - ny) * 200 }));
+      m.surface.dispatchEvent(new MouseEvent('pointerup', {}));
+    };
+    return { raf, bus, ...m, hold, cut, res, dragTo };
+  }
+
+  it('starts off, and toggles aria-pressed', () => {
+    const { hold } = rig();
+    expect(hold.getAttribute('aria-pressed')).toBe('false');
+    hold.click();
+    expect(hold.getAttribute('aria-pressed')).toBe('true');
+    hold.click();
+    expect(hold.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('a released drag stays parked; HOLD off springs it back', () => {
+    const { raf, bus, hold, cut, res, dragTo } = rig();
+    const preCut = bus.get('filter.cutoff');
+    const preRes = bus.get('filter.resonance');
+    hold.click();
+    dragTo(0.75, 0.75);
+    raf.setNow(1000); // well past the 180 ms spring-back
+    raf.flush();
+    expect(bus.get('filter.cutoff')).toBe(fromNorm(cut, 0.75));
+    expect(bus.get('filter.resonance')).toBe(fromNorm(res, 0.75));
+
+    hold.click();
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(preCut);
+    expect(bus.get('filter.resonance')).toBe(preRes);
+  });
+
+  it('re-parking keeps the true start', () => {
+    const { raf, bus, hold, cut, dragTo } = rig();
+    const pre0 = bus.get('filter.cutoff');
+    hold.click();
+    dragTo(0.75, 0.5);
+    dragTo(0.25, 0.5);
+    expect(bus.get('filter.cutoff')).toBe(fromNorm(cut, 0.25));
+    hold.click();
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(pre0);
+  });
+
+  it('a wheel sweep parks too', () => {
+    const { raf, bus, surface, hold, cut } = rig();
+    hold.click();
+    surface.dispatchEvent(new WheelEvent('wheel', { deltaX: 400, deltaY: 0 }));
+    surface.dispatchEvent(new MouseEvent('pointerleave', {}));
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(fromNorm(cut, 1));
+  });
+
+  it('HOLD off during a drag takes effect at the release (edge)', () => {
+    const { raf, bus, surface, hold } = rig();
+    const pre0 = bus.get('filter.cutoff');
+    hold.click();
+    surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 180, clientY: 20 }));
+    hold.click(); // off, mid-drag: nothing yet
+    expect(bus.get('filter.cutoff')).not.toBe(pre0);
+    surface.dispatchEvent(new MouseEvent('pointerup', {}));
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(pre0);
+  });
+
+  it('endGesture() releases a park and leaves HOLD on', () => {
+    const { raf, bus, pad, hold, dragTo } = rig();
+    const pre0 = bus.get('filter.cutoff');
+    hold.click();
+    dragTo(0.75, 0.75);
+    pad.endGesture();
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(pre0);
+    expect(hold.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('a held param saves its return value (xy-pad.md REQ-a-held-param-saves-its-return-value)', () => {
+  const pads: Array<{ destroy(): void }> = [];
+  beforeEach(() => { document.body.innerHTML = ''; });
+  afterEach(() => { pads.forEach((p) => p.destroy()); pads.length = 0; vi.unstubAllGlobals(); });
+
+  function rig() {
+    const raf = installRaf();
+    const bus = mkBus();
+    bus.set('filter.cutoff', 60);
+    const m = mountPad(bus, new XyPadStore());
+    pads.push(m.pad);
+    const hold = m.pad.el.querySelector('[data-testid="xypad-hold"]') as HTMLButtonElement;
+    const park = (): void => {
+      hold.click();
+      m.surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 190, clientY: 100 }));
+      m.surface.dispatchEvent(new MouseEvent('pointerup', {}));
+    };
+    return { raf, bus, ...m, hold, park };
+  }
+
+  it('a capture while parked stores the return value; the live value stays', () => {
+    const { raf, bus, hold, park } = rig();
+    park();
+    const live = bus.get('filter.cutoff');
+    expect(live).not.toBe(60);
+    expect(bus.snapshot()['filter.cutoff']).toBe(60);
+    expect(bus.get('filter.cutoff')).toBe(live);
+
+    hold.click();
+    raf.complete();
+    bus.set('filter.cutoff', 70);
+    expect(bus.snapshot()['filter.cutoff']).toBe(70); // nothing held: live again
+  });
+
+  it('a drag held still is not what a capture stores (regression)', () => {
+    const { bus, surface } = rig();
+    surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 190, clientY: 100 }));
+    expect(bus.get('filter.cutoff')).not.toBe(60);
+    expect(bus.snapshot()['filter.cutoff']).toBe(60);
+  });
+
+  it('a knob turned on a parked param becomes the return value', () => {
+    const { raf, bus, hold, park } = rig();
+    park();
+    bus.set('filter.cutoff', 80); // the knob: an ordinary edit
+    expect(bus.snapshot()['filter.cutoff']).toBe(80);
+    hold.click();
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(80);
+  });
+
+  it('a song loaded while parked is not undone by HOLD off (edge)', () => {
+    const { raf, bus, hold, park } = rig();
+    park();
+    bus.restore({ ...bus.snapshot(), 'filter.cutoff': 40 }); // a load: bulk apply
+    hold.click();
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(40);
+  });
+
+  it('destroy() unregisters the overlay', () => {
+    const { bus, pad, park } = rig();
+    park();
+    pad.destroy();
+    pads.length = 0;
+    bus.set('filter.cutoff', 90);
+    expect(bus.snapshot()['filter.cutoff']).toBe(90);
+  });
+});

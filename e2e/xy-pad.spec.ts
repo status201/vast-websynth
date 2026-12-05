@@ -120,6 +120,29 @@ test.describe('XY Pad', () => {
     await expect.poll(() => busGet(page, 'filter.cutoff')).toBeCloseTo(pre, 2);
   });
 
+  // REQ-hold-parks-the-pad — with HOLD on a released sweep stays put; HOLD off sends it home.
+  test('HOLD parks a released sweep, and HOLD off springs it back', async ({ page }) => {
+    await page.getByTestId('perf-xypad').click();
+    const surface = page.getByTestId('xypad-surface');
+    const box = (await surface.boundingBox())!;
+    const pre = await busGet(page, 'filter.cutoff');
+
+    const hold = page.getByTestId('xypad-hold');
+    await hold.click();
+    await expect(hold).toHaveAttribute('aria-pressed', 'true');
+
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.up();
+    const parked = await busGet(page, 'filter.cutoff');
+    expect(parked).toBeGreaterThan(pre);
+    await page.waitForTimeout(400); // well past the 180 ms spring-back
+    expect(await busGet(page, 'filter.cutoff')).toBe(parked);
+
+    await hold.click();
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBeCloseTo(pre, 2);
+  });
+
   // REQ-the-pad-is-resizable — the corner grip grows the square; the size is
   // remembered; double-click goes back to 240.
   test('the corner grip grows the pad, which stays square, mapped and remembered', async ({ page }) => {

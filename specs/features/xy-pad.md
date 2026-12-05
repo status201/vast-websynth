@@ -3,7 +3,7 @@
 ```yaml
 id: xy-pad
 status: implemented
-version: 6
+version: 7
 owner: core
 related:
   - architecture
@@ -11,6 +11,8 @@ related:
   - song-mode
   - performance
   - resize-handle       # the corner grip (REQ-the-pad-is-resizable)
+  - motion-sequencer    # the snapshot overlay a held param reuses (REQ-a-held-param-saves-its-return-value)
+  - touch-press         # the HOLD button's onPress
 source:
   - src/state/xy-pad.ts                 # XyPadStore (axis assignment, pure)
   - src/ui/components/xy-pad.ts          # the pad surface + assign dropdowns
@@ -33,6 +35,12 @@ non-modal [FloatingWindow](floating-window.md) so you can still play the keyboar
 and turn knobs while sweeping it. No engine/audio change is needed: assignable
 params drive the live graph through the **existing** `bus.subscribe` wiring the
 same way `fx.djfilter` already does.
+
+A **HOLD** toggle (v7) turns the spring-back off, in the manner of a Kaoss Pad's
+hold button: a released sweep stays **parked** where it was let go, so a
+performer can set a filter sweep and play with both hands, then turn HOLD off to
+send it home. A parked value is still a performance, not an edit: a save taken
+while parked stores where the pad will return to.
 
 The axis assignment (`XyPadStore`) is also consumed by the
 [motion sequencer](motion-sequencer.md), which steps/interpolates the same two
@@ -129,6 +137,42 @@ subscribes to the assigned params.
     scope's height, not a param and not in a song
     (REQ-only-the-axis-assignment-persists).
 
+- **REQ-hold-parks-the-pad** (v7) — **A HOLD toggle leaves a sweep where it was
+  let go.** A `HOLD` button (`xypad-hold`, `aria-pressed`) sits at the right of
+  the pad's footer, beside the hint. It is off at every boot and is neither
+  persisted nor in a song; like the gear's state it survives close/reopen,
+  because the pad does.
+  - **On:** a gesture's end — release, `pointercancel`, or the pointer leaving
+    after a wheel sweep — leaves both params where the gesture put them:
+    **parked**, with no spring-back. A new gesture while parked keeps the
+    original `pre`, as a mid-ramp restart does (REQ-gesture-end-springs-back), so
+    the pad can be re-parked anywhere and still returns to the true start.
+  - **Off while parked:** both params spring back over the usual ramp. Off during
+    a drag changes nothing until the release, which then springs back.
+  - **On during a spring-back** affects the next release only; the ramp in
+    flight completes.
+  - **Closing the window releases a park** (it springs back, the same
+    `endGesture()` path as REQ-wheel-nudges-the-dot), and HOLD stays on for the
+    next open. **Minimising keeps it parked**: the window is still there, and its
+    HOLD button stays reachable.
+  - Wired with `onPress` ([touch-press](touch-press.md)), so it toggles while
+    the other hand holds a chord.
+- **REQ-a-held-param-saves-its-return-value** (v7) — **A capture stores where the
+  pad will return to, not where it is.** While the pad holds a param — during a
+  gesture, its spring-back, or a park — its `pre` value is registered with
+  `ParamBus.addSnapshotOverlay`, the way the motion sequencer registers its
+  baselines ([motion-sequencer](motion-sequencer.md)
+  REQ-a-capture-mid-play-stores-the-baselines). So a song save, preset save,
+  export, share link or [session autosave](session-autosave.md) taken while
+  parked stores the authored value. `get()`, the knobs and the audio keep the
+  live value.
+  - **An edit or a load replaces the return value.** A user edit of a held param
+    (the bus's `onChange`, never the pad's own writes) or a bulk apply that sets
+    it (`onBulkApply`: a Load, New, Undo) becomes its `pre`, so turning HOLD off
+    afterwards never brings back a value the player has replaced.
+  - This holds for every gesture, not only a park: a drag held still past the
+    autosave's debounce no longer stores the swept value.
+
 ## Technical design
 
 ### Contract / public interface
@@ -142,7 +186,8 @@ XyAssign: { x: string; y: string }     # ParamBus ids
 XY_DEFAULT_ASSIGN: { x: 'filter.cutoff', y: 'filter.resonance' }
 
 createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLElement; gear: HTMLElement; destroy(): void; endGesture(): void }
-  # endGesture(): spring back any live gesture (the window controller calls it on close)
+  # endGesture(): spring back any live gesture or park (the window controller calls it on close)
+  # the HOLD button (xypad-hold) is inside `el`; its state is the pad's own (REQ-hold-parks-the-pad)
   # builds the window content; `gear` is the assign-row toggle button the caller
   # places in the window's title bar (`leading` slot). destroy() aborts any
   # gesture (snap to pre), unsubscribes the bus + store + axes source, and
@@ -158,19 +203,28 @@ createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLE
 
 ```yaml
 state: 'idle' | 'drag' | 'wheel'
-pre:   { x, y } | null                 # raw param values captured at gesture start
+pre:   Map<ParamId, number>            # raw values captured at gesture start; empty = not holding.
+                                       # Registered once as a snapshot overlay (REQ-a-held-param-saves-its-return-value)
+hold:  boolean                         # the HOLD toggle (REQ-hold-parks-the-pad)
 rampRaf: number                        # active spring-back rAF handle (0 = none)
+# parked = state 'idle' && pre non-empty && rampRaf == 0
 
 startGesture(next):
-  if rampRaf != 0: cancelRamp()        # mid-ramp restart -> KEEP existing pre
-  else:            pre = { x: bus.get(ax), y: bus.get(ay) }
+  cancelRamp()
+  if pre is empty: pre = { ax: bus.get(ax), ay: bus.get(ay) }   # mid-ramp or parked -> KEEP pre
   state = next
 
+release():                             # every gesture end
+  if hold: state = 'idle'              # parked
+  else:    springBack()
+HOLD toggled off: if parked -> springBack()
+bus.onChange(id, v) not from the pad / bus.onBulkApply(ids): pre[id] = the new value, if held
+
 drag:  pointerdown -> startGesture('drag') + apply; pointermove (while 'drag') -> apply;
-       pointerup / pointercancel -> springBack()
+       pointerup / pointercancel -> release()
 wheel: wheel -> if 'drag' ignore; else startGesture('wheel') + seed nx/ny from toNorm;
        nudge + apply. { passive:false } so preventDefault() stops the page scrolling.
-leave: pointerleave -> springBack() ONLY when state === 'wheel' (a captured drag also
+leave: pointerleave -> release() ONLY when state === 'wheel' (a captured drag also
        fires leave, but a drag ends on pointerup, not on leaving the surface)
 
 apply(nx, ny): bus.set(ax, fromNorm(def_x, clamp01(nx)));
@@ -237,7 +291,7 @@ FloatingWindow "XY Pad"
  │ │s      ┆   ┆           │ │   Y label (resonance) rotated 90 CCW, left edge
  │ │        cutoff         │ │   X label (cutoff) centred above bottom edge
  │ └───────────────────────┘ │
- │ two-finger scroll to nudge│   hint (xypad-hint)
+ │ two-finger scroll   [HOLD]│   hint (xypad-hint) + HOLD toggle (xypad-hold, v7)
  └───────────────────────────┘
 
  gear expanded (⚙ rotated 90°) reveals the assign row above the surface:
@@ -247,7 +301,21 @@ FloatingWindow "XY Pad"
 
 Testids: `xypad-window` (the FloatingWindow root), `xypad-gear` (title-bar assign
 toggle), `xypad-assign-x`, `xypad-assign-y`, `xypad-surface`, `xypad-dot`,
-`xypad-axis-x`, `xypad-axis-y`, `xypad-hint`, launch `perf-xypad`.
+`xypad-axis-x`, `xypad-axis-y`, `xypad-hint`, `xypad-hold`, launch `perf-xypad`.
+
+### Gesture inventory — the HOLD button (v7)
+
+| Gesture | Outcome | Precedent |
+| --- | --- | --- |
+| tap / click | toggle HOLD; off while parked springs back | Korg Kaoss Pad HOLD |
+| tap while another finger holds a key or the pad | the same toggle (`onPress`); off during a drag takes effect at the release | Kaoss Pad (hold pressed mid-touch) |
+| `Enter` / `Space` (focused) | the same toggle | native button |
+| long-press | — the same toggle: a switch has no second job | — |
+| double-tap | — two toggles, nothing new | — |
+| drag | — a button, not a slider | — |
+
+The surface's own gestures keep their rows; only their *end* changes with HOLD
+on (a park instead of a spring-back).
 
 ## Scenarios (BDD)
 
@@ -335,11 +403,74 @@ Scenario: The pad never grows past 960 px or out of the viewport (REQ-the-pad-is
   When the user drags the corner far beyond the viewport
   Then the side stops at the smaller of 960 px and the room the viewport leaves
 # pinned by: e2e/xy-pad.spec.ts
+
+Scenario: With HOLD on, a released drag stays parked (v7, REQ-hold-parks-the-pad)
+  Given HOLD is on and cutoff/resonance start at their defaults
+  When the user drags to 75%/75% and releases
+  Then both params stay at fromNorm(def, 0.75) after the spring-back time has passed
+  When HOLD is turned off
+  Then both params spring back to their defaults
+# pinned by: tests/ui/xy-pad.test.ts, e2e/xy-pad.spec.ts
+
+Scenario: Re-parking keeps the true start (v7, REQ-hold-parks-the-pad)
+  Given HOLD is on and a drag parked cutoff at 75%
+  When a second drag parks it at 25%
+  And HOLD is turned off
+  Then cutoff springs back to its value before the FIRST drag
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: A wheel sweep parks too (v7, REQ-hold-parks-the-pad)
+  Given HOLD is on
+  When a wheel gesture moves both params and the pointer leaves the surface
+  Then both params stay where the wheel put them
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: HOLD off during a drag takes effect at the release (v7, REQ-hold-parks-the-pad, edge)
+  Given HOLD is on and a drag is in progress
+  When HOLD is turned off and then the pointer is released
+  Then both params spring back
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: Closing the window releases a park; minimising keeps it (v7, REQ-hold-parks-the-pad)
+  Given HOLD is on and the pad is parked
+  When the window is minimised
+  Then the params stay parked
+  When the window is closed
+  Then both params spring back, and HOLD is still on when the window reopens
+# pinned by: tests/ui/xy-pad-window.test.ts
+
+Scenario: A save while parked stores the return value (v7, REQ-a-held-param-saves-its-return-value)
+  Given cutoff was 60 and HOLD has parked it at 100
+  When the bus is captured (a song save, a preset save, the session autosave)
+  Then the captured cutoff is 60, while bus.get('filter.cutoff') is still 100
+  And once HOLD is off and the ramp has ended, a capture holds the live value again
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: A drag held still is not what the autosave stores (v7, REQ-a-held-param-saves-its-return-value, regression)
+  Given a drag is in progress and has moved cutoff away from 60
+  When the bus is captured before the release
+  Then the captured cutoff is 60
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: A knob turned on a parked param becomes the return value (v7, REQ-a-held-param-saves-its-return-value)
+  Given HOLD has parked cutoff
+  When the user sets cutoff from its knob to 80
+  And HOLD is turned off
+  Then cutoff stays at 80, and a capture before that also stores 80
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: A song loaded while parked is not undone by HOLD off (v7, REQ-a-held-param-saves-its-return-value, edge)
+  Given HOLD has parked cutoff
+  When a song that sets cutoff to 40 is loaded (a bulk apply)
+  And HOLD is turned off
+  Then cutoff stays at 40
+# pinned by: tests/ui/xy-pad.test.ts
 ```
 
 ## Tests & verification
 
-- Unit: `tests/state/xy-pad.test.ts` (store), `tests/ui/xy-pad.test.ts` (surface),
+- Unit: `tests/state/xy-pad.test.ts` (store), `tests/ui/xy-pad.test.ts` (surface,
+  HOLD and the capture overlay), `tests/ui/xy-pad-window.test.ts` (close vs minimise),
   `tests/ui/floating-window.test.ts` (host), plus `tests/state/song.test.ts` /
   `tests/state/serialize.test.ts` / `tests/state/song-validate.test.ts` (v3
   persistence) — `npm test`.
@@ -349,8 +480,6 @@ Scenario: The pad never grows past 960 px or out of the viewport (REQ-the-pad-is
 
 ## Open questions / future
 
-- A future need for **latching** (leave the pad parked, no spring-back) could add a
-  hold toggle; today it is always momentary. (issue #172)
 - More than two axes / a Z on pressure is out of scope: pens and a few
   touchscreens report pressure, a mouse does not, so a third axis would work on
   some devices and silently do nothing on the rest.
