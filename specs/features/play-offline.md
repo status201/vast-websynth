@@ -557,10 +557,3 @@ Firefox has not been run.
   `npm run build` and a browser against `vite preview` (see Tests & verification).
 - A Playwright `waitForFunction` given an **async** predicate resolves at once (a
   promise is truthy); poll cache state from the test side instead.
-
-## Open questions / future
-
-- ~~The debug panel could report the offline copy's state~~ — its **Offline
-  copy** row (`debug-offline`, [debug-panel](debug-panel.md) v15).
-- ~~The lazy-load offline wording could point at this button~~ —
-  [lazy-load-failure](lazy-load-failure.md) REQ-the-offline-sentence-points-at-play-offline.

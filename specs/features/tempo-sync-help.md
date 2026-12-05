@@ -32,8 +32,7 @@ resonance↔envelope, unison voices↔detune, compressor threshold↔ratio↔mak
 that show a live derived number instead of static prose.
 
 It is advisory only — there is **no** new tempo-sync mode; the knobs stay free,
-the badge just recommends/sets a plain value (delay maps its `time` param 1:1 to
-`DelayNode.delayTime`).
+the badge just recommends/sets a plain value (the delay's `time` param is in seconds).
 
 ## Requirements
 
@@ -231,7 +230,5 @@ Scenario: End-to-end click-to-snap in the browser
   not import from `src/ui/` (architecture REQ-ui-and-audio-never-call-each-other, ADR-001), and that import rule is
   what had kept the math advisory. The badges are unchanged and still read from
   the same table, so the recommendation and the lock cannot disagree.
-- ~~The same promotion is still open for the **delay times** and the phaser/wah
-  rates~~ — done in v3, see above. Nothing tempo-related is left advisory-only.
 - Relationship badges are display-only for now; some (e.g. env sweep target)
   could gain click-to-set presets.

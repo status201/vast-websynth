@@ -336,8 +336,7 @@ Scenario: The chord lands in the edited register (REQ-a-chord-lands-in-the-edite
 
 ## Open questions / future
 
-- ~~**Inversions**~~ — v2, REQ-the-writer-can-invert. **Drop voicings** (drop-2:
-  the second-highest tone down an octave) remain open; they are the same pure
+- **Drop voicings** (drop-2: the second-highest tone down an octave) are the same pure
   shape on the same notes, but a menu of five voicings is past the point where the
   choice helps more than it costs.
 - Live **chord memory** (`chord.voicing`) still plays root position. Inverting it

@@ -35,6 +35,7 @@ Model it on `switch.ts`:
 ```ts
 import styles from '../styles/<name>.module.css';
 import type { ParamBus } from '../../state/params';
+import { onPress } from '../press';
 
 export class MyControl {
   readonly el: HTMLElement;
@@ -43,7 +44,7 @@ export class MyControl {
     this.el = document.createElement('button');
     this.el.className = styles.root!;
     this.el.dataset.testid = `mycontrol-${paramId}`;   // stable testid
-    this.el.addEventListener('click', () => bus.set(paramId, /* next value */ 1));
+    onPress(this.el, () => bus.set(paramId, /* next value */ 1));   // never `click`: touch-press.md
     this.unsub = bus.subscribe(paramId, (v) => {
       this.el.classList.toggle('on', v >= 0.5);         // global state class
     });

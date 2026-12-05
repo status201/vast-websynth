@@ -81,9 +81,9 @@ touch-first) is why it is a rule, not a per-control patch.
     the finger is no longer the control (a closed menu, a switched tab, a rebuilt
     chip), the browser would deliver its click to whatever is there now. The press
     then calls `preventDefault()` on its `touchend`, which cancels that click, and
-    the guard is cleared since no click will come. A pen has no `touchend`, so a
-    pen's ghost click is not caught; the cancel is armed for touch only, and a new
-    touch starts with it disarmed.
+    the guard is cleared since no click will come. A dialog that loads first mounts
+    too late for that check, and a pen has no `touchend`. So until the next pointer
+    goes down, the gesture's click is also stopped if it lands outside the control.
 
   A tap made while other fingers are down gets no click from the browser at all.
   An open menu therefore stays open across such a tap, which is a small price,
@@ -111,7 +111,6 @@ touch-first) is why it is a rule, not a per-control patch.
 // src/ui/press.ts
 export const PRESS_SLOP_PX = 6;
 export const PRESS_CLICK_GUARD_MS = 600;
-export function mayEchoTouch(e: MouseEvent): boolean;  // a pointer's click: detail > 0, not a mouse
 export function isInert(el: Element): boolean;         // disabled or aria-disabled
 export function onPress(
   el: HTMLElement,
@@ -123,7 +122,8 @@ The per-control state is a `Map<pointerId, {x, y}>` of the touches down on it,
 plus the last touch-fired press: its time, whether it stopped propagation, and
 whether its click must be cancelled. The listeners are the control's own
 (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`, `touchend` with
-`passive: false`, `click`); nothing is attached to `window`. "Under the finger"
+`passive: false`, `click`). Only the ghost click's net is on `window`, from a press
+until its click or the next `pointerdown`. "Under the finger"
 is `document.elementFromPoint(clientX, clientY)`, which reads the same client
 coordinates the event carries, so the UI scale's zoom needs no conversion.
 
@@ -146,6 +146,13 @@ Scenario: A press that replaces the control cancels its ghost click (REQ-a-press
   Given a tap whose press removes the control from under the finger
   Then its touchend is cancelled, so no click lands on what took its place
   And a press that leaves the control in place lets the click bubble, swallowed
+# pinned by: tests/ui/press.test.ts
+
+Scenario: A dialog that mounts late gets no ghost click (REQ-a-press-fires-exactly-once, regression)
+  Given a tap on a button whose dialog loads before it opens
+  When the dialog covers the button before the browser sends the tap's click
+  Then that click presses nothing in the dialog
+  And the next tap works as usual
 # pinned by: tests/ui/press.test.ts
 
 Scenario: A disabled control is inert to a touch (REQ-a-disabled-control-never-presses, regression)

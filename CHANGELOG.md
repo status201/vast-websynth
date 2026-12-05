@@ -21,10 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Custom oscillator waves.** Tap the OSC 1 or OSC 2 title for new wave
   families: NATURAL and DIGITAL bring eight richer shapes, and DRAW plays a wave
   of your own. Draw it by hand, drag its harmonic bars, type a formula or pick a
-  ready-made one; it is saved with your sound and travels in songs and share links. The new **MORPH**
-  knob fades a shape from a sine, and the mod matrix can sweep it. All of them
-  work with sync, FM, ring mod and unison. Three new factory presets show them
-  off: **frost**, **aria** and **pipes** (#135).
+  ready-made one; it is saved with your sound and travels in songs and share
+  links. The new **MORPH** knob fades a shape from a sine, and the mod matrix can
+  sweep it. All of them work with sync, FM, ring mod and unison. Three new factory
+  presets show them off: **frost**, **aria** and **pipes** (#135).
 - **Hold a mute for a drop-out.** Every mute now changes the moment you press
   it, so a drop-out lands on the beat. Tap it and it stays; hold it longer than
   half a second and it springs back when you let go: hold the drums across the
@@ -38,9 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   part of the sound: saving a preset keeps them (even with the arp off, as it
   keeps a bypassed effect's), and loading it brings them back. A new factory
   preset, **cascade**, loads armed: hold a chord and it scatters the notes at
-  random over two octaves, thrown left and right by a ping-pong echo. A preset made without arp settings, which is every factory sound
-  but cascade and every preset saved before this, now switches the arp off when
-  picked. Songs keep and restore their arp exactly as before (#133).
+  random over two octaves, thrown left and right by a ping-pong echo. A preset
+  made without arp settings, which is every factory sound but cascade and every
+  preset saved before this, now switches the arp off when picked. Songs keep and
+  restore their arp exactly as before (#133).
 - **Make sounds with AI.** The Presets window has an **AI Prompt** of its own:
   describe the sound you want, copy the prompt into any AI, and paste the answer
   back. You review it before it joins your presets, and you can ask for a whole
@@ -67,32 +68,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Sweeping the delay's TIME no longer buzzes in Chrome.** It did with any stereo
   sound, on DIGITAL, TAPE, BBD and SPACE ECHO (#155).
 - **A compressor switched back on starts at full level.** It used to pick up the
-  gain reduction it was switched off with, so the first hits came in too quiet.
+  gain reduction it was switched off with, so the first hits came in too quiet
+  (#151).
 - **REVERSE delay echoes keep their place in the stereo field.** A panned sound's
   echo could vanish, or jump to the middle, when the sound ended. In Firefox the
   right side could also drop out when the sound turned stereo. The flanger had
-  shorter versions of both.
+  shorter versions of both (#151).
 - **Recording many samples no longer adds up.** Each closed recording session left
-  a little audio processing running until the page reloaded.
+  a little audio processing running until the page reloaded (#151).
 - **One corrupt audio sample can't silence the instrument.** The compressors and
-  filters could stay silent after a single bad value.
+  filters could stay silent after a single bad value (#151).
 - **Motion automation runs smoothly through a loop.** A sweep used to freeze just
   before the loop's end and start the next pass early. It also updates at its full
-  rate now, where it used to skip every third frame.
+  rate now, where it used to skip every third frame (#149).
 - **Unison chords keep whole notes.** A chord too big for the voices could end up
   with notes missing and others thinned to one detuned voice. Now its last notes
-  sound in full.
-- **Fill respects muted drum tracks.** Holding Fill used to play them anyway.
+  sound in full (#149).
+- **Fill respects muted drum tracks.** Holding Fill used to play them anyway (#149).
 - **A preset change no longer leaves a note dull.** With key tracking on, a note
-  already on its way could put its voice back on the old cutoff.
+  already on its way could put its voice back on the old cutoff (#149).
+- **Sweeping the cutoff follows the note you hear.** With key tracking on, moving
+  CUTOFF while a sequence played could jump the filter to the next note's setting
+  a moment too early (#157).
 - **Volume and tempo changes are no longer lost.** Changing the volume just as the
-  sound starts, or the tempo while Tape Stop recovers, used to be undone.
-- **The up-down arp starts a new chord cleanly.** It could play the lowest note twice.
+  sound starts, or the tempo while Tape Stop recovers, used to be undone (#149).
+- **The up-down arp starts a new chord cleanly.** It could play the lowest note twice
+  (#149).
 - **Choke groups and mono slots no longer swallow sampler hits.** A hit could
   silence one that had not played yet, such as the rest of a ratchet. A sample
-  with a decay also no longer jumps back to full volume just before it is cut.
+  with a decay also no longer jumps back to full volume just before it is cut
+  (#149).
 - **Wi-Fi sync can create a link again.** Going Back in the pairing steps left the
-  next link stuck on "Generating link…".
+  next link stuck on "Generating link…" (#149).
 - **The scope's Wave view is the right way up.** It drew every wave upside down,
   which showed once you could compare it with a wave of your own.
 - **Switching windows leaves the pitch wheel alone.** Clicking another window used
@@ -116,7 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   release, once, whatever else is held (#136).
 - **A Live FX momentary holds until the last finger lifts.** A second finger
   landing on a held Fill, Stutter, Drop or Tape Stop and lifting again no longer
-  cuts the effect short.
+  cuts the effect short (#143).
 
 ## [2.24.0] - 2026-11-29
 

@@ -13,14 +13,14 @@ export interface Harmonics {
 }
 
 /** Partials kept, as many as the pulse-width bank keeps and for the same reason. */
-export const PARTIALS = 512;
+const PARTIALS = 512;
 
 /** The native saw's RMS on both engines (-6.2 dBFS), which every shape matches (REQ-every-shape-is-levelled). */
 export const SHAPE_RMS = 0.49;
 /** The loudest peak a shape may have; a spiky one stays quieter than the saw instead. */
 export const SHAPE_PEAK = 1.2;
 
-/** Table length for measuring a peak and drawing a glyph: twice past the top partial. */
+/** Samples in a rendered cycle: twice past the top partial. */
 const TABLE = 2048;
 
 const EDGE_SMOOTH = 0;
@@ -142,13 +142,12 @@ export function builtInShape(wave: number): Harmonics | null {
   return recipe ? levelled(recipe()) : null;
 }
 
-/** Entries per table, and the partials each one keeps: √2 apart, so a pitch always has a full-sounding one. */
-const TABLE_N = 2048;
+/** The partials each playable table keeps: √2 apart, so a pitch always has a full-sounding one. */
 const TABLE_TOPS = [512, 362, 256, 181, 128, 90, 64, 45, 32, 23, 16, 11, 8, 6, 4, 3, 2, 1];
 
 export interface ShapeTables {
   tops: number[];
-  /** `tops.length` tables of `TABLE_N` entries, each with its first one repeated at the end. */
+  /** `tops.length` tables of `TABLE` entries, each with its first one repeated at the end. */
   data: Float32Array;
   /** Morph's 0%: a sine as loud as the shape, in its fundamental's phase (cos, sin). */
   sine: [number, number];
@@ -158,12 +157,12 @@ export interface ShapeTables {
 
 /** The shape as the sync pair reads it (REQ-the-pair-reads-band-limited-tables). */
 export function shapeTables(h: Harmonics): ShapeTables {
-  const data = new Float32Array(TABLE_TOPS.length * (TABLE_N + 1));
+  const data = new Float32Array(TABLE_TOPS.length * (TABLE + 1));
   TABLE_TOPS.forEach((top, i) => {
-    const t = synthesize(h, TABLE_N, top);
-    const at = i * (TABLE_N + 1);
+    const t = synthesize(h, TABLE, top);
+    const at = i * (TABLE + 1);
     data.set(t, at);
-    data[at + TABLE_N] = t[0]!;
+    data[at + TABLE] = t[0]!;
   });
   const amp = rms(h) * Math.SQRT2;
   const a1 = Math.hypot(h.re[1]!, h.im[1]!);

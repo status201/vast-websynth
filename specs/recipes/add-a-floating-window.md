@@ -54,7 +54,7 @@ function buildToolLauncher(bus: ParamBus, store: ToolStore): HTMLButtonElement {
   b.textContent = 'Tool';
   b.dataset.testid = 'perf-tool';            // stable testid
   let win: FloatingWindow | null = null;
-  b.addEventListener('click', () => {
+  onPress(b, () => {   // src/ui/press.ts: answers while a chord is held
     if (win?.isOpen) { win.close(); return; }
     if (!win) {
       win = new FloatingWindow({

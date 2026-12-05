@@ -57,8 +57,9 @@ feature is one addition in semitone space.
   **instantly at `noteOn`** (`setValueAtTime` at the note's start time), not
   ramped: a glide from the previous note's cutoff would whoop. A change to
   `filter.cutoff` or `filter.keytrack` while a note is held **ramps** (`rampTo`,
-  `RAMP_FAST`) like any knob drag. Notes already scheduled ahead are re-landed at the
-  new value, or each would put its voice back on the old one.
+  `RAMP_FAST`) like any knob drag, to the cutoff of the note **sounding now**. Notes
+  already scheduled ahead are re-landed at their own new value, or each would put its
+  voice back on the old one.
 - **REQ-keytrack-is-clamped-to-range** — The result is clamped to the worklet's
   `cutoffNote` range, so an extreme note × full tracking cannot push the
   coefficient past Nyquist. (The worklet clamps internally too; this keeps the
@@ -147,6 +148,12 @@ Scenario: A note scheduled ahead follows a later cutoff change (REQ-keytrack-lan
   Then the note lands at 100, and its voice does not return to the old cutoff
 # pinned by: tests/audio/voice.test.ts
 
+Scenario: A cutoff move leaves the next note's cutoff to that note (REQ-keytrack-lands-at-note-on, regression)
+  Given keytrack is 1, C2 is sounding and the same voice has C5 scheduled 80 ms ahead
+  When the cutoff moves
+  Then it ramps to C2's cutoff now, and C5's lands with C5
+# pinned by: tests/audio/voice.test.ts
+
 Scenario: An extreme note cannot exceed the cutoff range (edge)
   Given filter.cutoff is 130 and filter.keytrack is 1
   When the highest playable note is triggered
@@ -167,6 +174,3 @@ Scenario: An extreme note cannot exceed the cutoff range (edge)
 - **Negative tracking.** A bipolar `[-1, 1]` range (cutoff *falls* as you play
   up) is a real, if rare, sound-design tool. Left out to keep the knob legible;
   widening the range later is backward-compatible because 0 stays the default.
-- **Velocity → cutoff** was the other modulator ADR-005 anticipated, and it has
-  since been built: `filter.velAmount` scales `filEnv.trigger`'s peak
-  (`Voice.noteOn`) — see [envelopes](envelopes.md) REQ-filter-env-follows-velocity.

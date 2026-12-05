@@ -52,10 +52,17 @@ export function liveStartTime(ctx: BaseAudioContext): number {
  * Seconds a control move made now starts late (live-trigger-timing.md
  * REQ-a-control-move-starts-ahead-in-gecko). Gecko, the one engine reporting a
  * `baseLatency` of 0, steps into an approach anchored in the past; Blink does not.
- * A timer that edits the graph once a fade is silent waits this much longer.
  */
 export function moveLag(ctx: BaseAudioContext): number {
   return (ctx as Partial<AudioContext>).baseLatency === 0 ? LIVE_MARGIN_MAX_S : 0;
+}
+
+/**
+ * The timer for an edit that must land once a fade of `fadeMs`, started now, is silent
+ * (live-trigger-timing.md REQ-an-edit-under-a-fade-waits-for-the-late-start).
+ */
+export function afterFadeMs(ctx: BaseAudioContext, fadeMs: number): number {
+  return fadeMs + moveLag(ctx) * 1000;
 }
 
 /**

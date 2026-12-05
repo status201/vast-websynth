@@ -532,15 +532,3 @@ Scenario: a worklet speed rewrite changes no samples
   dialog open, and compare the count of frames over 24 ms. Run it **headed** —
   headless Chromium rasterizes on the CPU and overstates any compositing cost by
   roughly an order of magnitude.
-
-## Open questions / future
-
-- ~~REQ-boot-cost-matches-the-request has no automated gate.~~ Done: `scripts/check-bundle.mjs`
-  plus CI's `build` job enforce the 500 kB entry ceiling.
-- ~~REQ-global-listeners-live-only-for-a-gesture has no automated gate.~~
-  `tests/global-move-listeners.test.ts` scans `src/`: every global
-  `pointermove`/`mousemove`/`touchmove` listener must be removed, with the same
-  handler, by the file that adds it.
-- ~~The oscillators of a fully idle voice still run.~~ Measured and done without a
-  start/stop model: an idle voice is unplugged from the bus, so none of it renders
-  ([voicing](voicing.md) REQ-an-idle-voice-is-unplugged).

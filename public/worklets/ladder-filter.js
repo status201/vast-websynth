@@ -463,7 +463,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       k.dStep = 0;
     }
 
-    // Block-constant cutoff hoist (REQ-filter-coefficients-hoist-per-block): env + LFO are always wired to
+    // Block-constant cutoff hoist (REQ-filter-coefficients-hoist-per-block): the env is always wired to
     // cutoffNote, so the host hands us a full 128-length array — but it is
     // all-equal whenever the cutoff is held/unmodulated (the common case). Then
     // the pole coefficient `g` is read once per
@@ -530,9 +530,9 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
     this.ran |= 1 << model;
     const fading = this.xfPos < this.xfLen;
 
-    // Block-constant shape hoist (filter-models.md REQ-mix-coefficients-resolve-once-per-block), the cutoff hoist's twin: the LFO is
-    // permanently connected to `shape`, so a full 128-length array always
-    // arrives — all-equal whenever nothing is sweeping it, the common case.
+    // Block-constant shape hoist (filter-models.md REQ-mix-coefficients-resolve-once-per-block), the cutoff hoist's twin: the
+    // array is one value while nothing is connected to `shape`, and all-equal
+    // while nothing is sweeping it, the common case.
     // Resolved once per block and cached across blocks; a modulated block falls
     // back to the per-sample lerp inside the SCREAM loop.
     const shapeArr = params.shape;

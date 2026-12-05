@@ -24,6 +24,7 @@ const BARS_H = 64;
 const START_FROM = 'start from';
 const TRY_FUNCTION = 'try a function';
 const NAMES: Record<DrawOsc, string> = { osc1: 'OSC 1', osc2: 'OSC 2' };
+const otherOsc = (osc: DrawOsc): DrawOsc => (osc === 'osc1' ? 'osc2' : 'osc1');
 
 interface PlotOptions {
   label: string;
@@ -162,6 +163,8 @@ class WaveEditor {
   /** The drawing as the gesture in hand found it. */
   private before: Drawing | null = null;
   private queued = false;
+  /** Undo, Redo or Copy is writing: their edge is part of their own step. */
+  private restoring = false;
 
   private readonly graph: Plot;
   private readonly spectrum: Plot;
@@ -225,6 +228,12 @@ class WaveEditor {
     const edges = row(styles.tools!);
     for (const osc of DRAW_OSCS) {
       this.edges[osc] = new Segmented(bus, `${osc}.drawEdge`, DRAW_EDGE_LABELS).el;
+      let edge = bus.get(`${osc}.drawEdge`);
+      bus.subscribe(`${osc}.drawEdge`, (v) => {
+        const was = edge;
+        edge = v;
+        if (v !== was && !this.restoring) this.recordEdge(osc, was);
+      });
       edges.append(this.edges[osc]);
     }
     const start = new Dropdown(OSC_WAVE_LABELS.filter((_, i) => i !== DRAW_WAVE), START_FROM);
@@ -314,6 +323,18 @@ class WaveEditor {
     this.refresh();
   }
 
+  /** Another edge was picked: an undo step of its own. */
+  private recordEdge(osc: DrawOsc, was: number): void {
+    this.settle();
+    this.histories[osc].record({ ...this.drawing(osc), edge: was });
+  }
+
+  private setEdge(osc: DrawOsc, edge: number): void {
+    this.restoring = true;
+    this.bus.set(`${osc}.drawEdge`, edge);
+    this.restoring = false;
+  }
+
   private replace(points: readonly number[], formula = ''): void {
     this.settle();
     this.before = this.drawing();
@@ -326,7 +347,7 @@ class WaveEditor {
     const to = this.histories[this.osc][way](this.drawing());
     if (to) {
       this.write(to.points);
-      this.bus.set(`${this.osc}.drawEdge`, to.edge);
+      this.setEdge(this.osc, to.edge);
       this.formulas[this.osc] = to.formula;
       this.showFormula();
     }
@@ -334,11 +355,11 @@ class WaveEditor {
   }
 
   private copy(): void {
-    const to = this.osc === 'osc1' ? 'osc2' : 'osc1';
+    const to = otherOsc(this.osc);
     this.settle();
     this.histories[to].record(this.drawing(to));
     this.write(this.points, to);
-    this.bus.set(`${to}.drawEdge`, this.bus.get(`${this.osc}.drawEdge`));
+    this.setEdge(to, this.bus.get(`${this.osc}.drawEdge`));
     this.formulas[to] = this.formulas[this.osc];
   }
 
@@ -395,7 +416,7 @@ class WaveEditor {
   private showFormula(): void {
     this.formula.value = this.formulas[this.osc];
     this.formulaError.textContent = '';
-    const other = NAMES[this.osc === 'osc1' ? 'osc2' : 'osc1'];
+    const other = NAMES[otherOsc(this.osc)];
     this.tip.textContent = `Tip: press Copy to ${other} and open its tab. Change the last + to a - and apply, then detune `
       + `${other} slightly. That creates slow, chorus-like movement while keeping the harmonic structure locked together.`;
     this.tip.hidden = !this.formulas[this.osc];
@@ -430,7 +451,7 @@ class WaveEditor {
     }
     this.undoBtn.disabled = !this.histories[osc].canUndo;
     this.redoBtn.disabled = !this.histories[osc].canRedo;
-    this.copyBtn.textContent = `Copy to ${NAMES[osc === 'osc1' ? 'osc2' : 'osc1']}`;
+    this.copyBtn.textContent = `Copy to ${NAMES[otherOsc(osc)]}`;
     const wave = Math.round(bus.get(`${osc}.wave`));
     this.note.hidden = wave === DRAW_WAVE;
     this.noteText.textContent = `${NAMES[osc]} is playing ${OSC_WAVE_LABELS[wave]}.`;

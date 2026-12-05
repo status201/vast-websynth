@@ -236,9 +236,8 @@ Scenario: an agent fetches the catalogue over MCP
 
 ## Open questions / future
 
-- ~~The author, preset and bank versions were bare literals.~~ They are named now
-  (`AUTHOR_VERSION`, `PRESET_VERSION`, `BANK_VERSION`). The format table in
-  `llms.txt` is still hand-kept; generating it from these is the remaining step.
+- The format table in `llms.txt` is hand-kept; it could be generated from
+  `AUTHOR_VERSION`, `PRESET_VERSION` and `BANK_VERSION`.
 - The JSON Schemas still describe `params` as an open `{string: number}` map
   ([preset-authoring](preset-authoring.md) REQ-preset-schemas-are-published). Now that a machine-readable id list
   exists, a generated `enum` is possible — but it would make every schema reject files

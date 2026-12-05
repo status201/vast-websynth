@@ -303,7 +303,6 @@ Scenario: A failed import keeps the pasted text (edge)
 
 - Accept a **project zip** by paste (base64) — the clipboard carries text only,
   so this needs a wire format that does not exist yet.
-- ~~Drag-and-drop a file onto the app window~~ — v2, REQ-a-dropped-file-takes-the-paste-routes.
-  Dropping an **audio** file only explains where audio goes; dropping one onto a
+- Dropping an **audio** file on the window only explains where audio goes; dropping one onto a
   sampler slot to load it would be the natural next door, and needs a per-slot
   drop target the grid does not have.

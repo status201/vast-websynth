@@ -112,6 +112,37 @@ describe('onPress (touch-press.md)', () => {
     expect(end.defaultPrevented).toBe(true);
   });
 
+  it('a click that lands on a dialog mounted late presses nothing there (regression)', () => {
+    const { el, presses } = control();
+    const row = document.createElement('button');
+    let rowClicks = 0;
+    row.addEventListener('click', () => { rowClicks++; });
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2));
+    el.dispatchEvent(touchEnd());
+    document.body.appendChild(row); // the dialog, once its chunk is in
+    row.dispatchEvent(click('touch'));
+    expect([presses.length, rowClicks]).toEqual([1, 0]);
+    // The next tap is its own gesture.
+    row.dispatchEvent(ptr('pointerdown', 3));
+    row.dispatchEvent(click('touch'));
+    expect(rowClicks).toBe(1);
+  });
+
+  it('a new gesture is never taken for the last one\'s ghost click (edge)', () => {
+    const { el } = control();
+    const other = document.createElement('button');
+    document.body.appendChild(other);
+    let clicks = 0;
+    other.addEventListener('click', () => { clicks++; });
+    el.dispatchEvent(ptr('pointerdown', 2));
+    el.dispatchEvent(ptr('pointerup', 2)); // under a chord: no click follows
+    other.dispatchEvent(click('', 0)); // Enter on another button
+    other.dispatchEvent(ptr('pointerdown', 3));
+    other.dispatchEvent(click('touch'));
+    expect(clicks).toBe(2);
+  });
+
   it('a press that removes the control cancels its ghost click (edge)', () => {
     const el = document.createElement('button');
     document.body.appendChild(el);

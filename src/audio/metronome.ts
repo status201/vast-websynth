@@ -319,6 +319,3 @@ export function createMetronome(host: MetronomeHost): Metronome {
     beatDuration: beatDur,
   };
 }
-
-/** Exposed for tests: the scheduling constants. */
-export const METRONOME_TIMING = { POLL_MS, LOOKAHEAD_S, LEAD_S } as const;

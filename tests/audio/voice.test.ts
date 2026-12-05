@@ -149,6 +149,17 @@ describe('Voice filter key tracking', () => {
     expect(cutoff.setValueAtTime.mock.calls.slice(2)).toEqual([[100, 0.05], [100, 0.08]]);
   });
 
+  it('ramps to the sounding note\'s cutoff, not the next one\'s (REQ-keytrack-lands-at-note-on, regression)', async () => {
+    const { voice, cutoff } = await build();
+    voice.setFilterCutoff(60);
+    voice.setFilterKeytrack(1);
+    voice.noteOn(36, 0.8, 0);
+    voice.noteOn(72, 0.8, 0.08); // scheduled ahead on the same voice
+    voice.setFilterCutoff(70);
+    expect(ramped(cutoff)).toBe(46);
+    expect(cutoff.setValueAtTime.mock.calls.at(-1)).toEqual([82, 0.08]);
+  });
+
   it('is a no-op at its default, whatever the note (REQ-four-filter-params)', async () => {
     const { voice, cutoff } = await build();
     voice.setFilterCutoff(90);

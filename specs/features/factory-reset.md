@@ -241,6 +241,5 @@ Scenario: Escape closes the confirm, not the About modal beneath it
 
 ## Open questions / future
 
-- ~~Could also clear the service worker's caches~~ — done in v5 (REQ-reset-redownloads-the-offline-copy/REQ-reset-never-strands-an-offline-device).
-  The worker itself stays registered: it is not state, and re-registering would
+- The service worker itself stays registered: it is not state, and re-registering would
   only delay the re-download behind a fresh install.
