@@ -43,9 +43,9 @@ export function openExportAudioModal(engine: StudioApi, defaultFormat: ExportFor
   let tailBar = true; // checked by default (REQ-the-capture-keeps-a-tail) — humans want the tail
   let running = false;
 
-  // The same three AUDIBLE lanes the recorder measures, so the length quoted
-  // here can never describe a different song than the one that gets rendered.
-  const songBars = engine.arrangement.songBars(['seq', 'drum', 'sampler']) || FALLBACK_BARS;
+  // The same song length the recorder renders, so the length quoted here can
+  // never describe a different song than the one that gets rendered.
+  const songBars = engine.arrangement.songBars() || FALLBACK_BARS;
   const sixteenthS = engine.clock.sixteenthDuration();
   /** Why Export cannot start right now, or null. Re-read on every paint: a render
    *  to the sampler lasts seconds and ends while the modal is open

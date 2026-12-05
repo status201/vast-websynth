@@ -163,6 +163,21 @@ describe('RecorderController.exportSong', () => {
     expect(steps[steps.length - 1]).toBe(2 * 3 * SEQ_LENGTH - 1);
   });
 
+  // Regression #161: export measured only the three audible lanes, so a motion
+  // chain longer than all of them lengthened the loop and the scrubber but was
+  // cut off in the file.
+  it('renders a motion chain longer than the audio chains whole (regression)', () => {
+    const { ctrl, arrangement, clock, drain } = harness();
+    arrangement.setDrumChain([0, 1], true);         // 2 bars
+    arrangement.setMotionChain([0, 1, 2, 3], true); // 4 bars
+    expect(arrangement.songBars()).toBe(4);         // what the scrubber draws
+    const steps: number[] = [];
+    clock.onTick((s) => steps.push(s));
+    ctrl.exportSong('wav');
+    drain(350);
+    expect(steps[steps.length - 1]).toBe(4 * SEQ_LENGTH - 1);
+  });
+
   it('clamps runs to 1..MAX_RUNS', () => {
     for (const [given, expected] of [[0, 1], [-5, 1], [99, MAX_RUNS], [2.4, 2]] as const) {
       const { ctrl, arrangement, clock, drain } = harness();

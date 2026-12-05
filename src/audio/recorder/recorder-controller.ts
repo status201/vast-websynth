@@ -265,10 +265,9 @@ export class RecorderController {
     if (this.blocked()) return false;
     this.exportFailed = false;
     this.exportInterrupted = false;
-    // The three AUDIBLE lanes only — the motion lane is param automation, and
-    // widening the rendered length to include it would change what every
-    // existing song exports (audio-export.md REQ-export-song-renders-from-the-top, transport-window.md).
-    const bars = this.arrangement.songBars(['seq', 'drum', 'sampler']) || FALLBACK_BARS;
+    // The whole song, motion lane included: the length the transport loops at
+    // and the scrubber shows (audio-export.md REQ-export-song-renders-from-the-top).
+    const bars = this.arrangement.songBars() || FALLBACK_BARS;
     const runs = Math.round(clamp(opts?.runs ?? 1, 1, MAX_RUNS));
     // Repeats need nothing from the arrangement: every lane already wraps its
     // slot index (`pos % steps.length`), so a longer capture just replays it.

@@ -3,7 +3,7 @@
 ```yaml
 id: audio-export
 status: implemented
-version: 17
+version: 18
 owner: core
 related:
   - architecture
@@ -43,8 +43,12 @@ reuses it. `lamejs` is large and pre-minified, so it is a lazy chunk
 - **REQ-export-song-renders-from-the-top** — `exportSong(fmt, opts?)` calls
   **`clock.start(0)` explicitly** (a plain `start()` begins at the cue,
   [transport](transport.md) REQ-the-cue-is-where-start-begins). It renders `runs`
-  passes of the longest enabled [arrangement](arrangement.md) chain
-  (`FALLBACK_BARS` = 4 when none is enabled), auto-stops and downloads.
+  passes of the song, auto-stops and downloads. The song is
+  `Arrangement.songBars()`, the longest enabled [arrangement](arrangement.md)
+  chain across **all four** lanes, motion included: the same length the transport
+  loops at and the scrubber draws ([transport-window](transport-window.md)
+  REQ-the-bar-scrubber), so a motion chain that outlasts the audible ones is
+  rendered, not cut off. `FALLBACK_BARS` = 4 when no lane is enabled.
   `stopAtStep = bars × runs × barTicks`. `runs` is clamped to 1..`MAX_RUNS` (10)
   and defaults to 1. Repeats need no arrangement support, since every lane wraps
   its slot index. The end condition is the clock's **step limit**
@@ -259,6 +263,12 @@ Scenario: Runs multiply the rendered length (REQ-export-song-renders-from-the-to
   Then the capture ends at step 2 × 3 × 16 and the chain replays from slot 0 twice
   And Runs is clamped to 1..MAX_RUNS, so 0 and 99 render 1 and 10 passes
 # pinned by: tests/audio/recorder/recorder-controller.test.ts
+
+Scenario: A motion chain longer than the audio chains is rendered whole (REQ-export-song-renders-from-the-top, regression #161)
+  Given a two-bar drum chain and a four-bar motion chain, both enabled
+  When the user exports with Runs = 1
+  Then the capture ends at step 4 × 16, the length the scrubber shows
+# pinned by: tests/audio/recorder/recorder-controller.test.ts (motion chain, regression)
 
 Scenario: The tail bar lets a reverb decay instead of cutting it (REQ-the-capture-keeps-a-tail)
   Given a song whose reverb rings longer than TAIL_MS

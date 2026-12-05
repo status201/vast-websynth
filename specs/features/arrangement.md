@@ -3,7 +3,7 @@
 ```yaml
 id: arrangement
 status: implemented
-version: 10
+version: 11
 owner: core
 related:
   - architecture
@@ -146,7 +146,7 @@ Arrangement:  # src/audio/transport/arrangement.ts
   seekTo(step): void        # re-seek every lane to floor(step / barTicks),
                             # re-arm expectFirstBar, recompute + notify
   setBarTicks(ticks): void  # from the meter; re-bases through seekTo
-  songBars(lanes?): number  # longest ENABLED lane (transport-window.md)
+  songBars(): number        # longest ENABLED lane, all four (transport-window.md, audio-export.md)
   loopTicks(lane): number   # steps.length × barTicks, 0 when not chained (meter.md)
   chainReferences(lane, bank): boolean   # banks.md REQ-a-bank-is-removed-only-when-unused
   onChange(fn) -> unsubscribe

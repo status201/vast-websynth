@@ -3,7 +3,7 @@
 ```yaml
 id: transport-window
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - transport
@@ -247,10 +247,9 @@ createTransportWindowLauncher(engine, bridge): HTMLButtonElement
   # the `transport-open` toggle; owns the TRANSPORT FloatingWindow lazily
 
 Arrangement:                                  # src/audio/transport/arrangement.ts
-  songBars(lanes?): number    # longest ENABLED lane length; 0 when none enabled.
-                              # `lanes` narrows which lanes count — the scrubber
-                              # asks about all four, audio export about the three
-                              # audible ones (audio-export.md REQ-export-song-renders-from-the-top unchanged).
+  songBars(): number          # longest ENABLED lane length, all four lanes; 0 when
+                              # none enabled. Audio export renders the same length
+                              # (audio-export.md REQ-export-song-renders-from-the-top).
 ```
 
 ### Layer touchpoints & ordering
@@ -468,8 +467,3 @@ Scenario: The row carries a help badge on its launcher (REQ-the-transport-row-ca
   Song tab first — the same open question [live-fx-window](live-fx-window.md)
   records, and it should be answered for both at once rather than growing two
   header buttons. (issue #160)
-- `Arrangement.songBars()` counts the motion lane; [audio export](audio-export.md)
-  deliberately still asks only about the three audible lanes, so a motion chain
-  longer than every audio chain lengthens the scrubber but not the export. That
-  asymmetry is arguably an export bug, but changing export length is its own
-  change with its own regression surface. (issue #161)
