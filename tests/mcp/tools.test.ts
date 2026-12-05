@@ -53,7 +53,7 @@ describe('makeTools', () => {
     const tools = makeTools(core) as Tool[];
     expect(tools.map((t) => t.name)).toEqual([
       'get_params',
-      'get_song_format', 'validate_song', 'expand_song', 'save_song', 'make_share_link', 'read_midi',
+      'get_song_format', 'validate_song', 'expand_song', 'save_song', 'make_share_link', 'read_midi', 'draft_midi',
       'get_preset_format', 'validate_preset', 'expand_preset', 'save_preset',
     ]);
     for (const t of tools) expect(t.inputSchema).toMatchObject({ type: 'object' });
@@ -71,7 +71,7 @@ describe('makeTools', () => {
     const tools = makeTools(core, { allowWrites: false }) as Tool[];
     expect(tools.map((t) => t.name)).toEqual([
       'get_params',
-      'get_song_format', 'validate_song', 'expand_song', 'make_share_link', 'read_midi',
+      'get_song_format', 'validate_song', 'expand_song', 'make_share_link', 'read_midi', 'draft_midi',
       'get_preset_format', 'validate_preset', 'expand_preset',
     ]);
     // The survivors keep their identity, not just their names: the read-only
@@ -80,9 +80,9 @@ describe('makeTools', () => {
     for (const t of tools) {
       const twin = full.find((f) => f.name === t.name)!;
       expect(t.description).toBe(twin.description);
-      // read_midi is the one deliberate difference: no `path` remotely
-      // (REQ-read-midi-reads-a-file-for-an-arranger).
-      if (t.name === 'read_midi') {
+      // read_midi and draft_midi are the deliberate difference: no `path` remotely
+      // (REQ-read-midi-reads-a-file-for-an-arranger, REQ-draft-midi-drafts-a-song).
+      if (t.name === 'read_midi' || t.name === 'draft_midi') {
         const keys = (s: Record<string, unknown>) => Object.keys(s.properties as object);
         expect(keys(t.inputSchema)).toEqual(keys(twin.inputSchema).filter((k) => k !== 'path'));
         continue;
@@ -527,5 +527,56 @@ describe('read_midi', () => {
     expect(jsonOf(await t.handler({ base64: b64, path: 'x.mid' })).ok).toBe(false);
     expect(jsonOf(await t.handler({ base64: b64, fromBar: 0 })).ok).toBe(false);
     expect(jsonOf(await t.handler({ base64: b64, channels: [17] })).ok).toBe(false);
+  });
+});
+
+// mcp-server.md REQ-draft-midi-drafts-a-song; the draft itself is pinned in
+// tests/state/midi-draft.test.ts.
+describe('draft_midi', () => {
+  // Channel 1 (busiest), channel 2, and a kick on channel 10.
+  const MID = notesFile([[0, 24, 60, 0], [96, 24, 64, 0], [192, 24, 67, 0], [0, 192, 40, 1], [0, 24, 36, 9]]);
+  const b64 = Buffer.from(MID).toString('base64');
+
+  it('drafts the busiest channel and the drums by default, as an author song with no sound', async () => {
+    const res = await tool('draft_midi').handler({ base64: b64 });
+    expect(res.isError).toBeUndefined();
+    const out = jsonOf(res);
+    expect(out.ok).toBe(true);
+    expect(out.song).toMatchObject({ format: 'websynth-song-author', name: 'MIDI draft', seqChain: 'A' });
+    expect(out.song.drums).toEqual([{ kick: [{ step: 0, velocity: 0.79 }] }]);
+    expect(Object.keys(out.song.params).every((k: string) => /^(transport|seq|drum)\./.test(k))).toBe(true);
+    expect(out.report.seq).toMatchObject({ banks: 1 });
+    // What it returns is what validate_song accepts.
+    expect(expandAuthorSong(out.song).ok).toBe(true);
+  });
+
+  it('takes the channels, the drums switch and a name', async () => {
+    const out = jsonOf(await tool('draft_midi').handler({ base64: b64, channels: [1, 2], drums: false, name: 'Two' }));
+    expect(out.song.name).toBe('Two');
+    expect(out.song.drums).toBeUndefined();
+    expect(out.song.params['voicing.mode']).toBe(1);
+  });
+
+  it('names the song after a path, and has no path on the remote profile', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'websynth-draft-'));
+    try {
+      const file = join(dir, 'Groove.mid');
+      writeFileSync(file, MID);
+      expect(jsonOf(await tool('draft_midi', { cwd: dir }).handler({ path: file })).song.name).toBe('Groove');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    const remote = tool('draft_midi', { allowWrites: false });
+    expect(Object.keys(remote.inputSchema.properties as object)).not.toContain('path');
+    expect(jsonOf(await remote.handler({ path: 'x.mid' })).ok).toBe(false);
+  });
+
+  it('returns ok:false for bad arguments and for a file that is not MIDI', async () => {
+    const t = tool('draft_midi');
+    expect(jsonOf(await t.handler({ base64: b64, channels: [0] })).ok).toBe(false);
+    expect(jsonOf(await t.handler({ base64: b64, drums: 'yes' })).ok).toBe(false);
+    const bad = await t.handler({ base64: Buffer.from('not a midi file').toString('base64') });
+    expect(bad.isError).toBeUndefined();
+    expect(jsonOf(bad).errors[0]).toMatch(/MThd/);
   });
 });

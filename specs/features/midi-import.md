@@ -173,7 +173,9 @@ leave out.
 - **REQ-the-review-shows-the-draft-before-it-lands** — The dialog shows the file's
   name, tempo, meter, bar count and grid. It then lists:
   - each melodic channel as a toggle, labelled with its number, GM instrument, note
-    count, polyphony and range; the channel with the most notes starts on;
+    count, polyphony and range; the channel with the most notes starts on
+    (`defaultMidiParts`, shared with the MCP `draft_midi` tool,
+    [mcp-server](mcp-server.md) REQ-draft-midi-drafts-a-song);
   - channel 10, when present, as one toggle for the drum machine, plus the drum
     mapping (GM name → row or voice, or *not played*);
   - a report re-drafted on every toggle: per machine, the rate, bars per bank,
@@ -200,6 +202,7 @@ leave out.
 ```ts
 // src/state/midi-draft.ts — pure: no DOM, no AudioContext
 export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft;
+export function defaultMidiParts(file: MidiFile): { synthChannels: number[]; drums: boolean };  // the review's starting parts; MCP draft_midi's defaults
 // src/state/import-cap.ts
 export type FileKind = 'zip' | 'json' | 'midi' | 'audio' | 'other';
 // src/ui/panels/song-io.ts
@@ -354,4 +357,3 @@ Scenario: Importing a .mid lands a song that Undo takes back (REQ-an-import-land
 
 - Choosing a sound from the GM program (a factory preset per GM family).
 - Keeping tempo and meter changes.
-- An MCP `draft_midi` tool over `draftMidiSong`, so an agent starts from the draft.

@@ -508,6 +508,22 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 /* ---------------- the draft ---------------- */
 
+/**
+ * The parts a draft starts with (midi-import.md REQ-the-review-shows-the-draft-before-it-lands):
+ * the melodic channel with the most notes, and the drums when channel 10 has any.
+ * One rule for the dialog and for the MCP tool (mcp-server.md REQ-draft-midi-drafts-a-song).
+ */
+export function defaultMidiParts(file: MidiFile): { synthChannels: number[]; drums: boolean } {
+  const count = new Map<number, number>();
+  for (const n of file.notes) count.set(n.channel, (count.get(n.channel) ?? 0) + 1);
+  let busiest = -1;
+  for (const [ch, c] of count) {
+    if (ch === DRUM_CHANNEL) continue;
+    if (busiest < 0 || c > count.get(busiest)! || (c === count.get(busiest)! && ch < busiest)) busiest = ch;
+  }
+  return { synthChannels: busiest < 0 ? [] : [busiest + 1], drums: count.has(DRUM_CHANNEL) };
+}
+
 /** Draft a song from a parsed file (midi-import.md). */
 export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft {
   const { ppq } = file;

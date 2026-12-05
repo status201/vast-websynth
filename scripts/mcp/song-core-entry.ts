@@ -65,3 +65,6 @@ export {
 // SMF reader + analysis (midi-file-reader.md); it imports only limits, GM names and the pure music theory.
 export { parseMidiFile, analyzeMidi } from '../../src/state/midi-file';
 export type { MidiFile, MidiParse, MidiAnalysis, MidiAnalysisResult } from '../../src/state/midi-file';
+// draft_midi (mcp-server.md REQ-draft-midi-drafts-a-song): the app's own MIDI drafter
+// (midi-import.md), pure like the reader.
+export { draftMidiSong, defaultMidiParts } from '../../src/state/midi-draft';

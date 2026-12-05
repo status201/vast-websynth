@@ -17,6 +17,7 @@ import { createInterface, type Interface } from 'node:readline';
 import { rmSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { notesFile } from '../fixtures/smf';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const serverPath = path.join(repoRoot, 'scripts', 'mcp', 'websynth-mcp.mjs');
@@ -120,9 +121,18 @@ describe('websynth MCP server over stdio', () => {
     const res = await request('tools/list');
     expect(res.result.tools.map((t: { name: string }) => t.name)).toEqual([
       'get_params',
-      'get_song_format', 'validate_song', 'expand_song', 'save_song', 'make_share_link', 'read_midi',
+      'get_song_format', 'validate_song', 'expand_song', 'save_song', 'make_share_link', 'read_midi', 'draft_midi',
       'get_preset_format', 'validate_preset', 'expand_preset', 'save_preset',
     ]);
+  }, 30_000);
+
+  // Proves the drafter survived the lib build (mcp-server.md REQ-draft-midi-drafts-a-song).
+  it('draft_midi drafts a song over real stdio', async () => {
+    const base64 = Buffer.from(notesFile([[0, 24, 60], [96, 24, 64]])).toString('base64');
+    const res = await request('tools/call', { name: 'draft_midi', arguments: { base64 } });
+    const out = JSON.parse(res.result.content[0].text);
+    expect(out.ok).toBe(true);
+    expect(out.song.format).toBe('websynth-song-author');
   }, 30_000);
 
   // Proves `buildParamCatalog` survived the Vite lib build of song-core-entry —

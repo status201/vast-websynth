@@ -12,7 +12,7 @@
  */
 import { deflateRawSync } from 'node:zlib';
 import { writeFileSync, mkdirSync, readFileSync, statSync } from 'node:fs';
-import { resolve, relative, isAbsolute } from 'node:path';
+import { resolve, relative, isAbsolute, basename } from 'node:path';
 
 /** MCP text content payload. */
 const text = (s) => ({ content: [{ type: 'text', text: s }] });
@@ -141,7 +141,7 @@ const WRITE_TOOLS = new Set(['save_song', 'save_preset']);
  * @param {object} core - the song core (bundle or src imports): validateSongFile,
  *   isAuthorSong, expandAuthorSong, compactSongForExport, buildAuthoringGuide,
  *   buildParamCatalog, ParamBus, registerDefaults, parseMidiFile, analyzeMidi,
- *   MAX_MIDI_FILE_BYTES.
+ *   MAX_MIDI_FILE_BYTES, draftMidiSong, defaultMidiParts.
  * @param {{baseUrl?: string, cwd?: string, allowWrites?: boolean}} [opts]
  */
 export function makeTools(core, opts = {}) {
@@ -388,6 +388,58 @@ export function makeTools(core, opts = {}) {
         return json({ ...analysis, warnings: parse.warnings });
       },
     },
+    {
+      name: 'draft_midi',
+      description:
+        'Draft a song from a Standard MIDI File (.mid) — the draft the app makes when a user imports one. ' +
+        'The chosen melodic channels share the four sequencer tracks of the synth (past four voices the top and ' +
+        'the bass are kept), channel 10 goes to the drum machine, rolls become ratchets, repeated bars share a ' +
+        'bank, and past sixteen banks the rarest bars play the nearest bank. Returns {ok, song, report}: song is ' +
+        'a "websynth-song-author" file whose params hold only tempo, meter and lane rates — no sound. Add the ' +
+        'sound (get_song_format), refine the arrangement, then validate_song / save_song / make_share_link it. ' +
+        'report counts what was dropped, cut short or approximated. Call read_midi first to choose channels.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          ...(allowWrites
+            ? { path: { type: 'string', description: 'Path to a .mid file on this machine (read-only).' } }
+            : {}),
+          base64: {
+            type: 'string',
+            description: allowWrites
+              ? 'The bytes of the .mid file, base64-encoded (instead of path).'
+              : 'The bytes of the .mid file, base64-encoded.',
+          },
+          channels: {
+            type: 'array',
+            items: { type: 'integer', minimum: 1, maximum: 16 },
+            description: 'Melodic MIDI channels (1-16) for the synth. Default: the one with the most notes.',
+          },
+          drums: { type: 'boolean', description: 'Draft channel 10 onto the drum machine. Default: when it has notes.' },
+          name: { type: 'string', description: 'The song name. Default: the file name, or "MIDI draft".' },
+        },
+        additionalProperties: false,
+      },
+      handler: async (args) => {
+        const { channels, drums, name, path } = args;
+        if (!isChannels(channels) || (drums !== undefined && typeof drums !== 'boolean')
+          || (name !== undefined && typeof name !== 'string')) {
+          return json({ ok: false, errors: ['channels must be integers 1-16, drums a boolean and name a string.'] });
+        }
+        const src = midiBytes(core, args, allowWrites, cwd);
+        if (src.errors) return json({ ok: false, errors: src.errors });
+        const parse = core.parseMidiFile(src.bytes);
+        if (!parse.ok) return json({ ok: false, errors: parse.errors });
+        const parts = core.defaultMidiParts(parse.file);
+        const draft = core.draftMidiSong(parse.file, {
+          name: name ?? (typeof path === 'string' ? basename(path).replace(/\.midi?$/i, '') : 'MIDI draft'),
+          synthChannels: channels ?? parts.synthChannels,
+          drums: drums ?? parts.drums,
+          patch: {},
+        });
+        return json({ ok: true, song: draft.song, report: draft.report, warnings: parse.warnings });
+      },
+    },
 
     /* ---------------- presets (preset-authoring.md) ---------------- */
 
@@ -475,7 +527,7 @@ export function makeTools(core, opts = {}) {
   ];
 
   // Filtered, not conditionally assembled: the read-only profile keeps the
-  // remaining nine in exactly the order above, which mcp-server.md REQ-the-remote-profile-is-read-only
+  // remaining ten in exactly the order above, which mcp-server.md REQ-the-remote-profile-is-read-only
   // pins by name. Building two lists would let them drift.
   return allowWrites ? tools : tools.filter((t) => !WRITE_TOOLS.has(t.name));
 }

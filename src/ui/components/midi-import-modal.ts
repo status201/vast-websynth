@@ -15,7 +15,9 @@ import switchStyles from '../styles/switch.module.css';
 import dialogStyles from '../styles/dialog.module.css';
 import styles from '../styles/midi-import.module.css';
 import { parseMidiFile, analyzeMidi, type MidiChannelSummary } from '../../state/midi-file';
-import { draftMidiSong, type MidiDraft, type MidiDraftSong, type MidiMachineReport } from '../../state/midi-draft';
+import {
+  draftMidiSong, defaultMidiParts, type MidiDraft, type MidiDraftSong, type MidiMachineReport,
+} from '../../state/midi-draft';
 import { cleanName } from '../../state/names';
 
 export interface MidiImportOptions {
@@ -71,9 +73,9 @@ export async function openMidiImport(opts: MidiImportOptions): Promise<boolean> 
   const patch = opts.patch();
   const melodic = analysis.channels.filter((c) => c.channel !== DRUM_CHANNEL);
   const drumChannel = analysis.channels.find((c) => c.channel === DRUM_CHANNEL);
-  const busiest = melodic.reduce<MidiChannelSummary | null>((a, c) => (!a || c.notes > a.notes ? c : a), null);
-  const synth = new Set<number>(busiest ? [busiest.channel] : []);
-  let drums = drumChannel !== undefined;
+  const parts = defaultMidiParts(file);
+  const synth = new Set<number>(parts.synthChannels);
+  let drums = parts.drums;
   let draft: MidiDraft | null = null;
   let confirmed = false;
 

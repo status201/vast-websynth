@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   what it had to drop or approximate to fit sixteen banks before anything
   changes. Undo takes it back like any import (#171). Drum rolls and fast
   repeated notes come in as ratchets. The installed app opens `.mid` files too.
+- MCP: `draft_midi` drafts a song from a `.mid` with the app's own MIDI import
+  drafter: the busiest channel and the drums by default, or the channels asked
+  for, as an author-dialect song with no sound yet, plus the report of what was
+  dropped or approximated. The agent adds the sound and refines it (#171).
 - **Mono note priority.** In Mono, letting go of a key while others are still
   held now falls back to one of them instead of going silent, as mono hardware
   does. LAST / LOW / HIGH on the MIXER panel picks which held key sounds;
