@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  checkSpecLean, danglingRelated, REQ_BYTES_WARN, SPEC_BYTES_WARN,
+  checkSpecLean, danglingRelated, REQ_BYTES_WARN, SPEC_BYTES_WARN, SPEC_FILE_BYTES_WARN,
 } from '../../scripts/lib/spec-lean.mjs';
 
 /**
@@ -86,10 +86,52 @@ describe('outlier sizes are warnings, never errors', () => {
     expect(errs(reqs(long))).toEqual([]);
   });
 
-  it('flags a spec over the budget', () => {
+  it('flags a spec over the budget, and says to split rather than squeeze', () => {
     const text = `${meta('version: 1')}\n${'x'.repeat(SPEC_BYTES_WARN)}\n`;
-    expect(warns(text).some((w) => w.includes('bytes'))).toBe(true);
+    const w = warns(text).find((x) => x.includes('normative bytes'));
+    expect(w).toMatch(/split it along a seam/);
+    expect(w).toMatch(/never squeeze/);
     expect(errs(text)).toEqual([]);
+  });
+
+  // ADR-032: the budget counts rules, not the scenarios that exemplify them.
+  it('leaves the scenarios out of the normative count', () => {
+    // 28 kB of rules, 15 kB of scenarios, 5 kB after them: 48 kB, 33 kB normative.
+    const scenarios = ['## Scenarios (BDD)', '', 'x'.repeat(15_000), ''].join('\n');
+    const text = `${meta('version: 1')}\n${'x'.repeat(28_000)}\n${scenarios}\n## Tests & verification\n\n${'x'.repeat(5_000)}\n`;
+    expect(Buffer.byteLength(text)).toBeGreaterThan(SPEC_BYTES_WARN);
+    expect(warns(text)).toEqual([]);
+    // The section ends at the next `## ` heading: what follows it counts again.
+    const after = `${text}${'x'.repeat(8_000)}\n`;
+    expect(warns(after).some((x) => x.includes('normative bytes'))).toBe(true);
+  });
+
+  it('flags the whole file past its ceiling, scenarios included', () => {
+    const text = `${meta('version: 1')}\n## Scenarios (BDD)\n\n${'x'.repeat(SPEC_FILE_BYTES_WARN)}\n`;
+    expect(warns(text).some((x) => x.includes('bytes in the file'))).toBe(true);
+    expect(warns(text).some((x) => x.includes('normative bytes'))).toBe(false);
+    expect(errs(text)).toEqual([]);
+  });
+
+  it('honours a spec’s own budget when it says why', () => {
+    const body = `${'x'.repeat(SPEC_BYTES_WARN + 1_000)}\n`;
+    expect(warns(`${meta('version: 1')}\n${body}`).some((x) => x.includes('normative bytes'))).toBe(true);
+    const raised = `${meta('version: 1', 'budget: 45000  # read first: the system-wide contracts')}\n${body}`;
+    expect(warns(raised)).toEqual([]);
+    expect(errs(raised)).toEqual([]);
+  });
+
+  it('refuses a budget with no reason, out of range, or not an integer', () => {
+    for (const line of [
+      'budget: 45000',
+      'budget: 45000  #',
+      'budget: 39000  # smaller',
+      `budget: ${SPEC_FILE_BYTES_WARN + 1}  # too big`,
+      'budget: 45k  # not a number',
+      'budget: 45000 junk  # trailing text',
+    ]) {
+      expect(errs(`${meta('version: 1', line)}\nbody\n`), line).toHaveLength(1);
+    }
   });
 
   it('measures LF text, so a CRLF checkout is not flagged where CI is not', () => {

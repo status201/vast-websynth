@@ -30,7 +30,8 @@ in CI. `npm run spec:lint` checks spec *structure* — that a **new REQ id is a
 slug** and not a number (ADR-021), that every `x.md REQ-<id>` citation (in code
 comments too) and every backticked code name in a spec still resolves, and that a
 spec carries no version history (`specs/README.md` → "Not in a spec") — and also
-runs as a `Stop` hook.
+runs as a `Stop` hook. Its size budget counts a spec's rules, not its scenarios;
+over it, split the spec, never squeeze a rule (ADR-032).
 
 Full procedure: `specs/README.md` → "Procedure by change type".
 
@@ -46,7 +47,7 @@ packages; see ADR-003. Product name in-app: **VAST G1-J8**; package/repo:
 
 | File | What it holds |
 | --- | --- |
-| `specs/architecture.md` | System-wide contracts: ParamBus/Engine, layer surfaces, the four event flows, audio graph, persistence keys, global conventions |
+| `specs/architecture.md` | System-wide contracts: ParamBus/Engine, layer surfaces, the four event flows, audio graph, persistence rules, global conventions |
 | `specs/README.md` | The SDD method + an annotated map of every spec |
 | `specs/decisions/README.md` | The ADR index — *why* things are the way they are |
 
@@ -112,6 +113,7 @@ material keyed by feature name).
 | --- | --- |
 | `src/state/params.ts` — a new param | `recipes/add-a-parameter.md`, ADR-001, ADR-006 |
 | `src/state/patterns.ts`, `src/state/pattern-model.ts` (the step/track types and factories `patterns.ts` re-exports) | `features/banks.md`, `features/step-settings.md`, ADR-004 |
+| a **stored key** — `localStorage`, `sessionStorage` or IndexedDB | `features/storage-keys.md` — every key is listed there; `tests/state/storage-keys.test.ts` fails on one it does not name |
 | `src/state/song*.ts`, `src/state/serialize.ts` | `features/song-mode.md`, `features/song-file.md` (the format), `recipes/evolve-the-song-format.md`, ADR-007/011/013 |
 | the **Song panel** (`ui/panels/song-panel.ts`, `song-session.ts`, `song-io.ts`, `demo-loader.ts`) | `features/song-mode.md`, `features/session-autosave.md`, `features/demo-library.md` — the panel keeps the DOM; the loaded song's state is `SongSession`, and every demo comes through `demo-loader.ts` |
 | `src/state/preset*.ts`, `factory-presets.ts` (the sounds) | `features/presets.md`, `features/preset-authoring.md`, `recipes/add-a-factory-preset.md` |

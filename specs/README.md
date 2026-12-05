@@ -74,7 +74,7 @@ has:
 | --------------------- | --------------------------------------------------------------------------------- |
 | Database schema       | The `ParamBus` registry (`ParamDef`) for scalars; `PatternStore` step grids       |
 | API contract          | Module public interfaces — `ParamBus`, `Engine`, `Song`, `Arrangement`; and the AudioWorklet `port.postMessage` message contracts |
-| Persistence / model   | The `SongFile` JSON schema + the `websynth.*` `localStorage` keys (the full list is [`architecture.md`](architecture.md) → Persistence) + the IndexedDB clip store |
+| Persistence / model   | The `SongFile` JSON schema + the `websynth.*` `localStorage` keys (the full list is [`storage-keys.md`](features/storage-keys.md)) + the IndexedDB clip store |
 | System diagram        | The audio-graph topology (voices → FX buses → master)                             |
 
 See [`architecture.md`](architecture.md) for the system-wide version of all four.
@@ -118,6 +118,30 @@ and indent costs tokens and latency.
 | a figure a script prints (bundle kB, headroom, MB, file counts) | cite the script |
 | a pixel derivation | the guard it justifies, in one sentence |
 | a re-description of what each test asserts | the pin line and the suite name |
+| a rule rewritten shorter to fit the size budget | the rule in full; split the spec instead (below) |
+
+### When a spec outgrows its budget
+
+The budget counts a spec's **rules**: everything but its `## Scenarios` section, 40 kB
+of LF text. The whole file has a 50 kB ceiling. Both are warnings, and the answer to
+either is a **split, never a squeeze** ([ADR-032](decisions/adr-032-the-spec-budget-measures-normative-text.md)).
+First take out what is "Not in a spec" (above). If it is still over:
+
+1. **Find the seam**: a group of REQs that a reader needs without the rest. That is
+   usually a `###` group with its own code (song-mode's file format became
+   `song-file.md`; onboarding's badges became `info-badges.md`).
+2. **Start the new spec** from `features/_feature-template.md`, `related:` both ways,
+   with the moved code in its `source:`.
+3. **Move the REQs verbatim**, slugs unchanged. Slugs are unique repo-wide, so a bare
+   `REQ-<slug>` still resolves; `npm run spec:lint` lists every `x.md REQ-…` citation
+   to repoint.
+4. **Move their scenarios and `# pinned by:` lines** with them.
+5. **Add it to the folder map** below, and to the CLAUDE.md "Where to look" row that
+   names the old spec, when one does.
+
+A spec whose rules genuinely belong in one read raises its own budget instead:
+`budget: 46000  # <why>` in its metadata block, at most 50 000, with the reason on
+the same line. The lint refuses one without a reason.
 
 ## BDD — scenarios in Gherkin
 
@@ -245,8 +269,9 @@ comment is the full list) checks what can be checked mechanically:
   existing* REQ is invisible to it: review catches that.
 - **Leanness** (`lib/spec-lean.mjs`, not ADRs): errors on version history in the
   metadata block, a `## vN …` section, or a `(vN)` inside a REQ body past its
-  landing marker ("Not in a spec" above); a spec over 40 kB or a REQ over 2.5 kB is
-  a warning.
+  landing marker ("Not in a spec" above), and on a malformed `budget:`. A spec whose
+  rules (scenarios excluded) pass 40 kB, or its own `budget:`, a file past 50 kB, or a
+  REQ over 2.5 kB is a warning ("When a spec outgrows its budget" above, ADR-032).
 - **Warnings, not errors:** a `Scenario:` with no trailing `#` note at all (a draft
   has scenarios before tests, but silence reads as a gap), the size budgets, and a
   non-integer `version`.
@@ -338,6 +363,7 @@ specs/
     project-export.md  ·  song + sampler audio in one .websynth.zip (zero-dep zip codec)
     session-autosave.md ·  working-session autosave + load-undo toast safety net
     storage-failures.md ·  a refused localStorage write never stops the boot, and a refused save says so
+    storage-keys.md    ·  every key the app stores (localStorage, sessionStorage, IndexedDB), in one inventory
     sample-persistence.md ·  sampler clips in IndexedDB, per session, so audio survives a reload
     presets.md         ·  sound snapshots (param-only)
     preset-authoring.md ·  AI preset/bank guide + validator + sparse→full expansion (MCP)
@@ -471,6 +497,7 @@ specs/
     adr-029-the-master-limiter-is-on-by-default.md  ·  a 0 dBFS ceiling after the volume is an identity in range, so ON is no ADR-006 break
     adr-030-filter-models-own-their-state.md  ·  N filter models, disjoint state per model; a category is UI-only
     adr-031-a-custom-wave-is-native-until-it-must-move.md  ·  a still custom wave is a PeriodicWave; sync, morph and FM move it into the pair
+    adr-032-the-spec-budget-measures-normative-text.md  ·  the size budget counts rules, not scenarios; over budget is a split, never a squeeze
 ```
 
 > Coverage note: the feature set above documents the current system. New features

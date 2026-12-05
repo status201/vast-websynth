@@ -128,7 +128,8 @@ whole of this component.
   line box, 6 px bottom padding and 1 px dashed rule, so the row is 28 px for the
   same reason the title is (REQ-a-header-fits-a-two-line-title).
   - **Both sides of the match declare their `line-height` in px**, so the
-    equality belongs to the stylesheet, not the machine: no build ships Inter, so
+    equality belongs to the stylesheet, not the machine: `--sans` names Inter first
+    and no build ships it, so
     `line-height: normal` at 10 px is 14 px on Segoe UI and 11 px on Linux. Pinned
     **twice** — as CSS text (`tests/ui/panel-header-height.test.ts`, computing both
     box heights from the declarations) and by measuring the laid-out rows

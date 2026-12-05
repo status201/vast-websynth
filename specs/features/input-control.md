@@ -32,7 +32,8 @@ sequencer. The computer keyboard is that source: `installShortcuts` calls
 `bus.noteOn`/`noteOff` **once** per key, and separately drives a `UiBridge` purely
 to *repaint* the on-screen keyboard (highlight the matching key). The bridge must
 stay visual-only — if it also fired the bus, a computer key would emit **two**
-note-ons, which the funnel forwards to every consumer. MIDI is the third source;
+note-ons, which the funnel forwards to every consumer: a voice double-triggers and
+the sequencer's Step-Input cursor advances by two. MIDI is the third source;
 its own rules (pedal, channels, expression) are [midi-input](midi-input.md).
 
 The funnel stays deliberately **undiscriminating** — it cannot know a note was meant

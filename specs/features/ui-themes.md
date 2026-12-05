@@ -354,7 +354,7 @@ contrast rule a theme states and the derived tokens a new palette breaks:
 
 ### Persistence
 
-`websynth.ui.theme` (see [architecture](../architecture.md) "Persistence").
+`websynth.ui.theme` (see [storage-keys](storage-keys.md)).
 Wiped by a factory reset like every other device preference. Not persisted: a
 theme in a song, preset or share link — on purpose: a theme is how this device
 looks, not part of the music.
