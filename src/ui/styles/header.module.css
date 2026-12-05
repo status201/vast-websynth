@@ -213,6 +213,7 @@
     .header.menuOpen .presetGroup {
       display: flex;
       flex-basis: 100%; /* reveal as its own full-width row below the brand */
+      margin-top: 8px; /* on top of the 8px row gap: the brand row needs air */
     }
     /* Cap the preset dropdown on phones: the 120px floor becomes a 90px
        ceiling; the label ellipsizes (dropdown.module.css .label). */
@@ -231,5 +232,12 @@
         0 0 8px var(--accent-secondary-glow),
         inset 0 1px 0 color-mix(in srgb, var(--accent-secondary) 15%, transparent);
     }
+  }
+
+  /* Narrow phones: SWING, the meter and Mono/Poly join the menu, so Play, BPM,
+     Panic and VOL fit one row (responsive-header.md
+     REQ-below-530-swing-meter-and-voicing-join-the-menu). */
+  @container viewport (max-width: 529px) {
+    .header:not(.menuOpen) .menuOnly { display: none; }
   }
 }

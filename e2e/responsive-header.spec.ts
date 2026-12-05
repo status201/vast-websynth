@@ -29,7 +29,7 @@ test.describe('responsive header (mobile menu)', () => {
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
 
     // The toggle is parked at the far right of the brand row, and the header
-    // line break pushes the transport cluster to the row below (REQ-below-720-the-preset-cluster-hides/REQ-only-the-preset-cluster-collapses).
+    // line break pushes the transport cluster to the row below (REQ-below-720-the-preset-cluster-hides/REQ-play-tempo-panic-and-volume-stay-visible).
     const menuBox = (await menu.boundingBox())!;
     const headerBox = (await page.getByTestId('app-header').boundingBox())!;
     const playBox = (await page.getByTestId('transport-play').boundingBox())!;
@@ -50,6 +50,43 @@ test.describe('responsive header (mobile menu)', () => {
     await menu.click();
     await expect(preset).toBeHidden();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('SWING, the meter and Mono/Poly join the menu below 530px', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await gotoAndStart(page);
+
+    const menu = page.getByTestId('header-menu');
+    const folded = ['knob-transport.swing', 'meter-picker', 'seg-voicing.mode'];
+    const kept = ['transport-play', 'knob-transport.bpm', 'panic', 'knob-master.volume'];
+
+    // One row of controls, down to the narrowest phone in use.
+    for (const width of [360, 390, 529]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const id of folded) await expect(page.getByTestId(id), `${id} at ${width}px`).toBeHidden();
+      const play = (await page.getByTestId('transport-play').boundingBox())!;
+      for (const id of kept) {
+        await expect(page.getByTestId(id), `${id} at ${width}px`).toBeInViewport({ ratio: 1 });
+        const box = (await page.getByTestId(id).boundingBox())!;
+        expect(box.y, `${id} shares Play's row at ${width}px`).toBeLessThan(play.y + play.height);
+      }
+    }
+
+    // From 530px up they show without the menu.
+    await page.setViewportSize({ width: 530, height: 844 });
+    for (const id of folded) await expect(page.getByTestId(id)).toBeVisible();
+
+    await page.setViewportSize(PHONE);
+    await menu.click();
+    for (const id of folded) await expect(page.getByTestId(id)).toBeVisible();
+
+    // REQ-the-open-menu-has-room-above-it
+    const menuBox = (await menu.boundingBox())!;
+    const presetBox = (await page.getByTestId('preset-select').boundingBox())!;
+    expect(presetBox.y - (menuBox.y + menuBox.height)).toBeGreaterThanOrEqual(15.5);
+
+    await menu.click();
+    for (const id of folded) await expect(page.getByTestId(id)).toBeHidden();
   });
 
   test('shows the preset cluster inline with no hamburger on a wide screen', async ({ page }) => {

@@ -55,6 +55,7 @@ async function openPresetManagerModal(opts: PresetManagerOptions): Promise<void>
 /**
  * The sticky app header: brand, the preset cluster (behind a hamburger below
  * 720px — responsive-header.md), the transport cluster and the voicing cluster.
+ * Below 530px the `menuOnly` controls join the preset cluster behind it.
  * Binds the bridge hooks its controls own: `openPresetImport`,
  * `toggleInfoBadges`, and — through the Play button — `toggleTransport` and
  * `cuePlay`.
@@ -79,7 +80,7 @@ export function buildHeader(
   // sticky header compact; CSS parks it top-right and expands the cluster inline
   // while `.menuOpen` is set (see specs/features/responsive-header.md).
   const menuToggle = createButton({
-    label: 'Toggle preset menu',
+    label: 'Toggle menu',
     icon: UI_ICONS.menu,
     testId: 'header-menu',
     className: `${switchStyles.root!} ${headerStyles.menuToggle!}`,
@@ -281,10 +282,14 @@ function buildTransportGroup(
   applySlaved(engine.sync.status);
   engine.sync.onStatus(applySlaved);
   transport.appendChild(bpmKnob.el);
-  transport.appendChild(new Knob({ bus, paramId: 'transport.swing', label: 'SWING' }).el);
+  const swingKnob = new Knob({ bus, paramId: 'transport.swing', label: 'SWING' });
+  swingKnob.el.classList.add(headerStyles.menuOnly!);
+  transport.appendChild(swingKnob.el);
   // Beside BPM and SWING, because a meter is the third thing that defines the
   // grid everything else is written against (meter.md REQ-meter-is-two-bus-scalars).
-  transport.appendChild(new MeterPicker(bus).el);
+  const meter = new MeterPicker(bus);
+  meter.el.classList.add(headerStyles.menuOnly!);
+  transport.appendChild(meter.el);
   return transport;
 }
 
@@ -294,6 +299,7 @@ function buildVoicingGroup({ engine, bus }: Pick<ShellDeps, 'engine' | 'bus'>): 
   right.className = `${headerStyles.headerGroup!} ${headerStyles.voicingGroup!}`;
 
   const voicing = new Segmented(bus, 'voicing.mode', VOICING_LABELS);
+  voicing.el.classList.add(headerStyles.menuOnly!);
   right.appendChild(voicing.el);
 
   const panicBtn = createButton({ label: 'Panic', testId: 'panic', onClick: () => engine.panic() });

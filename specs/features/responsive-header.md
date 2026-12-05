@@ -3,7 +3,7 @@
 ```yaml
 id: responsive-header
 status: implemented
-version: 7
+version: 8
 owner: ui
 related:
   - architecture
@@ -55,11 +55,16 @@ end of the row.
   and the preset cluster is shown inline (desktop/tablet behaviour unchanged).
   Crossing the breakpoint needs no JS: the CSS shows the cluster / hides the
   toggle regardless of the open class.
-- **REQ-only-the-preset-cluster-collapses** — Only the preset cluster collapses.
-  The transport cluster (Play/BPM/Swing) and the voicing cluster
-  (Mono-Poly/Panic/Vol) stay visible at every width; whenever the header wraps
-  they sit on the row **below** the first row
-  (REQ-below-1140-the-header-wraps-deterministically) instead of crowding it.
+- **REQ-play-tempo-panic-and-volume-stay-visible** — Play, BPM, Panic and VOL stay
+  visible at every width; whenever the header wraps they sit on the row **below**
+  the first row (REQ-below-1140-the-header-wraps-deterministically) instead of
+  crowding it.
+- **REQ-below-530-swing-meter-and-voicing-join-the-menu** — Below **530px** SWING,
+  the meter and Mono/Poly are hidden too, so from 360px up the collapsed header is
+  two rows instead of three. ☰ shows them in their usual places, together with the
+  preset cluster. From 530px up they are always visible.
+- **REQ-the-open-menu-has-room-above-it** — The expanded preset row keeps **16px**
+  clear of the brand row, twice the header's own row gap.
 - **REQ-utility-buttons-are-icon-only** — The cluster's utility buttons are
   **icon-only**: Save (floppy), Perf (gauge), **Info badges (ⓘ)**, **Help &
   About (?-in-circle)**, Fullscreen (expand corners, swapping to compress
@@ -136,7 +141,9 @@ button). The preset cluster carries a distinct `presetGroup` hook class in
 addition to the shared `headerGroup` class.
 
 - Toggle button: `data-testid="header-menu"`, label `☰`, `aria-label="Toggle
-  preset menu"`, `aria-expanded` kept in sync.
+  menu"`, `aria-expanded` kept in sync.
+- SWING, the meter picker and the Mono/Poly switch carry the `menuOnly` hook class
+  (REQ-below-530-swing-meter-and-voicing-join-the-menu).
 - The brand cluster is `createBrand()` ([brand.md](brand.md)), shared with the
   About and start modals. The header composes its own `headerBrand` class on top
   for the divider rule to its right — that framing is not part of the shared
@@ -151,7 +158,7 @@ addition to the shared `headerGroup` class.
   the transport cluster always starts the second flex line (REQ-below-1140-the-header-wraps-deterministically), the
   voicing cluster (`voicingGroup` hook class, `margin-left: auto`) right-aligns
   on it, and below 720px the toggle's auto margin claims the whole first row
-  (REQ-below-720-the-preset-cluster-hides/REQ-only-the-preset-cluster-collapses). With the menu open the expanded preset cluster (its own
+  (REQ-below-720-the-preset-cluster-hides/REQ-play-tempo-panic-and-volume-stay-visible). With the menu open the expanded preset cluster (its own
   `flex-basis: 100%` row) sits between the brand row and the transport row.
 - The `Preset:` label span carries the `presetLabel` module class, hidden in
   the ≤1140px media block (REQ-below-1140-the-preset-label-hides).
@@ -209,7 +216,7 @@ addition to the shared `headerGroup` class.
   (REQ-below-1140-the-preset-cluster-splits): `.presetGroup { flex: 1 }` + `.presetSpacer { display: block;
   flex: 1 }` — so the revealed cluster wraps its buttons at every narrower
   width; the `≤992px` block keeps only the tighter gap/padding. Breakpoint
-  cascade order in the file: 1280 → 1140 → 992 → 720.
+  cascade order in the file: 1679 → 1140 → 992 → 720 → 529.
 - `src/styles/layout.css` — the `.app` grid's first row is a fixed `80px`
   track; a matching `≤1140px` block relaxes it to `auto` (all-auto rows), or
   the wrapped second header row would paint *over* the panel grid instead of
@@ -237,6 +244,16 @@ Scenario: Hamburger far right, transport on the row below
   Then the menu toggle sits at the far right edge of the header
   And the Play transport button sits on a row below the toggle
 # pinned by: e2e/responsive-header.spec.ts
+
+Scenario: SWING, the meter and Mono/Poly wait behind the menu on a narrow phone (REQ-below-530-swing-meter-and-voicing-join-the-menu)
+  Given the app is open at a 390px-wide viewport
+  Then SWING, the meter and Mono/Poly are hidden
+  And Play, BPM, Panic and VOL share one row
+  When I tap the header menu toggle
+  Then SWING, the meter and Mono/Poly are visible
+  And the preset row starts at least 16px below the menu toggle
+  And at a 530px-wide viewport they are visible with the menu closed
+# pinned by: e2e/responsive-header.spec.ts (SWING, the meter and Mono/Poly join the menu below 530px)
 
 Scenario: Preset label hidden below the 1140px wrap step
   Given the app is open at a 1024px-wide viewport
@@ -311,5 +328,3 @@ Scenario: Utility buttons are icon buttons with accessible names
 
 - Auto-close the menu after a preset is chosen (currently the user closes it with
   the toggle).
-- If the transport/voicing clusters ever outgrow the phone width, they could fold
-  into the same menu.
