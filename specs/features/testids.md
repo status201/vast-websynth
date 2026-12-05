@@ -288,6 +288,9 @@ song panel — files:
   easter-egg-toast                       # features/rickroll-easter-egg.md — the offer; its button is toast-action
   song-paste + paste-modal · paste-input · paste-status · paste-confirm ·
     paste-cancel · paste-read-clipboard             # features/paste-import.md
+  midi-import-modal · midi-import-summary · midi-import-channel-<1..16> ·
+    midi-import-drums · midi-import-drum-map · midi-import-report ·
+    midi-import-confirm · midi-import-cancel · midi-import-close   # features/midi-import.md
   export-modal · export-kind-<json|project> · export-project-note ·
     export-fmt-<wav|mp3> · export-confirm · export-cancel
   song-share-link                                   # Copy Link (features/song-share-link.md)

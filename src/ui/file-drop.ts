@@ -16,6 +16,8 @@ import styles from './styles/file-drop.module.css';
 export interface DropRoutes {
   onSong: (bytes: Uint8Array, name: string) => Promise<boolean>;
   onPresets: (parse: PresetParse) => void;
+  /** A Standard MIDI File → the MIDI import review (midi-import.md REQ-a-midi-file-opens-the-review); sizes it itself. */
+  onMidi?: (file: File) => Promise<boolean>;
   bus?: ParamBus;
 }
 
@@ -28,12 +30,17 @@ const toast = (message: string): void => { showToast({ message, testId: 'file-dr
  */
 export async function importDroppedFile(file: File, routes: DropRoutes): Promise<void> {
   const kind = fileKindOf(file);
+  if (kind === 'midi') {
+    if (routes.onMidi) await routes.onMidi(file);
+    else toast(`"${file.name}" is a MIDI file: open it with the Song tab's Import.`);
+    return;
+  }
   if (kind === 'audio') {
     toast('To use a sound, load it into a sampler slot from the Sampler tab.');
     return;
   }
   if (kind === 'other') {
-    toast(`"${file.name}" is not a song, project or preset file.`);
+    toast(`"${file.name}" is not a song, project, preset or MIDI file.`);
     return;
   }
   const oversized = oversizedFileMessage(file);
@@ -52,7 +59,7 @@ export async function importDroppedFile(file: File, routes: DropRoutes): Promise
   } else if (c.kind === 'preset' || c.kind === 'bank') {
     routes.onPresets(parsePresetPayload(c.json!, routes.bus));
   } else {
-    toast(c.reason ?? `"${file.name}" is not a song, project or preset file.`);
+    toast(c.reason ?? `"${file.name}" is not a song, project, preset or MIDI file.`);
   }
 }
 
@@ -69,7 +76,7 @@ export function installFileDrop(routes: DropRoutes, target: Window = window): ()
   const overlay = document.createElement('div');
   overlay.className = styles.overlay!;
   overlay.dataset.testid = 'file-drop-overlay';
-  overlay.textContent = 'Drop a song, project or preset file to import it';
+  overlay.textContent = 'Drop a song, project, preset or MIDI file to import it';
   overlay.hidden = true;
   document.body.appendChild(overlay);
 

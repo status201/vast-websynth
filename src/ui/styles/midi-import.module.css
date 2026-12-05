@@ -1,0 +1,52 @@
+/* The MIDI import review (specs/features/midi-import.md). The channel toggles are
+   chooser rows (chooser.module.css); this sheet only lays out the sections. */
+
+@layer components {
+  .summary {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .heading {
+    margin: 10px 0 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-label);
+  }
+
+  .channels {
+    max-height: calc(36vh / var(--ui-zoom, 1));
+    overflow-y: auto;
+  }
+
+  .report {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+  }
+
+  .report li + li {
+    margin-top: 3px;
+  }
+
+  .warning {
+    color: var(--text-hint);
+  }
+
+  .drumMap {
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+    font-size: 11px;
+    color: var(--text-dim);
+    columns: 2;
+  }
+
+  .unplayed {
+    color: var(--text-faint);
+  }
+}

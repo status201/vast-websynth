@@ -1,5 +1,5 @@
 import type { ParamBus } from '../../state/params';
-import type { PresetSession } from '../../state/preset-session';
+import { patchSnapshot, type PresetSession } from '../../state/preset-session';
 import type { XyPadStore } from '../../state/xy-pad';
 import type { StudioApi } from '../studio-api';
 import type { UiBridge } from '../ui-bridge';
@@ -240,7 +240,11 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // A saved song's sampler audio goes through song-clips.ts (sample-persistence.md).
   const song = createSongSession({ bus, engine, session, xy, picker });
   const clips = createSongClips({ engine, song });
-  const io = createSongIo({ engine, bridge, song, picker, clips });
+  const io = createSongIo({
+    engine, bridge, song, picker, clips,
+    // A MIDI import keeps the sound (midi-import.md REQ-the-draft-keeps-the-current-sound).
+    currentPatch: () => patchSnapshot(bus.snapshot()),
+  });
   const demos = createDemoLoader({ bridge, song, picker, io, clips });
 
   const loadBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Load');
@@ -342,7 +346,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
 
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
-  fileInput.accept = '.json,.zip,application/json,application/zip';
+  fileInput.accept = '.json,.zip,.mid,.midi,application/json,application/zip,audio/midi';
   fileInput.style.display = 'none';
   fileInput.dataset.testid = 'song-import-file';
   fileInput.addEventListener('change', async () => {
@@ -360,6 +364,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   const pasteRoutes = {
     onSong: io.importBytes,
     onPresets: (parse: PresetParse) => bridge.openPresetImport(parse),
+    onMidi: io.importMidi, // midi-import.md REQ-a-midi-file-opens-the-review
     bus, // so a pasted preset is checked against the registry too (REQ-deserialized-state-is-validated-never-cast)
   };
   const pasteBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Paste');

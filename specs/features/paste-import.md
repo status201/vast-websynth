@@ -143,6 +143,8 @@ formats arrive through one textarea, so it simply routes.
     `importBytes`; a preset or bank → the preset manager's review step
     (REQ-paste-confirm-routes-by-kind); anything else → a toast carrying the
     classifier's reason (REQ-unknown-always-carries-a-reason);
+  - a **`.mid`** → the MIDI import review, sized first
+    ([midi-import](midi-import.md) REQ-a-midi-file-opens-the-review);
   - an **audio** file → a toast saying audio loads into a sampler slot;
   - anything else → a toast naming the file.
 

@@ -334,6 +334,7 @@ specs/
     song-share-link.md ·  #song=/#songUrl= hash links + the export modal's Copy Link
     mcp-server.md      ·  zero-dep MCP server for song authoring/validation (stdio + public HTTP)
     midi-file-reader.md ·  pure SMF parser + an arranger's analysis (grid, repeats, parts) for read_midi
+    midi-import.md     ·  a .mid → a drafted song: the drafter, the review dialog, the Import/drop door
     project-export.md  ·  song + sampler audio in one .websynth.zip (zero-dep zip codec)
     session-autosave.md ·  working-session autosave + load-undo toast safety net
     storage-failures.md ·  a refused localStorage write never stops the boot, and a refused save says so

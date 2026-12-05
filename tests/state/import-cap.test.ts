@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fileKindOf, importCapFor, oversizedFileMessage } from '../../src/state/import-cap';
-import { MAX_SONG_JSON_BYTES, MAX_ZIP_TOTAL_BYTES } from '../../src/state/limits';
+import { MAX_SONG_JSON_BYTES, MAX_ZIP_TOTAL_BYTES, MAX_MIDI_FILE_BYTES } from '../../src/state/limits';
 
 // untrusted-input.md REQ-a-file-is-sized-before-it-is-read: the one function every
 // file door asks before it reads a byte.
@@ -11,6 +11,14 @@ describe('fileKindOf', () => {
     expect(fileKindOf({ name: 'reply.txt', type: 'text/plain' })).toBe('json');
     expect(fileKindOf({ name: 'kick.wav', type: 'audio/wav' })).toBe('audio');
     expect(fileKindOf({ name: 'paper.pdf', type: 'application/pdf' })).toBe('other');
+  });
+
+  // midi-import.md REQ-a-midi-file-opens-the-review: a .mid is audio/ by type, but its own kind.
+  it('sorts a Standard MIDI File as midi, ahead of audio', () => {
+    expect(fileKindOf({ name: 'song.mid', type: '' })).toBe('midi');
+    expect(fileKindOf({ name: 'SONG.MIDI', type: '' })).toBe('midi');
+    expect(fileKindOf({ name: 'download', type: 'audio/midi' })).toBe('midi');
+    expect(fileKindOf({ name: 'download', type: 'audio/x-midi' })).toBe('midi');
   });
 
   it('knows the zip type Chromium on Windows reports', () => {
@@ -30,6 +38,12 @@ describe('importCapFor', () => {
     expect(importCapFor({ name: 'a.websynth.json', type: '' })).toBe(MAX_SONG_JSON_BYTES);
     expect(importCapFor({ name: 'reply.txt', type: '' })).toBe(MAX_SONG_JSON_BYTES);
     expect(importCapFor({ name: 'download', type: 'application/json' })).toBe(MAX_SONG_JSON_BYTES);
+  });
+
+  it('holds a MIDI file to the MIDI cap, and says it in kB', () => {
+    expect(importCapFor({ name: 'song.mid', type: 'audio/midi' })).toBe(MAX_MIDI_FILE_BYTES);
+    expect(oversizedFileMessage({ name: 'song.mid', type: '', size: MAX_MIDI_FILE_BYTES + 1 }))
+      .toBe('"song.mid" is larger than the 512 kB limit.');
   });
 
   it('gives a name that says neither kind the larger cap rather than guessing', () => {

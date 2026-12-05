@@ -1,0 +1,326 @@
+# MIDI import (a .mid → a drafted song)
+
+```yaml
+id: midi-import
+status: implemented
+version: 1
+owner: state
+related:
+  - midi-file-reader      # the parser this drafts from
+  - song-authoring-dialect  # what the draft is written in; Song.parse expands it
+  - banks                 # the 16-bank ceiling the fold works under
+  - arrangement           # one chain slot per bar, seqChain transposes
+  - meter                 # barTicks, LANE_RATES, paged multi-bar lanes
+  - sequencer             # four monophonic tracks per bank, ties
+  - drum-machine          # rows and drum.t{i}.model
+  - session-autosave      # the stash + Undo every apply gets
+  - paste-import          # the window drop routes a .mid here
+  - untrusted-input       # a .mid picked or dropped is an ingest surface
+source:
+  - src/state/midi-draft.ts                 # draftMidiSong (pure)
+  - src/state/import-cap.ts                 # the 'midi' file kind and its cap
+  - src/ui/components/midi-import-modal.ts  # the review dialog (lazy chunk)
+  - src/ui/styles/midi-import.module.css
+  - src/ui/panels/song-io.ts                # SongIo.importMidi — sized, then the dialog
+  - src/ui/panels/song-panel.ts             # the Import button accepts .mid; the drop route
+  - src/ui/file-drop.ts                     # the drop's midi branch
+```
+
+## Background / Why
+
+Bringing an existing song in meant an AI agent: `read_midi`
+([midi-file-reader](midi-file-reader.md)) reports the form, grid and parts, and
+the agent writes the banks. Most of that drafting is mechanical, and the
+instrument's shape makes most of its choices for it: one synth (four monophonic
+tracks of one sound), eight drum rows, at most sixteen banks per machine, one chain
+slot per bar. This feature makes those choices in code, shows them in a review
+dialog, and lands the result through the same apply, Undo and saved slot as any
+import. Arranging well remains the user's (or an agent's) job: the draft is a
+starting point that keeps the song's form and length, and says what it had to
+leave out.
+
+## Requirements
+
+### The door
+
+- **REQ-a-midi-file-opens-the-review** — A file whose name ends `.mid`/`.midi`,
+  or whose type is `audio/midi`/`audio/x-midi`, is kind `midi` (`fileKindOf`,
+  ahead of the generic `audio/` kind). It is sized against `MAX_MIDI_FILE_BYTES`
+  before it is read ([untrusted-input](untrusted-input.md)
+  REQ-a-file-is-sized-before-it-is-read). It is then parsed, and the review dialog
+  opens on it. This holds whether the file is chosen with the Song panel's Import
+  (whose picker accepts `.mid`) or dropped on the window
+  ([paste-import](paste-import.md) REQ-a-dropped-file-takes-the-paste-routes). A
+  file that fails to parse opens no dialog: the parser's errors go to the import
+  failure alert.
+- **REQ-the-importer-loads-on-demand** — The parser, the drafter and the dialog
+  are one lazy chunk, loaded through `loadSurface` on the first `.mid`
+  ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request).
+  The boot path gains only the file-kind routing.
+
+### The draft (`draftMidiSong`, pure)
+
+- **REQ-the-draft-is-an-author-song** — `draftMidiSong` returns an author-dialect
+  song ([song-authoring-dialect](song-authoring-dialect.md)) and a report. The
+  dialog imports it through `Song.parse`, so the expander's validation,
+  version ladder and machine auto-enable
+  (REQ-machines-with-content-auto-enable) apply unchanged. Only the sequencer and
+  the drum machine are drafted.
+- **REQ-the-draft-keeps-the-current-sound** — The song's `params` are the current
+  patch (`patchSnapshot` of the bus) plus what the draft decides: the transport
+  (`transport.bpm`/`beats`/`beatUnit`), each drafted machine's `rate` and `len`,
+  the drum rows' `model`s, and `voicing.mode` = poly when any bank uses more than
+  one track. The import changes the notes, not the sound.
+- **REQ-one-meter-one-tempo** — The song takes the file's first time signature and
+  first tempo, and re-bars the whole file in that one signature from tick 0:
+  - `n/4` → `n` beats of 1/4, `n/8` → `n` beats of 1/8, `n/2` → `2n` beats of 1/4.
+  - A signature outside `transport.beats`' range, or with another denominator,
+    becomes 4/4.
+  - The tempo is rounded and clamped to `transport.bpm`'s range.
+  - Each fallback, and every later change of tempo or signature, is a report
+    warning naming the bar.
+  - The song starts at the bar holding the first selected note; the empty bars
+    before it are not drafted.
+- **REQ-each-machine-picks-its-own-rate-and-page** — Seq and drums each choose a
+  straight lane rate (1/32, 1/16, 1/8, 1/4) and a page of `k` bars per bank:
+  - The candidates are the **finest** rate whose bar is a whole number of cells
+    ≤ 16, plus every coarser rate on whose cells every onset of that machine lands
+    exactly.
+  - At a candidate rate, `k = ⌊16 / cells-per-bar⌋` and `len = k × cells-per-bar`.
+  - Each candidate is folded (REQ-pages-fold-into-at-most-sixteen-banks). The one
+    with the fewest approximated bars wins, ties going to the smaller `k`.
+  - A `k`-bar bank is paged: its letter fills `k` consecutive chain slots
+    ([meter](meter.md) REQ-a-multi-bar-lane-restarts-with-its-chain), and every
+    page starts on a slot that is a multiple of `k`.
+- **REQ-onsets-quantize-to-a-cell-and-a-micro** — An onset lands on the nearest
+  cell, and the remainder goes to the step's `micro` in `1/MICRO_UNITS` of a cell.
+  That is exact for triplets at 1/16.
+  - A machine whose onsets do not all land exactly on that 1/24-cell grid (a
+    played performance) snaps to the cell with `micro` 0, so its repeated bars
+    can still be found.
+  - Velocity is `velocity / 127`.
+- **REQ-a-long-note-is-tied** — A note that lasts `d` cells from its cell `c` is
+  ON on every cell from `c` to its last cell, `⌈c + d⌉ − 1` (at least `c`), all at
+  the same pitch:
+  - every cell but the last carries `tie` with gate 1;
+  - the last cell's gate is the rest of the note, clamped to `[0.1, 1]`;
+  - a note is cut at its page's end, and the last cell of the page then has gate 1
+    and no tie.
+- **REQ-four-tracks-hold-the-top-and-the-bass** — The selected melodic channels
+  are merged and laid onto the four seq tracks page by page, in cell order:
+  - A track is busy until its note's last cell, and new notes take free tracks.
+  - When more than four notes would sound at once, the highest and the lowest are
+    kept first, then new notes before held ones, higher first.
+  - A held note that loses its track is **cut** (it ends on the cell before), and
+    a new note that gets no track is **dropped**. The report counts both.
+  - Two onsets of one pitch in one cell are one note: the longer, at the louder
+    velocity.
+- **REQ-drum-notes-map-to-rows** — Channel 10's notes go to drum rows by
+  `gmDrum(note).websynth`:
+  - A track key (`kick`, `snare`, `chat`, `ohat`, `ltom`, `mtom`, `htom`, `clap`)
+    names its row.
+  - A `model:<Voice>` voice takes a row the file never uses, the most-hit voice
+    first, and sets that row's `drum.t{i}.model`.
+  - A note with no websynth equivalent (`null`), or a voice with no free row left,
+    is not played. The report names it with its GM name and count.
+  - Two hits on one row in one cell are one hit, at the louder velocity.
+- **REQ-pages-fold-into-at-most-sixteen-banks** — Each machine's pages are grouped
+  into banks by content:
+  - **Grouping key.** Seq pages compare on (track, cell, micro, pitch) and drum
+    pages on (row, cell, micro). Velocity and gate are not compared, the same
+    "onsets and pitches" rule as [midi-file-reader](midi-file-reader.md)
+    REQ-repeats-are-grouped.
+  - **Transposes.** A seq page that equals a group up to a shift of every pitch
+    joins it with a chain transpose, if the shift is within `MAX_CHAIN_TRANSPOSE`.
+  - **Empty pages** are rests (`.`).
+  - **Over budget.** When there are more than `MAX_BANK_COUNT` groups, the groups
+    with the most pages are kept (ties: the earliest). Every other page plays the
+    kept bank nearest to it, and the report counts those bars as **approximated**.
+    "Nearest" is the smallest symmetric difference of (cell, micro, pitch) tokens,
+    trying the bank at no shift and at the shift that aligns the lowest notes.
+  - **Bank content and lettering.** A bank's content is its group's first page,
+    and the banks are lettered in order of first use.
+- **REQ-the-chains-cover-the-song** — Each drafted machine gets a chain of one slot
+  per bar, from the first drafted bar to the last sounding one.
+  - The song is padded with rests to a whole number of every drafted machine's
+    pages.
+  - A song longer than `MAX_CHAIN_STEPS` bars is cut there (on a page boundary),
+    with a warning.
+  - A machine with no selected notes gets no banks and no chain, so it stays off.
+
+### The dialog
+
+- **REQ-the-review-shows-the-draft-before-it-lands** — The dialog shows the file's
+  name, tempo, meter, bar count and grid. It then lists:
+  - each melodic channel as a toggle, labelled with its number, GM instrument, note
+    count, polyphony and range; the channel with the most notes starts on;
+  - channel 10, when present, as one toggle for the drum machine, plus the drum
+    mapping (GM name → row or voice, or *not played*);
+  - a report re-drafted on every toggle: per machine, the rate, bars per bank,
+    banks used, approximated bars and cut/dropped notes, then the warnings.
+
+  **Import** is disabled while nothing is on. **Cancel**, Escape and the ✕ change
+  nothing, and a stray backdrop click does not close the dialog.
+- **REQ-an-import-lands-like-any-import** — Import parses the draft through
+  `Song.parse` and hands it to `SongIo.applyProjectBundle` with `persist: true`. It
+  therefore gets everything a file import gets:
+  - the session stash and the Undo toast
+    ([session-autosave](session-autosave.md) REQ-every-destructive-apply-stashes-first);
+  - a saved slot named after the file, which asks before replacing a different
+    song;
+  - the play cue.
+
+  A draft the validator refuses shows the import failure alert and applies
+  nothing.
+
+## Technical design
+
+### Contract / public interface
+
+```ts
+// src/state/midi-draft.ts — pure: no DOM, no AudioContext
+export function draftMidiSong(file: MidiFile, opts: MidiDraftOptions): MidiDraft;
+// src/state/import-cap.ts
+export type FileKind = 'zip' | 'json' | 'midi' | 'audio' | 'other';
+// src/ui/panels/song-io.ts
+SongIo.importMidi(file: File): Promise<boolean>;   // sized → lazy dialog; true once imported
+// src/ui/components/midi-import-modal.ts (lazy) — parses, then the dialog; resolves when it closes
+export function openMidiImport(opts: MidiImportOptions): Promise<boolean>;
+```
+
+### Data shapes
+
+```yaml
+MidiDraftOptions:
+  name: string                  # the song name (the file's, without extension)
+  synthChannels: number[]       # 1-16, merged onto the four seq tracks
+  drums: boolean                # draft channel 10 onto the drum machine
+  patch: Record<string, number> # the current sound (REQ-the-draft-keeps-the-current-sound)
+MidiDraft: { song: object, report: MidiDraftReport }   # song is websynth-song-author
+MidiDraftReport:
+  bpm: number
+  meter: string                 # '4/4'
+  startBar: number              # the file's bar the song starts on
+  bars: number                  # chain length
+  seq: MachineReport | null
+  drums: MachineReport | null
+  drumMap: "{note, name, count, target: string | null}[]"   # target e.g. 'kick', 'Conga (row 7)'
+  warnings: string[]
+MachineReport: { rate: string, barsPerBank: number, banks: number, approximatedBars: number, cutNotes: number, droppedNotes: number }
+MidiImportOptions:
+  bytes: Uint8Array
+  fileName: string
+  patch: "() => Record<string, number>"           # read once, as the dialog opens
+  onErrors: "(errors: string[]) => Promise<void>"  # a refused file: the import failure alert
+  onImport: "(song: object) => Promise<boolean>"   # after the dialog closes; true = applied
+```
+
+### Layer touchpoints & ordering
+
+`midi-draft.ts` imports only pure modules (`midi-file.ts` types, `gm-names.ts`,
+`meter.ts`, `limits.ts`, `pattern-model.ts`, `params.ts`' label tables,
+`song-author-format.ts`), like the parser, so the MCP song core could expose it
+later. The dialog owns no song state: Import closes it first, then `onImport`
+hands the draft to `SongIo`, which owns the apply — so the apply's own dialogs
+(a slot conflict) never open over the review. The dialog is in the idle warm list
+(`warmDeferred`), so a `.mid` imports offline after one online visit.
+
+## Interaction (gesture inventory, ADR-014)
+
+| Control | Gesture | Result |
+| --- | --- | --- |
+| Import (Song panel) | press, pick a `.mid` | the review dialog opens |
+| window | drop a `.mid` | the review dialog opens (ignored while a dialog is open) |
+| channel / drums toggle | press | on/off; the report re-drafts |
+| Import (dialog) | press | the draft is applied; the dialog closes |
+| Cancel · ✕ · Escape | press / key | the dialog closes; nothing changes |
+| backdrop | click | nothing (`dismissOnBackdrop: false`) |
+
+## Scenarios (BDD)
+
+```gherkin
+Scenario: Eighth-note material pages two bars per bank when one bar per bank would not fit (REQ-each-machine-picks-its-own-rate-and-page)
+  Given a 4/4 part whose every onset is on an eighth, twenty distinct bars
+  When it is drafted
+  Then seq.rate is 1/8, seq.len 16, ten banks hold every bar exactly, and the chain lists each bank twice ("A A B B …")
+  And with four distinct bars the part stays at 1/16, one bar per bank
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: A triplet keeps its place as micro (REQ-onsets-quantize-to-a-cell-and-a-micro)
+  Given an onset on the second eighth-note triplet of a beat
+  Then it is drafted on cell 1 with micro +8 at 1/16
+  And a part with an onset off the 1/24-cell grid snaps with micro 0
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: A held note is tied (REQ-a-long-note-is-tied)
+  Given a note three and a half sixteenths long at 1/16
+  Then cells 0-2 tie with gate 1 and cell 3 has gate 0.5
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: A six-note chord keeps its top and bass (REQ-four-tracks-hold-the-top-and-the-bass)
+  Given six notes struck together
+  Then four tracks hold the highest, the lowest and the two highest of the rest
+  And the report counts two dropped notes
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: A transposed repeat shares a bank (REQ-pages-fold-into-at-most-sixteen-banks)
+  Given bar 2 equals bar 1 a fourth higher
+  Then both play bank A and the chain is "A A+5"
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: Twenty distinct bars fold into sixteen banks (REQ-pages-fold-into-at-most-sixteen-banks)
+  Given twenty different bars, the first four repeated
+  Then sixteen banks are used, the song is still every bar long, and four bars are approximated
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: Percussion takes a free row (REQ-drum-notes-map-to-rows)
+  Given channel 10 with kick, snare, conga and a crash
+  Then the conga plays on a row the file does not use, with drum.t{i}.model Conga
+  And the crash is reported as not played
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: One meter, one tempo (REQ-one-meter-one-tempo)
+  Given a 6/8 file at 100 BPM that changes to 2/4 and to 120 BPM later
+  Then the song is 6/8 at 100 BPM and the report warns about both changes
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: The draft is a valid song that keeps the sound (REQ-the-draft-is-an-author-song, REQ-the-draft-keeps-the-current-sound)
+  Given a two-channel file and a patch
+  Then expandAuthorSong accepts the draft, the patch values are in its params and voicing.mode is poly
+# pinned by: tests/state/midi-draft.test.ts
+
+Scenario: A .mid is its own kind with its own cap (REQ-a-midi-file-opens-the-review)
+  Given "song.mid" and a file of type audio/midi
+  Then fileKindOf is midi and importCapFor is MAX_MIDI_FILE_BYTES
+# pinned by: tests/state/import-cap.test.ts
+
+Scenario: The review lists the parts and re-drafts (REQ-the-review-shows-the-draft-before-it-lands)
+  Given a file with two melodic channels and drums
+  When the dialog opens
+  Then the busier channel and the drums are on, the report names the banks
+  And with every toggle off, Import is disabled
+# pinned by: tests/ui/midi-import-modal.test.ts
+
+Scenario: Importing a .mid lands a song that Undo takes back (REQ-an-import-lands-like-any-import)
+  Given a generated .mid chosen with the Song panel's Import
+  When the dialog's Import is pressed
+  Then the sequencer grid holds the notes, and the undo toast restores the previous song
+  And a .mid dropped on the window opens the same dialog
+# pinned by: e2e/midi-import.spec.ts
+```
+
+## Tests & verification
+
+- Unit: `tests/state/midi-draft.test.ts`, `tests/state/import-cap.test.ts` — files
+  built by `tests/fixtures/smf.ts`. `npm test`.
+- UI: `tests/ui/midi-import-modal.test.ts` (jsdom).
+- E2E: `e2e/midi-import.spec.ts` — `npm run e2e`.
+- By ear (ADR-010): import a real multi-part file and play it; the tests prove the
+  draft's shape, not that it sounds like the song.
+
+## Open questions / future
+
+- `.mid` in the installed PWA's `file_handlers` (the `launchQueue` door).
+- Choosing a sound from the GM program (a factory preset per GM family).
+- Ratchets for rolls finer than the lane's cell; keeping tempo and meter changes.
+- An MCP `draft_midi` tool over `draftMidiSong`, so an agent starts from the draft.

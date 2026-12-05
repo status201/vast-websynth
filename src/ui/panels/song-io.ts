@@ -20,7 +20,8 @@ import {
   buildFailureReport, buildFailureReportFor, failureMessage, isCapped, thrownMessage,
 } from '../failure-report';
 import { describePresetPayload } from '../../state/preset-file';
-import { oversizedFileMessage } from '../../state/import-cap';
+import { fileKindOf, oversizedFileMessage } from '../../state/import-cap';
+import { loadSurface } from '../components/lazy-load-toast';
 import { Song, type SongFile } from '../../state/song';
 import {
   buildProjectZip, encodeClip, projectFilename, parseSongOrProject,
@@ -113,6 +114,8 @@ export interface SongIoDeps {
   picker: SlotPicker;
   /** A persisted import's sampler audio (sample-persistence.md REQ-a-song-save-stores-its-clips). */
   clips: Pick<SongClips, 'store' | 'storeBytes' | 'restore'>;
+  /** The sound a MIDI import keeps (midi-import.md REQ-the-draft-keeps-the-current-sound). */
+  currentPatch?: () => Record<string, number>;
 }
 
 export interface SongIo {
@@ -128,6 +131,11 @@ export interface SongIo {
   importBytes(bytes: Uint8Array, name: string): Promise<boolean>;
   /** A song/project `File`, sized before it is read. Resolves to whether it applied. */
   importFile(file: File): Promise<boolean>;
+  /**
+   * A Standard MIDI File: sized, read, then the review dialog (midi-import.md
+   * REQ-a-midi-file-opens-the-review). Resolves once the dialog closes, to whether it imported.
+   */
+  importMidi(file: File): Promise<boolean>;
   /** Export the current song as JSON or a project zip; a failure says so. */
   runExport(kind: 'json' | 'project', fmt: 'wav' | 'mp3'): Promise<void>;
   /** The current song as a `#song=` share URL (song-share-link.md REQ-export-modal-copies-a-link). */
@@ -240,12 +248,46 @@ export function createSongIo(deps: SongIoDeps): SongIo {
   // `File.size` is free, and a cap applied after `arrayBuffer()` has already
   // spent the memory.
   const importFile: SongIo['importFile'] = async (file) => {
+    if (fileKindOf(file) === 'midi') return importMidi(file);
     const oversized = oversizedFileMessage(file);
     if (oversized) {
       await showImportErrors([oversized], file.name);
       return false;
     }
     return importBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+  };
+
+  // The MIDI door (midi-import.md): parser, drafter and dialog are one lazy chunk
+  // (REQ-the-importer-loads-on-demand); the draft lands through the same apply as
+  // a file import (REQ-an-import-lands-like-any-import).
+  const importMidi: SongIo['importMidi'] = async (file) => {
+    const oversized = oversizedFileMessage(file);
+    if (oversized) {
+      await showImportErrors([oversized], file.name);
+      return false;
+    }
+    const m = await loadSurface('the MIDI import', () => import('../components/midi-import-modal'), () => void importMidi(file));
+    if (!m) return false;
+    return m.openMidiImport({
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      fileName: file.name,
+      patch: deps.currentPatch ?? (() => ({})),
+      onErrors: (errors) => showImportErrors(errors, file.name),
+      onImport: async (draft) => {
+        const res = await Song.parse(JSON.stringify(draft));
+        if (!res.ok) {
+          await showImportErrors(res.errors, file.name);
+          return false;
+        }
+        try {
+          await applyProjectBundle({ file: res.file, clips: [] }, { persist: true });
+          return true;
+        } catch (e) {
+          await thrownAlert('Import failed', 'Song imported but failed to apply: ', e, file.name);
+          return false;
+        }
+      },
+    });
   };
 
   // Export: Song (.json, the unchanged path) or Project (.zip with the loaded
@@ -275,6 +317,7 @@ export function createSongIo(deps: SongIoDeps): SongIo {
     applyProjectBundle,
     importBytes,
     importFile,
+    importMidi,
     // An export that fails says so — the zip codec is a lazy chunk, and a
     // rejection here used to vanish into `void` (project-export.md REQ-the-zip-codec-loads-with-the-first-zip).
     async runExport(kind, fmt) {

@@ -199,6 +199,7 @@ click through it area by area.
 
 - **Songs**: save and load whole songs (every setting, bank and chain) as compact `.json` files or browser slots. A shelf of demos, with a **demo library** of each one's tempo, length and notes; drop a song or project file into `src/state/demos/` to add one
 - **Project export**: **Song (.json)** or **Project (.zip)**, which carries every loaded sample (WAV or MP3) so a sampled song travels as one file. Import takes either
+- **MIDI import**: Import (or drop) a **.mid** and a review drafts it into banks and chains: pick the parts that share the synth's four tracks and whether channel 10 plays the drums. The current sound stays; what had to be dropped or approximated to fit sixteen banks is listed before anything changes
 - **Presets**: 35 factory sounds across basses, keys, pads, leads and plucks, plus your own. **ember**, **vellum** and **prism** show off the SCREAM filter, **hollow** the SVF, **rasp** the RASP, **acid** and **squelch** the ACID, **vox** the FORMANT, **breath** the COMB, **tank** the DUAL; **tines**, **chime**, **growl**, **clang** and **tear** show off FM, ring mod and sync; **frost**, **aria** and **pipes** the custom waves. A sound keeps its arpeggiator settings too: **cascade** loads with the arp armed. The **Preset** manager saves, exports a sound or a bank of what you have changed, shares a sound as a link or a QR code, deletes, restores factory sounds, and imports with a review step (new / identical / clashing)
 - **Share links**: Export → **Copy Link** puts the whole song in the URL, which never reaches a server; `#songUrl=` loads a hosted file. A sound travels the same way: Presets → **Share link** gives a `#preset=` link and its QR code, which opens on the import review
 - **Generate songs with AI**: **✨ AI Prompt** gives you a ready-to-paste prompt (add your idea in *Describe your song*) for a finished track with sections and an ending. **Paste** takes the reply as-is, chat chatter and code fences included, and shows what it found before applying; dropping a file on the window works too. For a single sound or a set of them, the **Preset** manager has its own **AI Prompt**
@@ -502,6 +503,7 @@ src/
                      checking, versioning and compacting a song file
     song-author.ts   the compact dialect an AI writes, expanded to a song
     midi-file.ts     the Standard MIDI File reader (MCP read_midi)
+    midi-draft.ts    a parsed .mid drafted into a song (the in-app MIDI import)
     project.ts       project-zip bundle (song.json + sampler clips) build/parse
     limits.ts        every bound on untrusted input, in one place
     edit-history.ts  the sample studio's bounded undo/redo stack

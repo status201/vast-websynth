@@ -309,6 +309,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/onboarding/index.ts',
       'src/ui/shell/header.ts',
       'src/ui/panels/song-panel.ts',
+      'src/ui/panels/song-io.ts',     // the MIDI import review (midi-import.md REQ-the-importer-loads-on-demand)
       'src/ui/panels/sampler-panel.ts',
       'src/ui/components/sync-section.ts',
       'src/ui/components/ai-prompt.ts',

@@ -71,7 +71,7 @@ decision and the alternatives. This spec is the contract.
 
 - **REQ-the-untrusted-surfaces-are-enumerated** — **The surfaces are
   enumerated.** The trust boundary is: `#song=`, `#songUrl=`, `#preset=`, the file input
-  (`.json` / `.zip`) and a **file dropped on the window**, the PWA `launchQueue`, paste, demo fetches, the WebRTC
+  (`.json`/`.zip`/`.mid`) and a **file dropped on the window**, the PWA `launchQueue`, paste, demo fetches, the WebRTC
   data channel, a scanned QR blob, rehydration from `localStorage` / IndexedDB,
   MCP tool arguments, **`POST` bodies to the public MCP endpoint** and
   a **Standard MIDI File** handed to `read_midi`

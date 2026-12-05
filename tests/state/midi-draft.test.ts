@@ -1,0 +1,190 @@
+// midi-import.md — draftMidiSong, the .mid → author-song drafter. Every file is
+// built byte by byte by tests/fixtures/smf.ts (ppq 96: a sixteenth is 24 ticks,
+// a 4/4 bar 384).
+import { describe, it, expect } from 'vitest';
+import { parseMidiFile, type MidiFile } from '../../src/state/midi-file';
+import { draftMidiSong, DRAFT_BPM_MIN, DRAFT_BPM_MAX, type MidiDraftOptions } from '../../src/state/midi-draft';
+import { expandAuthorSong } from '../../src/state/song-author';
+import { LANE_RATES } from '../../src/state/meter';
+import { ParamBus, registerDefaults, DRUM_MODEL_LABELS } from '../../src/state/params';
+import { notesFile, tempo, meter } from '../fixtures/smf';
+
+const S = 24;          // ticks per sixteenth
+const BAR = 16 * S;    // a 4/4 bar
+const rate = (label: string): number => LANE_RATES.findIndex((r) => r.label === label);
+
+function file(bytes: Uint8Array): MidiFile {
+  const p = parseMidiFile(bytes);
+  if (!p.ok) throw new Error(p.errors.join('; '));
+  return p.file;
+}
+
+const draft = (bytes: Uint8Array, opts: Partial<MidiDraftOptions> = {}) =>
+  draftMidiSong(file(bytes), { name: 'Test', synthChannels: [1], drums: false, patch: {}, ...opts });
+
+type Entry = { note: number; velocity: number; gate: number; tie?: boolean; micro?: number } | null;
+/** One distinct onset shape per bar: an always-on cell plus the bits of `b` over `cells`. */
+function shapes(count: number, cells: (bit: number) => number, unit: number, always = 0): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  for (let b = 0; b < count; b++) {
+    out.push([b * BAR + always * unit, unit, 60]);
+    for (let bit = 0; bit < 6; bit++) if (b & (1 << bit)) out.push([b * BAR + cells(bit) * unit, unit, 60]);
+  }
+  return out;
+}
+
+describe('rate and page (REQ-each-machine-picks-its-own-rate-and-page)', () => {
+  it('pages eighth-note material two bars a bank when one bar a bank would not fit', () => {
+    // Twenty distinct bars on eighths (a note on beat 1 + the bits of the bar's index).
+    const { song, report } = draft(notesFile(shapes(20, (bit) => bit + 1, 2 * S)));
+    expect(report.seq).toMatchObject({ rate: '1/8', barsPerBank: 2, banks: 10, approximatedBars: 0 });
+    expect(song.params).toMatchObject({ 'seq.rate': rate('1/8'), 'seq.len': 16 });
+    expect(String(song.seqChain).split(' ').slice(0, 6)).toEqual(['A', 'A', 'B', 'B', 'C', 'C']);
+    expect(report.bars).toBe(20);
+  });
+
+  it('keeps one bar a bank at 1/16 when the banks suffice', () => {
+    const { song, report } = draft(notesFile(shapes(4, (bit) => bit + 1, 2 * S)));
+    expect(report.seq).toMatchObject({ rate: '1/16', barsPerBank: 1, banks: 4 });
+    expect(song.params).toMatchObject({ 'seq.rate': rate('1/16'), 'seq.len': 16 });
+    expect(song.seqChain).toBe('A B C D');
+  });
+});
+
+describe('quantizing (REQ-onsets-quantize-to-a-cell-and-a-micro, REQ-a-long-note-is-tied)', () => {
+  it('keeps a triplet as micro, and snaps a performance', () => {
+    // The second eighth-note triplet of beat 1: 1/3 of a quarter = 32 ticks = 1.33 cells.
+    const t = draft(notesFile([[0, S, 60], [32, 16, 64]]));
+    const seq = (t.song.seq as Entry[][])[0]!;
+    expect(seq[0]).toMatchObject({ note: 60 });
+    expect(seq[1]).toMatchObject({ note: 64, micro: 8 });
+
+    // At ppq 960 one tick is off the 1/24-cell grid: the part snaps, micro 0.
+    const p = draft(notesFile([[0, 240, 60], [245, 240, 64]], 960));
+    const row = (p.song.seq as Entry[][])[0]!;
+    expect(row[1]).toMatchObject({ note: 64 });
+    expect(row[1]!.micro).toBeUndefined();
+  });
+
+  it('ties a held note and gives its last cell the remainder', () => {
+    const { song } = draft(notesFile([[0, 3.5 * S, 60]]));
+    const seq = (song.seq as Entry[][])[0]!;
+    expect(seq.slice(0, 4)).toEqual([
+      { note: 60, velocity: 0.79, gate: 1, tie: true },
+      { note: 60, velocity: 0.79, gate: 1, tie: true },
+      { note: 60, velocity: 0.79, gate: 1, tie: true },
+      { note: 60, velocity: 0.79, gate: 0.5 },
+    ]);
+  });
+
+  it('cuts a note at its page end', () => {
+    const { song } = draft(notesFile([[14 * S, 6 * S, 60], [BAR + 4 * S, S, 62]]));
+    const seq = (song.seq as Entry[][])[0]!;
+    expect(seq[14]).toMatchObject({ tie: true });
+    expect(seq[15]).toEqual({ note: 60, velocity: 0.79, gate: 1 });
+  });
+});
+
+describe('four tracks (REQ-four-tracks-hold-the-top-and-the-bass)', () => {
+  it('keeps the top, the bass and the two highest of the rest of a six-note chord', () => {
+    const chord = [48, 52, 55, 60, 64, 67].map((n): [number, number, number] => [0, S, n]);
+    const { song, report } = draft(notesFile(chord));
+    const bank = (song.seq as { tracks: Entry[][] }[])[0]!;
+    expect(bank.tracks.map((list) => list[0]!.note)).toEqual([67, 64, 60, 48]);
+    expect(report.seq).toMatchObject({ droppedNotes: 2, cutNotes: 0 });
+    expect(song.params).toMatchObject({ 'voicing.mode': 1 });
+  });
+
+  it('cuts a held note for a new one when five would sound', () => {
+    // Four held notes, then a new note in the middle: the lowest held stays (bass),
+    // the highest held stays (top), the new one wins over the inner held ones.
+    const held = [48, 55, 60, 72].map((n): [number, number, number] => [0, 8 * S, n]);
+    const { report } = draft(notesFile([...held, [4 * S, S, 64]]));
+    expect(report.seq).toMatchObject({ cutNotes: 1, droppedNotes: 0 });
+  });
+});
+
+describe('folding (REQ-pages-fold-into-at-most-sixteen-banks, REQ-the-chains-cover-the-song)', () => {
+  it('shares a bank for a transposed repeat', () => {
+    const line = [60, 64, 67, 72];
+    const notes = [0, 5].flatMap((up, bar) => line.map((n, i): [number, number, number] => [bar * BAR + i * 4 * S, S, n + up]));
+    const { song, report } = draft(notesFile(notes));
+    expect(song.seqChain).toBe('A A+5');
+    expect(report.seq!.banks).toBe(1);
+  });
+
+  it('folds twenty distinct bars into sixteen banks, approximating the rarest', () => {
+    // On sixteenths (cell 1 is always on), so 1/8 cannot hold them; bars 21-24 repeat 1-4.
+    const twenty = shapes(20, (bit) => bit + 2, S, 1);
+    const again = twenty.filter(([t]) => t < 4 * BAR).map(([t, d, n]): [number, number, number] => [t + 20 * BAR, d, n]);
+    const { song, report } = draft(notesFile([...twenty, ...again]));
+    expect(report.seq).toMatchObject({ rate: '1/16', banks: 16, approximatedBars: 4 });
+    expect((song.seq as unknown[]).length).toBe(16);
+    expect(String(song.seqChain).split(' ')).toHaveLength(24);
+    expect(report.bars).toBe(24);
+  });
+
+  it('starts at the first sounding bar and rests through empty bars', () => {
+    const { song, report } = draft(notesFile([[2 * BAR, S, 60], [4 * BAR + 4 * S, S, 62]]));
+    expect(report.startBar).toBe(3);
+    expect(song.seqChain).toBe('A . B');
+  });
+});
+
+describe('drums (REQ-drum-notes-map-to-rows)', () => {
+  it('puts a conga on a free row with its model and reports the crash', () => {
+    const { song, report } = draft(
+      notesFile([[0, S, 36, 9], [4 * S, S, 38, 9], [8 * S, S, 63, 9], [0, S, 49, 9]]),
+      { synthChannels: [], drums: true },
+    );
+    // Kick and snare rows are taken; the first free row is the closed hat's.
+    expect(song.params).toMatchObject({ 'drum.t2.model': DRUM_MODEL_LABELS.indexOf('Conga') });
+    expect(song.drums).toEqual([{
+      kick: [{ step: 0, velocity: 0.79 }],
+      snare: [{ step: 4, velocity: 0.79 }],
+      chat: [{ step: 8, velocity: 0.79 }],
+    }]);
+    expect(report.drumMap.find((d) => d.note === 49)).toMatchObject({ name: 'Crash Cymbal 1', target: null });
+    expect(report.drumMap.find((d) => d.note === 63)!.target).toMatch(/^Conga/);
+    expect(song.seq).toBeUndefined();
+  });
+});
+
+describe('meter and tempo (REQ-one-meter-one-tempo)', () => {
+  it('keeps the first meter and tempo and warns about the changes', () => {
+    const bar68 = 12 * S;
+    const notes: [number, number, number][] = [0, 1, 2, 3].map((b) => [b * bar68, S, 60]);
+    const { song, report } = draft(notesFile(notes, 96, [
+      [0, tempo(100)], [0, meter(6, 3)], [2 * bar68, meter(2, 2)], [2 * bar68, tempo(120)],
+    ]));
+    expect(song.params).toMatchObject({ 'transport.bpm': 100, 'transport.beats': 6, 'transport.beatUnit': 1 });
+    expect(report.meter).toBe('6/8');
+    expect(report.warnings).toHaveLength(2);
+    expect(report.warnings.join(' ')).toMatch(/2\/4 at bar 3/);
+    expect(report.warnings.join(' ')).toMatch(/120 BPM at bar 3/);
+  });
+
+  it('clamps the tempo to the transport range, which it mirrors', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    expect([DRAFT_BPM_MIN, DRAFT_BPM_MAX]).toEqual([bus.def('transport.bpm')!.min, bus.def('transport.bpm')!.max]);
+    const { song, report } = draft(notesFile([[0, S, 60]], 96, [[0, tempo(300)]]));
+    expect(song.params).toMatchObject({ 'transport.bpm': DRAFT_BPM_MAX });
+    expect(report.warnings).toHaveLength(1);
+  });
+});
+
+describe('the song (REQ-the-draft-is-an-author-song, REQ-the-draft-keeps-the-current-sound)', () => {
+  it('is accepted by the expander and keeps the patch', () => {
+    const notes: [number, number, number, number][] = [
+      [0, 4 * S, 40, 1], [4 * S, 4 * S, 43, 1],
+      [0, 2 * S, 72, 0], [2 * S, 2 * S, 74, 0], [4 * S, 4 * S, 76, 0],
+      [0, S, 36, 9], [8 * S, S, 38, 9],
+    ];
+    const { song } = draft(notesFile(notes), { synthChannels: [1, 2], drums: true, patch: { 'filter.cutoff': 70 } });
+    const res = expandAuthorSong(song);
+    if (!res.ok) throw new Error(res.errors.join('; '));
+    expect(res.file.params).toMatchObject({ 'filter.cutoff': 70, 'voicing.mode': 1, 'seq.on': 1, 'drum.on': 1 });
+    expect(res.file.name).toBe('Test');
+  });
+});

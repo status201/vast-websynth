@@ -11,7 +11,7 @@
  * to cannot disagree. Pure and DOM-free: it takes the fields it needs, not a
  * `File`, so it is testable under node.
  */
-import { MAX_SONG_JSON_BYTES, MAX_ZIP_TOTAL_BYTES } from './limits';
+import { MAX_SONG_JSON_BYTES, MAX_ZIP_TOTAL_BYTES, MAX_MIDI_FILE_BYTES } from './limits';
 
 export interface SizedFile {
   name: string;
@@ -20,15 +20,18 @@ export interface SizedFile {
 }
 
 /** What a file is, from its name and MIME type alone. */
-export type FileKind = 'zip' | 'json' | 'audio' | 'other';
+export type FileKind = 'zip' | 'json' | 'midi' | 'audio' | 'other';
 
 /** MIME types a browser reports for a zip (Chromium on Windows says the latter). */
 const ZIP_TYPES = new Set(['application/zip', 'application/x-zip-compressed']);
+/** A Standard MIDI File (midi-import.md REQ-a-midi-file-opens-the-review) — ahead of `audio/`, which it also is. */
+const MIDI_TYPES = new Set(['audio/midi', 'audio/x-midi', 'audio/mid']);
 
 export function fileKindOf(file: Pick<SizedFile, 'name' | 'type'>): FileKind {
   const n = file.name.toLowerCase();
   if (n.endsWith('.zip') || ZIP_TYPES.has(file.type)) return 'zip';
   if (n.endsWith('.json') || n.endsWith('.txt') || file.type === 'application/json') return 'json';
+  if (n.endsWith('.mid') || n.endsWith('.midi') || MIDI_TYPES.has(file.type)) return 'midi';
   if (file.type.startsWith('audio/')) return 'audio';
   return 'other';
 }
@@ -42,6 +45,7 @@ export function importCapFor(file: Pick<SizedFile, 'name' | 'type'>): number {
   const kind = fileKindOf(file);
   if (kind === 'zip') return MAX_ZIP_TOTAL_BYTES;
   if (kind === 'json') return MAX_SONG_JSON_BYTES;
+  if (kind === 'midi') return MAX_MIDI_FILE_BYTES;
   return Math.max(MAX_ZIP_TOTAL_BYTES, MAX_SONG_JSON_BYTES);
 }
 
@@ -49,5 +53,6 @@ export function importCapFor(file: Pick<SizedFile, 'name' | 'type'>): number {
 export function oversizedFileMessage(file: SizedFile): string | null {
   const cap = importCapFor(file);
   if (file.size <= cap) return null;
-  return `"${file.name}" is larger than the ${Math.round(cap / (1024 * 1024))} MB limit.`;
+  const limit = cap >= 1024 * 1024 ? `${Math.round(cap / (1024 * 1024))} MB` : `${Math.round(cap / 1024)} kB`;
+  return `"${file.name}" is larger than the ${limit} limit.`;
 }

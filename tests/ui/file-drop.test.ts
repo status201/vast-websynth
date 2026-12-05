@@ -49,6 +49,18 @@ describe('importDroppedFile', () => {
     expect(r.presets).toEqual([]);
   });
 
+  // midi-import.md REQ-a-midi-file-opens-the-review: a .mid goes to its own door, unread.
+  it('hands a MIDI file to the MIDI route, not to the sampler hint', async () => {
+    const r = routes();
+    const midi: File[] = [];
+    r.onMidi = vi.fn(async (f: File) => { midi.push(f); return true; });
+    const f = new File([new Uint8Array([0x4d, 0x54, 0x68, 0x64])], 'song.mid', { type: 'audio/midi' });
+    await importDroppedFile(f, r);
+    expect(midi).toEqual([f]);
+    expect(toastText()).toBe('');
+    expect(r.songs).toEqual([]);
+  });
+
   it('refuses an oversized JSON from its size, without reading it', async () => {
     const r = routes();
     const big = new File(['{}'], 'huge.json', { type: 'application/json' });
