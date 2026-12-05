@@ -80,8 +80,8 @@ describe('FX tempo lock', () => {
       const ctx = makeMockAudioContext();
       const b = bus();
       const delay = new Delay(ctx as unknown as AudioContext);
-      const delayTime = (ctx.createDelay.mock.results[0]!.value as { delayTime: MockAudioParam })
-        .delayTime;
+      const delayTime = (ctx.createConstantSource.mock.results[0]!.value as { offset: MockAudioParam })
+        .offset;
       delay.bind(b, 'fx.delay');
 
       b.set('fx.delay.sync', EIGHTH);
@@ -97,8 +97,8 @@ describe('FX tempo lock', () => {
     const ctx = makeMockAudioContext();
     const b = bus();
     const delay = new Delay(ctx as unknown as AudioContext);
-    const delayTime = (ctx.createDelay.mock.results[0]!.value as { delayTime: MockAudioParam })
-      .delayTime;
+    const delayTime = (ctx.createConstantSource.mock.results[0]!.value as { offset: MockAudioParam })
+      .offset;
     delay.bind(b, 'fx.delay');
     b.set('fx.delay.time', 0.42);
 
@@ -121,8 +121,8 @@ describe('FX tempo lock', () => {
     const ctx = makeMockAudioContext();
     const b = bus();
     const delay = new Delay(ctx as unknown as AudioContext);
-    const delayTime = (ctx.createDelay.mock.results[0]!.value as { delayTime: MockAudioParam })
-      .delayTime;
+    const delayTime = (ctx.createConstantSource.mock.results[0]!.value as { offset: MockAudioParam })
+      .offset;
     delay.bind(b, 'fx.delay');
 
     b.set('transport.bpm', 60);

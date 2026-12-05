@@ -290,19 +290,39 @@ describe('the other types load on first use (REQ-the-other-types-load-on-first-u
   });
 });
 
+describe('TIME moves smoothly in stereo (REQ-time-moves-smoothly-in-stereo, regression)', () => {
+  it('glides the source feeding delayTime, never delayTime itself', async () => {
+    const { ctx, bus, slots, select } = bound();
+    const source = ctx.createConstantSource.mock.results[0]!.value;
+    const digital = ctx.createDelay.mock.results[0]!.value;
+    expect(source.connect).toHaveBeenCalledWith(digital.delayTime);
+    bus.set('fx.delay.time', 0.6);
+    expect(last(source.offset)).toBe(0.6);
+
+    for (const type of ['TAPE', 'BBD', 'SPACE ECHO'] as const) await select(type);
+    bus.set('fx.delay.time', 0.7);
+    const lines = [digital, ...['tape', 'bbd', 'spaceecho'].map((t) => slots.get(t)!.core.line)];
+    for (const line of lines) {
+      expect(line.delayTime.value).toBe(0);
+      expect(line.delayTime.setTargetAtTime).not.toHaveBeenCalled();
+    }
+    expect(last(source.offset)).toBe(0.7);
+  });
+});
+
 describe('a new core lands on its knobs (REQ-a-type-switch-is-click-free-and-spills)', () => {
   it('writes the seed values at once, not as a glide from the nodes\' defaults (regression)', async () => {
     const { bus, slots, select } = bound();
     bus.set('fx.delay.time', 0.5);
     await select('TAPE');
     const core = slots.get('tape')!.core;
-    expect(core.line.delayTime.value).toBe(0.5);
-    expect(core.line.delayTime.setTargetAtTime).not.toHaveBeenCalled();
+    expect(core.time.value).toBe(0.5);
+    expect(core.time.setTargetAtTime).not.toHaveBeenCalled();
     // The wow depth is seconds of swing, never the GainNode default of 1.
     expect(core.wowGain.gain.value).toBeLessThan(0.01);
     // Awake now: a knob turn glides.
     bus.set('fx.delay.time', 0.4);
-    expect(core.line.delayTime.setTargetAtTime).toHaveBeenLastCalledWith(0.4, expect.any(Number), expect.any(Number));
+    expect(core.time.setTargetAtTime).toHaveBeenLastCalledWith(0.4, expect.any(Number), expect.any(Number));
   });
 
   it('gives the analog line headroom over TIME for the swing (regression)', async () => {

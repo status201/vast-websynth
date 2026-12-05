@@ -75,6 +75,20 @@ export function butterworth(ctx: BaseAudioContext, type: 'lowpass' | 'highpass',
 }
 
 /**
+ * Drive `line`'s delay time from a source, and return the param to write it on. Chrome
+ * steps a glide written on `delayTime` itself once per channel, so a stereo line jumps at
+ * every block (delay-types.md REQ-time-moves-smoothly-in-stereo).
+ */
+export function feedTime(ctx: BaseAudioContext, line: DelayNode, seconds: number): AudioParam {
+  const src = ctx.createConstantSource();
+  src.offset.value = seconds;
+  line.delayTime.value = 0;
+  src.connect(line.delayTime);
+  src.start();
+  return src.offset;
+}
+
+/**
  * How long a stateless effect needs, fed silence, before what it holds *is*
  * silence — one `RAMP_MEDIUM`-ish settle for a biquad or a gain, no more. An
  * effect with real memory (a delay line, a convolver) overrides `drainSeconds`;

@@ -3,7 +3,7 @@
 ```yaml
 id: delay-types
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - effects            # the insert-effect contract (WrappedEffect, bypass, drain, chain order)
@@ -67,9 +67,17 @@ reverb tank, so it lives here as the Space Echo's tank rather than as a type.
 - **REQ-digital-is-the-unchanged-delay** — `delayParams(prefix)` adds `type`
   (discrete, default 0 = DIGITAL) and `char` (0–1, default 0.5). Until a
   non-DIGITAL type is first chosen, `Delay` builds and drives **exactly** the
-  digital graph (`processedIn → delay → damp(4.5 kHz) → feedback`, with no gates),
+  digital graph (`processedIn → delay → damp(4.5 kHz) → feedback`, with no gates, TIME
+  fed as REQ-time-moves-smoothly-in-stereo says),
   and CHAR writes nothing. The one deliberate change is the damp's Butterworth `Q`
   (REQ-every-type-is-bounded). A song that never leaves DIGITAL loads nothing new.
+- **REQ-time-moves-smoothly-in-stereo** — A line that can carry two channels (DIGITAL,
+  TAPE, BBD, SPACE ECHO) has `delayTime` 0 and takes TIME from a `ConstantSourceNode`
+  (`feedTime`), whose `offset` the knob glides. Chrome evaluates a `delayTime` timeline
+  once per **channel**, and a `setTargetAtTime` moves on at each one. So a glide written on
+  the param itself ran twice as fast within a block and jumped back between blocks: a sweep
+  of a stereo sound buzzed at the block rate. PING PONG's lines are mono and take it
+  directly.
 - **REQ-the-other-types-load-on-first-use** — The first non-DIGITAL choice imports
   `delay-switch.ts` (one chunk, with the cores, shared by every delay).
   `DelaySwitch` re-routes the digital line through two unity gates in one task,
@@ -230,6 +238,13 @@ and 0.5 (ADR-006).
 ## Scenarios (BDD)
 
 ```gherkin
+Scenario: A TIME sweep of a stereo sound is smooth in Chrome (REQ-time-moves-smoothly-in-stereo, regression)
+  Given a delay on any type but PING PONG and REVERSE
+  When TIME moves
+  Then the glide is written on the source feeding delayTime
+   And delayTime itself stays 0 and is never automated
+# pinned by: tests/audio/effects/delay-types.test.ts
+
 Scenario: The type table is append-only and DIGITAL first (REQ-the-delay-type-is-one-append-only-table)
   Then DELAY_TYPE_LABELS is DIGITAL, PING PONG, TAPE, BBD, SPACE ECHO, REVERSE
    And delayTypeOf(NaN), delayTypeOf(-1) and delayTypeOf(99) are digital

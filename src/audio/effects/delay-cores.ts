@@ -1,4 +1,4 @@
-import { pinParam, butterworth } from './effect';
+import { pinParam, butterworth, feedTime } from './effect';
 import { DELAY_DAMP_HZ, clampDelayFeedback, clampDelayTime } from './delay';
 import { RAMP_SMOOTH, rampTo } from '../param-utils';
 import { loadWorkletModule } from '../worklet-module';
@@ -115,6 +115,7 @@ export class DigitalCore extends CoreBase implements DelayCore {
   constructor(
     ctx: BaseAudioContext,
     readonly input: DelayNode,
+    private readonly time: AudioParam,
     feedback: GainNode,
     readonly output: BiquadFilterNode,
     heldFeedback: number,
@@ -125,7 +126,7 @@ export class DigitalCore extends CoreBase implements DelayCore {
     this.loop = new HeldFeedback(ctx, (p, v) => this.write(p, v), [feedback.gain], heldFeedback, quiesced);
   }
 
-  setTime(s: number): void { this.write(this.input.delayTime, clampDelayTime(s)); }
+  setTime(s: number): void { this.write(this.time, clampDelayTime(s)); }
   setFeedback(f: number): void { this.loop.set(f); }
   setChar(): void { /* DIGITAL has no character */ }
   quiesce(on: boolean, glide?: boolean): void { this.loop.quiesce(on, glide); }
@@ -299,6 +300,7 @@ class AnalogCore extends CoreBase implements DelayCore {
   readonly input: GainNode;
   readonly output: GainNode;
   private readonly line: DelayNode;
+  private readonly time: AudioParam;
   private readonly shaper: WaveShaperNode;
   private readonly lps: BiquadFilterNode[];
   private readonly loop: HeldFeedback;
@@ -314,6 +316,7 @@ class AnalogCore extends CoreBase implements DelayCore {
     this.input = ctx.createGain();
     this.output = ctx.createGain();
     this.line = ctx.createDelay(2 + ANALOG_SWING_HEADROOM_S);
+    this.time = feedTime(ctx, this.line, 0);
     this.shaper = ctx.createWaveShaper();
     const hp = butterworth(ctx, 'highpass', v.highpass);
     this.lps = (v.twoPole ? [0, 1] : [0]).map(() => butterworth(ctx, 'lowpass', v.lowpass[0]));
@@ -398,7 +401,7 @@ class AnalogCore extends CoreBase implements DelayCore {
 
   setTime(s: number): void {
     // Kept clear of the swing at the bottom, so the read head never reaches zero.
-    this.write(this.line.delayTime, Math.max(0.005, clampDelayTime(s)));
+    this.write(this.time, Math.max(0.005, clampDelayTime(s)));
   }
 
   setFeedback(f: number): void { this.loop.set(f); }

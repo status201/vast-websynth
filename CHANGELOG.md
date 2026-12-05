@@ -54,14 +54,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Lighter on phones and slower computers.** Chords need up to a quarter less
   processing power for the same sound. A moving filter cutoff costs less than
   half of what it did, and SUB, noise and unused modulation cost nothing (#153).
-  Drums, samples, EQ and the compressors are a little lighter too (#154).
+  Drums, samples, EQ and the compressors are a little lighter too (#155).
 - **Phones on Medium use a slightly larger audio buffer** against crackling, so
   a key sounds a little later. Choose Strong in Settings to keep the short delay (#153).
 
 ### Fixed
 
 - **Turning a volume knob no longer clicks in Firefox.** The same goes for the master
-  volume and the delay's TIME (#154).
+  volume and the delay's TIME (#155).
+- **Sweeping the delay's TIME no longer buzzes in Chrome.** It did with any stereo
+  sound, on DIGITAL, TAPE, BBD and SPACE ECHO (#155).
 - **A compressor switched back on starts at full level.** It used to pick up the
   gain reduction it was switched off with, so the first hits came in too quiet.
 - **REVERSE delay echoes keep their place in the stereo field.** A panned sound's
