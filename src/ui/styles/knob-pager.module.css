@@ -1,0 +1,49 @@
+/* The `‹ k/n ›` pager in an FX rack panel's header (knob-pager.md). */
+
+@layer components {
+  .root {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    /* Between the title and the on switch; the header's space-between keeps the
+       switch at the right edge. */
+    margin-left: auto;
+  }
+
+  .arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .arrow :global(svg) {
+    width: 10px;
+    height: 10px;
+  }
+
+  @media (hover: hover) {
+    .arrow:hover { color: var(--accent-secondary); }
+  }
+
+  .arrow:focus-visible {
+    outline: 1px solid var(--accent-secondary);
+    outline-offset: 1px;
+  }
+
+  .readout {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    min-width: 2.4em;
+    text-align: center;
+    user-select: none;
+  }
+}

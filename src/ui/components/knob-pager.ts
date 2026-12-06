@@ -1,0 +1,68 @@
+import styles from '../styles/knob-pager.module.css';
+import { UI_ICONS } from './ui-icons';
+import { onPress } from '../press';
+
+/** How many knobs an FX rack panel shows at once (knob-pager.md REQ-a-panel-shows-four-knobs-at-a-time). */
+export const KNOBS_PER_PAGE = 4;
+
+/** Pages for `n` knobs — at least 1. */
+export function pageCount(n: number, perPage = KNOBS_PER_PAGE): number {
+  return Math.max(1, Math.ceil(n / perPage));
+}
+
+/**
+ * The first knob (0-based) of `page` (0-based): `min(perPage·page, n − perPage)`,
+ * so the last page ends on the last knob and is always full. 0 when everything fits.
+ */
+export function pageStart(n: number, page: number, perPage = KNOBS_PER_PAGE): number {
+  return Math.max(0, Math.min(perPage * page, n - perPage));
+}
+
+/**
+ * The `‹ k/n ›` control for an FX rack panel's header (knob-pager.md). Applies
+ * page 1 to `knobs` at once; `null` when the knobs fit on one page, so a panel of
+ * four or fewer is built exactly as before. Off-page knobs are `hidden`, never
+ * removed: they stay subscribed to their params (REQ-a-hidden-knob-stays-live).
+ * The page lives here and nowhere else (REQ-the-page-is-not-saved).
+ */
+export function createKnobPager(knobs: readonly HTMLElement[], prefix: string, title: string): HTMLElement | null {
+  const n = knobs.length;
+  const pages = pageCount(n);
+  if (pages < 2) return null;
+
+  const root = document.createElement('div');
+  root.className = styles.root!;
+
+  const button = (dir: 'prev' | 'next'): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = styles.arrow!;
+    b.dataset.testid = `fxpage-${prefix}-${dir}`;
+    b.innerHTML = dir === 'prev' ? UI_ICONS.chevronLeft : UI_ICONS.chevronRight;
+    b.setAttribute('aria-label', `${dir === 'prev' ? 'Previous' : 'Next'} ${title} knobs`);
+    b.title = dir === 'prev' ? 'Previous knobs' : 'More knobs';
+    // The header is not a drag handle, but nothing under an arrow should see the press.
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    return b;
+  };
+  const prev = button('prev');
+  const next = button('next');
+  const readout = document.createElement('span');
+  readout.className = styles.readout!;
+  readout.dataset.testid = `fxpage-${prefix}`;
+  root.append(prev, readout, next);
+
+  let page = 0;
+  const show = (p: number): void => {
+    // Wraps both ways (REQ-paging-wraps-around).
+    page = ((p % pages) + pages) % pages;
+    const start = pageStart(n, page);
+    knobs.forEach((k, i) => { k.hidden = i < start || i >= start + KNOBS_PER_PAGE; });
+    readout.textContent = `${page + 1}/${pages}`;
+  };
+  // On press, so a page turns while another finger holds a chord (REQ-the-arrows-act-on-press).
+  onPress(prev, () => show(page - 1));
+  onPress(next, () => show(page + 1));
+  show(0);
+  return root;
+}

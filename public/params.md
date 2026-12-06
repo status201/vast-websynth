@@ -133,6 +133,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.duck.attack": number  // range 0.001..0.1, default 0.005
 - "fx.duck.release": number  // range 0.02..1, default 0.18
 - "fx.duck.src": number  // range 0..8, default 0, step 1, values 0=Kick 1=Snare 2=C.Hat 3=O.Hat 4=L.Tom 5=M.Tom 6=H.Tom 7=Clap 8=Any
+- "fx.duck.vel": number  // range 0..1, default 0
 - "master.volume": number  // range 0..1, default 0.8
 - "arp.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "arp.pattern": number  // range 0..4, default 0, step 1, values 0=up 1=down 2=updn 3=rand 4=play
@@ -245,6 +246,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.sampler.duck.attack": number  // range 0.001..0.1, default 0.005
 - "fx.sampler.duck.release": number  // range 0.02..1, default 0.18
 - "fx.sampler.duck.src": number  // range 0..8, default 0, step 1, values 0=Kick 1=Snare 2=C.Hat 3=O.Hat 4=L.Tom 5=M.Tom 6=H.Tom 7=Clap 8=Any
+- "fx.sampler.duck.vel": number  // range 0..1, default 0
 - "fx.djfilter": number  // range -1..1, default 0
 - "fx.master.comp.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "fx.master.comp.threshold": number  // range -40..0, default -12

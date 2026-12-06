@@ -154,10 +154,12 @@ export function buildSamplerPanel(
   ]));
   // Last, mirroring the sampler chain order (sidechain-ducking.md REQ-the-ducker-is-last-in-the-chain).
   fx.appendChild(fxGroup(bus, 'DUCK', 'fx.sampler.duck', [
+    // The synth DUCK's order (sidechain-ducking.md REQ-ducking-adds-no-new-gesture).
     { id: 'fx.sampler.duck.amount', label: 'AMT' },
-    { id: 'fx.sampler.duck.attack', label: 'ATK' },
-    { id: 'fx.sampler.duck.release', label: 'REL' },
     { id: 'fx.sampler.duck.src', label: 'SRC' },
+    { id: 'fx.sampler.duck.vel', label: 'VEL' },
+    { id: 'fx.sampler.duck.release', label: 'REL' },
+    { id: 'fx.sampler.duck.attack', label: 'ATK' },
   ]));
   fx.appendChild(recBtn);
   header.appendChild(fx);

@@ -286,7 +286,7 @@ const FX = {
   chorus: { title: 'CHORUS', icon: 'chorus', lines: ['Juno-style', 'FREE · I · II · I+II', 'RATE · DEPTH · MIX'], badge: '→ STEREO' },
   delay: { title: 'DELAY', icon: 'delay', lines: ['DIGITAL', 'PING PONG ⇄', 'TAPE · BBD', 'SPACE ECHO', 'REVERSE', 'TIME · FDBK · CHAR'] },
   reverb: { title: 'REVERB', icon: 'reverb', lines: ['convolution', 'stereo impulse', 'SIZE · DAMP · MIX'], badge: '→ STEREO' },
-  duck: { title: 'DUCK', icon: 'duck', lines: ['keyed by drum hits', 'AMOUNT · ATTACK', 'RELEASE', 'KEY: a lane or ANY'] },
+  duck: { title: 'DUCK', icon: 'duck', lines: ['keyed by drum hits', 'AMOUNT · ATTACK', 'RELEASE · VEL', 'KEY: a lane or ANY'] },
   pan: { title: 'SYNTH PAN', icon: 'pan', lines: ['auto-pan', 'LFO / MATRIX PAN', '~always stereo'] },
 };
 

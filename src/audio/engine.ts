@@ -500,9 +500,9 @@ export class Engine {
     // members built in the constructor, the drum machine only exists here, so
     // the trigger is wired at this seam rather than injected. Each ducker
     // filters on its own `.src` and early-outs while bypassed.
-    this.drums.onHit((track, when) => {
-      this.synthFx.fx.duck.onDrumHit(track, when);
-      this.samplerFx.fx.duck.onDrumHit(track, when);
+    this.drums.onHit((track, when, velocity) => {
+      this.synthFx.fx.duck.onDrumHit(track, when, velocity);
+      this.samplerFx.fx.duck.onDrumHit(track, when, velocity);
     });
 
     // Lane mixer — needs the sequencer (mute = stop triggering), the drum/sampler

@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   through the drum effects and keeps the second bar, so a beat becomes a
   bar-exact, seamless loop in the slot you pick (`drum-A-120bpm`). The drum
   machine is then free for the next pattern (#176).
+- **Ducking can follow the kick's velocity.** The Duck effect (synth and sampler)
+  has a new **VEL** knob: at 0 every hit pulls the full amount, as before; turned
+  up, a soft ghost kick pumps less than an accented one, and a ghost right after
+  an accent never cuts the accent's duck short (#177).
+- **FX panels can hold more than four knobs.** A panel with more shows four at a
+  time, with a small `‹ 1/2 ›` pager by its ON switch. The synth Duck is the first:
+  AMT · SRC · VEL · REL on page 1, ATK on page 2.
 
 - **Import a MIDI file.** Song → **Import** (or drag it onto the window) now takes
   a **.mid**. A review lists the parts: pick which play on the synth (they share
@@ -83,6 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Duck knobs read **AMT · SRC · VEL · REL · ATK** on both the synth and the
+  sampler, so the two match and the knob played least comes last.
 - **A load asks before it replaces unsaved work.** Loading a demo, a saved song,
   an imported or pasted file, a shared link or a MIDI file now asks first when
   the song you have open holds changes that are in no saved song or exported

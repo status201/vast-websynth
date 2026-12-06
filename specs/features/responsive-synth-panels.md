@@ -260,7 +260,9 @@ count changes.
 - **REQ-fx-panels-fit-their-knob-run** — **No FX rack panel is ever
   narrower than its own knob run, and the rack never overflows its bar.** The
   rack (`.fxRow`) holds unequal panels: a four-knob panel (PHASER, DELAY,
-  DUCK) needs 242px at the 44px knob, a three-knob one 186px. So above the
+  DUCK) needs 242px at the 44px knob, a three-knob one 186px. No panel shows more
+  than four: a longer run is paged ([knob-pager](knob-pager.md)
+  REQ-a-panel-shows-four-knobs-at-a-time). So above the
   step the tracks are `minmax(min-content, 1fr)`, an equal share with a floor,
   and `.fxKnobs` is `nowrap`. A wrapping row's min-content is one knob, which
   would void the floor. Nowrap is safe there because the track is ≥ the run.

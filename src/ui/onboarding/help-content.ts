@@ -923,9 +923,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'the “pumping” of most dance music. It follows the drum pattern itself, so it only pumps ' +
       'while that drum is actually playing.</p>' +
       '<ul><li><strong>AMT</strong> — how far down it pulls.</li>' +
-      '<li><strong>ATK</strong> — how fast it gets out of the way.</li>' +
+      '<li><strong>SRC</strong> — which drum triggers it (Kick is the classic), or Any.</li>' +
+      '<li><strong>VEL</strong> — how much the hit’s velocity matters. At 0 every hit pulls the ' +
+      'full AMT; turned up, a soft ghost kick pumps less than an accented one.</li>' +
       '<li><strong>REL</strong> — how long it takes to swell back; this one sets the groove.</li>' +
-      '<li><strong>SRC</strong> — which drum triggers it (Kick is the classic), or Any.</li></ul>',
+      '<li><strong>ATK</strong> — how fast it gets out of the way. It is on the second page: ' +
+      'the arrows by the ON switch (<strong>1/2</strong>) turn to it.</li></ul>',
   },
   'fx.drum.comp': {
     title: 'Drum Compressor (1176 style)',

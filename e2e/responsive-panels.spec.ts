@@ -499,7 +499,8 @@ const RACK = {
   phaser: ['fx.phaser.rate', 'fx.phaser.depth', 'fx.phaser.feedback', 'fx.phaser.mix'],
   delay: ['fx.delay.time', 'fx.delay.feedback', 'fx.delay.char', 'fx.delay.mix'],
   reverb: ['fx.reverb.size', 'fx.reverb.damp', 'fx.reverb.mix'],
-  duck: ['fx.duck.amount', 'fx.duck.attack', 'fx.duck.release', 'fx.duck.src'],
+  // Page 1 of five (knob-pager.md REQ-a-panel-shows-four-knobs-at-a-time): ATK is a page away, hidden.
+  duck: ['fx.duck.amount', 'fx.duck.src', 'fx.duck.vel', 'fx.duck.release'],
 } as const;
 
 test('no FX rack panel wraps its knob run', async ({ page }) => {

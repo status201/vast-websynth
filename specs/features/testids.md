@@ -385,6 +385,8 @@ shared UI:
   fxgroup-<prefix> · fx-patch-decoration            # features/fx-group.md
   fxpick-<primary> · fxpick-<primary>-<prefix> ·
     fxview-<prefix>                                 # features/fx-slot-picker.md (v33)
+  fxpage-<prefix> · fxpage-<prefix>-prev ·
+    fxpage-<prefix>-next                            # features/knob-pager.md
   grmeter-<fxPrefix>                                # grmeter-fx.drum.comp,
                                                     #   grmeter-fx.master.comp,
                                                     #   grmeter-fx.master.limit
