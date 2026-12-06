@@ -366,14 +366,6 @@ requirement to revisit first.
 
 ## Open questions / future
 
-- **The reusable non-param segmented control is still missing.** Ten call sites
-  across nine modules (`sync-section.ts`, `perf-settings.ts`, `motion-panel.ts`,
-  `record-window.ts`, `export-*-modal.ts`, `song-panel.ts`, `live-fx.ts`,
-  `preset-manager-modal.ts` twice) each hand-roll ~15 lines against
-  `segmentedStyles.root`. `PanelTabs` is the first component to formalise the
-  pattern; extracting a `SegmentedGroup` primitive beneath it and migrating those
-  call sites is the natural follow-up, and would give this component a `bar` it
-  does not have to build itself. (issue #174)
 - No other panel is tabbed yet. OSC 1 / OSC 2 and the two envelope panels are the
   obvious candidates, and each would free a faceplate column — but they change
   panels players already know, so they are their own change.

@@ -15,7 +15,7 @@ import { oversizedFileMessage } from '../../state/import-cap';
 import { chooserNote, chooserRow, chooserRows, optionRow } from './chooser';
 import { copyText, flashCopied } from '../clipboard';
 import switchStyles from '../styles/switch.module.css';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import dialogStyles from '../styles/dialog.module.css';
 import styles from '../styles/preset-manager.module.css';
 import { plural } from '../../utils/format';
@@ -142,30 +142,23 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
 
   // Bank scope — which presets the bank export includes (REQ-modified-is-computed-not-tracked).
   let scope: BankScope = 'modified';
-  const scopeSel = document.createElement('div');
-  scopeSel.className = segmentedStyles.root!;
-  const scopeBtns: HTMLButtonElement[] = [];
   // 'All' is what can actually be read: without the factory bank (it failed to
   // load) its unstored sounds are missing, and the note says so rather than
   // listing names the file will not hold (presets.md REQ-the-factory-bank-loads-after-boot).
   const readable = (n: string): boolean => Presets.load(n) !== null;
   const bankNames = (s: BankScope): string[] =>
     (s === 'all' ? Presets.list().filter(readable) : Presets.modified());
-  ([['modified', 'Mine'], ['all', 'All']] as [BankScope, string][]).forEach(([value, label]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.testid = `preset-mgr-bank-scope-${value}`;
-    if (value === scope) b.classList.add('active');
-    b.addEventListener('click', () => {
+  const scopeSel = new SegmentedGroup<BankScope>({
+    options: ([['modified', 'Mine'], ['all', 'All']] as [BankScope, string][]).map(([value, label]) => ({
+      value, label, testId: `preset-mgr-bank-scope-${value}`,
+    })),
+    value: scope,
+    onSelect: (value) => {
       scope = value;
-      for (const c of scopeBtns) c.classList.toggle('active', c === b);
       renderHome();
-    });
-    b.textContent = label;
-    scopeBtns.push(b);
-    scopeSel.appendChild(b);
+    },
   });
-  home.appendChild(optionRow('Bank:', scopeSel));
+  home.appendChild(optionRow('Bank:', scopeSel.el));
 
   const scopeNote = chooserNote();
   home.appendChild(scopeNote);
@@ -362,25 +355,16 @@ export function openPresetManagerModal(opts: PresetManagerOptions): void {
   list.className = styles.reviewList!;
   review.appendChild(list);
 
-  const policySel = document.createElement('div');
-  policySel.className = segmentedStyles.root!;
-  const policyBtns: HTMLButtonElement[] = [];
-  ([['rename', 'Keep both'], ['overwrite', 'Overwrite'], ['skip', 'Skip']] as [ImportPolicy, string][])
-    .forEach(([value, label]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.dataset.testid = `preset-import-policy-${value}`;
-      if (value === policy) b.classList.add('active');
-      b.addEventListener('click', () => {
-        policy = value;
-        for (const c of policyBtns) c.classList.toggle('active', c === b);
-        renderReview();
-      });
-      policyBtns.push(b);
-      policySel.appendChild(b);
-    });
-  const policyRow = optionRow('Name clash:', policySel);
+  const policySel = new SegmentedGroup<ImportPolicy>({
+    options: ([['rename', 'Keep both'], ['overwrite', 'Overwrite'], ['skip', 'Skip']] as [ImportPolicy, string][])
+      .map(([value, label]) => ({ value, label, testId: `preset-import-policy-${value}` })),
+    value: policy,
+    onSelect: (value) => {
+      policy = value;
+      renderReview();
+    },
+  });
+  const policyRow = optionRow('Name clash:', policySel.el);
   review.appendChild(policyRow);
 
   // ---- the problem strip (REQ-the-preset-wizard-reports-every-problem) ----

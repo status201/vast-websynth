@@ -26,7 +26,7 @@ import { showToast } from '../components/toast';
 import { installFileDrop } from '../file-drop';
 import { loadSurface } from '../components/lazy-load-toast';
 import switchStyles from '../styles/switch.module.css';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from '../components/segmented-group';
 import styles from '../styles/song-panel.module.css';
 import { UI_ICONS } from '../components/ui-icons';
 import { buildChainLane } from '../components/chain-lane';
@@ -536,27 +536,22 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     expSongBtn.textContent = `Export Song as ${fmt.toUpperCase()}…`;
   };
 
-  const fmtSel = el('div', segmentedStyles.root!);
-  ([['WAV', 'wav'], ['MP3', 'mp3']] as Array<[string, ExportFormat]>).forEach(([lbl, f], i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = lbl;
-    b.dataset.testid = `song-export-fmt-${f}`;
-    if (i === 0) b.classList.add('active');
-    b.addEventListener('click', () => {
+  const fmtSel = new SegmentedGroup<ExportFormat>({
+    options: (['wav', 'mp3'] as ExportFormat[]).map((f) => ({
+      value: f, label: f.toUpperCase(), testId: `song-export-fmt-${f}`,
+    })),
+    value: fmt,
+    onSelect: (f) => {
       fmt = f;
-      for (const c of Array.from(fmtSel.children)) c.classList.remove('active');
-      b.classList.add('active');
       syncExportLabel();
-    });
-    fmtSel.appendChild(b);
+    },
   });
   syncExportLabel();
 
   const fmtLabel = el('span', styles.ioLabel!, 'Format:');
   fmtLabel.title = 'The default format for exports and recordings — each can override it';
   aio.appendChild(fmtLabel);
-  aio.appendChild(fmtSel);
+  aio.appendChild(fmtSel.el);
   aio.appendChild(expSongBtn);
   aio.appendChild(recLauncher.el);
 

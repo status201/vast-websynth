@@ -113,6 +113,7 @@ auto-minting factories (src/ui/components/):
   Knob({ paramId })              -> knob-<paramId>
   Switch(paramId, testId?)       -> switch-<paramId>          # testId overrides
   Segmented(paramId)             -> seg-<paramId> · seg-<paramId>-<idx>
+  SegmentedGroup({ testId, options }) -> the given ids (opt-in, per row and per segment)
   Strip({ paramId })             -> strip-<paramId>
   TabContainer(tabs)             -> tab-<id> · panel-<id>
   createButton({ testId })       -> the given id (opt-in)

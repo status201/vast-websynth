@@ -2,7 +2,7 @@ import { Modal } from './modal';
 import { createButton } from './button';
 import { copyText, flashCopied } from '../clipboard';
 import switchStyles from '../styles/switch.module.css';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import dialogStyles from '../styles/dialog.module.css';
 import { chooserNote, chooserRow, chooserRows, optionRow } from './chooser';
 
@@ -56,24 +56,14 @@ export function openExportSongModal(opts: ExportSongModalOptions): void {
   modal.body.appendChild(projectNote);
 
   // ---- clip format (Project only; local state, not a ParamBus param) ----
-  const fmtSel = document.createElement('div');
-  fmtSel.className = segmentedStyles.root!;
-  const fmtBtns: HTMLButtonElement[] = [];
-  (['wav', 'mp3'] as ClipFormat[]).forEach((f) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = f.toUpperCase();
-    b.dataset.testid = `export-fmt-${f}`;
-    if (f === fmt) b.classList.add('active');
-    b.addEventListener('click', () => {
-      fmt = f;
-      for (const c of fmtBtns) c.classList.toggle('active', c === b);
-      render();
-    });
-    fmtBtns.push(b);
-    fmtSel.appendChild(b);
+  const fmtSel = new SegmentedGroup<ClipFormat>({
+    options: (['wav', 'mp3'] as ClipFormat[]).map((f) => ({
+      value: f, label: f.toUpperCase(), testId: `export-fmt-${f}`,
+    })),
+    value: fmt,
+    onSelect: (f) => { fmt = f; render(); },
   });
-  const fmtRow = optionRow('Clips:', fmtSel);
+  const fmtRow = optionRow('Clips:', fmtSel.el);
   modal.body.appendChild(fmtRow);
 
   const mp3Note = chooserNote('MP3 encoder padding slightly alters clip length — bar-exact loops may drift; use WAV for those.');

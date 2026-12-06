@@ -386,6 +386,7 @@ specs/
     # — UI / UX —
     dropdown.md        ·  shared dropdown component (popover menu, scroll+focus to selection)
     panel-tabs.md      ·  in-title tab strip paging one faceplate panel (LFO 1 / LFO 2)
+    segmented-group.md ·  the one segmented-row primitive: Segmented binds it to a param, every other row drives it
     section-title.md   ·  the white icon + title heading on the FX, MACHINES and EQUALIZER bars
     dialog.md          ·  shared confirm/prompt/alert dialog (replaces the native ones)
     failure-report.md  ·  the copyable diagnostic block behind a failed import's Copy button

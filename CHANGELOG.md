@@ -100,6 +100,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Format and mode switches answer a tap while you hold a chord.** The WAV / MP3
+  switches (Song panel, Export, Record), MIDI clock Off / Master / Slave, the
+  performance mode, the motion lane's X / Y view and the preset manager's Bank
+  and Name-clash choices ignored a tap made while another finger was down. They
+  now act on that finger's release, like every other switch. Every segmented row
+  is now built by one component (#174).
 - **Saved songs keep their samples.** Loading a song you saved used to bring
   its sampler slots back as names waiting for their files. Save now keeps the
   audio in the browser along with the song, Load brings it back, and Delete
