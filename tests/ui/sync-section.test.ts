@@ -58,9 +58,21 @@ describe('sync-section', () => {
   });
 
   // sync-note-forwarding.md REQ-a-master-can-send-its-notes
+  it('the Send notes switch shows only with Master selected', () => {
+    const { ctrl } = stubController();
+    const el = buildSyncSection(ctrl, rtcStub);
+    const btn = q(el, 'sync-send-notes');
+    expect(btn.hidden).toBe(true);
+    q(el, 'sync-mode-master').click();
+    expect(btn.hidden).toBe(false);
+    q(el, 'sync-mode-slave').click();
+    expect(btn.hidden).toBe(true);
+  });
+
   it('the Send notes switch starts off and toggles the controller', () => {
     const { ctrl } = stubController();
     const el = buildSyncSection(ctrl, rtcStub);
+    q(el, 'sync-mode-master').click();
     const btn = q(el, 'sync-send-notes');
     expect(btn.getAttribute('aria-pressed')).toBe('false');
     btn.click();

@@ -42,6 +42,9 @@ is reliable and ordered.
   **and** the active role is master
   ([midi-clock-sync](midi-clock-sync.md) REQ-selected-mode-versus-active-role).
   The switch is setup state, like the sync mode: never a param, never in a song.
+  It is shown only while **Master** is the selected mode (armed or running), the
+  one mode where it does anything, so the Sync row stays short enough to share a
+  line with Audio ([song-mode](song-mode.md) REQ-sync-and-audio-pair-up).
 - **REQ-one-note-on-per-held-key** — A key held by two sources at once (a MIDI key
   and the same on-screen key) is sent **once**: the first source to press it sends
   the note-on, and the last to let go sends the note-off. So the receiver never
@@ -128,6 +131,13 @@ Scenario: A master with Send notes on sends its live keys (REQ-a-master-can-send
   Then every transport is sent a note-on and then a note-off for 60
   And a note the sequencer plays is not sent
 # pinned by: tests/audio/transport/sync/sync-note-forwarding.test.ts
+
+Scenario: The switch shows only with Master selected (REQ-a-master-can-send-its-notes)
+  Given the Sync mode is Off or Slave
+  Then the Send notes switch is hidden
+  When Master is selected
+  Then it shows, with its remembered state
+# pinned by: tests/ui/sync-section.test.ts
 
 Scenario: Send notes off, or not master, sends nothing (REQ-forwarding-costs-nothing-when-off)
   Given Send notes is off, or the role is slave

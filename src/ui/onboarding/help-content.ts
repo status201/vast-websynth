@@ -1607,7 +1607,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'you, and it picks up again by itself when the clock returns.</p>' +
       '<p><strong>MIDI in</strong> chooses which channel plays the synth. <em>Omni</em>, the ' +
       'default, listens on every channel but 10, which always plays the sampler.</p>' +
-      '<p><strong>Send notes</strong> (off by default) lets a Master play the other device too: ' +
+      '<p><strong>Send notes</strong> (shown once you pick Master; off by default) lets a Master play the other device too: ' +
       'what you play on its keys — on screen, on the computer keys or from a MIDI keyboard — ' +
       'is sent on MIDI channel 1 and over the WiFi link, and the Slave plays it through its ' +
       'own sound, scale and arpeggiator. The sequencer is not sent; each device plays its own.</p>' +

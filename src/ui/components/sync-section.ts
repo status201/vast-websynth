@@ -86,7 +86,10 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   root.appendChild(wifiBtn);
 
   // A master's live keys play on its slaves (sync-note-forwarding.md
-  // REQ-a-master-can-send-its-notes). Device-scoped like the mode, so a plain toggle.
+  // REQ-a-master-can-send-its-notes). Device-scoped like the mode, so a plain toggle,
+  // and shown only while Master is selected: nowhere else does it do anything, and
+  // the row must still share a line with Audio on a wide screen (song-mode.md
+  // REQ-sync-and-audio-pair-up).
   const notesBtn = createButton({
     label: 'Send notes',
     led: true,
@@ -99,6 +102,7 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
     },
   });
   const paintNotes = (): void => {
+    notesBtn.hidden = sync.mode !== 'master';
     notesBtn.classList.toggle('on', sync.sendNotes);
     notesBtn.setAttribute('aria-pressed', String(sync.sendNotes));
   };
@@ -130,6 +134,7 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   const paint = (s: SyncStatus): void => {
     paintMode(s);
     paintStatus(s);
+    paintNotes();
   };
 
   paint(sync.status);
