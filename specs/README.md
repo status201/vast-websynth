@@ -349,6 +349,7 @@ specs/
     performance.md     ·  live DJ FX (DJ filter/stutter/fill/drop/tape-stop)
     midi-clock-sync.md ·  master/slave transport sync over MIDI real-time (24 PPQN)
     webrtc-sync.md     ·  serverless WebRTC DataChannel WiFi sync (LAN, QR/paste pairing)
+    sync-note-forwarding.md · a master's live keys play on its slaves (MIDI ch 1 + WiFi), opt-in
     xy-pad.md          ·  assignable momentary XY controller (spring-back)
     # — songs & persistence —
     song-mode.md       ·  the cross-cutting integration feature

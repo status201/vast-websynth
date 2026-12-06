@@ -35,6 +35,8 @@ export class MidiSyncTransport implements SyncTransport {
   send(msg: SyncMessage, atMs?: number): void {
     const data = encode(msg);
     if (!data) return; // 'tempo' / 'meter' have no MIDI representation
+    // A note is played now, not on the clock's schedule (sync-note-forwarding.md).
+    if (msg.type === 'note') atMs = undefined;
     this.access.outputs.forEach((out) => {
       try {
         out.send(data, atMs);
@@ -105,5 +107,10 @@ function encode(msg: SyncMessage): number[] | null {
     case 'start': return [0xfa];
     case 'continue': return [0xfb];
     case 'stop': return [0xfc];
+    // Channel 1 (sync-note-forwarding.md REQ-midi-carries-notes-on-channel-one). A note-on of
+    // velocity 0 IS a note-off in MIDI, so the softest note-on is 1.
+    case 'note': return msg.on
+      ? [0x90, msg.note & 0x7f, Math.max(1, Math.min(127, Math.round(msg.velocity * 127)))]
+      : [0x80, msg.note & 0x7f, 0];
   }
 }

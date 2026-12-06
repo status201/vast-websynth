@@ -27,6 +27,8 @@ function stubController(status: Partial<SyncStatus> = {}) {
       statusCb?.(state.status);
     }),
     onStatus: (cb: (s: SyncStatus) => void) => { statusCb = cb; return () => {}; },
+    sendNotes: false,
+    setSendNotes: vi.fn((on: boolean) => { ctrl.sendNotes = on; }),
   };
   const push = (s: SyncStatus) => { state.status = s; statusCb?.(s); };
   return { ctrl: ctrl as unknown as SyncController, setMode: ctrl.setMode, push };
@@ -53,6 +55,21 @@ describe('sync-section', () => {
     expect(setMode).toHaveBeenCalledWith('master');
     expect(q(el, 'sync-mode-master').classList.contains('active')).toBe(true);
     expect(q(el, 'sync-mode-off').classList.contains('active')).toBe(false);
+  });
+
+  // sync-note-forwarding.md REQ-a-master-can-send-its-notes
+  it('the Send notes switch starts off and toggles the controller', () => {
+    const { ctrl } = stubController();
+    const el = buildSyncSection(ctrl, rtcStub);
+    const btn = q(el, 'sync-send-notes');
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    btn.click();
+    expect(ctrl.sendNotes).toBe(true);
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect(btn.classList.contains('on')).toBe(true);
+    btn.click();
+    expect(ctrl.sendNotes).toBe(false);
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('renders a WiFi link button (opens the pair modal)', () => {

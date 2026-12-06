@@ -32,6 +32,7 @@ import { ModMatrix } from './mod-matrix';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../state/mod-routing';
 import { Performance } from './transport/performance';
 import { SyncController } from './transport/sync/sync-controller';
+import { PEER_NOTE_SOURCE } from './transport/sync/sync-types';
 import { TransportLoop } from './transport/transport-loop';
 import { LoopDriver } from './transport/loop-driver';
 import { WifiSyncTransport, type WifiLink } from './transport/sync/wifi-sync';
@@ -580,6 +581,12 @@ export class Engine {
         this.bus.set('transport.beats', beats);
         this.bus.set('transport.beatUnit', unit);
       },
+      // A peer's key plays through the bus like any other (sync-note-forwarding.md
+      // REQ-a-slave-voices-a-peers-notes), so this device's scale, chord and arp apply.
+      playNote: (on, note, velocity) => {
+        if (on) this.bus.noteOn(note, velocity, PEER_NOTE_SOURCE);
+        else this.bus.noteOff(note, PEER_NOTE_SOURCE);
+      },
     });
 
     // WiFi sync (WebRTC DataChannel) coexists with the MIDI transport; no RTC
@@ -613,7 +620,10 @@ export class Engine {
     });
 
     this.subscribeParams();
-    this.bus.onNote((on, note, vel, source) => this.handleNote(on, note, vel, source));
+    this.bus.onNote((on, note, vel, source) => {
+      this.handleNote(on, note, vel, source);
+      this.sync.forwardNote(on, note, vel, source); // sync-note-forwarding.md
+    });
 
     this.lifecycle.installContextRearm();
 

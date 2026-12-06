@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **A sync master can play the other device.** A new **Send notes** switch in the
+  Song tab's Sync section (off by default) sends what you play live — the on-screen
+  keys, the computer keys and a MIDI keyboard — to the slave, on MIDI channel 1 and
+  over the WiFi link. The slave plays it through its own sound, scale and
+  arpeggiator; the sequencer stays local. Turning it off, or losing the link,
+  lets go of every held note (#169).
 - **Render a drum bank into the sampler.** The Drums tab now has the same
   **Import into sampler** row as the Sequencer tab: it plays the bank twice
   through the drum effects and keeps the second bar, so a beat becomes a

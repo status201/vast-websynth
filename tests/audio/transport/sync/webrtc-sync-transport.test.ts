@@ -245,3 +245,39 @@ describe('WebRtcSyncTransport join time guard (v8)', () => {
     }
   });
 });
+
+// sync-note-forwarding.md REQ-wifi-carries-notes-on-the-control-channel: a peer's key rides the
+// reliable channel, and only a whole MIDI note with a 0..1 velocity gets through.
+describe('WebRtcSyncTransport notes', () => {
+  it('sends a note on the control channel and the peer receives it', async () => {
+    const { host, guest, rtc } = await linkPair();
+    const control = rtc.peers[0]!.channel(0)!;
+    const cSpy = vi.spyOn(control, 'send');
+    const seen: SyncMessage[] = [];
+    guest.onMessage((m) => seen.push(m));
+    host.send({ type: 'note', on: true, note: 60, velocity: 0.5 });
+    host.send({ type: 'note', on: false, note: 60, velocity: 0 });
+    expect(cSpy).toHaveBeenCalledWith(JSON.stringify({ t: 'note', on: true, n: 60, v: 0.5 }));
+    expect(seen).toEqual([
+      { type: 'note', on: true, note: 60, velocity: 0.5 },
+      { type: 'note', on: false, note: 60, velocity: 0 },
+    ]);
+  });
+
+  it('drops a malformed note', async () => {
+    const { guest, rtc } = await linkPair();
+    const seen: SyncMessage[] = [];
+    guest.onMessage((m) => seen.push(m));
+    for (const raw of [
+      '{"t":"note","on":true,"n":200,"v":0.5}',
+      '{"t":"note","on":"yes","n":60,"v":1}',
+      '{"t":"note","on":true,"n":60.5,"v":0.5}',
+      '{"t":"note","on":true,"n":-1,"v":0.5}',
+      '{"t":"note","on":true,"n":60,"v":2}',
+      '{"t":"note","on":true,"n":60}',
+    ]) rtc.peers[1]!.channel(0)!.onmessage?.({ data: raw });
+    expect(seen).toEqual([]);
+    rtc.peers[1]!.channel(0)!.onmessage?.({ data: '{"t":"note","on":true,"n":60,"v":0.5}' });
+    expect(seen).toEqual([{ type: 'note', on: true, note: 60, velocity: 0.5 }]);
+  });
+});

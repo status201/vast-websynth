@@ -26,6 +26,20 @@ describe('MidiSyncTransport', () => {
     }
   });
 
+  // sync-note-forwarding.md REQ-midi-carries-notes-on-channel-one
+  it('sends notes on channel 1, at once, never as a velocity-0 note-on', () => {
+    const { access, outputs } = makeFakeMidiAccess(0, 2);
+    const t = new MidiSyncTransport(access);
+    t.send({ type: 'note', on: true, note: 60, velocity: 0.5 }, 99);
+    t.send({ type: 'note', on: false, note: 60, velocity: 0 });
+    t.send({ type: 'note', on: true, note: 61, velocity: 0 });
+    for (const out of outputs) {
+      expect(out.send).toHaveBeenNthCalledWith(1, [0x90, 60, 64], undefined);
+      expect(out.send).toHaveBeenNthCalledWith(2, [0x80, 60, 0], undefined);
+      expect(out.send).toHaveBeenNthCalledWith(3, [0x90, 61, 1], undefined);
+    }
+  });
+
   it('drops tempo (no MIDI byte — MIDI carries tempo implicitly in pulse spacing)', () => {
     const { access, outputs } = makeFakeMidiAccess(0, 2);
     const t = new MidiSyncTransport(access);

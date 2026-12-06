@@ -85,6 +85,26 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   wifiBtn.title = 'Pair another device over WiFi (same network, client isolation off)';
   root.appendChild(wifiBtn);
 
+  // A master's live keys play on its slaves (sync-note-forwarding.md
+  // REQ-a-master-can-send-its-notes). Device-scoped like the mode, so a plain toggle.
+  const notesBtn = createButton({
+    label: 'Send notes',
+    led: true,
+    className: switchStyles.root!,
+    testId: 'sync-send-notes',
+    title: 'As Master, play your keys on the linked devices too (MIDI channel 1 and WiFi)',
+    onClick: () => {
+      sync.setSendNotes(!sync.sendNotes);
+      paintNotes();
+    },
+  });
+  const paintNotes = (): void => {
+    notesBtn.classList.toggle('on', sync.sendNotes);
+    notesBtn.setAttribute('aria-pressed', String(sync.sendNotes));
+  };
+  paintNotes();
+  root.appendChild(notesBtn);
+
   /**
    * The **selected** mode is always the lit segment — that is what makes the
    * setting visibly remembered across a disconnect (midi-clock-sync REQ-selected-mode-versus-active-role).

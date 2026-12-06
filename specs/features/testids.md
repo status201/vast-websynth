@@ -276,6 +276,7 @@ song panel — lanes, chains & live FX:
     prefix                                          # features/live-fx-window.md
   sync-mode-<off|master|slave> · sync-status · sync-wifi-link   # features/midi-clock-sync.md
   sync-midi-channel                                 # features/midi-input.md
+  sync-send-notes                                   # features/sync-note-forwarding.md
   sync-pair-<create|join|generate|scan|next|back|apply|close|qr|status|error|insecure|debug>
   sync-pair-<offer|answer> · sync-pair-<offer|answer>-copy   # the blob textareas +
                                                     #   their copy buttons
