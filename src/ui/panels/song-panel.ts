@@ -1,4 +1,5 @@
 import type { ParamBus } from '../../state/params';
+import type { SessionBaseline } from '../../state/unsaved-changes';
 import { patchSnapshot, type PresetSession } from '../../state/preset-session';
 import type { XyPadStore } from '../../state/xy-pad';
 import type { StudioApi } from '../studio-api';
@@ -112,7 +113,7 @@ export interface SongPanel {
   loadedDemo: () => string | null;
 }
 
-export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: PresetSession, xy: XyPadStore, bridge: UiBridge, xyWin: XyPadWindowController, modWin: ModMatrixWindowController): SongPanel {
+export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: PresetSession, xy: XyPadStore, bridge: UiBridge, xyWin: XyPadWindowController, modWin: ModMatrixWindowController, baseline: SessionBaseline): SongPanel {
   const root = el('div', `${panelStyles.patternPanel!} ${styles.panel!}`);
 
   // ---- Chain lanes (each with DJ mute / solo / volume) ----
@@ -238,7 +239,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // The loaded song's state, its import/export paths and the demo door
   // (song-session.ts, song-io.ts, demo-loader.ts) — the panel only wires buttons.
   // A saved song's sampler audio goes through song-clips.ts (sample-persistence.md).
-  const song = createSongSession({ bus, engine, session, xy, picker });
+  const song = createSongSession({ bus, engine, session, xy, picker, baseline });
   const clips = createSongClips({ engine, song });
   const io = createSongIo({
     engine, bridge, song, picker, clips,
@@ -249,15 +250,19 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
 
   const loadBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Load');
   loadBtn.dataset.testid = 'song-load';
-  loadBtn.addEventListener('click', () => {
-    const f = Song.loadSlot(dropdown.value);
+  loadBtn.addEventListener('click', async () => {
+    const name = dropdown.value;
+    const f = Song.loadSlot(name);
     if (f) {
+      // Unsaved work is asked about first (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
+      // `name`, not `dropdown.value`: the picker could change while the question is open.
+      if (!await song.mayReplace(name)) return;
       // No REQ-one-name-two-songs-ask question here: loadSlot already resolved the name in the
       // user's favour, so this branch never reaches loadDemo for a stored slot.
       // (A built-in demo name with no slot also lands here — `song.slot` then
       // marks a demo, not a slot, so `hasSlot` decides.)
-      if (Song.hasSlot(dropdown.value)) demos.loadStoredSlot(dropdown.value, f);
-      else demos.applyDemo(dropdown.value, f);
+      if (Song.hasSlot(name)) demos.loadStoredSlot(name, f);
+      else demos.applyDemo(name, f);
       return;
     }
     // The list also carries the drop-in demos, which `loadSlot` cannot return
@@ -267,7 +272,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     // slot or a drop-in, so we only land here when a slot vanished mid-click
     // (deleted in another tab), and loading an unrelated song is a worse answer
     // to that race than loading nothing.
-    if (isDemoName(dropdown.value)) void demos.loadDemo(dropdown.value);
+    if (isDemoName(name)) void demos.loadDemo(name);
   });
 
   const saveBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Save');
@@ -304,6 +309,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
       // the download still lands, so the work is safe; the slot, picker and
       // session stay as they were, and the user is told.
       Song.download(file);
+      song.markSaved(file); // the download holds the work (unsaved-changes.md REQ-the-baseline-moves-on-load-save-and-export)
       await alertStorageFailure({
         title: 'Song not saved in this browser',
         message: `"${name}" was downloaded as a file, but could not be kept with your saved songs`,
@@ -315,6 +321,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     // The saved song's params become the new double-tap reset target.
     bus.setBaselines(file.params);
     Song.download(file);
+    song.markSaved(file);
     refreshList();
     selectSlot(name);
     // Its sampler audio, now that the slot has landed (sample-persistence.md

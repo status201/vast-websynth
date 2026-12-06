@@ -12,6 +12,7 @@ import { Presets } from './state/preset';
 import { BASIC_PRESET } from './state/preset-basic';
 import { PresetSession, isPatchParam, pinAppliedSong } from './state/preset-session';
 import { SessionAutosave } from './state/session-autosave';
+import { SessionBaseline } from './state/unsaved-changes';
 import type { ClipRestore, StoredClip } from './state/sample-autosave';
 type ClipModule = typeof import('./state/sample-autosave');
 import { PatternUndo } from './state/pattern-undo';
@@ -115,6 +116,15 @@ async function boot() {
     pinAppliedSong(session, restored.file.name, bus);
   }
 
+  // Whether the session is in a saved song or file (unsaved-changes.md). The
+  // capture's name is irrelevant: a fingerprint ignores it.
+  const baseline = new SessionBaseline(() =>
+    Song.capture(bus, engine.patterns, engine.arrangement, 'session', xy));
+  // A restored session brings back whether it was saved; a fresh boot holds
+  // nothing to lose (REQ-the-baseline-survives-a-reload).
+  if (restored) baseline.set(restored.base);
+  else baseline.mark();
+
   // …and its sampler audio (sample-persistence.md). Awaited here, still before
   // mountApp, so the sampler panel constructs already seeing loaded slots — no
   // .needs-reload flash, and no race with the share-link / launchQueue
@@ -150,15 +160,19 @@ async function boot() {
   await primeDetection();
 
   const bridge = new UiBridge();
-  const onboarding = mountApp(document.getElementById('app')!, { engine, bus, bridge, session, xy, patternUndo });
+  const onboarding = mountApp(document.getElementById('app')!, { engine, bus, bridge, session, xy, patternUndo, baseline });
   installShortcuts(engine, bus, bridge);
 
   // Continuous autosave — attached AFTER the restore so the restore itself
   // doesn't schedule a redundant rewrite. From here on, every param/pattern/
   // chain/xy edit re-arms a debounced full-session capture.
   const autosave = new SessionAutosave(() =>
-    Song.capture(bus, engine.patterns, engine.arrangement, session.label || 'My Song', xy));
+    Song.capture(bus, engine.patterns, engine.arrangement, session.label || 'My Song', xy),
+  { base: () => baseline.fingerprint });
   autosave.attach({ bus, patterns: engine.patterns, arr: engine.arrangement, xy });
+  // A Save or Export changes nothing the autosave listens to, so the moved
+  // baseline re-arms it itself — or a reload would forget the save (REQ-the-baseline-survives-a-reload).
+  baseline.onChange(() => autosave.touch());
 
   // The audio sibling: one hook (SamplerMachine.onBufferChange) covers every
   // slot-filling path. Seeded with what the restore just handed back, so those

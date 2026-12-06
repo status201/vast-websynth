@@ -3,6 +3,7 @@ import type { ParamBus } from '../../state/params';
 import type { PresetSession } from '../../state/preset-session';
 import type { XyPadStore } from '../../state/xy-pad';
 import type { PatternUndo } from '../../state/pattern-undo';
+import type { SessionBaseline } from '../../state/unsaved-changes';
 import type { UiBridge } from '../ui-bridge';
 
 /**
@@ -18,4 +19,6 @@ export interface ShellDeps {
   session: PresetSession;
   xy: XyPadStore;
   patternUndo: PatternUndo;
+  /** Whether the session is in a saved song or file (unsaved-changes.md). */
+  baseline: SessionBaseline;
 }

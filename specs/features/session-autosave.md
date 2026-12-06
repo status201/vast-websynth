@@ -15,6 +15,7 @@ related:
   - sample-persistence  # the audio half of the same reload safety net
   - toast            # the undo affordance
   - dialog           # New keeps its confirm dialog
+  - unsaved-changes  # the payload's base field; a load over unsaved work asks first
 source:
   - src/state/session-autosave.ts
   - src/ui/panels/song-panel.ts
@@ -79,8 +80,9 @@ happy path.
 - **REQ-the-autosave-key-lives-outside-song-keys** — The key lives **outside**
   `websynth.song.*`: it never appears in `Song.list()`, and slot machinery
   (save/load/delete/factory reset of slots) never touches it. Payload: `{ v: 1,
-  savedAt, file }` with `file` in the canonical compact form
-  (`compactSongForExport`, ADR-011).
+  savedAt, base, file }` with `file` in the canonical compact form
+  (`compactSongForExport`, ADR-011) and `base` the fingerprint of its last saved
+  version ([unsaved-changes](unsaved-changes.md) REQ-the-baseline-survives-a-reload).
 - **REQ-a-pending-save-flushes-on-unload** — A pending (debounced, unwritten)
   save is flushed synchronously on `pagehide` and on `visibilitychange →
   hidden`. No `beforeunload` handler.
@@ -163,7 +165,7 @@ happy path.
   payload is the entire session — megabytes once samples are in play — so
   `JSON.parse`-ing it to recover one number is out of proportion to the answer.
   `savedAt` is instead read by scanning a short **prefix** of the raw string:
-  `write()` builds its object literal in a fixed order (`{ v, savedAt, file }`,
+  `write()` builds its object literal in a fixed order (`{ v, savedAt, base, file }`,
   REQ-the-autosave-key-lives-outside-song-keys) and `JSON.stringify` preserves
   it, so the value always lands in the first few dozen characters. The prefix
   bound is also what makes the scan *correct* — it cannot match a `savedAt`
@@ -235,12 +237,12 @@ happy path.
 export const SESSION_KEY = 'websynth.session';   // legacy: read-only (REQ-each-tab-autosaves-to-its-own-key)
 // The live key is `websynth.session.<tabId>`, the id kept in sessionStorage.
 export class SessionAutosave {
-  constructor(capture: () => SongFile, opts?: { debounceMs?: number }); // default 1500
+  constructor(capture: () => SongFile, opts?: { debounceMs?: number; base?: () => string | null }); // default 1500; base: unsaved-changes.md
   attach(deps: { bus: ParamBus; patterns: PatternStore; arr: Arrangement; xy: XyPadStore }): void;
   touch(): void;             // arm/re-arm the debounce
   flush(): void;             // synchronous write if a save is pending
   static load(): SongFile | null;  // validated; clears the key on corrupt payloads
-  static loadSession(): { key: string; file: SongFile } | null;  // load() plus which key it came from
+  static loadSession(): { key: string; file: SongFile; base: string | null } | null;  // load() plus which key it came from, and its baseline
   static ownKey(): string;         // this tab's key
   static liveKeys(): string[];     // every stored session key, newest first
   static onRemoved(fn: (key: string) => void): () => void;  // any session key removed (REQ-each-tab-autosaves-to-its-own-key)

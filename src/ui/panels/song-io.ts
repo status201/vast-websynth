@@ -198,11 +198,12 @@ export function createSongIo(deps: SongIoDeps): SongIo {
         // Prefer the song's own sampleNames entry; fall back to the zip entry
         // name. Always re-set it: setSampleName's meta event is what tells the
         // sampler panel to drop the .needs-reload hint now the buffer is live.
-        engine.patterns.setSampleName(
-          clip.slot,
-          engine.patterns.sampleNames[clip.slot]
-            ?? clip.entryName.replace(/^.*\//, '').replace(/^\d+-/, ''),
-        );
+        const named = engine.patterns.sampleNames[clip.slot];
+        if (named != null) engine.patterns.setSampleName(clip.slot, named);
+        // A name the song did not carry is still part of the load, not an edit
+        // (unsaved-changes.md REQ-late-clip-names-do-not-unsave-a-load).
+        else song.asPartOfLoad(() => engine.patterns.setSampleName(
+          clip.slot, clip.entryName.replace(/^.*\//, '').replace(/^\d+-/, '')));
       } catch {
         failures.push(clip.entryName);
       }
@@ -235,6 +236,9 @@ export function createSongIo(deps: SongIoDeps): SongIo {
       await showImportErrors(res.errors, name);
       return false;
     }
+    // After the parse, so a file that would be refused anyway asks nothing
+    // (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
+    if (!await song.mayReplace(res.file.name)) return false;
     try {
       await applyProjectBundle(res, { persist: true }); // the user's work — it earns a slot
       return true;
@@ -266,6 +270,9 @@ export function createSongIo(deps: SongIoDeps): SongIo {
       await showImportErrors([oversized], file.name);
       return false;
     }
+    // Before the review, so it is never filled in for nothing
+    // (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
+    if (!await song.mayReplace(file.name)) return false;
     const m = await loadSurface('the MIDI import', () => import('../components/midi-import-modal'), () => void importMidi(file));
     if (!m) return false;
     return m.openMidiImport({
@@ -297,6 +304,7 @@ export function createSongIo(deps: SongIoDeps): SongIo {
     const file = song.capture(name);
     if (kind === 'json') {
       Song.download(file);
+      song.markSaved(file); // the file holds the work (unsaved-changes.md REQ-the-baseline-moves-on-load-save-and-export)
       return;
     }
     const clips: ProjectClipOut[] = [];
@@ -311,6 +319,9 @@ export function createSongIo(deps: SongIoDeps): SongIo {
     }
     const bytes = await buildProjectZip(file, clips);
     triggerDownload(new Blob([bytes as BlobPart], { type: 'application/zip' }), projectFilename(name));
+    // Against the song the zip holds, not the session now: an edit made while the
+    // clips encoded is not in the file, so it still reads unsaved.
+    song.markSaved(file);
   };
 
   return {

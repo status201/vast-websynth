@@ -33,6 +33,7 @@ function harness() {
     slot: null as string | null,
     setLoadedDemo: vi.fn((name: string | null) => { if (name) loaded.push(name); }),
     applyWithUndo: vi.fn(() => { token++; }),
+    mayReplace: vi.fn(async () => true), // a saved session (unsaved-changes.md)
   };
   const io = {
     applyProjectBundle: vi.fn(async (_b: unknown, opts: { persist: boolean; name?: string }) => {
@@ -133,5 +134,46 @@ describe('loading a stored slot (sample-persistence.md REQ-loading-a-saved-song-
     loader.loadStoredSlot('Mine', file);
     expect(deps.song.applyWithUndo).toHaveBeenCalledWith(file);
     expect(deps.clips.restore).toHaveBeenCalledWith('Mine');
+  });
+});
+
+describe('a demo over unsaved work (unsaved-changes.md)', () => {
+  let net: ReturnType<typeof deferredFetch>;
+  beforeEach(() => {
+    installLocalStorageMock();
+    net = deferredFetch();
+    vi.stubGlobal('fetch', net.fetchMock);
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('a "no" loads nothing and fetches nothing (REQ-a-declined-load-leaves-no-trace)', async () => {
+    const { loader, deps, loaded } = harness();
+    (deps.song.mayReplace as ReturnType<typeof vi.fn>).mockResolvedValue(false);
+    await loader.loadDemo(JSON_DEMOS[0]!.name);
+    await loader.loadDemo(Object.keys(DEMO_SONGS)[0]!);
+    expect(deps.song.mayReplace).toHaveBeenCalledTimes(2);
+    expect(net.fetchMock).not.toHaveBeenCalled();
+    expect(deps.song.applyWithUndo).not.toHaveBeenCalled();
+    expect(loaded).toEqual([]);
+  });
+
+  it('a "no" still counts as the latest request, so an older download does not land after it', async () => {
+    const dropIn = JSON_DEMOS[0]!;
+    const { loader, deps, loaded } = harness();
+    const mayReplace = deps.song.mayReplace as ReturnType<typeof vi.fn>;
+    const first = loader.loadDemo(dropIn.name); // asked yes, now downloading
+    await settle();
+    mayReplace.mockResolvedValue(false);
+    await loader.loadDemo(Object.keys(DEMO_SONGS)[0]!); // the user then says no to another
+    net.finish(dropIn.url, { text: Song.toJSON(anySong()) });
+    await first;
+    expect(loaded).toEqual([]);
+  });
+
+  it('is asked with the name of the demo that would load', async () => {
+    const builtIn = Object.keys(DEMO_SONGS)[0]!;
+    const { loader, deps } = harness();
+    await loader.loadDemo(builtIn);
+    expect(deps.song.mayReplace).toHaveBeenCalledWith(builtIn);
   });
 });

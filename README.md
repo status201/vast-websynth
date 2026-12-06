@@ -212,7 +212,7 @@ click through it area by area.
 - **UI themes**: Classic, Vibrant, Dark, Light, Pastel, Jungle, Race and High contrast (7:1 or better), or Auto to follow the system
 - **UI size**: 50% to 150%, phones and tablets included
 - **Install it as an app**: works **offline** (**Play offline** in Help & About saves everything on the device), launches fullscreen on Android, **keeps the screen awake while the audio runs**, opens song files directly (desktop) and plays with the iPhone mute switch on (iOS 17+)
-- **Your work survives a reload**: each tab autosaves its session, its samples included, and a saved song keeps its samples too
+- **Your work survives a reload**: each tab autosaves its session, its samples included, and a saved song keeps its samples too. A demo, Load or Import over changes you have not saved or exported asks first
 - **Restore to Factory Settings** in Help & About wipes everything VAST stored on the device and fetches a fresh offline copy
 - **Problem reports without a console**: Help & About ▸ Debug shows the last errors, and **Copy report** / **Share report** send them on
 

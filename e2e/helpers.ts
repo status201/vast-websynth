@@ -301,6 +301,17 @@ export async function clickDemo(page: Page, name: string): Promise<void> {
   await btn.click();
 }
 
+/**
+ * Answer "Replace your unsaved changes?" with Load anyway — for a load made over
+ * edited work, which asks first (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
+ * Asserts the question appeared, so a flow that should ask is pinned to ask.
+ */
+export async function loadAnyway(page: Page): Promise<void> {
+  await expect(page.getByText('Replace your unsaved changes?')).toBeVisible();
+  await page.getByTestId('dialog-confirm').click();
+  await expect(page.getByText('Replace your unsaved changes?')).toHaveCount(0);
+}
+
 /* ---- Reading a drop-in's shipped contents ---- */
 
 /**

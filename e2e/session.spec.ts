@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, startAudio, busGet, busSet, clickDemo, dropInDeclaring, otherBpm } from './helpers';
+import { gotoAndStart, startAudio, busGet, busSet, clickDemo, dropInDeclaring, otherBpm, loadAnyway } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const drumOn = (page: Page, t: number, s: number): Promise<boolean> =>
@@ -52,6 +52,7 @@ test.describe('session safety net', () => {
 
     await page.getByTestId('tab-song').click();
     await clickDemo(page, demo.name);
+    await loadAnyway(page); // the edits above are unsaved work
 
     // The demo replaced the session (its own drum bank, its own BPM)…
     await expect.poll(() => busGet(page, 'transport.bpm')).toBe(demoBpm);

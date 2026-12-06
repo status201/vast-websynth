@@ -4,7 +4,7 @@ import {
   gotoAndStart, sessionDisplay, makeWavBuffer, busGet, busSet,
   pickDemo, clickDemo, dropInDeclaring, renderedDemoNames, visibleDemoNames,
   demoLibrary, dropInDemos, zipDemos, zipClipSlots, loadedSamplerSlots,
-  otherBpm, armPlayCueViaMachine,
+  otherBpm, armPlayCueViaMachine, loadAnyway,
 } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -110,6 +110,7 @@ test.describe('song mode', () => {
     // playing beep.wav under a blank label.
     await page.getByTestId('tab-song').click();
     await page.getByTestId('song-load').click();
+    await loadAnyway(page); // the clip loaded since the save is unsaved work
 
     await page.getByTestId('tab-sampler').click();
     await expect(page.getByTestId('sampler-name-0')).toHaveText('S1 …');
@@ -154,6 +155,7 @@ test.describe('song mode', () => {
     // A built-in: it applies synchronously, so the readout assertion below is
     // not racing a fetch. Which built-in is irrelevant — never name one.
     await clickDemo(page, (await pickDemo(page, 'built-in')).name);
+    await loadAnyway(page); // the 8-bar chain is unsaved work
     await expect(readout).toHaveText('1.01');
     expect(await cue()).toBe(0);
     // The incoming chain starts at its own slot 0, not wherever the old one was.

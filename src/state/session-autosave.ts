@@ -42,8 +42,18 @@ const DEFAULT_DEBOUNCE_MS = 1500;
 interface SessionPayload {
   v: 1;
   savedAt: number;
+  /** The baseline fingerprint (unsaved-changes.md REQ-the-baseline-survives-a-reload); absent in older payloads. */
+  base?: string | null;
   file: unknown;
 }
+
+/**
+ * A stored `base` is read back only if it looks like one `songFingerprint` writes:
+ * the payload is storage, so it is bounded like any other input
+ * (untrusted-input.md). Anything else is "not known", which reads as unsaved.
+ */
+const BASE_RE = /^[0-9a-z]{1,16}$/;
+const readBase = (v: unknown): string | null => (typeof v === 'string' && BASE_RE.test(v) ? v : null);
 
 /**
  * This tab's id, minted once and kept in `sessionStorage` - which is scoped to
@@ -110,11 +120,15 @@ export class SessionAutosave {
   /** Told after each write of this tab's key (sample-persistence.md REQ-a-session-is-written-before-its-clips). */
   private readonly writtenListeners = new Set<(fresh: boolean) => void>();
 
+  /** The baseline fingerprint written beside the session (unsaved-changes.md). */
+  private readonly base: () => string | null;
+
   constructor(
     private readonly capture: () => SongFile,
-    opts?: { debounceMs?: number },
+    opts?: { debounceMs?: number; base?: () => string | null },
   ) {
     this.debounceMs = opts?.debounceMs ?? DEFAULT_DEBOUNCE_MS;
+    this.base = opts?.base ?? (() => null);
   }
 
   /**
@@ -188,7 +202,8 @@ export class SessionAutosave {
     try {
       const payload: SessionPayload = {
         v: 1,
-        savedAt: Date.now(),
+        savedAt: Date.now(), // stays ahead of `file` (REQ-stats-never-parses-the-payload)
+        base: this.base(),
         file: compactSongForExport(this.capture()),
       };
       json = JSON.stringify(payload);
@@ -265,15 +280,15 @@ export class SessionAutosave {
    * so what else belongs to it (its sampler clips) can follow
    * (sample-persistence.md REQ-clips-belong-to-a-session).
    */
-  static loadSession(): { key: string; file: SongFile } | null {
+  static loadSession(): { key: string; file: SongFile; base: string | null } | null {
     // This tab's own session first, so a reload lands exactly where it was; then
     // the most recent of anyone else's, which is what keeps "tab close loses
     // nothing" true once the tab that did the work is gone (REQ-each-tab-autosaves-to-its-own-key).
     const own = SESSION_PREFIX + tabId();
     const rest = storedSessions().map((e) => e.key).filter((k) => k !== own);
     for (const key of [own, ...rest]) {
-      const file = readSession(key);
-      if (file) return { key, file };
+      const session = readSession(key);
+      if (session) return { key, ...session };
     }
     return null;
   }
@@ -310,7 +325,8 @@ export class SessionAutosave {
 
 /**
  * How far into the payload to look for `savedAt`. `write()` emits
- * `{"v":1,"savedAt":<13 digits>,"file":…}` — about 31 characters — and
+ * `{"v":1,"savedAt":<13 digits>,"base":…,"file":…}` — `savedAt` within its first
+ * 31 characters — and
  * `JSON.stringify` preserves that literal order, so a small window always
  * contains it. The bound is what makes the scan *correct* as well as cheap:
  * it cannot reach a `savedAt` occurring later inside `file`.
@@ -322,7 +338,7 @@ const SAVED_AT_RE = /"savedAt"\s*:\s*(\d+)/;
  * One stored session, validated - or null. A corrupt or invalid payload removes
  * **that key only**, so one bad entry cannot take a healthy tab's session with it.
  */
-function readSession(key: string): SongFile | null {
+function readSession(key: string): { file: SongFile; base: string | null } | null {
   let raw: string | null;
   try {
     raw = localStorage.getItem(key);
@@ -333,7 +349,7 @@ function readSession(key: string): SongFile | null {
   try {
     const payload = JSON.parse(raw) as Partial<SessionPayload>;
     const res = validateSongFile(payload.file);
-    if (res.ok) return res.file;
+    if (res.ok) return { file: res.file, base: readBase(payload.base) };
   } catch {
     // fall through to remove
   }
