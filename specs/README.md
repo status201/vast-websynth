@@ -362,6 +362,7 @@ specs/
     midi-import.md     ·  a .mid → a drafted song: the drafter (also MCP draft_midi), the review dialog, the Import/drop door
     project-export.md  ·  song + sampler audio in one .websynth.zip (zero-dep zip codec)
     session-autosave.md ·  working-session autosave + load-undo toast safety net
+    unsaved-changes.md ·  a load over work in no saved song or file asks first; a saved session loads at once
     storage-failures.md ·  a refused localStorage write never stops the boot, and a refused save says so
     storage-keys.md    ·  every key the app stores (localStorage, sessionStorage, IndexedDB), in one inventory
     sample-persistence.md ·  sampler clips in IndexedDB, per session, so audio survives a reload

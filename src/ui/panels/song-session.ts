@@ -12,7 +12,9 @@
  *   (demo-library.md REQ-the-loaded-demo-carries-an-info-button);
  * - **the load-undo safety net** — every destructive apply stashes the session
  *   it overwrites and offers Undo (REQ-every-destructive-apply-stashes-first,
- *   REQ-undo-restores-the-stashed-file).
+ *   REQ-undo-restores-the-stashed-file);
+ * - **whether it is saved** — the baseline every apply moves, and the question a
+ *   load asks first when it is not (unsaved-changes.md).
  *
  * The import/export paths (song-io.ts) and the demo door (demo-loader.ts) work
  * through it; none of them holds a copy of this state.
@@ -22,7 +24,9 @@ import type { PresetSession } from '../../state/preset-session';
 import { pinAppliedSong } from '../../state/preset-session';
 import type { XyPadStore } from '../../state/xy-pad';
 import type { StudioApi } from '../studio-api';
+import { songFingerprint, type SessionBaseline } from '../../state/unsaved-changes';
 import { showToast } from '../components/toast';
+import { confirmDialog } from '../components/dialog';
 import { unresolvedTargets } from '../../state/song-validate';
 import { SAMPLER_SLOT_COUNT, emptyPatternSnapshot } from '../../state/patterns';
 import { Song, type SongFile } from '../../state/song';
@@ -51,6 +55,9 @@ export interface SessionStash {
   sourceSlot: string | null;
   /** The loaded demo at stash time — Undo brings back the ⓘ the session showed. */
   loadedDemo: string | null;
+  /** The baseline at stash time — undoing a load of unsaved work brings back
+   *  unsaved work (unsaved-changes.md REQ-the-baseline-moves-on-load-save-and-export). */
+  base: string | null;
 }
 
 export interface SongSessionDeps {
@@ -59,6 +66,8 @@ export interface SongSessionDeps {
   session: PresetSession;
   xy: XyPadStore;
   picker: SlotPicker;
+  /** Whether the session is in a saved song or file (unsaved-changes.md). */
+  baseline: SessionBaseline;
 }
 
 export interface SongSession {
@@ -88,10 +97,23 @@ export interface SongSession {
   showUndo(message: string, stash: SessionStash): void;
   /** The current session as a SongFile under `name`. */
   capture(name: string): SongFile;
+  /**
+   * May a load of `incoming` replace the session? True at once when the session
+   * is saved; otherwise the user is asked (unsaved-changes.md
+   * REQ-a-load-over-unsaved-work-asks-first).
+   */
+  mayReplace(incoming: string): Promise<boolean>;
+  /** `file` — a capture of this session — was saved or exported; it is the saved version now. */
+  markSaved(file: SongFile): void;
+  /**
+   * Run part of a load that lands after its apply (a clip named late): it leaves
+   * a saved session saved (unsaved-changes.md REQ-late-clip-names-do-not-unsave-a-load).
+   */
+  asPartOfLoad(fn: () => void): void;
 }
 
 export function createSongSession(deps: SongSessionDeps): SongSession {
-  const { bus, engine, session, xy, picker } = deps;
+  const { bus, engine, session, xy, picker, baseline } = deps;
   let applyToken = 0;
   let slot: string | null = null;
   let loadedDemo: string | null = null;
@@ -130,6 +152,9 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
     // REQ-a-songs-sound-is-a-selectable-entry) — from the bus after the apply; `pinAppliedSong` says why.
     pinAppliedSong(session, file.name, bus);
     toTop();
+    // What just loaded is the saved version (unsaved-changes.md
+    // REQ-the-baseline-moves-on-load-save-and-export). Undo's restore sets its own after this.
+    baseline.mark();
   };
 
   const capture = (name: string): SongFile =>
@@ -141,6 +166,7 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
     slot: picker.value,
     sourceSlot: slot,
     loadedDemo,
+    base: baseline.fingerprint,
   });
 
   const restore = (s: SessionStash): void => {
@@ -155,6 +181,7 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
     picker.select(s.slot);
     slot = s.sourceSlot;
     setLoadedDemo(s.loadedDemo);
+    baseline.set(s.base);
   };
 
   const showUndo = (message: string, s: SessionStash): void => {
@@ -177,6 +204,28 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
     capture,
     stash,
     showUndo,
+
+    async mayReplace(incoming: string): Promise<boolean> {
+      if (!baseline.isUnsaved()) return true;
+      return confirmDialog({
+        title: 'Replace your unsaved changes?',
+        message: `The song you have open has changes that are not in a saved song or an exported file. Loading "${incoming}" replaces them.`,
+        detail: 'Undo can still bring them back for a few seconds after the load.',
+        confirmLabel: 'Load anyway',
+        cancelLabel: 'Keep editing',
+        danger: true,
+      });
+    },
+
+    markSaved(file: SongFile): void {
+      baseline.set(songFingerprint(file));
+    },
+
+    asPartOfLoad(fn: () => void): void {
+      const saved = !baseline.isUnsaved();
+      fn();
+      if (saved) baseline.mark();
+    },
 
     applyWithUndo(file: SongFile, verb = 'Loaded'): void {
       const s = stash();
@@ -218,6 +267,7 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
       // (song-mode.md REQ-a-load-lands-on-bar-one).
       toTop();
       slot = null; // a blank session belongs to no slot (REQ-every-slot-write-is-guarded)
+      baseline.mark(); // a blank song holds nothing to lose (unsaved-changes.md)
       showUndo('Started a new song', s);
     },
   };

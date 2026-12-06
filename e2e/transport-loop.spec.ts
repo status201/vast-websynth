@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, busSet, pickDemo, clickDemo, playing, setSeqChain, recordTicks, ticks } from './helpers';
+import { gotoAndStart, busSet, pickDemo, clickDemo, playing, setSeqChain, recordTicks, ticks, loadAnyway } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SEQ_LENGTH = 16;
@@ -87,6 +87,7 @@ test.describe('Transport loop', () => {
 
     // A built-in applies synchronously. Which one is irrelevant — never name it.
     await clickDemo(page, (await pickDemo(page, 'built-in')).name);
+    await loadAnyway(page); // the chain set above is unsaved work
     await expect(page.getByTestId('transport-loop')).toHaveAttribute('aria-pressed', 'false');
     expect(await loopRange(page)).toBeNull();
     await expect(page.locator('[data-testid="transport-scrub"] button.loop')).toHaveCount(0);

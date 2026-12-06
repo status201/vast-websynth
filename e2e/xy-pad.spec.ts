@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, busGet, startAudio } from './helpers';
+import { gotoAndStart, busGet, startAudio, loadAnyway } from './helpers';
 
 /**
  * The XY Pad — a non-modal floating controller launched from the Song tab's
@@ -221,6 +221,7 @@ test.describe('XY Pad', () => {
     expect(await xyX(page)).toBe('filter.cutoff');
 
     await page.getByTestId('song-load').click();
+    await loadAnyway(page); // moving X since the save is unsaved work
     await expect.poll(() => xyX(page)).toBe('lfo.rate');
   });
 });

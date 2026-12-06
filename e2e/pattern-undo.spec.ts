@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, clickDemo, pickDemo } from './helpers';
+import { gotoAndStart, clickDemo, pickDemo, loadAnyway } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const drumOn = (page: Page, t: number, s: number): Promise<boolean> =>
@@ -83,6 +83,7 @@ test.describe('pattern undo', () => {
     // click resolves. Which one is irrelevant — never name a demo.
     await page.getByTestId('tab-song').click();
     await clickDemo(page, (await pickDemo(page, 'built-in')).name);
+    await loadAnyway(page); // the step edit is unsaved work
 
     await page.getByTestId('tab-drums').click();
     await expect(page.getByTestId('undo-drum')).toBeDisabled();

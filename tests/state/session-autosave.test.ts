@@ -200,6 +200,48 @@ describe('SessionAutosave', () => {
     });
   }
 
+  // unsaved-changes.md REQ-the-baseline-survives-a-reload.
+  describe('the baseline fingerprint rides in the payload', () => {
+    const writeWithBase = (base: string | null): void => {
+      const bus = new ParamBus();
+      registerDefaults(bus);
+      const patterns = new PatternStore();
+      const arr = new Arrangement(patterns, new TestClock());
+      const autosave = new SessionAutosave(
+        () => Song.capture(bus, patterns, arr, 'Session'), { debounceMs: 10, base: () => base });
+      autosave.touch();
+      vi.advanceTimersByTime(10);
+    };
+
+    it('is written after savedAt and read back by loadSession', () => {
+      writeWithBase('abc123');
+      const raw = store.get(ownKey())!;
+      expect(raw.indexOf('"savedAt"')).toBeLessThan(raw.indexOf('"base"'));
+      expect(SessionAutosave.loadSession()!.base).toBe('abc123');
+      expect(SessionAutosave.stats()!.savedAt).not.toBeNull(); // the prefix scan still finds it
+    });
+
+    it('a payload without it restores with no baseline', () => {
+      writeWithBase('abc123');
+      const payload = JSON.parse(store.get(ownKey())!);
+      delete payload.base;
+      store.set(ownKey(), JSON.stringify(payload));
+      const restored = SessionAutosave.loadSession()!;
+      expect(restored.file).toBeTruthy();
+      expect(restored.base).toBeNull();
+    });
+
+    it('a stored value that is no fingerprint is not trusted', () => {
+      for (const junk of [42, 'x'.repeat(17), 'NOT-A-HASH', { a: 1 }]) {
+        writeWithBase('abc123');
+        const payload = JSON.parse(store.get(ownKey())!);
+        payload.base = junk;
+        store.set(ownKey(), JSON.stringify(payload));
+        expect(SessionAutosave.loadSession()!.base).toBeNull();
+      }
+    });
+  });
+
   // debug-panel.md — the readout behind the Debug panel's Session row.
   describe('stats()', () => {
     it('is null with nothing stored, and reports size + age once written', () => {

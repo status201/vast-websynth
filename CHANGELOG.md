@@ -77,6 +77,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A load asks before it replaces unsaved work.** Loading a demo, a saved song,
+  an imported or pasted file, a shared link or a MIDI file now asks first when
+  the song you have open holds changes that are in no saved song or exported
+  file. If nothing would be lost, it loads at once as before, so clicking
+  through demos never asks. This survives a reload, and the Undo toast still
+  follows a load you confirm (#164).
+- **Removing a bar from a chain can be undone.** The ✕ on a Song chain now
+  shows a toast with **Undo**, which puts the bar back with its transpose,
+  keeping anything you added since (#164).
 - **The MIXER panel is now MIX / FEEL.** It holds the noise you mix in and the
   controls for how notes play into each other (glide, note priority, drift);
   the oscillator levels were never on it. Only the name changed.

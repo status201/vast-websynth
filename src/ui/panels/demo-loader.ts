@@ -186,6 +186,11 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
       const id = ++latestRequest;
       const resolved = resolveDemoName(name);
       if (!resolved) return; // no demos at all
+      // Unsaved work first, before the shadow question and any fetch: a "no"
+      // costs no network, and this door serves every demo route
+      // (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first). The request
+      // above still counts, so an older download cannot land after a "no".
+      if (!await song.mayReplace(resolved)) return;
       if (!await demoWinsOverSavedSong(resolved)) return;
       const file = DEMO_SONGS[resolved];
       if (file) {

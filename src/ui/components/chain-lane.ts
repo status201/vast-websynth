@@ -11,6 +11,7 @@ import { Switch } from './switch';
 import type { LaneId } from '../../audio/transport/lane-mix';
 import { MACHINE_TAB } from '../machine-status';
 import { confirmDialog } from './dialog';
+import { showToast } from './toast';
 import { BANK_LABELS, REST, clampTranspose } from '../../state/patterns';
 import { restIcon } from './rest-glyph';
 import { createChainToggle } from './chain-toggle';
@@ -211,16 +212,42 @@ export function buildChainLane(
   controls.appendChild(labelled(
     mkIcon(UI_ICONS.triangleRight, () => { moveSel(sel + 1); }),
     `chain-move-right-${prefix}`, 'Move the selected bar one place later'));
+  /**
+   * Put a removed slot back (arrangement.md REQ-a-removed-chain-bar-can-be-undone):
+   * re-inserted into the lane as it is NOW, not restored from a snapshot, so an
+   * edit made since the removal survives the Undo. It goes back as an added slot.
+   */
+  const reinsert = (at: number, step: number, semis: number): void => {
+    const i = Math.min(at, lane.steps.length);
+    const s = [...lane.steps];
+    const t = [...lane.transpose];
+    const o = slotIds();
+    s.splice(i, 0, step);
+    t.splice(i, 0, semis);
+    o.splice(i, 0, -1);
+    setChain(s, lane.enabled, t, o);
+  };
   controls.appendChild(labelled(mkIcon(UI_ICONS.close, () => {
     if (sel >= 0) {
+      const at = sel;
+      const step = lane.steps[at]!;
+      const semis = lane.transpose[at] ?? 0;
       const s = [...lane.steps];
       const t = [...lane.transpose];
       const o = slotIds();
-      s.splice(sel, 1);
-      t.splice(sel, 1);   // the offset belongs to the slot, so it goes with it
-      o.splice(sel, 1);
+      s.splice(at, 1);
+      t.splice(at, 1);   // the offset belongs to the slot, so it goes with it
+      o.splice(at, 1);
       sel = -1;
       setChain(s, lane.enabled, t, o);
+      // No dialog: removing bars is routine arranging. Undo instead — and the
+      // single-slot toast host means a song load's own Undo replaces this one.
+      showToast({
+        message: `Removed bar ${at + 1} from the ${title} chain`,
+        actionLabel: 'Undo',
+        testId: `chain-remove-toast-${prefix}`,
+        onAction: () => reinsert(at, step, semis),
+      });
     }
   }), `chain-remove-${prefix}`, 'Remove the selected bar from the chain'));
   // Transpose the selected slot. Wheel is the fast path on a desktop, but this

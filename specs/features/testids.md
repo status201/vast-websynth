@@ -259,6 +259,8 @@ song panel — lanes, chains & live FX:
                                                     # only as many as that machine has
   chain-add-rest-<lane> · chain-clear-<lane>        # features/arrangement.md
   chain-move-<left|right>-<lane> · chain-remove-<lane>   # the precise reorder path
+  chain-remove-toast-<lane>                         # ✕'s Undo; its button is toast-action
+                                                    #   (arrangement.md REQ-a-removed-chain-bar-can-be-undone)
                                                     #   arrangement.md REQ-a-chip-is-dragged-to-its-place keeps beside the drag
   # a chip being dragged / a chip about to receive a drop are read off the chip's
   # own attributes, not extra testids (arrangement.md REQ-a-chip-is-dragged-to-its-place):

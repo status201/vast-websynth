@@ -1476,8 +1476,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>Loads the song chosen in the <strong>Slot</strong> dropdown back from your browser, ' +
       "replacing the current banks, chains and settings, and brings its sampler audio back. " +
       "Slots are the songs you've <strong>Saved</strong> (plus the demos).</p>" +
-      '<p>Loading replaces your current work. The <strong>Undo</strong> toast that appears right ' +
-      'after brings it back; <strong>Save</strong> first if you want to keep it as a song.</p>',
+      '<p>Loading replaces your current work. If it holds changes you have not saved or exported, ' +
+      'Load asks first. The <strong>Undo</strong> toast that appears right after a load brings ' +
+      'your work back; <strong>Save</strong> first if you want to keep it as a song.</p>',
   },
   'song.save': {
     title: 'Save',

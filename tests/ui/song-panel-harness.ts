@@ -5,6 +5,8 @@ import { Arrangement } from '../../src/audio/transport/arrangement';
 import { UiBridge } from '../../src/ui/ui-bridge';
 import { TestClock } from '../audio/transport/test-clock';
 import { installLocalStorageMock } from '../storage-mock';
+import { Song } from '../../src/state/song';
+import { SessionBaseline } from '../../src/state/unsaved-changes';
 
 /**
  * Every property another stub, every call one too — whatever the panel reaches
@@ -28,7 +30,9 @@ export function anything(): unknown {
  * A Song panel in the document over a real `PatternStore` and `Arrangement`;
  * everything else it touches is {@link anything}. Installs the storage mock.
  */
-export function mountSongPanel(): { panel: SongPanel; arrangement: Arrangement; patterns: PatternStore } {
+export function mountSongPanel(): {
+  panel: SongPanel; arrangement: Arrangement; patterns: PatternStore; bus: ParamBus; baseline: SessionBaseline;
+} {
   installLocalStorageMock();
   const bus = new ParamBus();
   registerDefaults(bus);
@@ -39,7 +43,10 @@ export function mountSongPanel(): { panel: SongPanel; arrangement: Arrangement; 
     get: (t, key) => key === 'arrangement' ? arrangement : key === 'patterns' ? patterns : t[key],
   }) as never;
   const a = anything() as never;
-  const panel = buildSongPanel(bus, engine, a, a, new UiBridge(), a, a);
+  // A real baseline over the real stores, starting saved as a fresh boot does (unsaved-changes.md).
+  const baseline = new SessionBaseline(() => Song.capture(bus, patterns, arrangement, 'session'));
+  baseline.mark();
+  const panel = buildSongPanel(bus, engine, a, a, new UiBridge(), a, a, baseline);
   document.body.appendChild(panel.el);
-  return { panel, arrangement, patterns };
+  return { panel, arrangement, patterns, bus, baseline };
 }

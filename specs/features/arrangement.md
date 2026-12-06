@@ -127,6 +127,18 @@ bank (bar-quantised), so turning a chain off falls back to live editing.
   - **No `origin`** means a replacement and resets to slot 1: song load, New, Clear,
     the Chain toggle, the engine's render pass.
   - A disabled lane's position stays 0.
+- **REQ-a-removed-chain-bar-can-be-undone** — **The ✕ removes the selected slot at
+  once and offers it back.** No dialog: removing bars is routine arranging, and a
+  question on each would be one the user stops reading. Instead a toast says
+  `Removed bar <n> from the <lane> chain` with **Undo**, which puts that slot (its
+  bank or rest, and its transpose) back at its position in the lane **as it is
+  now**, or at the end if the lane has since grown shorter. Re-inserting rather
+  than restoring a snapshot keeps any edit made since; the slot goes back as an
+  added one (`origin -1`, REQ-an-edit-keeps-the-lane-on-its-bar). The toast
+  host holds one toast ([toast](toast.md) REQ-only-one-toast-at-a-time), so a
+  song load's own Undo replaces this one, and a removed bar is never put back
+  into a different song. Issue #164; the other half of that issue is
+  [unsaved-changes](unsaved-changes.md).
 
 ## Technical design
 
@@ -171,6 +183,7 @@ MAX_CHAIN_TRANSPOSE = 24    # ±2 octaves, matching drum.t*.tune's range
 | drag a chip | reorder the lane (REQ-a-chip-is-dragged-to-its-place) | DAW playlist reorder (Ableton, FL, Bitwig) |
 | long-press / right-click | — the chip has no third job | — |
 | `Delete` / `⌫` | — `✕` removes the slot; Delete clears a *step* on the grids, a different object (law 2) | — |
+| `✕` in the controls row | remove the selected slot; a toast offers Undo (REQ-a-removed-chain-bar-can-be-undone) | the session's load-Undo toast |
 
 Non-seq lanes get **no** transpose gesture: absent, not disabled.
 
@@ -322,6 +335,20 @@ Scenario: A replacement still resets the lane (REQ-an-edit-keeps-the-lane-on-its
   When the chain is set without an origin (load, New, Clear, Chain toggle)
   Then the lane is on pos 0
 # pinned by: tests/audio/transport/arrangement.test.ts
+
+Scenario: A removed bar comes back with Undo (REQ-a-removed-chain-bar-can-be-undone)
+  Given the Sequencer chain A B C with B transposed +3, and B selected
+  When ✕ is pressed
+  Then the chain is A C and a toast offers Undo
+  When Undo is pressed
+  Then the chain is A B C again and B is still +3
+# pinned by: tests/ui/chain-lane-remove.test.ts
+
+Scenario: Undo keeps what was added after the removal (REQ-a-removed-chain-bar-can-be-undone)
+  Given B was removed from A B C
+  When D is added and then Undo is pressed
+  Then the chain is A B C D
+# pinned by: tests/ui/chain-lane-remove.test.ts
 ```
 
 ## Tests & verification

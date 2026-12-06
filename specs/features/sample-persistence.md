@@ -274,7 +274,7 @@ interface SongClips {
 }
 
 // src/state/session-autosave.ts (added for this spec)
-SessionAutosave.loadSession(): { key: string; file: SongFile } | null;  // load() plus which key won
+SessionAutosave.loadSession(): { key: string; file: SongFile; base: string | null } | null;  // load() plus which key won (base: unsaved-changes.md)
 SessionAutosave.ownKey(): string;               // this tab's key
 SessionAutosave.liveKeys(): string[];           // every stored session key
 SessionAutosave.onRemoved(fn: (key: string) => void): () => void;  // a session key was removed

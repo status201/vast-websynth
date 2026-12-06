@@ -31,7 +31,7 @@ import patternRowStyles from '../styles/pattern-row.module.css';
  * Returns the Song panel's demo loader, loaded demo and song importer, which the rest of
  * the app reaches through `mountApp`'s late-bound hooks.
  */
-export function buildPatternRow({ engine, bus, bridge, session, xy, patternUndo }: ShellDeps): {
+export function buildPatternRow({ engine, bus, bridge, session, xy, patternUndo, baseline }: ShellDeps): {
   el: HTMLElement;
   loadDemo: (name: string) => Promise<void>;
   importSongBytes: (bytes: Uint8Array, name: string) => Promise<boolean>;
@@ -47,7 +47,7 @@ export function buildPatternRow({ engine, bus, bridge, session, xy, patternUndo 
   // One controller for the whole app, like `xyWin`: every launcher must toggle the
   // SAME window, never spawn a second (mod-matrix.md, floating-window.md REQ-floating-window-reopens).
   const modWin = createModMatrixWindowController(bus);
-  const song = buildSongPanel(bus, engine, session, xy, bridge, xyWin, modWin);
+  const song = buildSongPanel(bus, engine, session, xy, bridge, xyWin, modWin, baseline);
   // Hoisted out of the tabs array: the panel is built before the TabContainer
   // exists, so this is the only way to keep a handle on it (see below).
   const seq = buildSeqPanel(bus, engine, patternUndo, bridge);

@@ -341,10 +341,3 @@ Scenario: Song New confirms via the custom dialog before clearing
   flows fill `dialog-input` + click `dialog-confirm`; Song New clicks
   `dialog-confirm` — `npm run e2e`.
 - Typecheck: `npm run typecheck`.
-
-## Open questions / future
-
-- Two destructive actions still go ahead without asking: Load / Import / Demo,
-  which replace the whole session, and the chain step's ✕. They could adopt
-  `confirmDialog` (issue #164). Overwriting a saved song of the same name
-  already asks.

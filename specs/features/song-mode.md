@@ -19,6 +19,7 @@ related:
   - project-export
   - dialog
   - session-autosave
+  - unsaved-changes       # a load over unsaved work asks first
   - toast
   - machine-status
   - paste-import
@@ -202,8 +203,9 @@ never embedded) are [song-file](song-file.md)'s.
       slot, so it only reaches `loadDemo` for names with no slot.
     - **Dismissal loads nothing** (`chooseDialog` → `null`), the case a boolean
       `confirmDialog` cannot express without making Escape mean one of the songs.
-    - It is a **disambiguation, not a guard** — the "loads stay confirm-free"
-      rule below is intact. A demo whose name nothing shadows loads on one click,
+    - It is a **disambiguation, not a guard**: whether the session holds unsaved
+      work is a separate question, asked before it ([unsaved-changes](unsaved-changes.md)).
+      A demo whose name nothing shadows, over a saved session, loads on one click,
       exactly as before, and the [Undo toast](session-autosave.md) REQ-every-destructive-apply-stashes-first still
       covers the session either way.
 - **REQ-applying-a-song-is-click-free** (v23) — `apply()` writes every param
@@ -380,7 +382,8 @@ load-undo safety net (see session-autosave.md): every destructive apply —
           demo buttons, Load, Import/share-link/launchQueue, and New (after its
           confirm) — stashes the outgoing session (SongFile + sampler
           AudioBuffer refs) and shows an Undo toast (song-undo-toast, toast.md).
-          Loads themselves stay confirm-free by design; New keeps its danger
+          A load asks first only when the session holds unsaved work
+          (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first); New keeps its danger
           confirm because it also nulls the sampler buffers. REQ-one-name-two-songs-ask's demo
           question is not an exception: it disambiguates WHICH song loads, and
           only when a stored slot shadows the demo's name.
