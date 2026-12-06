@@ -26,6 +26,7 @@ import styles from '../styles/drum.module.css';
 import editStyles from '../styles/step-settings.module.css';
 import { UI_ICONS } from '../components/ui-icons';
 import { onPress } from '../press';
+import { buildImportRow } from '../components/import-into-sampler';
 
 export function buildDrumPanel(
   bus: ParamBus,
@@ -282,6 +283,18 @@ export function buildDrumPanel(
   };
   editor.el.insertBefore(selectedLabel, editor.el.firstChild);
   root.appendChild(editor.el);
+
+  // ---- Import into sampler ---- (render-to-sampler.md REQ-the-drums-tab-hosts-import)
+  // Resample the edit bank through the drum chain into a bar-exact loop, so the
+  // drum machine is free for the next pattern while a slot replays this one.
+  root.appendChild(buildImportRow(engine, bus, {
+    source: 'drum',
+    isEmpty: () => !engine.patterns.drum.some((track) => track.some((c) => c.on)),
+    onContentChange: (fn) => {
+      engine.patterns.onDrumChange(() => fn());
+      engine.patterns.onDrumBankChange(() => fn());
+    },
+  }));
   setSelected(0, 0);
 
   // Row + strip labels follow the voice model live (kit switches, song loads).

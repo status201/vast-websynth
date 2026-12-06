@@ -5,6 +5,7 @@ import {
   BankRenderController,
   RENDER_BARS,
   RENDER_TAIL_MS,
+  type BankSource,
 } from '../../../src/audio/recorder/bank-render';
 import type { CapturedAudio, RecorderNode } from '../../../src/audio/recorder/node';
 import { Clock } from '../../../src/audio/transport/clock';
@@ -91,7 +92,7 @@ function harness(opts?: {
     sampleRate,
   });
   const restore = vi.fn(() => { node.calls.push('restore'); });
-  const prepare = vi.fn(() => { node.calls.push('prepare'); return restore; });
+  const prepare = vi.fn((_source: BankSource) => { node.calls.push('prepare'); return restore; });
   const ctrl = new BankRenderController(clock, node, prepare, opts?.blocked);
   /** Run the transport until the controller stops it (RENDER_BARS bars). */
   const runTransport = (): void => {
@@ -115,7 +116,7 @@ afterEach(() => {
 describe('BankRenderController', () => {
   it('renders exactly one bar, cropped to the second pass', async () => {
     const { ctrl, run } = harness();
-    const out = await run(ctrl.render());
+    const out = await run(ctrl.render('seq'));
     // 120 BPM @ 8 kHz: bar = 16000 samples; step0 at 0.05 → sample 400.
     expect(out.left.length).toBe(16000);
     expect(out.right.length).toBe(16000);
@@ -130,7 +131,7 @@ describe('BankRenderController', () => {
 
   it('is swing-blind: same window with heavy swing', async () => {
     const { ctrl, run } = harness({ swing: 0.6 });
-    const out = await run(ctrl.render());
+    const out = await run(ctrl.render('seq'));
     expect(out.left.length).toBe(16000);
     expect(out.left[100]).toBe(400 + 16000 + 100); // step 0 is even → unswung
   });
@@ -138,7 +139,7 @@ describe('BankRenderController', () => {
   it('arms the node before starting the clock, restores after', async () => {
     const { ctrl, run, node, prepare, restore } = harness();
     // node.start must come before the clock emits anything.
-    const out = run(ctrl.render());
+    const out = run(ctrl.render('seq'));
     expect(node.calls.slice(0, 2)).toEqual(['prepare', 'node.start']);
     await out;
     expect(prepare).toHaveBeenCalledTimes(1);
@@ -146,35 +147,55 @@ describe('BankRenderController', () => {
     expect(node.calls.indexOf('restore')).toBeGreaterThan(node.calls.indexOf('node.stop'));
   });
 
+  // render-to-sampler REQ-a-render-has-a-source: the source reaches prepare and is
+  // readable while the render runs, so the UI can tell whose button is busy.
+  it('passes the source to prepare and reports it while rendering', async () => {
+    const { ctrl, run, prepare } = harness();
+    expect(ctrl.renderingSource()).toBeNull();
+    const p = ctrl.render('drum');
+    expect(prepare).toHaveBeenCalledWith('drum');
+    expect(ctrl.renderingSource()).toBe('drum');
+    expect(ctrl.isRendering()).toBe(true);
+    await run(p);
+    expect(ctrl.renderingSource()).toBeNull();
+  });
+
+  it('a throwing prepare still frees the controller', async () => {
+    const { ctrl, prepare } = harness();
+    prepare.mockImplementationOnce(() => { throw new Error('boom'); });
+    await expect(ctrl.render('seq')).rejects.toThrow(/boom/);
+    expect(ctrl.isRendering()).toBe(false);
+  });
+
   it('reports state to onState listeners', async () => {
     const { ctrl, run } = harness();
     const states: boolean[] = [];
     ctrl.onState((r) => states.push(r));
-    await run(ctrl.render());
+    await run(ctrl.render('seq'));
     expect(states).toEqual([true, false]);
   });
 
   it('refuses re-entry while a render is in flight', async () => {
     const { ctrl, run } = harness();
-    const first = ctrl.render();
-    await expect(ctrl.render()).rejects.toThrow(/already in flight/);
+    const first = ctrl.render('seq');
+    await expect(ctrl.render('seq')).rejects.toThrow(/already in flight/);
     await run(first); // the in-flight render still completes
   });
 
   it('refuses while the song recorder is capturing', async () => {
     const { ctrl } = harness({ blocked: () => true });
-    await expect(ctrl.render()).rejects.toThrow(/song recorder/);
+    await expect(ctrl.render('seq')).rejects.toThrow(/song recorder/);
   });
 
   it('rejects and still restores when no frames were tagged', async () => {
     const { ctrl, run, restore } = harness({ firstFrame: null });
-    await expect(run(ctrl.render())).rejects.toThrow(/captured no audio/);
+    await expect(run(ctrl.render('seq'))).rejects.toThrow(/captured no audio/);
     expect(restore).toHaveBeenCalledTimes(1);
   });
 
   it('rejects when the capture is too short for the bar window', async () => {
     const { ctrl, run, restore } = harness({ length: 20000 }); // < 400 + 2 bars
-    await expect(run(ctrl.render())).rejects.toThrow(/missed the bar window/);
+    await expect(run(ctrl.render('seq'))).rejects.toThrow(/missed the bar window/);
     expect(restore).toHaveBeenCalledTimes(1);
   });
 
@@ -182,14 +203,14 @@ describe('BankRenderController', () => {
   // to wait forever for a tick a stopped clock never sends.
   it('a stop from outside aborts the render, restores, and frees it for the next one', async () => {
     const { ctrl, run, clock, ctx, node, restore } = harness();
-    const p = ctrl.render();
+    const p = ctrl.render('seq');
     for (let i = 0; i < 20; i++) { ctx.currentTime += 0.025; vi.advanceTimersByTime(25); }
     clock.stop(); // Esc / Panic / a media-key pause mid-render
     await expect(p).rejects.toThrow(/interrupted/);
     expect(node.calls).toContain('node.stop'); // the tap is disarmed
     expect(restore).toHaveBeenCalledTimes(1);
     expect(ctrl.isRendering()).toBe(false);
-    const out = await run(ctrl.render()); // nothing stranded: a fresh render works
+    const out = await run(ctrl.render('seq')); // nothing stranded: a fresh render works
     expect(out.left.length).toBe(16000);
   });
 
@@ -200,7 +221,7 @@ describe('BankRenderController', () => {
     const { ctrl, run, clock } = harness();
     const steps: number[] = [];
     clock.onTick((s) => steps.push(s)); // registered first, like every lane at boot
-    await run(ctrl.render());
+    await run(ctrl.render('seq'));
     expect(steps).toEqual(Array.from({ length: RENDER_BARS * SEQ_LENGTH }, (_, i) => i));
     expect(clock.playing).toBe(false); // transport left stopped
   });

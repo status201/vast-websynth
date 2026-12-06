@@ -1,25 +1,30 @@
-# Render sequencer bank to sampler ("Import into sampler")
+# Render a sequencer or drum bank to the sampler ("Import into sampler")
 
 ```yaml
 id: render-to-sampler
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - architecture
   - audio-export        # extends the recorder facility (frame tagging)
   - sampler
   - sequencer
+  - drum-machine
   - arrangement
   - song-mode           # the LaneMixer
   - meter
   - onboarding
+  - info-badges
 source:
   - src/audio/recorder/bank-render.ts
+  - src/audio/recorder/bank-render-prepare.ts
   - src/audio/recorder/node.ts
   - public/worklets/recorder.js
   - src/audio/engine.ts
   - src/ui/panels/seq-panel.ts
+  - src/ui/panels/drum-panel.ts
+  - src/ui/components/import-into-sampler.ts
   - src/ui/onboarding/help-content.ts
   - src/ui/onboarding/info-badges.ts
 ```
@@ -31,6 +36,11 @@ the sequencer's current edit bank (one bar) through the live synth + FX and load
 it into a sampler slot, which replays it while the synth plays something else. The
 capture must be **exactly** one bar long and start **exactly** on the bar, or the
 loop drifts against the grid.
+
+Resampling a beat is the same workflow: render the drum machine's edit bank
+through the drum chain and replay it from a slot, so the drum machine is free for
+a new pattern. Both sources share one controller, one tap and one procedure; only
+the tapped node, the forced preconditions and the slot name differ.
 
 ## Requirements
 
@@ -54,20 +64,34 @@ loop drifts against the grid.
   It halts in place of step `RENDER_BARS × barTicks`, so no lane is handed the
   third pass's first step. The crop never reached that step, but every lane
   played it live, including the drums and sampler that keep monitoring.
+- **REQ-a-render-has-a-source** (v8) — `render(source)` takes `'seq'` or `'drum'`.
+  Every other rule here holds for both, with the source's own lane, bank, chain
+  lane and tapped node in place of the sequencer's.
 - **REQ-capture-is-synth-only-post-fx** — A dedicated second zero-output
   `RecorderNode` taps `synthPan`: downstream of the whole insert chain (duck
   included, [effects](effects.md) REQ-the-synth-chain-order) and of the shared
   stereo panner ([lfo](lfo.md) REQ-pan-sweeps-a-stereo-panner), pre-`preMaster`.
   So a rendered bank carries the live width. Drums and sampler are never captured
   and keep playing (monitoring).
+- **REQ-a-drum-render-taps-the-drum-chain** (v8) — The `'drum'` source taps
+  `drumOut`, a unity `GainNode` the Engine places after the drum insert chain:
+  `drumFx` wires into it and it feeds `preMaster`. So the render is post lane
+  volume and post every drum insert, as heard. The synth and the sampler are never
+  captured and keep playing (monitoring).
+- **REQ-one-tap-follows-the-source** (v8) — There is one render `RecorderNode`. The
+  source's node connects to it in `prepare` and disconnects in the restore, so it
+  never hears two sources summed, and outside a render nothing feeds it. One
+  controller serves both sources, so `isRendering()` (which the seek, export,
+  watchdog and transport guards read) covers a drum render with no new guard.
 - **REQ-render-preconditions-are-forced-then-restored** — For the render the
-  engine forces the sequencer enabled, the seq lane audible (mute/solo overridden
-  at the `LaneMixer`) and the **seq chain lane disabled**, so pass 2 is the same
-  bank (a disabled lane plays the edit bank). All three are restored from live
-  state when the render ends, on success or failure.
-- **REQ-a-render-is-refused-while-busy** — A render is refused while another render
-  or a `RecorderController` capture is in flight. The UI also disables it for an
-  empty edit bank and in MIDI `slave` mode, since a slave does not own the clock.
+  engine forces the source's machine enabled (`seq.on` / `drum.on`), its lane
+  audible (mute/solo overridden at the `LaneMixer`) and **its chain lane
+  disabled**, so pass 2 is the same bank (a disabled lane plays the edit bank).
+  All three are restored from live state when the render ends, on success or
+  failure. The other lanes are left as they are.
+- **REQ-a-render-is-refused-while-busy** — A render, of either source, is refused
+  while another render or a `RecorderController` capture is in flight. The UI also
+  disables it for an empty edit bank and in MIDI `slave` mode, since a slave does not own the clock.
   A **seek is refused while a render runs** ([transport-position](transport-position.md)
   REQ-seeking-is-refused-in-three-states), because the crop is frame arithmetic
   off `step === 0`. In the other direction, an export or manual take is refused
@@ -79,7 +103,7 @@ loop drifts against the grid.
   the render would never end.
 - **REQ-the-slot-load-contract** — On success the buffer lands via
   `SamplerMachine.setBuffer(slot, buf)` + `PatternStore.setSampleName(slot, name)`,
-  named `seq-<bank letter>-<bpm>bpm`. The audio is then an ordinary clip: kept on
+  named `<source>-<bank letter>-<bpm>bpm` (`seq-A-120bpm`, `drum-B-96bpm`). The audio is then an ordinary clip: kept on
   the device ([sample-persistence](sample-persistence.md)), carried by a project
   `.zip` ([project-export](project-export.md)), and absent from a song `.json`,
   which stores only the name (and the seq bank, so it can be re-rendered).
@@ -89,10 +113,17 @@ loop drifts against the grid.
   sampler" section holds a slot dropdown (`S1…S8 — <name | empty>`, refreshed on
   sample-meta changes, `seq-import-slot`) and a Render button (`seq-import-render`)
   with a busy state. The transport is left stopped afterwards.
+- **REQ-the-drums-tab-hosts-import** (v8) — The Drums tab carries the same
+  section (`drum-import-slot`, `drum-import-render`), below its per-step edit row.
+  Both are built by one builder, `buildImportRow`, so the two cannot drift. While
+  either source renders, **both** Render buttons are disabled, and only the
+  rendering source's reads *Rendering…*. A drum bank is empty when no cell of its
+  edit bank is on.
 - **REQ-the-render-button-carries-a-badge** (v2) — Topic `seq.render` on
-  `seq-import-render` ([info-badges](info-badges.md)
+  `seq-import-render`, and topic `drum.render` on `drum-import-render`
+  ([info-badges](info-badges.md)
   REQ-info-badges-show-per-control-help/REQ-seq-render-has-a-help-badge). In user
-  words it says: what it does; that it **plays the bar twice and keeps the second**
+  words each says: what it does; that it **plays the bar twice and keeps the second**
   (so it looks busy for ~2 bars); the derived slot name and the stopped transport;
   and both disabled reasons.
 - **REQ-one-bar-means-the-songs-bar** (v4) — The render length and crop are
@@ -105,15 +136,21 @@ loop drifts against the grid.
 
 ```yaml
 bank-render.ts:  # src/audio/recorder/bank-render.ts
+  BankSource: 'seq' | 'drum'
   bankCropRange(step0Time, sixteenthS, sampleRate, firstFrame, barTicks?):  # pure
     -> { start, end }        # bar-2 window; end - start === barSamples
   BankRenderController:
-    render(): Promise<CapturedAudio>   # rejects on re-entry / missing frame tag / short capture / outside stop
+    render(source: BankSource): Promise<CapturedAudio>   # rejects on re-entry / missing frame tag / short capture / outside stop
     isRendering(): boolean
+    renderingSource(): BankSource | null
     onState(fn(rendering: boolean)) -> unsubscribe
-    constructor(clock, node: RecorderNode, prepare: () => (() => void), blocked?: () => boolean)
-      # prepare = Engine closure forcing the preconditions, returns the restore fn
+    constructor(clock, node: RecorderNode, prepare: (source) => (() => void), blocked?: () => boolean)
+      # prepare = Engine closure: connect the source's tap + force the preconditions;
+      #           returns the restore fn (disconnect + restore)
       # blocked = refuse while the song recorder captures
+import-into-sampler.ts:  # src/ui/components/import-into-sampler.ts
+  buildImportRow(engine, { source, isEmpty, onContentChange }) -> HTMLElement
+    # the slot dropdown + Render button + status; testids <source>-import-slot / -render
 RecorderNode.firstFrame: number | null   # see audio-export.md
 constants: RENDER_BARS = 2, RENDER_TAIL_MS = 350, RENDER_FADE_MS = 3
 ```
@@ -121,11 +158,12 @@ constants: RENDER_BARS = 2, RENDER_TAIL_MS = 350, RENDER_FADE_MS = 3
 ### Layer touchpoints & ordering
 
 ```yaml
-graph: synthPan -> bankRender RecorderNode (zero-output sink, beside synthPan -> preMaster)
+graph: synthPan | drumOut -> bankRender RecorderNode (zero-output sink), connected for one render only
+       drumBus -> drumFx -> drumOut (unity) -> preMaster
 engine: Engine.init() creates the node + controller after the transport modules;
   prepare() lives in Engine so LaneMixer / private state never leaks (ADR-008/009)
-ui: seq-panel calls engine.bankRender.render(), then setBuffer + setSampleName;
-  exposed via StudioApi.bankRender
+ui: seq-panel / drum-panel mount buildImportRow, which calls engine.bankRender.render(source),
+  then setBuffer + setSampleName; exposed via StudioApi.bankRender
 ```
 
 ## Scenarios (BDD)
@@ -178,6 +216,27 @@ Scenario: A stop from outside aborts the render (regression, REQ-an-outside-stop
   Then render() rejects, the forced state is restored, and a new render is accepted
 # pinned by: tests/audio/recorder/bank-render.test.ts
 
+Scenario: A drum bank renders through the drum chain only (REQ-a-drum-render-taps-the-drum-chain)
+  Given a drum bank with active cells, drums off and the drum lane muted
+  When the user renders it from the Drums tab into slot S2
+  Then slot 2 holds exactly one bar of audio named drum-<bank>-<bpm>bpm
+  And drum.on and the drum mute are back to off and muted
+# pinned by: e2e/render-to-sampler.spec.ts, tests/audio/recorder/bank-render-prepare.test.ts
+
+Scenario: The tap hears only the source being rendered (REQ-one-tap-follows-the-source)
+  Given no render is running
+  Then neither synthPan nor drumOut is connected to the render node
+  When a drum render starts
+  Then drumOut is connected and synthPan is not
+  And when it ends, drumOut is disconnected again
+# pinned by: tests/audio/recorder/bank-render-prepare.test.ts
+
+Scenario: One render at a time across both tabs (REQ-the-drums-tab-hosts-import)
+  Given a sequencer render is running
+  Then the Drums tab's Render button is disabled and does not read Rendering…
+  And the Sequencer tab's reads Rendering…
+# pinned by: tests/ui/import-into-sampler.test.ts
+
 Scenario: Import lands in the chosen slot with a derived name
   Given the user picked slot S3
   When the render completes
@@ -188,14 +247,17 @@ Scenario: The Render button explains itself (REQ-the-render-button-carries-a-bad
   Given the info badges are on and the Sequencer tab is open
   When the user clicks the badge on the Render button
   Then the modal says what the import does and why the bar plays twice
-# pinned by: tests/ui/help-content.test.ts (topic copy), e2e/onboarding.spec.ts
+# pinned by: tests/ui/help-content.test.ts (both topics' copy), e2e/onboarding.spec.ts
 ```
 
 ## Tests & verification
 
-- Unit: `tests/audio/recorder/bank-render.test.ts`, `tests/ui/help-content.test.ts`
+- Unit: `tests/audio/recorder/bank-render.test.ts`, `bank-render-prepare.test.ts`,
+  `tests/ui/import-into-sampler.test.ts`, `tests/ui/help-content.test.ts`
   — `npm test`. E2E: `e2e/render-to-sampler.spec.ts` (real graph; exact sample
   count via `window.__synth`).
+- By ear: a drum render of a bank with the drum reverb on loops without a seam
+  and sounds like the bank played live.
 
 ## Open questions / future
 
@@ -203,5 +265,5 @@ Scenario: The Render button explains itself (REQ-the-render-button-carries-a-bad
   nudged late, [step-settings](step-settings.md) REQ-a-step-carries-a-micro-offset)
   falls outside the crop. Following them would make the length depend on content,
   which REQ-the-rendered-buffer-has-exact-length forbids. Nudge interior cells.
-- A "render drum bank" sibling would reuse `BankRenderController` with a tap on the
-  drum chain's output and a drum-lane prepare closure. (issue #176)
+- **Rendering the sampler's own bank** would need the slot being written to be
+  excluded from the bank it plays, or a render can sample itself.

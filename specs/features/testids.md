@@ -246,6 +246,7 @@ sampler slots:                                      # features/sampler.md
     # they are Knob/Switch, so they are knob-sampler.t<slot>.<param> and
     # switch-sampler.t<slot>.rev — and the <slot> moves with the grid cursor.
   seq-import-slot · seq-import-render               # features/render-to-sampler.md
+  drum-import-slot · drum-import-render             # features/render-to-sampler.md
 
 xy pad:                                             # features/xy-pad.md
   xypad-surface · xypad-dot · xypad-hint · xypad-hold · xypad-gear ·

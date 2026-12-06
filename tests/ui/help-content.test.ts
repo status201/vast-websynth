@@ -145,6 +145,21 @@ describe('help-content seq.render topic', () => {
   });
 });
 
+/** The Drums tab's Render button (render-to-sampler.md REQ-the-render-button-carries-a-badge). */
+describe('help-content drum.render topic', () => {
+  it('explains the drum import, the two passes and the disabled reasons', () => {
+    const t = HELP_TOPICS['drum.render'];
+    expect(t.title).toMatch(/sampler/i);
+    const body = bodyOf('drum.render');
+    expect(body).toMatch(/sampler slot/i);
+    expect(body).toMatch(/twice/i);
+    expect(body).toMatch(/reverb/i);
+    expect(body).toContain('drum-A-120bpm');
+    expect(body).toMatch(/no steps/i);
+    expect(body).toContain('external clock (MIDI or WiFi)');
+  });
+});
+
 /**
  * The two topics that teach time-stretch (time-stretch.md REQ-the-editor-gains-a-fit-row/REQ-the-slot-fit-button-is-a-quick-fit).
  *

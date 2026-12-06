@@ -25,14 +25,11 @@ import { showToast } from '../components/toast';
 import {
   buildQuantizeTable, chordDegrees, degreeLabel, diatonicChord, invertChord, INVERSION_LABELS, noteName, scaleSize,
 } from '../../utils/music';
-import { capturedToAudioBuffer } from '../../audio/recorder/audio-buffer';
+import { buildImportRow } from '../components/import-into-sampler';
 import { UI_ICONS } from '../components/ui-icons';
 import {
-  BANK_LABELS,
   SEQ_TRACK_COUNT,
   SEQ_TRACK_LABELS,
-  slotOptionLabels,
-  slotTag,
   type SeqStep,
 } from '../../state/patterns';
 import { ALL_CELLS, bindLaneGrid, laneGrid } from '../lane-grid';
@@ -477,78 +474,14 @@ export function buildSeqPanel(
   // ---- Import into sampler ---- (render-to-sampler.md REQ-the-sequencer-tab-hosts-import)
   // Resample the edit bank through the live synth + FX into a bar-exact buffer
   // and drop it into a sampler slot — layering without a second synth instance.
-  const importRow = document.createElement('div');
-  importRow.className = styles.importRow!;
-  const importLabel = document.createElement('div');
-  importLabel.className = styles.importLabel!;
-  importLabel.textContent = 'Import into sampler';
-  importRow.appendChild(importLabel);
-
-  const slotOptions = (): string[] => slotOptionLabels(engine.patterns.sampleNames);
-  const slotPicker = new Dropdown(slotOptions(), slotOptions()[0]);
-  slotPicker.el.dataset.testid = 'seq-import-slot';
-  const selectedSlot = (): number => {
-    const i = slotOptions().indexOf(slotPicker.value);
-    return i < 0 ? 0 : i;
-  };
-  // Keep the option labels in step with slot names without losing the pick.
-  engine.patterns.onSampleMetaChange(() => {
-    const keep = selectedSlot();
-    const opts = slotOptions();
-    slotPicker.setOptions(opts);
-    slotPicker.setValue(opts[keep] ?? opts[0]!);
-  });
-  importRow.appendChild(slotPicker.el);
-
-  const importStatus = document.createElement('span');
-  importStatus.className = styles.importStatus!;
-
-  const renderBtn = createButton({
-    label: 'Render',
-    testId: 'seq-import-render',
-    onClick: () => { void doRender(); },
-  });
-  importRow.appendChild(renderBtn);
-  importRow.appendChild(importStatus);
-  root.appendChild(importRow);
-
-  async function doRender(): Promise<void> {
-    if (renderBtn.disabled) return;
-    const slot = selectedSlot();
-    const bank = engine.patterns.seqEditBank;
-    const bpm = Math.round(bus.get('transport.bpm'));
-    importStatus.textContent = '';
-    try {
-      const captured = await engine.bankRender.render();
-      engine.sampler.setBuffer(slot, capturedToAudioBuffer(engine.ctx, captured));
-      const name = `seq-${BANK_LABELS[bank] ?? bank + 1}-${bpm}bpm`;
-      engine.patterns.setSampleName(slot, name);
-      importStatus.textContent = `${name} → ${slotTag(slot)}`;
-    } catch (err) {
-      importStatus.textContent = err instanceof Error ? err.message : 'render failed';
-    }
-  }
-
-  // Busy while rendering; otherwise gated on bank content + sync mode (REQ-a-take-is-bank-pinned):
-  // a slave doesn't own the clock, and estimator BPM writes would break the
-  // bar-exact length.
-  let rendering = false;
-  const refreshImport = () => {
-    const empty = !engine.patterns.seq.some((track) => track.some((s) => s.on));
-    const slaved = engine.sync.activeMode === 'slave';
-    renderBtn.disabled = rendering || empty || slaved;
-    renderBtn.textContent = rendering ? 'Rendering…' : 'Render';
-    renderBtn.title = slaved
-      ? 'Unavailable while slaved to an external clock'
-      : empty
-        ? 'Add steps to the bank first'
-        : 'Render this bank (2 bars: tails bake into the loop) into the chosen sampler slot';
-  };
-  engine.bankRender.onState((r) => { rendering = r; refreshImport(); });
-  engine.patterns.onSeqChange(() => refreshImport());
-  engine.patterns.onSeqBankChange(() => refreshImport());
-  engine.sync.onStatus(() => refreshImport());
-  refreshImport();
+  root.appendChild(buildImportRow(engine, bus, {
+    source: 'seq',
+    isEmpty: () => !engine.patterns.seq.some((track) => track.some((s) => s.on)),
+    onContentChange: (fn) => {
+      engine.patterns.onSeqChange(() => fn());
+      engine.patterns.onSeqBankChange(() => fn());
+    },
+  }));
 
   const refresh = () => {
     const s = engine.patterns.seqTrack(cursor.selRow)?.[cursor.selCol];

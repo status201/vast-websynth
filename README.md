@@ -172,7 +172,7 @@ click through it area by area.
 - **Scratch by drawing**: draw the record's speed over sixteenths at your tempo (below the line runs backwards) and cut with the crossfader lane. Start from a classic (baby, transformer, chirp, tear, flare, scribble, stab) or a random one, preview it, print it
 - **Vocoder**: make a clip talk. **Record voice** against the clip (counted in, latency-corrected) or use another slot as the voice; shape it with Offset, Bands, Formant, Smooth, Clarity, Sibilance and Dry
 - **Fit a loop to your tempo** without detuning it: **FIT** retimes a clip to the nearest bar in one press; the editor's **Fit** picks any length against the song's meter, **Rhythmic** for drums and loops, **Tonal** for pads. **Shift** does the opposite: pitch moves, length stays
-- **Resampling**: **Import into sampler** renders the current sequencer bank through the synth and FX into a slot, as a bar-exact, seamless loop
+- **Resampling**: **Import into sampler** renders the current sequencer bank through the synth and FX, or the current drum bank through the drum FX, into a slot, as a bar-exact, seamless loop
 
 ### Sequencing
 

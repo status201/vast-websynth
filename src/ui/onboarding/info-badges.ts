@@ -113,6 +113,7 @@ const ANCHORS: Anchor[] = [
   // unexplained on screen and the two-pass render looks like a hang.
   { topic: 'seq.render', find: () => byTestId('seq-import-render') },
   { topic: 'drums', find: () => byTestId('tab-drums') },
+  { topic: 'drum.render', find: () => byTestId('drum-import-render') },
   { topic: 'sampler', find: () => byTestId('tab-sampler') },
   // The selected-slot strip (sampler.md REQ-each-slot-has-a-channel/REQ-a-hit-plays-a-window-of-the-buffer). These pin to the strip's
   // persistent CELLS, not to the knobs: a Knob binds its paramId at construction,

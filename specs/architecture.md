@@ -319,14 +319,16 @@ Illustrated, with the voice, modulation and inputs drawn in: `docs/signal-flow-l
 
 ```
 voices ─(spread)→ voiceBus ─→ eq → dirt → wah → phaser → flanger → chorus → delay → reverb → duck → synthPan ─┐
-            drumBus ─→ eq → drumComp → drumPhaser → drumDelay → drumReverb ───────────────────────┤
+            drumBus ─→ eq → drumComp → drumPhaser → drumDelay → drumReverb → drumOut ─────────────┤
             samplerBus ─→ eq (+ sampler dist/phaser/flanger/chorus/delay/reverb/duck) ────────────┤
                                                                                                   ▼
         preMaster ─→ djLow ─→ djHigh ─→ masterComp ─→ analyser ─→ master ─→ masterLimit ─→ destination
 ```
 
 - The **drum bus and the sampler bus join at `preMaster`**, bypassing the synth FX
-  chain.
+  chain. `drumOut` is a unity gain: the named node a drum bank render taps, as
+  `synthPan` is the synth's ([render-to-sampler](features/render-to-sampler.md)
+  REQ-one-tap-follows-the-source).
 - Lane mute/solo gates tracks/slots, not the bus (song-mode.md
   REQ-a-lane-mute-silences-the-pattern-not-the-hands).
 - The **eq heads every chain** ([features/equalizer.md](features/equalizer.md)).

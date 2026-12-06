@@ -27,6 +27,45 @@ import { renderDemoLibrary } from '../components/demo-library';
 const g = (name: IconName, label: string): string =>
   `<strong role="img" aria-label="${label}">${UI_ICONS[name]}</strong>`;
 
+/**
+ * The two "Import into sampler" Render topics (render-to-sampler.md
+ * REQ-the-render-button-carries-a-badge): one text, two sources, so the
+ * Sequencer and Drums badges cannot drift apart.
+ */
+function renderTopic(source: 'seq' | 'drum'): HelpTopic {
+  const seq = source === 'seq';
+  return {
+    title: seq ? 'Import into sampler (Render)' : 'Import drums into sampler (Render)',
+    body:
+      `<p>Turns the ${seq ? 'sequencer' : 'drum'} bank you are looking at into a <strong>sample</strong>. ` +
+      `It records one bar of it through ${seq ? 'the live synth and all its effects' : 'the drum effects'}, ` +
+      'then loads that recording into the sampler slot you picked.</p>' +
+      (seq
+        ? '<p>Why bother? The sampler then plays that riff on its own — so you are free to change the ' +
+          'synth to a completely different sound and <strong>layer</strong> a bass under a lead, or a ' +
+          'chord stab under a melody, with one synth.</p>'
+        : '<p>Why bother? The sampler then plays that beat on its own, so the drum machine is free: ' +
+          'program a new pattern or switch kits and <strong>layer</strong> the two. Only the drums are ' +
+          'recorded; the synth and the sampler keep playing.</p>') +
+      '<p><strong>It plays the bar twice — that is on purpose.</strong> The first pass gets the ' +
+      'reverb and delay ringing; only the <em>second</em> pass is kept, so those tails are already ' +
+      'blended in at the start of the loop. Without it the sample would begin bone dry and chop ' +
+      'the echo off at the end. So expect about two bars of playing before it lands, then the ' +
+      'transport stops by itself.</p>' +
+      `<p>The slot is named after what you rendered, like <strong>${source}-A-120bpm</strong>. Play with ` +
+      'it like any sample: put it on the sampler grid, retune it, or re-open it with ' +
+      g('edit', 'Edit') + '.</p>' +
+      '<p><strong>Button greyed out?</strong> Either the bank has no steps yet (there would be ' +
+      'nothing to record), a render is already running (on this tab or the ' +
+      `${seq ? 'Drums' : 'Sequencer'} tab), or the synth is slaved to an external ` +
+      'clock (MIDI or WiFi) — it needs to own the tempo to cut the bar exactly. While a recording ' +
+      'or song export is running, Render refuses with a message instead: both need the transport.</p>' +
+      '<p>The recorded audio is <em>not</em> saved inside a song file (only the slot name is), the ' +
+      'same as any loaded sample. Render it again after loading, or save it to disk from the ' +
+      'slot’s ' + g('edit', 'Edit') + ' editor.</p>',
+  };
+}
+
 /** The Clear button, which wears a caret. Referred to in three topics. */
 const CLEAR_BTN = `<strong>${iconLabel('caretDown', 'Clear', 'after')}</strong>`;
 
@@ -379,6 +418,7 @@ export type TopicId =
   | 'seq.chord'
   | 'seq.render'
   | 'drums'
+  | 'drum.render'
   | 'sampler'
   | 'sampler.pitch'
   | 'sampler.window'
@@ -1136,31 +1176,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>The chord keeps each step\'s own velocity, gate and ratchet — it only sets the notes. ' +
       'Tracks 2–4 need <strong>POLY</strong> voicing to be heard.</p>',
   },
-  'seq.render': {
-    title: 'Import into sampler (Render)',
-    body:
-      '<p>Turns the sequencer bank you are looking at into a <strong>sample</strong>. It records ' +
-      'one bar of it through the live synth and all its effects, then loads that recording into ' +
-      'the sampler slot you picked above.</p>' +
-      '<p>Why bother? The sampler then plays that riff on its own — so you are free to change the ' +
-      'synth to a completely different sound and <strong>layer</strong> a bass under a lead, or a ' +
-      'chord stab under a melody, with one synth.</p>' +
-      '<p><strong>It plays the bar twice — that is on purpose.</strong> The first pass gets the ' +
-      'reverb and delay ringing; only the <em>second</em> pass is kept, so those tails are already ' +
-      'blended in at the start of the loop. Without it the sample would begin bone dry and chop ' +
-      'the echo off at the end. So expect about two bars of playing before it lands, then the ' +
-      'transport stops by itself.</p>' +
-      '<p>The slot is named after what you rendered, like <strong>seq-A-120bpm</strong>. Play with ' +
-      'it like any sample: put it on the sampler grid, retune it, or re-open it with ' +
-      g('edit', 'Edit') + '.</p>' +
-      '<p><strong>Button greyed out?</strong> Either the bank has no steps yet (there would be ' +
-      'nothing to record), a render is already running, or the synth is slaved to an external ' +
-      'clock (MIDI or WiFi) — it needs to own the tempo to cut the bar exactly. While a recording ' +
-      'or song export is running, Render refuses with a message instead: both need the transport.</p>' +
-      '<p>The recorded audio is <em>not</em> saved inside a song file (only the slot name is), the ' +
-      'same as any loaded sample. Render it again after loading, or save it to disk from the ' +
-      'slot’s ' + g('edit', 'Edit') + ' editor.</p>',
-  },
+  'seq.render': renderTopic('seq'),
+  'drum.render': renderTopic('drum'),
   drums: {
     title: 'Drum Machine',
     body:

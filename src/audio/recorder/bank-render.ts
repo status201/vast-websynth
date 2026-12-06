@@ -14,6 +14,9 @@ export const RENDER_TAIL_MS = TAIL_MS;
 /** Anti-click fade at each crop boundary (~128 samples at 44.1 kHz). */
 const RENDER_FADE_MS = 3;
 
+/** Which machine's edit bank a render plays (render-to-sampler.md REQ-a-render-has-a-source). */
+export type BankSource = 'seq' | 'drum';
+
 /**
  * Map the render window (the *second* bar) into the captured stream —
  * render-to-sampler REQ-the-rendered-buffer-has-exact-length/REQ-the-buffer-starts-exactly-on-a-bar/REQ-a-two-pass-loop-bake. Pure.
@@ -36,18 +39,21 @@ export function bankCropRange(
 }
 
 /**
- * Renders the sequencer's current (edit) bank through the live synth + FX
- * chain into an exactly-one-bar buffer: arm the tap, restart the transport,
- * play the bank twice, crop bar 2 by frame arithmetic.
+ * Renders a machine's current (edit) bank — the sequencer's through the live
+ * synth + FX, or the drums' through the drum chain — into an exactly-one-bar
+ * buffer: arm the tap, restart the transport, play the bank twice, crop bar 2
+ * by frame arithmetic.
  *
  * The controller owns only transport + capture. Engine-state juggling
- * (force seq enabled/audible, disable the seq chain lane — render-to-sampler.md REQ-render-preconditions-are-forced-then-restored) lives in the
- * injected `prepare()` closure, which returns its own restore function; it is
- * always restored, success or failure. `blocked()` refuses a render while the
- * song recorder is capturing (both restart the clock).
+ * (connect the source's tap, force its machine enabled/audible, disable its
+ * chain lane — render-to-sampler.md REQ-render-preconditions-are-forced-then-restored,
+ * REQ-one-tap-follows-the-source) lives in the injected `prepare(source)`
+ * closure, which returns its own restore function; it is always restored,
+ * success or failure. `blocked()` refuses a render while the song recorder is
+ * capturing (both restart the clock).
  */
 export class BankRenderController {
-  private rendering = false;
+  private source: BankSource | null = null;
   private unsubTick: (() => void) | null = null;
   private unsubStop: (() => void) | null = null;
   private readonly stateListeners = new ListenerSet<[rendering: boolean]>();
@@ -62,27 +68,31 @@ export class BankRenderController {
   constructor(
     private readonly clock: Clock,
     private readonly node: RecorderNode,
-    private readonly prepare: () => () => void,
+    private readonly prepare: (source: BankSource) => () => void,
     private readonly blocked: () => boolean = () => false,
   ) {}
 
-  isRendering(): boolean { return this.rendering; }
+  isRendering(): boolean { return this.source !== null; }
+
+  /** The source of the render in flight, or `null` (render-to-sampler.md REQ-the-drums-tab-hosts-import). */
+  renderingSource(): BankSource | null { return this.source; }
 
   onState(fn: (rendering: boolean) => void): () => void {
     return this.stateListeners.add(fn);
   }
 
   private notify(): void {
-    this.stateListeners.emit(this.rendering);
+    this.stateListeners.emit(this.source !== null);
   }
 
-  async render(): Promise<CapturedAudio> {
-    if (this.rendering) throw new Error('a bank render is already in flight');
+  async render(source: BankSource): Promise<CapturedAudio> {
+    if (this.source !== null) throw new Error('a bank render is already in flight');
     if (this.blocked()) throw new Error('the song recorder is capturing');
-    this.rendering = true;
+    this.source = source;
     this.notify();
-    const restore = this.prepare();
+    let restore: () => void = () => {};
     try {
+      restore = this.prepare(source);
       return await new Promise<CapturedAudio>((resolve, reject) => {
         let step0Time = -1;
         let sixteenthS = 0;
@@ -122,7 +132,7 @@ export class BankRenderController {
     } finally {
       this.unsubscribe();
       restore();
-      this.rendering = false;
+      this.source = null;
       this.notify();
     }
   }

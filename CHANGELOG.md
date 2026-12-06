@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Render a drum bank into the sampler.** The Drums tab now has the same
+  **Import into sampler** row as the Sequencer tab: it plays the bank twice
+  through the drum effects and keeps the second bar, so a beat becomes a
+  bar-exact, seamless loop in the slot you pick (`drum-A-120bpm`). The drum
+  machine is then free for the next pattern (#176).
+
 - **Import a MIDI file.** Song → **Import** (or drag it onto the window) now takes
   a **.mid**. A review lists the parts: pick which play on the synth (they share
   its four tracks and keep the sound you have loaded) and whether channel 10

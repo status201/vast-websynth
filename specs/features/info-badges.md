@@ -265,7 +265,9 @@ where a badge may show, and which controls carry one.
   "Import into sampler" is unexplained on screen, and pressing Render goes quiet
   for ~2 bars because it renders the bar **twice** to bake the reverb/delay tail
   into the loop — behaviour that reads as a hang unless the copy says so. The
-  badge must also cover the two reasons the button greys out. See
+  badge must also cover the two reasons the button greys out. The Drums tab's
+  Render button carries the same kind of badge, topic `drum.render` on
+  `drum-import-render`. See
   [render-to-sampler.md](render-to-sampler.md)
   REQ-the-render-button-carries-a-badge.
 
