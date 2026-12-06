@@ -16,18 +16,29 @@ export const DUCK_SRC_ANY = 8;
  *
  * Scalar arguments rather than a state object so a per-hit call allocates
  * nothing. `onset` of `-Infinity` (no hit yet) falls through to `exp(-Infinity)`
- * = 0, i.e. no duck.
+ * = 0, i.e. no duck. `peak` is where the attack lands — 1 unless the hit's
+ * velocity scales it (REQ-the-duck-depth-can-follow-velocity).
  */
 export function envValueAt(
   t: number,
   onset: number,
   startVal: number,
+  peak: number,
   attack: number,
   release: number,
 ): number {
   if (t < onset) return startVal;
-  if (t < onset + attack) return startVal + (1 - startVal) * ((t - onset) / attack);
-  return Math.exp(-(t - onset - attack) / release);
+  if (t < onset + attack) return startVal + (peak - startVal) * ((t - onset) / attack);
+  return peak * Math.exp(-(t - onset - attack) / release);
+}
+
+/**
+ * How deep a hit of `velocity` ducks, as a fraction of a full duck
+ * (sidechain-ducking.md REQ-the-duck-depth-can-follow-velocity): `1 − vel·(1 − v)`.
+ * At `vel = 0` — the default — every hit is a full duck, as before the knob existed.
+ */
+export function duckPeak(vel: number, velocity: number): number {
+  return 1 - clamp01(vel) * (1 - clamp01(velocity));
 }
 
 /**
@@ -51,9 +62,12 @@ export class Ducker extends WrappedEffect {
   private src = 0;
   private attack = 0.005;
   private release = 0.18;
-  /** Time of the last scheduled onset, and the envelope value pinned there. */
+  private vel = 0;
+  /** Time of the last scheduled onset, the envelope value pinned there, and
+   *  where that hit's attack lands. */
   private onset = -Infinity;
   private startVal = 0;
+  private peak = 1;
   private bypassed = true;
 
   constructor(ctx: AudioContext) {
@@ -96,12 +110,16 @@ export class Ducker extends WrappedEffect {
   setSrc(i: number): void {
     this.src = Math.round(i);
   }
+  setVel(v: number): void {
+    this.vel = clamp01(v);
+  }
 
   /**
    * A drum hit sounded on `track` at absolute time `when` (REQ-the-duck-is-keyed-by-scheduled-hits). Schedules the
-   * duck if this track is the key, otherwise ignores it.
+   * duck if this track is the key, otherwise ignores it. `velocity` sets how deep
+   * it goes once VEL is up (REQ-the-duck-depth-can-follow-velocity).
    */
-  onDrumHit(track: number, when: number): void {
+  onDrumHit(track: number, when: number, velocity = 1): void {
     // A bypassed ducker is inaudible, so scheduling would be pure main-thread
     // waste — the same early-out shape as the mod matrix's random source (REQ-a-bypassed-ducker-costs-nothing).
     if (this.bypassed) return;
@@ -114,10 +132,12 @@ export class Ducker extends WrappedEffect {
     if (when < this.onset) return;
 
     const p = this.env.offset;
-    const start = envValueAt(when, this.onset, this.startVal, this.attack, this.release);
+    const start = envValueAt(when, this.onset, this.startVal, this.peak, this.attack, this.release);
+    // A softer hit never lifts a duck already deeper than it (REQ-a-softer-hit-never-lifts-a-duck).
+    const peak = Math.max(duckPeak(this.vel, velocity), start);
     p.cancelScheduledValues(when);
     p.setValueAtTime(start, when);
-    p.linearRampToValueAtTime(1, when + this.attack);
+    p.linearRampToValueAtTime(peak, when + this.attack);
     // Always the last event scheduled: the envelope's terminal state is a decay
     // to *no duck*, which is why a stop, a dropout or a bypass all recover with
     // no explicit release path (REQ-the-resting-duck-state-is-unity).
@@ -125,6 +145,7 @@ export class Ducker extends WrappedEffect {
 
     this.onset = when;
     this.startVal = start;
+    this.peak = peak;
   }
 
   bind(bus: ParamBus, prefix: string): void {
@@ -133,5 +154,6 @@ export class Ducker extends WrappedEffect {
     bus.subscribe(`${prefix}.attack`, (x) => this.setAttack(x));
     bus.subscribe(`${prefix}.release`, (x) => this.setRelease(x));
     bus.subscribe(`${prefix}.src`, (x) => this.setSrc(x));
+    bus.subscribe(`${prefix}.vel`, (x) => this.setVel(x));
   }
 }

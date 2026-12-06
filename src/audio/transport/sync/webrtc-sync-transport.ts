@@ -4,6 +4,7 @@ import { ClockOffsetEstimator } from './clock-offset';
 import { encodeSignal, decodeSignal } from './webrtc-signaling';
 import { type WebRtcDiagnostics, type CandInfo, emptyDiagnostics, parseCandidate } from './webrtc-diagnostics';
 import { ListenerSet } from '../../../utils/listeners';
+import { MIDI_NOTE_MAX } from '../../../state/limits';
 
 /**
  * WebRTC DataChannel implementation of `SyncTransport` — the WiFi sibling of
@@ -41,7 +42,8 @@ type Wire =
   | { t: 'songposition'; beat: number } | { t: 'tempo'; bpm: number }
   | { t: 'meter'; beats: number; unit: number }
   | { t: 'pulse'; at: number }
-  | { t: 'ping'; a: number } | { t: 'pong'; a: number; b: number };
+  | { t: 'ping'; a: number } | { t: 'pong'; a: number; b: number }
+  | { t: 'note'; on: boolean; n: number; v: number };
 
 export interface WebRtcSyncTransportOptions {
   /** RTCPeerConnection ctor (test double injected). */
@@ -102,6 +104,11 @@ export class WebRtcSyncTransport implements SyncTransport {
         break;
       case 'tempo':
         this.sendControl({ t: 'tempo', bpm: msg.bpm });
+        break;
+      case 'note':
+        // The control channel: reliable and ordered, so an off never overtakes its on
+        // (sync-note-forwarding.md REQ-wifi-carries-notes-on-the-control-channel).
+        this.sendControl({ t: 'note', on: msg.on, n: msg.note, v: msg.velocity });
         break;
     }
   }
@@ -340,6 +347,7 @@ export class WebRtcSyncTransport implements SyncTransport {
       case 'songposition': this.emit({ type: 'songposition', beat: w.beat }, now); break;
       case 'tempo': this.emit({ type: 'tempo', bpm: w.bpm }, now); break;
       case 'meter': this.emit({ type: 'meter', beats: w.beats, unit: w.unit }, now); break;
+      case 'note': this.emit({ type: 'note', on: w.on, note: w.n, velocity: w.v }, now); break;
     }
   }
 
@@ -431,6 +439,12 @@ function isWire(v: unknown): v is Wire {
     case 'pulse': return num(o, 'at');
     case 'ping': return num(o, 'a');
     case 'pong': return num(o, 'a') && num(o, 'b');
+    // A peer's key (sync-note-forwarding.md REQ-wifi-carries-notes-on-the-control-channel):
+    // a whole MIDI note and a 0..1 velocity, or it is dropped.
+    case 'note':
+      return typeof o.on === 'boolean'
+        && Number.isInteger(o.n) && (o.n as number) >= 0 && (o.n as number) <= MIDI_NOTE_MAX
+        && num(o, 'v') && (o.v as number) >= 0 && (o.v as number) <= 1;
     default: return false;
   }
 }

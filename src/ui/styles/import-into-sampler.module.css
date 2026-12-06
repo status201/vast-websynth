@@ -1,0 +1,26 @@
+/* The "Import into sampler" row the Sequencer and Drums tabs share
+   (render-to-sampler.md REQ-the-sequencer-tab-hosts-import / REQ-the-drums-tab-hosts-import).
+   In `panels`, where the seq sheet kept it: the row only ever sits in a machine panel. */
+
+@layer panels {
+  .importRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .importLabel {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+    font-weight: 700;
+  }
+
+  .importStatus {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+}

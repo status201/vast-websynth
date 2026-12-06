@@ -23,3 +23,15 @@ export function readSyncMode(): SyncMode {
 export function writeSyncMode(mode: SyncMode): void {
   writePref(STORE_KEY, mode);
 }
+
+const SEND_NOTES_KEY = 'websynth.sync.notes';
+
+/** The Send notes switch (sync-note-forwarding.md REQ-a-master-can-send-its-notes);
+ *  absent or anything but '1' reads as off. */
+export function readSendNotes(): boolean {
+  return readChoice(SEND_NOTES_KEY, ['0', '1'] as const, '0') === '1';
+}
+
+export function writeSendNotes(on: boolean): void {
+  writePref(SEND_NOTES_KEY, on ? '1' : '0');
+}

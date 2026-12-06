@@ -76,6 +76,7 @@ export const SIGNAL_FLOW_LINKS: Partial<Record<TopicId, readonly string[]>> = {
   'sampler.tone': ['sstrip2'],
   'sampler.choke': ['sampler', 'sstrip1'],
   'seq.render': ['sampler'],
+  'drum.render': ['drums', 'sampler'],
   // The FX rack (the synth's own fx.* topics; the drum and sampler racks have theirs)
   fx: SYNTH_FX,
   eq: ['syn-eq', 'drm-eq', 'smp-eq'],

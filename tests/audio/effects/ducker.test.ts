@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Ducker, envValueAt, DUCK_SRC_ANY } from '../../../src/audio/effects/ducker';
+import { Ducker, envValueAt, duckPeak, DUCK_SRC_ANY } from '../../../src/audio/effects/ducker';
 import { makeMockAudioContext, type MockAudioParam } from '../mock-audio-context';
 
 /**
@@ -14,13 +14,14 @@ describe('Ducker', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  function build(opts: { on?: boolean; src?: number; attack?: number; release?: number } = {}) {
+  function build(opts: { on?: boolean; src?: number; attack?: number; release?: number; vel?: number } = {}) {
     const ctx = makeMockAudioContext();
     const duck = new Ducker(ctx as unknown as AudioContext);
     duck.setBypass(!(opts.on ?? true));
     duck.setSrc(opts.src ?? 0);
     duck.setAttack(opts.attack ?? 0.005);
     duck.setRelease(opts.release ?? 0.18);
+    duck.setVel(opts.vel ?? 0);
     // The ConstantSourceNode is the only one built with an `offset`.
     const created = ctx.createConstantSource.mock.results.map((r) => r.value as { offset: MockAudioParam });
     return { duck, env: created[0]!.offset };
@@ -89,6 +90,45 @@ describe('Ducker', () => {
     });
   });
 
+  describe('velocity → depth (REQ-the-duck-depth-can-follow-velocity, REQ-a-softer-hit-never-lifts-a-duck)', () => {
+    it('duckPeak is 1 at VEL 0 and the velocity at VEL 1', () => {
+      expect(duckPeak(0, 0.2)).toBe(1);
+      expect(duckPeak(1, 0.4)).toBeCloseTo(0.4, 10);
+      expect(duckPeak(0.5, 0.4)).toBeCloseTo(0.7, 10);
+      // Out-of-range inputs stay inside the bounded law.
+      expect(duckPeak(2, -1)).toBe(0);
+      expect(duckPeak(-1, 0.5)).toBe(1);
+    });
+
+    it('at the default VEL every hit is a full duck, whatever its velocity', () => {
+      const { duck, env } = build({ src: 0 });
+      duck.onDrumHit(0, 10, 0.2);
+      expect(env.linearRampToValueAtTime).toHaveBeenLastCalledWith(1, 10.005);
+      duck.onDrumHit(0, 11, 1);
+      expect(env.linearRampToValueAtTime).toHaveBeenLastCalledWith(1, 11.005);
+    });
+
+    it('VEL 1 ramps to the velocity and decays from there', () => {
+      const { duck, env } = build({ src: 0, vel: 1 });
+      duck.onDrumHit(0, 10, 0.4);
+      expect(env.linearRampToValueAtTime).toHaveBeenLastCalledWith(0.4, 10.005);
+      expect(env.setTargetAtTime).toHaveBeenLastCalledWith(0, 10.005, 0.18);
+      // The next retrigger pins the decay of a 0.4 peak, not of a full one.
+      env.setValueAtTime.mockClear();
+      duck.onDrumHit(0, 10.1, 0.4);
+      expect(env.setValueAtTime.mock.calls[0]![0] as number).toBeCloseTo(0.4 * Math.exp(-0.095 / 0.18), 6);
+    });
+
+    it('a ghost just after an accent ramps to where the envelope is, not down to its own peak', () => {
+      const { duck, env } = build({ src: 0, vel: 1 });
+      duck.onDrumHit(0, 10, 1);
+      duck.onDrumHit(0, 10.01, 0.2); // 5 ms into the decay of a full duck
+      const target = env.linearRampToValueAtTime.mock.calls.at(-1)![0] as number;
+      expect(target).toBeCloseTo(Math.exp(-0.005 / 0.18), 6);
+      expect(target).toBeGreaterThan(0.2);
+    });
+  });
+
   /**
    * A retrigger pins the envelope's current value before ramping again, because
    * `cancelScheduledValues` alone can snap the param back to the cancelled
@@ -111,22 +151,22 @@ describe('Ducker', () => {
 
   describe('envValueAt', () => {
     it('is 0 before any hit (onset -Infinity)', () => {
-      expect(envValueAt(0, -Infinity, 0, 0.005, 0.18)).toBe(0);
+      expect(envValueAt(0, -Infinity, 0, 1, 0.005, 0.18)).toBe(0);
     });
 
     it('interpolates linearly across the attack', () => {
-      expect(envValueAt(10, 10, 0, 0.01, 0.18)).toBe(0);
-      expect(envValueAt(10.005, 10, 0, 0.01, 0.18)).toBeCloseTo(0.5, 10);
-      expect(envValueAt(10.01, 10, 0, 0.01, 0.18)).toBeCloseTo(1, 10);
+      expect(envValueAt(10, 10, 0, 1, 0.01, 0.18)).toBe(0);
+      expect(envValueAt(10.005, 10, 0, 1, 0.01, 0.18)).toBeCloseTo(0.5, 10);
+      expect(envValueAt(10.01, 10, 0, 1, 0.01, 0.18)).toBeCloseTo(1, 10);
     });
 
     it('interpolates from a non-zero start (a retrigger mid-duck)', () => {
-      expect(envValueAt(10.005, 10, 0.4, 0.01, 0.18)).toBeCloseTo(0.7, 10);
+      expect(envValueAt(10.005, 10, 0.4, 1, 0.01, 0.18)).toBeCloseTo(0.7, 10);
     });
 
     it('decays exponentially after the attack', () => {
-      expect(envValueAt(10.01, 10, 0, 0.01, 0.18)).toBeCloseTo(1, 10);
-      expect(envValueAt(10.19, 10, 0, 0.01, 0.18)).toBeCloseTo(Math.exp(-1), 10);
+      expect(envValueAt(10.01, 10, 0, 1, 0.01, 0.18)).toBeCloseTo(1, 10);
+      expect(envValueAt(10.19, 10, 0, 1, 0.01, 0.18)).toBeCloseTo(Math.exp(-1), 10);
     });
 
     /**
@@ -137,7 +177,7 @@ describe('Ducker', () => {
     it('stays within [0,1] across the whole timeline, from any start value', () => {
       for (const startVal of [0, 0.3, 1]) {
         for (let t = 9.9; t < 12; t += 0.001) {
-          const v = envValueAt(t, 10, startVal, 0.005, 0.18);
+          const v = envValueAt(t, 10, startVal, 1, 0.005, 0.18);
           expect(v).toBeGreaterThanOrEqual(0);
           expect(v).toBeLessThanOrEqual(1);
         }

@@ -85,6 +85,30 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   wifiBtn.title = 'Pair another device over WiFi (same network, client isolation off)';
   root.appendChild(wifiBtn);
 
+  // A master's live keys play on its slaves (sync-note-forwarding.md
+  // REQ-a-master-can-send-its-notes). Device-scoped like the mode, so a plain toggle,
+  // and shown only while Master is selected: nowhere else does it do anything, and
+  // the row must still share a line with Audio on a wide screen (song-mode.md
+  // REQ-sync-and-audio-pair-up).
+  const notesBtn = createButton({
+    label: 'Send notes',
+    led: true,
+    className: switchStyles.root!,
+    testId: 'sync-send-notes',
+    title: 'As Master, play your keys on the linked devices too (MIDI channel 1 and WiFi)',
+    onClick: () => {
+      sync.setSendNotes(!sync.sendNotes);
+      paintNotes();
+    },
+  });
+  const paintNotes = (): void => {
+    notesBtn.hidden = sync.mode !== 'master';
+    notesBtn.classList.toggle('on', sync.sendNotes);
+    notesBtn.setAttribute('aria-pressed', String(sync.sendNotes));
+  };
+  paintNotes();
+  root.appendChild(notesBtn);
+
   /**
    * The **selected** mode is always the lit segment — that is what makes the
    * setting visibly remembered across a disconnect (midi-clock-sync REQ-selected-mode-versus-active-role).
@@ -110,6 +134,7 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   const paint = (s: SyncStatus): void => {
     paintMode(s);
     paintStatus(s);
+    paintNotes();
   };
 
   paint(sync.status);

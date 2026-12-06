@@ -468,6 +468,7 @@ zip:                sniffImportKind -> zipRead (count/entry/total caps)
                     -> parseProjectZip -> Song.parse
 clock:              tick() -> per-listener try/catch -> advance step ALWAYS  # REQ-no-subscriber-can-wedge-the-clock
 webrtc:             onmessage -> isWire(guard) -> emit   # REQ-deserialized-state-is-validated-never-cast, drops silently
+                    a peer's note: n int 0..MIDI_NOTE_MAX, v 0..1  # sync-note-forwarding.md
 mcp (stdio):        save_* -> containedDir(dir) + safeName(name) # REQ-mcp-writes-stay-in-the-working-directory
 mcp (http):         rate limit -> Origin -> capped body read      # REQ-the-public-endpoint-is-bounded
                     -> JSON.parse -> dispatch -> the same validators

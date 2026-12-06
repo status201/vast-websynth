@@ -67,4 +67,36 @@ test.describe('import into sampler', () => {
     expect(await sampleName(page, 2)).toBe('seq-A-240bpm');
     await expect(renderBtn).toBeEnabled();
   });
+
+  // REQ-a-drum-render-taps-the-drum-chain / REQ-render-preconditions-are-forced-then-restored:
+  // drums off and muted still render, bar-exact, and come back off and muted.
+  test('renders a drum bank into the chosen slot, bar-exact, and restores the lane', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-drums').click();
+    // Make sure the bank has a hit, whatever the boot pattern holds.
+    await page.evaluate(() => (window as any).__synth.patterns.setDrumCell(0, 0, { on: true }));
+    await expect(page.getByTestId('drum-import-render')).toBeEnabled();
+    await busSet(page, 'transport.bpm', 240);
+    await busSet(page, 'drum.on', 0);
+    await busSet(page, 'drum.mute', 1);
+
+    await page.getByTestId('drum-import-slot').click();
+    await page.getByRole('button', { name: 'S2 — empty' }).click();
+    const renderBtn = page.getByTestId('drum-import-render');
+    await renderBtn.click();
+    // One render at a time: the Sequencer tab's button is off while this runs.
+    await expect(renderBtn).toBeDisabled();
+
+    await expect.poll(() => slotBufferLength(page, 1), { timeout: 15000 }).not.toBeNull();
+    const sr = await contextSampleRate(page);
+    expect(await slotBufferLength(page, 1)).toBe(Math.round((240 / 240) * sr));
+    expect(await slotBufferPeak(page, 1)).toBeGreaterThan(0.001);
+    expect(await sampleName(page, 1)).toBe('drum-A-240bpm');
+    await expect(renderBtn).toBeEnabled();
+    const lane = await page.evaluate(() => {
+      const bus = (window as any).__synth.bus;
+      return { on: bus.get('drum.on'), mute: bus.get('drum.mute') };
+    });
+    expect(lane).toEqual({ on: 0, mute: 1 });
+  });
 });

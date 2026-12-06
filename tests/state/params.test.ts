@@ -646,3 +646,16 @@ describe('ParamBus — an id from a newer build', () => {
     expect('future.param' in bus.snapshot()).toBe(false);
   });
 });
+
+// sidechain-ducking.md REQ-the-duck-depth-can-follow-velocity: VEL is a no-op at its
+// default, so every patch and song written before it ducks as it did (ADR-006).
+describe('duck VEL defaults to a no-op', () => {
+  it('fx.duck.vel and fx.sampler.duck.vel are 0, and only the synth one rides in presets', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    expect(bus.get('fx.duck.vel')).toBe(0);
+    expect(bus.get('fx.sampler.duck.vel')).toBe(0);
+    expect(isPatchParam('fx.duck.vel')).toBe(true);
+    expect(isPatchParam('fx.sampler.duck.vel')).toBe(false);
+  });
+});

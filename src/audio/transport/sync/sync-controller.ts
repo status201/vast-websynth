@@ -1,6 +1,6 @@
 import type { Clock } from '../clock';
-import type { SyncMessage, SyncStatus, SyncTransport, SyncMode, TransportId } from './sync-types';
-import { readSyncMode, writeSyncMode } from '../../../state/sync-mode';
+import { PEER_NOTE_SOURCE, type SyncMessage, type SyncStatus, type SyncTransport, type SyncMode, type TransportId } from './sync-types';
+import { readSendNotes, readSyncMode, writeSendNotes, writeSyncMode } from '../../../state/sync-mode';
 import { type TickTimer, TimeoutTimer } from '../tick-timer';
 import type { SyncMaster } from './sync-master';
 import type { SyncSlave } from './sync-slave';
@@ -62,7 +62,12 @@ export interface SyncControllerOptions {
   meter?: () => { beats: number; unit: number };
   /** Adopt a peer's time signature while slaved (meter.md REQ-meter-travels-on-the-wifi-wire). */
   setMeter?: (beats: number, unit: number) => void;
-  /** Read/write `websynth.midisync` (default true; tests pass false). */
+  /**
+   * Voice a peer's note (sync-note-forwarding.md REQ-a-slave-voices-a-peers-notes): the Engine
+   * puts it on the bus under `PEER_NOTE_SOURCE`. Omitted, a peer's notes are dropped.
+   */
+  playNote?: (on: boolean, note: number, velocity: number) => void;
+  /** Read/write `websynth.midisync` and `websynth.sync.notes` (default true; tests pass false). */
   persist?: boolean;
   /** performance.now() (injectable for tests). */
   nowMs?: () => number;
@@ -94,6 +99,12 @@ export class SyncController {
   /** Null until a selected mode has loaded them (REQ-the-sync-roles-load-with-the-mode). */
   private roles: SyncRoles | null;
   private rolesLoading = false;
+  /** The Send notes switch (sync-note-forwarding.md REQ-a-master-can-send-its-notes). */
+  private _sendNotes: boolean;
+  /** Keys sent on, with the sources holding each (REQ-one-note-on-per-held-key). */
+  private readonly sentNotes = new Map<number, Set<string>>();
+  /** A peer's notes this slave is sounding, by the wire each came over (REQ-no-note-is-left-hanging). */
+  private readonly peerNotes = new Map<number, TransportId>();
 
   constructor(private readonly clock: Clock, private readonly opts: SyncControllerOptions) {
     this.persist = opts.persist ?? true;
@@ -101,6 +112,7 @@ export class SyncController {
     this.watchdog = opts.watchdogTimer ?? new TimeoutTimer();
     this.roles = opts.roles ?? null;
     this._mode = this.persist ? readSyncMode() : 'off';
+    this._sendNotes = this.persist ? readSendNotes() : false;
     this.loadRoles();
     this.applyActiveRole();
     this.syncWatchdog();
@@ -141,6 +153,70 @@ export class SyncController {
     this.emitStatus();
   }
 
+  /** Whether a master sends its live keys (sync-note-forwarding.md REQ-a-master-can-send-its-notes). */
+  get sendNotes(): boolean {
+    return this._sendNotes;
+  }
+
+  /** Turn sending on or off; off ends every note already sent (REQ-no-note-is-left-hanging). */
+  setSendNotes(on: boolean): void {
+    if (on === this._sendNotes) return;
+    this._sendNotes = on;
+    if (!on) this.releaseSentNotes();
+    if (this.persist) writeSendNotes(on);
+    this.emitStatus();
+  }
+
+  /**
+   * Every note the bus plays passes through here (sync-note-forwarding.md). A running master
+   * with Send notes on sends a key's note-on when its first source presses it and its
+   * note-off when its last source lets go (REQ-one-note-on-per-held-key). A peer's own
+   * notes are never sent back.
+   */
+  forwardNote(on: boolean, note: number, velocity: number, source: string): void {
+    if (!this._sendNotes) return; // REQ-forwarding-costs-nothing-when-off
+    if (source === PEER_NOTE_SOURCE) return;
+    const holders = this.sentNotes.get(note);
+    if (on) {
+      if (this._activeMode !== 'master') return;
+      if (holders) { holders.add(source); return; }
+      this.sentNotes.set(note, new Set([source]));
+      this.broadcast({ type: 'note', on: true, note, velocity });
+      return;
+    }
+    // An off follows its on even if the role ended in between: the release
+    // already sent it, and `holders` is gone then.
+    if (!holders || !holders.delete(source) || holders.size > 0) return;
+    this.sentNotes.delete(note);
+    this.broadcast({ type: 'note', on: false, note, velocity: 0 });
+  }
+
+  private releaseSentNotes(): void {
+    const notes = [...this.sentNotes.keys()];
+    this.sentNotes.clear();
+    for (const note of notes) this.broadcast({ type: 'note', on: false, note, velocity: 0 });
+  }
+
+  /** Let go of a peer's notes — every one, or only those that came over `from`. */
+  private releasePeerNotes(from?: TransportId): void {
+    for (const [note, id] of [...this.peerNotes]) {
+      if (from !== undefined && id !== from) continue;
+      this.peerNotes.delete(note);
+      this.opts.playNote?.(false, note, 0);
+    }
+  }
+
+  /** A peer's key, voiced only while this device is really a slave (REQ-a-slave-voices-a-peers-notes). */
+  private onPeerNote(from: TransportId, on: boolean, note: number, velocity: number): void {
+    if (on) {
+      if (this._activeMode !== 'slave') return;
+      this.peerNotes.set(note, from);
+      this.opts.playNote?.(true, note, velocity);
+    } else if (this.peerNotes.delete(note)) {
+      this.opts.playNote?.(false, note, 0);
+    }
+  }
+
   /**
    * Add (or replace) a transport under `id`. Late-called: `initMIDI` adds
    * `'midi'` post-gesture, `Engine.init` adds `'wifi'`. Replacing an id
@@ -151,7 +227,7 @@ export class SyncController {
     if (prev) for (const u of prev.unsubs) u();
     const entry: TransportEntry = { t, unsubs: [], lastOuts: t.ports().outs };
     entry.unsubs.push(
-      t.onMessage((msg, at) => this.onIncoming(msg, at)),
+      t.onMessage((msg, at) => this.onIncoming(id, msg, at)),
       t.onPortsChange(() => this.onPortsChange(id)),
     );
     this.transports.set(id, entry);
@@ -212,11 +288,12 @@ export class SyncController {
    * the role — and it must do so *before* being handled, or the freshly-built
    * slave would miss the very message that woke it.
    */
-  private onIncoming(msg: SyncMessage, receivedAtMs: number): void {
+  private onIncoming(from: TransportId, msg: SyncMessage, receivedAtMs: number): void {
     if (this._mode !== 'slave') return;
     this.lastMessageAtMs = this.nowMs();
     if (this.applyActiveRole()) this.emitStatus();
-    this.slave?.handleMessage(msg, receivedAtMs);
+    if (msg.type === 'note') this.onPeerNote(from, msg.on, msg.note, msg.velocity);
+    else this.slave?.handleMessage(msg, receivedAtMs);
   }
 
   /**
@@ -232,6 +309,9 @@ export class SyncController {
     // `SyncMaster.enable()`; a second targeted announce would double the join.
     const activated = this.applyActiveRole();
     if (entry) {
+      // A wire that lost its link lets go of what came over it, even while another
+      // wire keeps the role alive (sync-note-forwarding.md REQ-no-note-is-left-hanging).
+      if (entry.t.ports().ins === 0) this.releasePeerNotes(id);
       const outs = entry.t.ports().outs;
       const wasZero = entry.lastOuts === 0;
       entry.lastOuts = outs;
@@ -279,6 +359,11 @@ export class SyncController {
       // the knob showing what is actually playing.
       this.opts.setLocalBpm?.(this.currentBpm());
     }
+    // Nothing may hang when a role ends (sync-note-forwarding.md REQ-no-note-is-left-hanging):
+    // the master's sent keys get their offs while its wires are still there, and the
+    // slave lets go of a peer's notes.
+    if (this._activeMode === 'master') this.releaseSentNotes();
+    if (this._activeMode === 'slave') this.releasePeerNotes();
     this.master?.disable();
     this.master = null;
     this.slave?.disable(); // restores clock.setBpm(localBpm())

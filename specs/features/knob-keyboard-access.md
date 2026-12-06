@@ -14,6 +14,7 @@ related:
   - tempo-lock                  # a locked knob hides its dial, and with it the focus target
   - runtime-performance         # REQ-dom-writes-are-guarded-on-what-is-rendered — the ARIA writes follow it
   - dropdown                    # REQ-arrow-keys-move-the-selection — the same "a focused control owns its keys" rule
+  - xy-pad                      # REQ-the-arrow-keys-move-the-dot — the same rule for the one 2-D control
 source:
   - src/ui/components/knob.ts
   - src/ui/styles/knob.module.css   # the focus ring
@@ -153,9 +154,3 @@ Scenario: An automated knob writes its ARIA value only when its readout changes 
 - `npm run typecheck && npm test`.
 - By hand: Tab onto a knob, turn it with the arrows and hear it; confirm the
   focus ring appears on Tab but not after a mouse drag.
-
-## Open questions / future
-
-- The **XY pad** is pointer-only: it is two-dimensional and wants its own
-  gesture design (arrows for one axis, Shift+arrows for the other collides with
-  seeking), so it is left for a change of its own. (issue #173)

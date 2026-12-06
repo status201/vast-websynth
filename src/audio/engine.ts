@@ -32,12 +32,14 @@ import { ModMatrix } from './mod-matrix';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../state/mod-routing';
 import { Performance } from './transport/performance';
 import { SyncController } from './transport/sync/sync-controller';
+import { PEER_NOTE_SOURCE } from './transport/sync/sync-types';
 import { TransportLoop } from './transport/transport-loop';
 import { LoopDriver } from './transport/loop-driver';
 import { WifiSyncTransport, type WifiLink } from './transport/sync/wifi-sync';
 import { RecorderNode } from './recorder/node';
 import { RecorderController } from './recorder/recorder-controller';
 import { BankRenderController } from './recorder/bank-render';
+import { prepareBankRender } from './recorder/bank-render-prepare';
 import { ClipPreview } from './recorder/clip-preview';
 import { PatternStore, SEQ_TRACK_COUNT } from '../state/patterns';
 import { barTicks, ticksPerBeat } from '../state/meter';
@@ -135,6 +137,9 @@ export class Engine {
 
   private readonly preMaster: GainNode;
   private readonly drumBus: GainNode;
+  /** Unity gain after the drum insert chain — the named node a drum bank render
+   *  taps (render-to-sampler.md REQ-a-drum-render-taps-the-drum-chain). */
+  private readonly drumOut: GainNode;
   private readonly samplerBus: GainNode;
 
   readonly patterns: PatternStore;
@@ -306,6 +311,8 @@ export class Engine {
 
     this.drumBus = this.ctx.createGain();
     this.drumBus.gain.value = 1;
+    this.drumOut = this.ctx.createGain();
+    this.drumOut.gain.value = 1;
 
     this.samplerBus = this.ctx.createGain();
     this.samplerBus.gain.value = 1;
@@ -331,7 +338,8 @@ export class Engine {
     // Each chain owns its own effect order + param prefixes (effects/fx-chain.ts).
     this.synthFx.wire(this.voiceBus, this.synthPan);
     this.synthPan.connect(this.preMaster);
-    this.drumFx.wire(this.drumBus, this.preMaster);
+    this.drumFx.wire(this.drumBus, this.drumOut);
+    this.drumOut.connect(this.preMaster);
     this.samplerFx.wire(this.samplerBus, this.preMaster);
 
     // DJ performance filter — transparent by default, swept live via detune.
@@ -493,9 +501,9 @@ export class Engine {
     // members built in the constructor, the drum machine only exists here, so
     // the trigger is wired at this seam rather than injected. Each ducker
     // filters on its own `.src` and early-outs while bypassed.
-    this.drums.onHit((track, when) => {
-      this.synthFx.fx.duck.onDrumHit(track, when);
-      this.samplerFx.fx.duck.onDrumHit(track, when);
+    this.drums.onHit((track, when, velocity) => {
+      this.synthFx.fx.duck.onDrumHit(track, when, velocity);
+      this.samplerFx.fx.duck.onDrumHit(track, when, velocity);
     });
 
     // Lane mixer — needs the sequencer (mute = stop triggering), the drum/sampler
@@ -515,18 +523,25 @@ export class Engine {
       () => this.bankRender.isRendering(),
     );
 
-    // Bank resample (render-to-sampler.md): a second zero-output tap on the
-    // synth channel output (post-reverb, post-pan, pre-preMaster) — the drum/
-    // sampler buses never enter it. Tapping the panner rather than the FX tail
-    // keeps a rendered bank identical to what was heard (lfo.md REQ-pan-sweeps-a-stereo-panner). Engine
-    // keeps the state juggling (REQ-render-preconditions-are-forced-then-restored) in the prepare closure so LaneMixer/
-    // private state stays out of the controller.
+    // Bank resample (render-to-sampler.md): a second zero-output tap, fed by
+    // the source being rendered and by nothing else (REQ-one-tap-follows-the-source):
+    // the synth channel's output (post-reverb, post-pan, pre-preMaster — the
+    // panner rather than the FX tail, so a rendered bank is what was heard,
+    // lfo.md REQ-pan-sweeps-a-stereo-panner) or the drum chain's `drumOut`.
+    // Engine keeps the state juggling (REQ-render-preconditions-are-forced-then-restored)
+    // in the prepare closure so LaneMixer/private state stays out of the controller.
     const bankRenderNode = await RecorderNode.create(this.ctx);
-    this.synthPan.connect(bankRenderNode.input);
     this.bankRender = new BankRenderController(
       this.clock,
       bankRenderNode,
-      () => this.prepareBankRender(),
+      (source) => prepareBankRender({
+        bus: this.bus,
+        machines: { seq: this.seq, drum: this.drums },
+        taps: { seq: this.synthPan, drum: this.drumOut },
+        sink: bankRenderNode.input,
+        laneMixer: this.laneMixer,
+        arrangement: this.arrangement,
+      }, source),
       // Any capture, manual or automatic: both drive the transport, and a bank
       // render would fight whichever one is holding it.
       () => this.recorder.isCapturing(),
@@ -566,6 +581,12 @@ export class Engine {
         this.bus.set('transport.beats', beats);
         this.bus.set('transport.beatUnit', unit);
       },
+      // A peer's key plays through the bus like any other (sync-note-forwarding.md
+      // REQ-a-slave-voices-a-peers-notes), so this device's scale, chord and arp apply.
+      playNote: (on, note, velocity) => {
+        if (on) this.bus.noteOn(note, velocity, PEER_NOTE_SOURCE);
+        else this.bus.noteOff(note, PEER_NOTE_SOURCE);
+      },
     });
 
     // WiFi sync (WebRTC DataChannel) coexists with the MIDI transport; no RTC
@@ -599,7 +620,10 @@ export class Engine {
     });
 
     this.subscribeParams();
-    this.bus.onNote((on, note, vel, source) => this.handleNote(on, note, vel, source));
+    this.bus.onNote((on, note, vel, source) => {
+      this.handleNote(on, note, vel, source);
+      this.sync.forwardNote(on, note, vel, source); // sync-note-forwarding.md
+    });
 
     this.lifecycle.installContextRearm();
 
@@ -619,37 +643,6 @@ export class Engine {
     // that happened before the `statechange` listener above existed is caught
     // here. The three reads together cover every ordering the spec permits.
     this.lifecycle.rereadAutoplay();
-  }
-
-  /**
-   * Force the bank-render preconditions (render-to-sampler REQ-render-preconditions-are-forced-then-restored) and return
-   * the restore. Live state is re-asserted from the bus, so a param change made
-   * *during* the ~2-bar render is overwritten by its own pre-render value —
-   * acceptable for a modal-ish action this short.
-   */
-  private prepareBankRender(): () => void {
-    const on = this.bus.get('seq.on') >= 0.5;
-    const muted = this.bus.get('seq.mute') >= 0.5;
-    const seqSolo = this.bus.get('seq.solo') >= 0.5;
-    const otherSolo = this.bus.get('drum.solo') >= 0.5 || this.bus.get('sampler.solo') >= 0.5;
-    const chainSteps = [...this.arrangement.seq.steps];
-    const chainEnabled = this.arrangement.seq.enabled;
-
-    this.seq.setEnabled(true);
-    if (muted) this.laneMixer.setMute('seq', false);
-    // A drum/sampler solo silences the un-soloed seq lane; *joining* the solo
-    // group renders seq audibly while the soloed lanes keep monitoring.
-    if (otherSolo && !seqSolo) this.laneMixer.setSolo('seq', true);
-    // An enabled chain advances banks per bar — pass 2 would render a different
-    // bank. Disabled, the play bank follows the edit bank (the one on screen).
-    this.arrangement.setSeqChain(chainSteps, false);
-
-    return () => {
-      this.seq.setEnabled(on);
-      this.laneMixer.setMute('seq', muted);
-      this.laneMixer.setSolo('seq', seqSolo);
-      this.arrangement.setSeqChain(chainSteps, chainEnabled);
-    };
   }
 
   // ---------- Context lifecycle (delegated to AudioLifecycle) ----------

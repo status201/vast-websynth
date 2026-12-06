@@ -18,6 +18,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **A sync master can play the other device.** A new **Send notes** switch in the
+  Song tab's Sync section (off by default) sends what you play live — the on-screen
+  keys, the computer keys and a MIDI keyboard — to the slave, on MIDI channel 1 and
+  over the WiFi link. The slave plays it through its own sound, scale and
+  arpeggiator; the sequencer stays local. Turning it off, or losing the link,
+  lets go of every held note (#169).
+- **Render a drum bank into the sampler.** The Drums tab now has the same
+  **Import into sampler** row as the Sequencer tab: it plays the bank twice
+  through the drum effects and keeps the second bar, so a beat becomes a
+  bar-exact, seamless loop in the slot you pick (`drum-A-120bpm`). The drum
+  machine is then free for the next pattern (#176).
+- **Ducking can follow the kick's velocity.** The Duck effect (synth and sampler)
+  has a new **VEL** knob: at 0 every hit pulls the full amount, as before; turned
+  up, a soft ghost kick pumps less than an accented one, and a ghost right after
+  an accent never cuts the accent's duck short (#177).
+- **FX panels can hold more than four knobs.** A panel with more shows four at a
+  time, with a small `‹ 1/2 ›` pager by its ON switch. The synth Duck is the first:
+  AMT · SRC · VEL · REL on page 1, ATK on page 2.
+- **The XY Pad plays from the keyboard.** Tab to the pad and hold the arrow keys:
+  left/right sweep X, up/down sweep Y (Shift for fine steps), and letting go
+  springs it back like lifting a finger — or leaves it parked with HOLD on (#173).
 - **Import a MIDI file.** Song → **Import** (or drag it onto the window) now takes
   a **.mid**. A review lists the parts: pick which play on the synth (they share
   its four tracks and keep the sound you have loaded) and whether channel 10
@@ -77,6 +98,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Duck knobs read **AMT · SRC · VEL · REL · ATK** on both the synth and the
+  sampler, so the two match and the knob played least comes last.
 - **A load asks before it replaces unsaved work.** Loading a demo, a saved song,
   an imported or pasted file, a shared link or a MIDI file now asks first when
   the song you have open holds changes that are in no saved song or exported

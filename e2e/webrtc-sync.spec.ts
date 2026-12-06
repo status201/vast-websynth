@@ -17,8 +17,8 @@ const rtc = (p: Page, method: string, arg?: unknown) =>
 const clockPlaying = (p: Page) => p.evaluate(() => (window as any).__synth.engine.clock.playing as boolean);
 const followedBpm = (p: Page) => p.evaluate(() => ((window as any).__synth.engine.sync.status.followedBpm ?? 0) as number);
 
-test('two pages pair over WiFi and follow the master transport', async ({ page, context }) => {
-  const pageB = await context.newPage();
+/** Two pages, A master and B slave, paired over the real DataChannel. */
+async function pairMasterSlave(page: Page, pageB: Page): Promise<void> {
   await gotoAndStart(page);
   await gotoAndStart(pageB);
 
@@ -35,6 +35,11 @@ test('two pages pair over WiFi and follow the master transport', async ({ page, 
   // Both status lines report the link.
   await expect(page.getByTestId('sync-status')).toHaveText(/WiFi: linked/);
   await expect(pageB.getByTestId('sync-status')).toHaveText(/WiFi: linked/);
+}
+
+test('two pages pair over WiFi and follow the master transport', async ({ page, context }) => {
+  const pageB = await context.newPage();
+  await pairMasterSlave(page, pageB);
 
   // Play on A starts B.
   await page.getByTestId('transport-play').click();
@@ -47,4 +52,41 @@ test('two pages pair over WiFi and follow the master transport', async ({ page, 
   // Stop on A stops B.
   await page.getByTestId('transport-play').click();
   await expect.poll(() => clockPlaying(pageB)).toBe(false);
+});
+
+// sync-note-forwarding.md: with Send notes on, A's live key plays on B under the
+// `peer` source, and turning the switch off mid-hold lets go of it on B.
+test('a master with Send notes on plays its keys on the slave', async ({ page, context }) => {
+  const pageB = await context.newPage();
+  await pairMasterSlave(page, pageB);
+  await pageB.evaluate(() => {
+    const w = window as any;
+    w.__heard = [] as string[];
+    w.__synth.bus.onNote((on: boolean, note: number, _v: number, source: string) =>
+      w.__heard.push(`${on ? 'on' : 'off'}:${note}:${source}`));
+  });
+  const heard = () => pageB.evaluate(() => (window as any).__heard as string[]);
+  const keyOnA = (on: boolean) => page.evaluate((o) => {
+    const bus = (window as any).__synth.bus;
+    if (o) bus.noteOn(60, 0.8, 'keys'); else bus.noteOff(60, 'keys');
+  }, on);
+
+  // Off by default: nothing crosses.
+  await keyOnA(true);
+  await keyOnA(false);
+  await page.getByTestId('sync-send-notes').click();
+  await expect(page.getByTestId('sync-send-notes')).toHaveAttribute('aria-pressed', 'true');
+  await keyOnA(true);
+  await expect.poll(heard).toEqual(['on:60:peer']);
+
+  // Switching off mid-hold releases it on B (REQ-no-note-is-left-hanging).
+  await page.getByTestId('sync-send-notes').click();
+  await expect.poll(heard).toEqual(['on:60:peer', 'off:60:peer']);
+  await keyOnA(false);
+
+  // The switch is remembered across a reload.
+  await page.getByTestId('sync-send-notes').click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Song', exact: true }).click();
+  await expect(page.getByTestId('sync-send-notes')).toHaveAttribute('aria-pressed', 'true');
 });

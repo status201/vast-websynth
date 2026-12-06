@@ -7,6 +7,7 @@ import { DIRT_KNOBS, dirtTypeDropdown } from '../components/dirt-type-controls';
 import { createFxSlot } from '../components/fx-slot-picker';
 import { createCollapseToggle } from '../components/collapse-toggle';
 import { createSectionTitle } from '../components/section-title';
+import { createKnobPager } from '../components/knob-pager';
 import { isCompact } from '../viewport';
 import type { PanelTint } from '../components/panel';
 import fxStyles from '../styles/fx-rack.module.css';
@@ -104,8 +105,12 @@ const RACK: readonly RackEntry[] = [
   { title: 'Reverb', id: 'fx.reverb', knobs: [['size', 'SIZE'], ['damp', 'DAMP'], ['mix', 'MIX']] },
   // Last in the rack because it is last in the chain (sidechain-ducking.md
   // REQ-the-ducker-is-last-in-the-chain/REQ-ducking-adds-no-new-gesture): SRC is a discrete knob over the drum lanes + Any, the same
-  // shape as the drum compressor's RATIO.
-  { title: 'Duck', id: 'fx.duck', knobs: [['amount', 'AMT'], ['attack', 'ATK'], ['release', 'REL'], ['src', 'SRC']] },
+  // shape as the drum compressor's RATIO. Five knobs, so the panel pages them
+  // (knob-pager.md): ATK, the one played least, is last, with REL beside it.
+  {
+    title: 'Duck', id: 'fx.duck',
+    knobs: [['amount', 'AMT'], ['src', 'SRC'], ['vel', 'VEL'], ['release', 'REL'], ['attack', 'ATK']],
+  },
 ];
 
 function fxPanel(bus: ParamBus, entry: RackEntry): HTMLElement {
@@ -161,13 +166,17 @@ function fxView(
   }
   titleRow.appendChild(t);
   header.appendChild(titleRow);
-  header.appendChild(new Switch(bus, `${id}.on`, 'on').el);
 
   const knobsEl = document.createElement('div');
   knobsEl.className = fxStyles.fxKnobs!;
   const built = knobs.map(([param, label]) => new Knob({ bus, paramId: `${id}.${param}`, label }));
   for (const k of built) knobsEl.appendChild(k.el);
   wire?.(bus, id, built);
+
+  // More than four knobs: four show, the rest are a page away (knob-pager.md).
+  const pager = createKnobPager(built.map((k) => k.el), id, title);
+  if (pager) header.appendChild(pager);
+  header.appendChild(new Switch(bus, `${id}.on`, 'on').el);
 
   return { header, knobs: knobsEl, titleRow, title: t };
 }

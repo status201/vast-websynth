@@ -246,6 +246,7 @@ sampler slots:                                      # features/sampler.md
     # they are Knob/Switch, so they are knob-sampler.t<slot>.<param> and
     # switch-sampler.t<slot>.rev — and the <slot> moves with the grid cursor.
   seq-import-slot · seq-import-render               # features/render-to-sampler.md
+  drum-import-slot · drum-import-render             # features/render-to-sampler.md
 
 xy pad:                                             # features/xy-pad.md
   xypad-surface · xypad-dot · xypad-hint · xypad-hold · xypad-gear ·
@@ -275,6 +276,7 @@ song panel — lanes, chains & live FX:
     prefix                                          # features/live-fx-window.md
   sync-mode-<off|master|slave> · sync-status · sync-wifi-link   # features/midi-clock-sync.md
   sync-midi-channel                                 # features/midi-input.md
+  sync-send-notes                                   # features/sync-note-forwarding.md
   sync-pair-<create|join|generate|scan|next|back|apply|close|qr|status|error|insecure|debug>
   sync-pair-<offer|answer> · sync-pair-<offer|answer>-copy   # the blob textareas +
                                                     #   their copy buttons
@@ -384,6 +386,8 @@ shared UI:
   fxgroup-<prefix> · fx-patch-decoration            # features/fx-group.md
   fxpick-<primary> · fxpick-<primary>-<prefix> ·
     fxview-<prefix>                                 # features/fx-slot-picker.md (v33)
+  fxpage-<prefix> · fxpage-<prefix>-prev ·
+    fxpage-<prefix>-next                            # features/knob-pager.md
   grmeter-<fxPrefix>                                # grmeter-fx.drum.comp,
                                                     #   grmeter-fx.master.comp,
                                                     #   grmeter-fx.master.limit

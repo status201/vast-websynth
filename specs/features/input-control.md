@@ -3,7 +3,7 @@
 ```yaml
 id: input-control
 status: implemented
-version: 25
+version: 26
 owner: core
 related:
   - architecture
@@ -47,7 +47,9 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   `bus.noteOn(note, velocity, source)` / `bus.noteOff(note, source)`; the engine
   handles the rest. `source` names who holds the note — `keys` (the computer
   keyboard), `pointer:<id>` (one per finger or mouse on the on-screen keyboard),
-  `midi` — so a pitch two of them hold sounds until both let go
+  `midi`, `peer` (a sync master's key,
+  [sync-note-forwarding](sync-note-forwarding.md) REQ-a-slave-voices-a-peers-notes)
+  — so a pitch two of them hold sounds until both let go
   ([voicing](voicing.md) REQ-a-note-sounds-while-any-source-holds-it). Omitted,
   it is `default`.
 

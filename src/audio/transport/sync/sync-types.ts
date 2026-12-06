@@ -42,7 +42,14 @@ export type SyncMessage =
   // either way: it counts 16ths, which is meter-neutral; what diverges without
   // this is which BAR two peers think a given 16th falls in.
   | { type: 'meter'; beats: number; unit: number }
-  | { type: 'songposition'; beat: number }; // 0xF2 — MIDI beat = 6 clocks = one 16th
+  | { type: 'songposition'; beat: number } // 0xF2 — MIDI beat = 6 clocks = one 16th
+  // A master's live key (sync-note-forwarding.md REQ-a-master-can-send-its-notes): the raw key,
+  // before the scale. `velocity` is 0..1; a note-off carries 0.
+  | { type: 'note'; on: boolean; note: number; velocity: number };
+
+/** The bus note source a peer's notes play under (sync-note-forwarding.md
+ *  REQ-a-slave-voices-a-peers-notes) — and the one source a master never sends back. */
+export const PEER_NOTE_SOURCE = 'peer';
 
 /**
  * A wire for sync messages. Timestamps on both sides are in the

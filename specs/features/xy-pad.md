@@ -3,7 +3,7 @@
 ```yaml
 id: xy-pad
 status: implemented
-version: 7
+version: 9
 owner: core
 related:
   - architecture
@@ -13,6 +13,10 @@ related:
   - resize-handle       # the corner grip (REQ-the-pad-is-resizable)
   - motion-sequencer    # the snapshot overlay a held param reuses (REQ-a-held-param-saves-its-return-value)
   - touch-press         # the HOLD button's onPress
+  - runtime-performance # REQ-boot-cost-matches-the-request: the pad loads on first open
+  - lazy-load-failure
+  - knob-keyboard-access # the keyboard rule a focused control follows
+  - input-control       # REQ-octave-shift-is-minus-and-equal: why the bare arrows are free
 source:
   - src/state/xy-pad.ts                 # XyPadStore (axis assignment, pure)
   - src/ui/components/xy-pad.ts          # the pad surface + assign dropdowns
@@ -59,6 +63,16 @@ subscribes to the assigned params.
   [live-fx-window](live-fx-window.md)) — only one `xypad-window` ever exists,
   and every launcher button mirrors its open state. The window also carries the
   built-in minimise button (see [floating-window](floating-window.md) REQ-every-window-can-minimise).
+- **REQ-the-pad-loads-on-first-open** (v8) — The pad surface
+  (`src/ui/components/xy-pad.ts` and its stylesheet) is imported by the first
+  launch, not at boot ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request), and warmed when idle. The controller is the
+  synchronous facade every launcher holds. `toggle()` resolves once the window is
+  open or closed, and a second tap during the import finds the window already
+  built. A failed load is reported and Retry toggles again
+  ([lazy-load-failure](lazy-load-failure.md) REQ-every-lazy-trigger-reports).
+  Nothing else reads the pad before it opens: the axis assignment is the
+  `XyPadStore`, which stays in the boot set for songs and the motion sequencer.
 - **REQ-xy-axes-are-assignable** — **Assignable axes**: two dropdowns (X and Y),
   each seeded from `bus.ids()`, choose the param each axis drives. The
   assignment lives in a small pure store, `XyPadStore`; defaults are X =
@@ -85,6 +99,31 @@ subscribes to the assigned params.
   launcher) would leave both params parked at the swept value. The window
   controller calls `endGesture()` on close, **not** `destroy()`: the pad is kept
   alive across closes so the axis assignment survives.
+- **REQ-the-arrow-keys-move-the-dot** (v9) — **The surface is a tab stop the
+  arrow keys sweep.** It carries `tabindex="0"`, `role="group"`,
+  `aria-roledescription="XY pad"` and an `aria-label` naming both axes
+  (`XY pad: cutoff and resonance`, renamed on reassignment). It shows a focus ring
+  on `:focus-visible` only.
+  - `ArrowLeft` / `ArrowRight` move the dot along X and `ArrowUp` / `ArrowDown`
+    along Y, by **5 %** of the axis per press (key auto-repeat sweeps), or **1 %**
+    with **Shift**, through the tapers like a drag
+    (REQ-drag-drives-both-params-through-the-taper). Two arrows held move both
+    axes, a diagonal.
+  - **Holding the arrows is the touch.** The first arrow down starts a gesture
+    (`'key'`) from the dot's current position, keeping the original `pre` like any
+    restart (REQ-gesture-end-springs-back). Releasing the **last** held arrow ends
+    it: a spring-back, or a park under HOLD (REQ-hold-parks-the-pad). So with
+    HOLD off a single tap moves the dot and sends it home, and stepping the dot
+    somewhere and leaving it there is HOLD's job. Losing focus with arrows still
+    down ends the gesture the same way, because no `keyup` will come.
+  - The arrows are `preventDefault` + `stopPropagation`, so the page does not
+    scroll and Shift+arrows never seek the transport
+    ([knob-keyboard-access](knob-keyboard-access.md)
+    REQ-the-keys-a-focused-knob-owns, the same rule). An arrow with Ctrl, Alt or
+    Meta, and every other key, passes through: letters still play notes, Space
+    still toggles the transport, Escape is still Panic.
+  - During a pointer drag the arrows are consumed and ignored: the pointer owns
+    the gesture.
 - **REQ-only-the-axis-assignment-persists** — **Persistence**: the axis
   assignment is saved in songs via SongFile **v3** (an additive, optional `xy`
   field). Loading a file without it restores the defaults. Only the *assignment*
@@ -202,7 +241,7 @@ createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLE
 ### Gesture state machine
 
 ```yaml
-state: 'idle' | 'drag' | 'wheel'
+state: 'idle' | 'drag' | 'wheel' | 'key'
 pre:   Map<ParamId, number>            # raw values captured at gesture start; empty = not holding.
                                        # Registered once as a snapshot overlay (REQ-a-held-param-saves-its-return-value)
 hold:  boolean                         # the HOLD toggle (REQ-hold-parks-the-pad)
@@ -226,6 +265,11 @@ wheel: wheel -> if 'drag' ignore; else startGesture('wheel') + seed nx/ny from t
        nudge + apply. { passive:false } so preventDefault() stops the page scrolling.
 leave: pointerleave -> release() ONLY when state === 'wheel' (a captured drag also
        fires leave, but a drag ends on pointerup, not on leaving the surface)
+key:   keydown arrow (no Ctrl/Alt/Meta) -> consume; if 'drag' ignore;
+       else add to `heldArrows`; if state !== 'key': startGesture('key') + seed nx/ny from toNorm;
+       nudge ±0.05 (Shift ±0.01) on that arrow's axis + apply.
+       keyup arrow -> remove from heldArrows; none left and state === 'key' -> release()
+       blur -> heldArrows.clear(); state === 'key' -> release()
 
 apply(nx, ny): bus.set(ax, fromNorm(def_x, clamp01(nx)));
                bus.set(ay, fromNorm(def_y, clamp01(ny)))
@@ -299,9 +343,22 @@ FloatingWindow "XY Pad"
  │ Y: [filter.resonance ▾]   │
 ```
 
+The surface is also the keyboard target (REQ-the-arrow-keys-move-the-dot).
 Testids: `xypad-window` (the FloatingWindow root), `xypad-gear` (title-bar assign
 toggle), `xypad-assign-x`, `xypad-assign-y`, `xypad-surface`, `xypad-dot`,
 `xypad-axis-x`, `xypad-axis-y`, `xypad-hint`, `xypad-hold`, launch `perf-xypad`.
+
+### Gesture inventory — the surface's keys (v9)
+
+| Gesture | Outcome | Precedent |
+| --- | --- | --- |
+| Tab / Shift+Tab | focus / leave the surface (leaving mid-sweep releases it) | every native control |
+| ArrowLeft / ArrowRight | X −5 % / +5 % per press; held, it auto-repeats | the knob's arrows |
+| ArrowUp / ArrowDown | Y +5 % / −5 % per press | the knob's arrows |
+| Shift + arrow | ±1 % | the knob's Shift (fine) |
+| two arrows held | both axes move: a diagonal | a pad's 2-D drag |
+| release the last arrow | spring-back, or a park under HOLD | lifting the finger |
+| Ctrl / Alt / Meta + arrow, any other key | passes through to the global shortcuts | knob-keyboard-access |
 
 ### Gesture inventory — the HOLD button (v7)
 
@@ -353,6 +410,12 @@ Scenario: Leaving the pad ends a wheel gesture but a drag ends on release
   But a pointerleave during an active drag does NOT spring back
 # pinned by: tests/ui/xy-pad.test.ts
 
+Scenario: The pad is not in the boot set (REQ-the-pad-loads-on-first-open)
+  Given a fresh boot
+  Then no module statically imports src/ui/components/xy-pad.ts
+  And the first toggle imports it, builds the window and opens it
+# pinned by: tests/ui/lazy-load-failure.test.ts, tests/ui/xy-pad-window.test.ts
+
 Scenario: The launch button toggles a non-modal window and the app stays live
   Given the Song tab is open
   When the user clicks the XY Pad button
@@ -403,6 +466,33 @@ Scenario: The pad never grows past 960 px or out of the viewport (REQ-the-pad-is
   When the user drags the corner far beyond the viewport
   Then the side stops at the smaller of 960 px and the room the viewport leaves
 # pinned by: e2e/xy-pad.spec.ts
+
+Scenario: The arrow keys sweep the dot and releasing them springs it back (v9, REQ-the-arrow-keys-move-the-dot)
+  Given the surface is focused and cutoff/resonance sit at 50 %
+  When the user holds ArrowRight for three presses and ArrowUp for one, Shift held on the last
+  Then X is at 65 % and Y at 51 % of their ranges, through the tapers
+  When the last arrow is released
+  Then both params spring back to their values before the first press
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: Keys under HOLD step the dot and leave it there (v9, REQ-the-arrow-keys-move-the-dot)
+  Given HOLD is on and the surface is focused
+  When the user taps ArrowRight twice
+  Then X stays 10 % right of where it started after both releases
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: The pad's arrows never reach the transport (v9, REQ-the-arrow-keys-move-the-dot, edge)
+  Given the surface is focused
+  When the user presses Shift+ArrowRight, then the letter A
+  Then the arrow is defaultPrevented and does not bubble to the window
+  And the letter A does
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: Leaving the pad mid-sweep releases it (v9, REQ-the-arrow-keys-move-the-dot, edge)
+  Given ArrowRight is held on the focused surface
+  When focus moves away before the keyup
+  Then both params spring back
+# pinned by: tests/ui/xy-pad.test.ts
 
 Scenario: With HOLD on, a released drag stays parked (v7, REQ-hold-parks-the-pad)
   Given HOLD is on and cutoff/resonance start at their defaults

@@ -29,11 +29,11 @@ describe('the XY Pad window and a parked pad', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  function openParked() {
+  async function openParked() {
     const bus = new ParamBus();
     registerDefaults(bus);
     const win = createXyPadWindowController(bus, new XyPadStore());
-    win.toggle();
+    await win.toggle();
     const surface = q('[data-testid="xypad-surface"]');
     surface.getBoundingClientRect = () => RECT as DOMRect;
     const pre = bus.get('filter.cutoff');
@@ -45,20 +45,29 @@ describe('the XY Pad window and a parked pad', () => {
     return { bus, win, pre, parkedAt };
   }
 
-  it('minimising keeps the pad parked', () => {
-    const { bus, win, parkedAt } = openParked();
+  it('minimising keeps the pad parked', async () => {
+    const { bus, win, parkedAt } = await openParked();
     q('[data-testid="xypad-window"] button[aria-label="Minimise"]').click();
     completeRamp();
     expect(win.isOpen()).toBe(true);
     expect(bus.get('filter.cutoff')).toBe(parkedAt);
   });
 
-  it('closing springs it back, and HOLD is still on when it reopens', () => {
-    const { bus, win, pre } = openParked();
-    win.toggle(); // close
+  it('closing springs it back, and HOLD is still on when it reopens', async () => {
+    const { bus, win, pre } = await openParked();
+    await win.toggle(); // close
     completeRamp();
     expect(bus.get('filter.cutoff')).toBe(pre);
-    win.toggle(); // reopen
+    await win.toggle(); // reopen
     expect(q('[data-testid="xypad-hold"]').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  // xy-pad.md REQ-the-pad-loads-on-first-open: two taps during the import build one window.
+  it('two quick toggles build one window', async () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    const win = createXyPadWindowController(bus, new XyPadStore());
+    await Promise.all([win.toggle(), win.toggle()]);
+    expect(document.querySelectorAll('[data-testid="xypad-window"]').length).toBe(1);
   });
 });

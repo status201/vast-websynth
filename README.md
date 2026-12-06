@@ -159,7 +159,7 @@ click through it area by area.
   - **Chorus**: Juno-style, with fixed I / II / I+II modes; it shares the Phaser's panel with the flanger
   - **Delay** (synth, drums and sampler): DIGITAL, PING PONG, TAPE, BBD, SPACE ECHO or REVERSE, with a **CHAR** knob for each one's character; switching type lets the old echoes ring out
 - **Equalizer, one per machine** (Sequencer, Drum Machine, Sampler): eight bands you **draw straight onto the graph**, real HP/LP filters, a Q from broad tone shaping to a narrow notch, and presets from Low Pass and Telephone to **De-Mud**, **De-Box**, **De-Nasal** and **De-Harsh**. It sits on the Spectrum's frequency scale, so a bump you can see is under the band that fixes it
-- **Sidechain ducking**: the synth (and the sampler channel) pump with the drums. Pick the drum that keys it (**Kick**, or **Any**), how far, how fast and how long; it follows the pattern, ratchets and fills included, and ducks the reverb tail too. No threshold to set
+- **Sidechain ducking**: the synth (and the sampler channel) pump with the drums. Pick the drum that keys it (**Kick**, or **Any**), how far, how fast and how long, and whether a softer hit pumps less; it follows the pattern, ratchets and fills included, and ducks the reverb tail too. No threshold to set
 - **Tempo lock**: every rate and delay-time knob (wah, phaser, flanger, delay and both LFOs, wherever they appear; the chorus stays free) has a **note glyph**; tap it and the knob becomes a division (`1/8`, `1/8 D`, `1/4 T`) that follows the BPM, or an incoming MIDI clock. Locking picks the nearest division, so the sound never jumps
 - **Bus compressors** with gain-reduction meters: a 1176-style FET on the drum bus ("all buttons in" included) and an SSL-G-style VCA glue compressor on the master
 - **Master limiter**, the last stage and on from the start: a lookahead brickwall that turns what used to be a hard clip into a smooth dip, live and in every export, and leaves anything that fits untouched. **DRIVE** for loudness, **CEIL** for headroom
@@ -172,7 +172,7 @@ click through it area by area.
 - **Scratch by drawing**: draw the record's speed over sixteenths at your tempo (below the line runs backwards) and cut with the crossfader lane. Start from a classic (baby, transformer, chirp, tear, flare, scribble, stab) or a random one, preview it, print it
 - **Vocoder**: make a clip talk. **Record voice** against the clip (counted in, latency-corrected) or use another slot as the voice; shape it with Offset, Bands, Formant, Smooth, Clarity, Sibilance and Dry
 - **Fit a loop to your tempo** without detuning it: **FIT** retimes a clip to the nearest bar in one press; the editor's **Fit** picks any length against the song's meter, **Rhythmic** for drums and loops, **Tonal** for pads. **Shift** does the opposite: pitch moves, length stays
-- **Resampling**: **Import into sampler** renders the current sequencer bank through the synth and FX into a slot, as a bar-exact, seamless loop
+- **Resampling**: **Import into sampler** renders the current sequencer bank through the synth and FX, or the current drum bank through the drum FX, into a slot, as a bar-exact, seamless loop
 
 ### Sequencing
 
@@ -189,9 +189,9 @@ click through it area by area.
 ### Performance
 
 - **Live DJ FX**: momentary Fill, Stutter (1 / 1/8 / 1/4), Filter Drop, Tape Stop and a bipolar DJ Filter (LP ← → HP), in the Song tab and in a floating **LIVE FX** window reachable from every tab
-- **XY Pad**: a Kaoss-style controller in a movable window; each axis drives **any** parameter (default cutoff × resonance) and springs back on release, so it colours a moment without editing the patch; **HOLD** leaves a sweep parked so both hands are free, and a save while parked still stores the sound you started from. Drag its corner to make it up to four times bigger; its assignment saves with the song
+- **XY Pad**: a Kaoss-style controller in a movable window; each axis drives **any** parameter (default cutoff × resonance) and springs back on release, so it colours a moment without editing the patch; **HOLD** leaves a sweep parked so both hands are free, and a save while parked still stores the sound you started from. From the keyboard, Tab to it and hold the arrows. Drag its corner to make it up to four times bigger; its assignment saves with the song
 - **Input**: on-screen keyboard (3 octaves, up to 6 on an ultrawide), computer keyboard (QWERTY, AZERTY, QWERTZ or Dvorak) and Web MIDI with velocity, pitch bend, mod wheel, aftertouch, **sustain pedal** (also an arp latch), **expression** (CC11) and volume/cutoff/resonance CCs. **Channel 10 plays the sampler** (pads from C1), and a **MIDI in** picker chooses the synth's channel
-- **Transport sync (MIDI + WiFi)**: one **Master**, one **Slave**, over MIDI clock (USB or any cable) or over **WiFi** with no cable and no server (pair by QR code or link). A slave joins mid-song at the right bar and rides out dropouts. The **Ageispolis-1** and **-2** demos are a matched pair to try it with
+- **Transport sync (MIDI + WiFi)**: one **Master**, one **Slave**, over MIDI clock (USB or any cable) or over **WiFi** with no cable and no server (pair by QR code or link). A slave joins mid-song at the right bar and rides out dropouts. With **Send notes** on, the master's keys play on the slave too. The **Ageispolis-1** and **-2** demos are a matched pair to try it with
 - **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, with **Zones** shading mud, boxy, nasal and harsh
 - **Pitch-bend and mod wheels**
 

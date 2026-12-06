@@ -16,6 +16,7 @@ related:
   - arrangement
   - meter
   - webrtc-sync
+  - sync-note-forwarding
   - ../decisions/adr-024-a-sync-join-is-timed-by-its-first-pulse
 source:
   - src/state/sync-mode.ts
@@ -277,7 +278,7 @@ writeSyncMode(m): void            # try/catch, non-fatal
 
 # src/audio/transport/sync/sync-types.ts
 TransportId: "'midi' | 'wifi'"
-SyncMessage: "{type:'start', at?} | {type:'continue', at?} | {type:'stop'} | {type:'pulse'} | {type:'tempo', bpm} | {type:'meter', beats, unit} | {type:'songposition', beat}"
+SyncMessage: "{type:'start', at?} | {type:'continue', at?} | {type:'stop'} | {type:'pulse'} | {type:'tempo', bpm} | {type:'meter', beats, unit} | {type:'songposition', beat} | {type:'note', on, note, velocity}"  # note: sync-note-forwarding.md
 JOIN_LEAD_MS: 1
 SyncTransport:
   send(msg, atMs?): void          # atMs in the performance.now() domain
@@ -330,7 +331,7 @@ MidiSyncTransport(access) implements SyncTransport:
   handleRealtimeByte(byte, timeStampMs): void   # fed by midi.ts (>= 0xF8)
   handleSongPosition(beat, timeStampMs): void   # fed by midi.ts for 0xF2
   refreshPorts(): void                          # fed by midi.ts onstatechange
-  # send: [0xFA|0xFB|0xFC|0xF8] to EVERY output; songposition -> [0xF2,lsb,msb]; tempo/meter -> no byte
+  # send: [0xFA|0xFB|0xFC|0xF8] to EVERY output; songposition -> [0xF2,lsb,msb]; tempo/meter -> no byte; note -> sync-note-forwarding.md
 
 # src/audio/transport/clock.ts — nudge, start(fromStep, firstStepAt), seekAt and
 # nextStepAt are transport.md's. Clock.seek is LOCAL: a slave refuses it, a master announces it.
@@ -691,8 +692,6 @@ Scenario: A non-finite phase correction is ignored (REQ-phase-correction-uses-nu
 
 ## Open questions / future
 
-- **Note forwarding**: forward note-on/off so a slave voices the master's keyboard.
-  The `SyncMessage` union can grow without breaking the interface. (issue #169)
 - **Per-port routing**: sends broadcast to every MIDI output, and liveness is a
   whole-transport question, so a slave cannot say *which* input it follows. Left
   so: a rig has one clock master, and two masters on one slave is a setup to fix,

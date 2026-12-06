@@ -27,6 +27,45 @@ import { renderDemoLibrary } from '../components/demo-library';
 const g = (name: IconName, label: string): string =>
   `<strong role="img" aria-label="${label}">${UI_ICONS[name]}</strong>`;
 
+/**
+ * The two "Import into sampler" Render topics (render-to-sampler.md
+ * REQ-the-render-button-carries-a-badge): one text, two sources, so the
+ * Sequencer and Drums badges cannot drift apart.
+ */
+function renderTopic(source: 'seq' | 'drum'): HelpTopic {
+  const seq = source === 'seq';
+  return {
+    title: seq ? 'Import into sampler (Render)' : 'Import drums into sampler (Render)',
+    body:
+      `<p>Turns the ${seq ? 'sequencer' : 'drum'} bank you are looking at into a <strong>sample</strong>. ` +
+      `It records one bar of it through ${seq ? 'the live synth and all its effects' : 'the drum effects'}, ` +
+      'then loads that recording into the sampler slot you picked.</p>' +
+      (seq
+        ? '<p>Why bother? The sampler then plays that riff on its own — so you are free to change the ' +
+          'synth to a completely different sound and <strong>layer</strong> a bass under a lead, or a ' +
+          'chord stab under a melody, with one synth.</p>'
+        : '<p>Why bother? The sampler then plays that beat on its own, so the drum machine is free: ' +
+          'program a new pattern or switch kits and <strong>layer</strong> the two. Only the drums are ' +
+          'recorded; the synth and the sampler keep playing.</p>') +
+      '<p><strong>It plays the bar twice — that is on purpose.</strong> The first pass gets the ' +
+      'reverb and delay ringing; only the <em>second</em> pass is kept, so those tails are already ' +
+      'blended in at the start of the loop. Without it the sample would begin bone dry and chop ' +
+      'the echo off at the end. So expect about two bars of playing before it lands, then the ' +
+      'transport stops by itself.</p>' +
+      `<p>The slot is named after what you rendered, like <strong>${source}-A-120bpm</strong>. Play with ` +
+      'it like any sample: put it on the sampler grid, retune it, or re-open it with ' +
+      g('edit', 'Edit') + '.</p>' +
+      '<p><strong>Button greyed out?</strong> Either the bank has no steps yet (there would be ' +
+      'nothing to record), a render is already running (on this tab or the ' +
+      `${seq ? 'Drums' : 'Sequencer'} tab), or the synth is slaved to an external ` +
+      'clock (MIDI or WiFi) — it needs to own the tempo to cut the bar exactly. While a recording ' +
+      'or song export is running, Render refuses with a message instead: both need the transport.</p>' +
+      '<p>The recorded audio is <em>not</em> saved inside a song file (only the slot name is), the ' +
+      'same as any loaded sample. Render it again after loading, or save it to disk from the ' +
+      'slot’s ' + g('edit', 'Edit') + ' editor.</p>',
+  };
+}
+
 /** The Clear button, which wears a caret. Referred to in three topics. */
 const CLEAR_BTN = `<strong>${iconLabel('caretDown', 'Clear', 'after')}</strong>`;
 
@@ -379,6 +418,7 @@ export type TopicId =
   | 'seq.chord'
   | 'seq.render'
   | 'drums'
+  | 'drum.render'
   | 'sampler'
   | 'sampler.pitch'
   | 'sampler.window'
@@ -883,9 +923,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'the “pumping” of most dance music. It follows the drum pattern itself, so it only pumps ' +
       'while that drum is actually playing.</p>' +
       '<ul><li><strong>AMT</strong> — how far down it pulls.</li>' +
-      '<li><strong>ATK</strong> — how fast it gets out of the way.</li>' +
+      '<li><strong>SRC</strong> — which drum triggers it (Kick is the classic), or Any.</li>' +
+      '<li><strong>VEL</strong> — how much the hit’s velocity matters. At 0 every hit pulls the ' +
+      'full AMT; turned up, a soft ghost kick pumps less than an accented one.</li>' +
       '<li><strong>REL</strong> — how long it takes to swell back; this one sets the groove.</li>' +
-      '<li><strong>SRC</strong> — which drum triggers it (Kick is the classic), or Any.</li></ul>',
+      '<li><strong>ATK</strong> — how fast it gets out of the way. It is on the second page: ' +
+      'the arrows by the ON switch (<strong>1/2</strong>) turn to it.</li></ul>',
   },
   'fx.drum.comp': {
     title: 'Drum Compressor (1176 style)',
@@ -1136,31 +1179,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>The chord keeps each step\'s own velocity, gate and ratchet — it only sets the notes. ' +
       'Tracks 2–4 need <strong>POLY</strong> voicing to be heard.</p>',
   },
-  'seq.render': {
-    title: 'Import into sampler (Render)',
-    body:
-      '<p>Turns the sequencer bank you are looking at into a <strong>sample</strong>. It records ' +
-      'one bar of it through the live synth and all its effects, then loads that recording into ' +
-      'the sampler slot you picked above.</p>' +
-      '<p>Why bother? The sampler then plays that riff on its own — so you are free to change the ' +
-      'synth to a completely different sound and <strong>layer</strong> a bass under a lead, or a ' +
-      'chord stab under a melody, with one synth.</p>' +
-      '<p><strong>It plays the bar twice — that is on purpose.</strong> The first pass gets the ' +
-      'reverb and delay ringing; only the <em>second</em> pass is kept, so those tails are already ' +
-      'blended in at the start of the loop. Without it the sample would begin bone dry and chop ' +
-      'the echo off at the end. So expect about two bars of playing before it lands, then the ' +
-      'transport stops by itself.</p>' +
-      '<p>The slot is named after what you rendered, like <strong>seq-A-120bpm</strong>. Play with ' +
-      'it like any sample: put it on the sampler grid, retune it, or re-open it with ' +
-      g('edit', 'Edit') + '.</p>' +
-      '<p><strong>Button greyed out?</strong> Either the bank has no steps yet (there would be ' +
-      'nothing to record), a render is already running, or the synth is slaved to an external ' +
-      'clock (MIDI or WiFi) — it needs to own the tempo to cut the bar exactly. While a recording ' +
-      'or song export is running, Render refuses with a message instead: both need the transport.</p>' +
-      '<p>The recorded audio is <em>not</em> saved inside a song file (only the slot name is), the ' +
-      'same as any loaded sample. Render it again after loading, or save it to disk from the ' +
-      'slot’s ' + g('edit', 'Edit') + ' editor.</p>',
-  },
+  'seq.render': renderTopic('seq'),
+  'drum.render': renderTopic('drum'),
   drums: {
     title: 'Drum Machine',
     body:
@@ -1457,7 +1477,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'drags the tempo and the pitch down together, then winds back up on release. ' +
       '<strong>XY&nbsp;Pad</strong> opens the two-axis controller for whichever pair of ' +
       'parameters it is assigned. Drag its bottom-right corner to make it bigger for finer ' +
-      'control; it remembers the size, and a double-click on the corner shrinks it back.</p>' +
+      'control; it remembers the size, and a double-click on the corner shrinks it back. ' +
+      'From the keyboard, Tab to the pad and hold the arrow keys: letting go is like lifting ' +
+      'your finger (Shift moves it finer).</p>' +
       '<p><strong>LIVE FX</strong> opens all of this in a floating window that keeps working ' +
       'on every other tab, so you can perform while a different tab is in front of you.</p>' +
       '<p>They need the transport running to do much — Fill and Stutter act on the steps as ' +
@@ -1585,6 +1607,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'you, and it picks up again by itself when the clock returns.</p>' +
       '<p><strong>MIDI in</strong> chooses which channel plays the synth. <em>Omni</em>, the ' +
       'default, listens on every channel but 10, which always plays the sampler.</p>' +
+      '<p><strong>Send notes</strong> (shown once you pick Master; off by default) lets a Master play the other device too: ' +
+      'what you play on its keys — on screen, on the computer keys or from a MIDI keyboard — ' +
+      'is sent on MIDI channel 1 and over the WiFi link, and the Slave plays it through its ' +
+      'own sound, scale and arpeggiator. The sequencer is not sent; each device plays its own.</p>' +
       '<p>No cable? Use <strong>WiFi link…</strong> instead (see its own badge).</p>',
   },
   'sync.wifi': {

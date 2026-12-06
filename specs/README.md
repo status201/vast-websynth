@@ -321,6 +321,7 @@ specs/
     sidechain-ducking.md · trigger-keyed ducker on synth/sampler, keyed by drum hits
     fx-group.md        ·  shared header FX-group UI (knobs hide while bypassed)
     fx-slot-picker.md  ·  effects sharing one panel (Phaser · Flanger · Chorus), chosen from a caret by the title
+    knob-pager.md      ·  an FX rack panel shows four knobs and pages through the rest
     fx-patch-decoration.md · unpatched-cable scenery for an empty FX grid cell (dormant: six panels leave none)
     # — transport & sequencing —
     transport.md       ·  the look-ahead clock (start / stop / pause, seek, step router)
@@ -348,6 +349,7 @@ specs/
     performance.md     ·  live DJ FX (DJ filter/stutter/fill/drop/tape-stop)
     midi-clock-sync.md ·  master/slave transport sync over MIDI real-time (24 PPQN)
     webrtc-sync.md     ·  serverless WebRTC DataChannel WiFi sync (LAN, QR/paste pairing)
+    sync-note-forwarding.md · a master's live keys play on its slaves (MIDI ch 1 + WiFi), opt-in
     xy-pad.md          ·  assignable momentary XY controller (spring-back)
     # — songs & persistence —
     song-mode.md       ·  the cross-cutting integration feature

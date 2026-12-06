@@ -147,6 +147,12 @@ Scenario: A collapsing title companion hides with the knobs (v5, REQ-a-group-can
 
 ## Open questions / future
 
+- **A group with more knobs than its row holds wraps them onto a second line**
+  (the sampler's five-knob DUCK on a narrow panel). Switching an effect on or off
+  then makes the row jump between one and two lines. The FX rack pages instead
+  ([knob-pager](knob-pager.md)); a group could adopt the same pager if the jump
+  proves annoying.
+
 - A width/opacity transition on collapse could soften the layout shift; kept
   as plain `display: none`: a width transition lays the whole row out again on
   every frame of it, for a one-off click that reads fine as an instant change.

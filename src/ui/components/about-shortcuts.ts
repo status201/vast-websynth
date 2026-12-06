@@ -80,6 +80,8 @@ const SHORTCUTS: Array<[Combo, string]> = [
   [['Shift', t(' + drag')], 'Fine knob control (on touch: rest a second finger on the knob)'],
   // knob-keyboard-access.md — every knob is a focusable slider.
   [['Tab', t(' to a knob, then '), k('arrowLeft', 'Left arrow'), k('arrowRight', 'Right arrow')], 'Turn a knob from the keyboard (Shift = fine)'],
+  // xy-pad.md REQ-the-arrow-keys-move-the-dot — holding the arrows is the touch.
+  [['Tab', t(' to the XY pad, then the arrows')], 'Sweep the XY pad; letting go springs it back (Shift = fine)'],
   // step-grid-editing.md — the drum and sampler grids are keyboard-reachable too.
   [['Tab', t(' to a grid, arrows, then '), 'Enter'], 'Move around a drum/sampler grid and toggle a step'],
 ];

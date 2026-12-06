@@ -44,7 +44,7 @@ export interface ParamDef {
 
 /**
  * Who holds a note (input-control.md REQ-all-input-goes-through-the-bus): `keys`,
- * `pointer:<id>`, `midi`. A pitch two sources hold sounds until both let go
+ * `pointer:<id>`, `midi`, `peer` (sync-note-forwarding.md). A pitch two sources hold sounds until both let go
  * (voicing.md REQ-a-note-sounds-while-any-source-holds-it).
  */
 export type NoteSource = string;
@@ -861,6 +861,8 @@ function duckParams(prefix: string): ParamDef[] {
       id: `${prefix}.src`, min: 0, max: DRUM_TRACKS.length, default: 0, step: 1,
       taper: 'discrete', labels: [...DRUM_TRACKS, 'Any'],
     },
+    // Velocity → depth (sidechain-ducking.md REQ-the-duck-depth-can-follow-velocity); 0 = every hit a full duck.
+    { id: `${prefix}.vel`, min: 0, max: 1, default: 0, format: fmtPct },
   ];
 }
 
