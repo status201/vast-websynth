@@ -249,7 +249,7 @@ jsQR(data: Uint8ClampedArray, width, height, opts?): { data: string } | null
 
 ```yaml
 # JSON envelope on the wire (one object per message); at = sender performance.now() ms
-control channel (sync-control): "{t:'start', at?} | {t:'continue', at?} | {t:'stop'} | {t:'songposition', beat} | {t:'tempo', bpm} | {t:'meter', beats, unit}"
+control channel (sync-control): "{t:'start', at?} | {t:'continue', at?} | {t:'stop'} | {t:'songposition', beat} | {t:'tempo', bpm} | {t:'meter', beats, unit} | {t:'note', on, n, v}"  # note: sync-note-forwarding.md
 timing channel (sync-timing):   "{t:'pulse', at} | {t:'ping', a} | {t:'pong', a, b}"
 
 # Estimator tuning (clock-offset.ts)

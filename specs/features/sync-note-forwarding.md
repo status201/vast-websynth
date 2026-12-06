@@ -69,7 +69,9 @@ is reliable and ordered.
     change, the last output going away), sends a note-off for every key it has
     sent on.
   - On the slave, the slave role ending (a mode change, a link that drops or goes
-    quiet) releases every `peer` note it is holding.
+    quiet) releases every `peer` note it is holding. A wire that loses its link
+    releases the notes that came over it even while another wire keeps the role
+    alive, such as a MIDI keyboard's input port on a playing slave.
 - **REQ-forwarding-costs-nothing-when-off** — With Send notes off, a played note
   costs one boolean read in the sync controller and nothing reaches a transport.
 
@@ -152,6 +154,12 @@ Scenario: A slave voices a peer's note and releases it when the link drops (REQ-
   Then the slave plays 62 under the source peer
   When the link goes away
   Then 62 is released
+
+Scenario: A dropped WiFi link releases its notes while MIDI keeps the slave running (REQ-no-note-is-left-hanging, regression)
+  Given a playing slave with a MIDI input port and a WiFi peer
+  And the peer has sent a note-on for 62
+  When the WiFi link goes away
+  Then 62 is released, though the role is still slave
 # pinned by: tests/audio/transport/sync/sync-note-forwarding.test.ts
 
 Scenario: The MIDI wire carries notes on channel 1 (REQ-midi-carries-notes-on-channel-one)

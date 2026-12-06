@@ -154,6 +154,19 @@ describe('a slave voices a peer\'s notes (REQ-a-slave-voices-a-peers-notes)', ()
     expect(played).toEqual(['on:62@0.5', 'off:62']);
   });
 
+  it('a dropped WiFi link releases its notes while MIDI keeps the slave running', () => {
+    const { ctrl, t, played } = setup();
+    const midi = new FakeTransport(); // a MIDI keyboard's input port
+    ctrl.addTransport('midi', midi);
+    ctrl.setMode('slave');
+    t.emit({ type: 'note', on: true, note: 62, velocity: 0.5 });
+    t.emit({ type: 'start' });
+    t.emit({ type: 'pulse' });
+    t.setPorts(0, 0);
+    expect(ctrl.activeMode).toBe('slave');
+    expect(played).toEqual(['on:62@0.5', 'off:62']);
+  });
+
   it('a peer note-off ends only a note it started', () => {
     const { ctrl, t, played } = setup();
     ctrl.setMode('slave');

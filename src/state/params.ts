@@ -44,7 +44,7 @@ export interface ParamDef {
 
 /**
  * Who holds a note (input-control.md REQ-all-input-goes-through-the-bus): `keys`,
- * `pointer:<id>`, `midi`. A pitch two sources hold sounds until both let go
+ * `pointer:<id>`, `midi`, `peer` (sync-note-forwarding.md). A pitch two sources hold sounds until both let go
  * (voicing.md REQ-a-note-sounds-while-any-source-holds-it).
  */
 export type NoteSource = string;

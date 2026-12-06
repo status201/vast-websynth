@@ -280,6 +280,11 @@ bus.onNote ─→ Engine.playNote / releaseNote ─→ Polyphony
    (unless the arp's passthroughSuppressed — then the arpeggiator owns triggering)
 ```
 
+The same listener hands each note to `SyncController.forwardNote`, which sends it
+to a slave only as a master with Send notes on; a slave's received notes come back
+in through `bus.noteOn` under the source `peer`
+([sync-note-forwarding](features/sync-note-forwarding.md)).
+
 The arp sets `passthroughSuppressed` when it takes ownership of held notes, and
 `Engine.handleNote` reads it (`arpPassthroughSuppressed`), so raw key passthrough
 is gated while the arp drives the voices. The sequencer never gates it: a key

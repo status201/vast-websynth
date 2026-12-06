@@ -103,8 +103,8 @@ export class SyncController {
   private _sendNotes: boolean;
   /** Keys sent on, with the sources holding each (REQ-one-note-on-per-held-key). */
   private readonly sentNotes = new Map<number, Set<string>>();
-  /** A peer's notes this slave is sounding (REQ-no-note-is-left-hanging). */
-  private readonly peerNotes = new Set<number>();
+  /** A peer's notes this slave is sounding, by the wire each came over (REQ-no-note-is-left-hanging). */
+  private readonly peerNotes = new Map<number, TransportId>();
 
   constructor(private readonly clock: Clock, private readonly opts: SyncControllerOptions) {
     this.persist = opts.persist ?? true;
@@ -197,17 +197,20 @@ export class SyncController {
     for (const note of notes) this.broadcast({ type: 'note', on: false, note, velocity: 0 });
   }
 
-  private releasePeerNotes(): void {
-    const notes = [...this.peerNotes];
-    this.peerNotes.clear();
-    for (const note of notes) this.opts.playNote?.(false, note, 0);
+  /** Let go of a peer's notes — every one, or only those that came over `from`. */
+  private releasePeerNotes(from?: TransportId): void {
+    for (const [note, id] of [...this.peerNotes]) {
+      if (from !== undefined && id !== from) continue;
+      this.peerNotes.delete(note);
+      this.opts.playNote?.(false, note, 0);
+    }
   }
 
   /** A peer's key, voiced only while this device is really a slave (REQ-a-slave-voices-a-peers-notes). */
-  private onPeerNote(on: boolean, note: number, velocity: number): void {
+  private onPeerNote(from: TransportId, on: boolean, note: number, velocity: number): void {
     if (on) {
       if (this._activeMode !== 'slave') return;
-      this.peerNotes.add(note);
+      this.peerNotes.set(note, from);
       this.opts.playNote?.(true, note, velocity);
     } else if (this.peerNotes.delete(note)) {
       this.opts.playNote?.(false, note, 0);
@@ -224,7 +227,7 @@ export class SyncController {
     if (prev) for (const u of prev.unsubs) u();
     const entry: TransportEntry = { t, unsubs: [], lastOuts: t.ports().outs };
     entry.unsubs.push(
-      t.onMessage((msg, at) => this.onIncoming(msg, at)),
+      t.onMessage((msg, at) => this.onIncoming(id, msg, at)),
       t.onPortsChange(() => this.onPortsChange(id)),
     );
     this.transports.set(id, entry);
@@ -285,11 +288,11 @@ export class SyncController {
    * the role — and it must do so *before* being handled, or the freshly-built
    * slave would miss the very message that woke it.
    */
-  private onIncoming(msg: SyncMessage, receivedAtMs: number): void {
+  private onIncoming(from: TransportId, msg: SyncMessage, receivedAtMs: number): void {
     if (this._mode !== 'slave') return;
     this.lastMessageAtMs = this.nowMs();
     if (this.applyActiveRole()) this.emitStatus();
-    if (msg.type === 'note') this.onPeerNote(msg.on, msg.note, msg.velocity);
+    if (msg.type === 'note') this.onPeerNote(from, msg.on, msg.note, msg.velocity);
     else this.slave?.handleMessage(msg, receivedAtMs);
   }
 
@@ -306,6 +309,9 @@ export class SyncController {
     // `SyncMaster.enable()`; a second targeted announce would double the join.
     const activated = this.applyActiveRole();
     if (entry) {
+      // A wire that lost its link lets go of what came over it, even while another
+      // wire keeps the role alive (sync-note-forwarding.md REQ-no-note-is-left-hanging).
+      if (entry.t.ports().ins === 0) this.releasePeerNotes(id);
       const outs = entry.t.ports().outs;
       const wasZero = entry.lastOuts === 0;
       entry.lastOuts = outs;
