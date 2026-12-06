@@ -34,6 +34,23 @@ test.describe('XY Pad', () => {
     await expect(page.getByTestId('xypad-window')).toBeHidden();
   });
 
+  // xy-pad.md REQ-the-arrow-keys-move-the-dot: holding an arrow is the touch, and
+  // the transport never hears it.
+  test('held arrow keys sweep the pad and letting go springs it back', async ({ page }) => {
+    await page.getByTestId('perf-xypad').click();
+    const before = await busGet(page, 'filter.cutoff');
+    const pos = await page.evaluate(() => (window as any).__synth.engine.clock.cue);
+    await page.getByTestId('xypad-surface').focus();
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('ArrowRight');
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBeGreaterThan(before);
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.up('Shift');
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBe(before);
+    // Shift+ArrowRight is the transport's bar step; on the pad it never seeks.
+    expect(await page.evaluate(() => (window as any).__synth.engine.clock.cue)).toEqual(pos);
+  });
+
   test('the surface labels each axis with the assigned param short name', async ({ page }) => {
     await page.getByTestId('perf-xypad').click();
     await expect(page.getByTestId('xypad-axis-x')).toHaveText('cutoff');

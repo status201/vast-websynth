@@ -443,3 +443,96 @@ describe('a held param saves its return value (xy-pad.md REQ-a-held-param-saves-
     expect(bus.snapshot()['filter.cutoff']).toBe(90);
   });
 });
+
+describe('the arrow keys (xy-pad.md REQ-the-arrow-keys-move-the-dot)', () => {
+  const pads: Array<{ destroy(): void }> = [];
+  beforeEach(() => { document.body.innerHTML = ''; });
+  afterEach(() => { pads.forEach((p) => p.destroy()); pads.length = 0; vi.unstubAllGlobals(); });
+
+  function rig() {
+    const raf = installRaf();
+    const bus = mkBus();
+    const m = mountPad(bus, new XyPadStore());
+    pads.push(m.pad);
+    const cut = bus.def('filter.cutoff')!;
+    const res = bus.def('filter.resonance')!;
+    bus.set('filter.cutoff', fromNorm(cut, 0.5));
+    bus.set('filter.resonance', fromNorm(res, 0.5));
+    const key = (type: 'keydown' | 'keyup', k: string, opts: KeyboardEventInit = {}): KeyboardEvent => {
+      const e = new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, ...opts });
+      m.surface.dispatchEvent(e);
+      return e;
+    };
+    const nx = (): number => toNorm(cut, bus.get('filter.cutoff'));
+    const ny = (): number => toNorm(res, bus.get('filter.resonance'));
+    return { raf, bus, ...m, cut, res, key, nx, ny };
+  }
+
+  it('is a named tab stop', () => {
+    const { surface } = rig();
+    expect(surface.tabIndex).toBe(0);
+    expect(surface.getAttribute('role')).toBe('group');
+    expect(surface.getAttribute('aria-roledescription')).toBe('XY pad');
+    expect(surface.getAttribute('aria-label')).toBe('XY pad: cutoff and resonance');
+  });
+
+  it('sweeps 5 % a press (1 % with Shift) and springs back when the last arrow lifts', () => {
+    const { raf, bus, key, nx, ny } = rig();
+    const preCut = bus.get('filter.cutoff');
+    const preRes = bus.get('filter.resonance');
+    key('keydown', 'ArrowRight');
+    key('keydown', 'ArrowRight', { repeat: true });
+    key('keydown', 'ArrowRight', { repeat: true });
+    key('keydown', 'ArrowUp', { shiftKey: true });
+    expect(nx()).toBeCloseTo(0.65, 6);
+    expect(ny()).toBeCloseTo(0.51, 6);
+    key('keyup', 'ArrowRight');
+    raf.flush();
+    expect(nx()).toBeCloseTo(0.65, 6); // ArrowUp is still down: still touching
+    key('keyup', 'ArrowUp');
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(preCut);
+    expect(bus.get('filter.resonance')).toBe(preRes);
+  });
+
+  it('under HOLD, taps step the dot and leave it there', () => {
+    const { raf, pad, key, nx } = rig();
+    (pad.el.querySelector('[data-testid="xypad-hold"]') as HTMLButtonElement).click();
+    key('keydown', 'ArrowRight'); key('keyup', 'ArrowRight');
+    key('keydown', 'ArrowRight'); key('keyup', 'ArrowRight');
+    raf.complete();
+    expect(nx()).toBeCloseTo(0.6, 6);
+  });
+
+  it('consumes its arrows and lets every other key through', () => {
+    const { key } = rig();
+    const heard: string[] = [];
+    window.addEventListener('keydown', (e) => heard.push(e.key));
+    const arrow = key('keydown', 'ArrowRight', { shiftKey: true });
+    expect(arrow.defaultPrevented).toBe(true);
+    const letter = key('keydown', 'a');
+    expect(letter.defaultPrevented).toBe(false);
+    const ctrlArrow = key('keydown', 'ArrowLeft', { ctrlKey: true });
+    expect(ctrlArrow.defaultPrevented).toBe(false);
+    expect(heard).toEqual(['a', 'ArrowLeft']);
+  });
+
+  it('losing focus mid-sweep is the lift', () => {
+    const { raf, bus, surface, key } = rig();
+    const pre = bus.get('filter.cutoff');
+    key('keydown', 'ArrowRight');
+    expect(bus.get('filter.cutoff')).not.toBe(pre);
+    surface.dispatchEvent(new FocusEvent('blur'));
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(pre);
+  });
+
+  it('a drag owns the gesture: arrows during it are consumed and ignored', () => {
+    const { bus, surface, key } = rig();
+    surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 150, clientY: 100 }));
+    const during = bus.get('filter.cutoff');
+    const e = key('keydown', 'ArrowRight');
+    expect(e.defaultPrevented).toBe(true);
+    expect(bus.get('filter.cutoff')).toBe(during);
+  });
+});

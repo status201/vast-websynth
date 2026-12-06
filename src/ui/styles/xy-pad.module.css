@@ -70,6 +70,14 @@
     min-width: 0;
   }
 
+  /* The keyboard focus ring (xy-pad.md REQ-the-arrow-keys-move-the-dot): `:focus-visible`
+     only, so a pointer drag never leaves one. Inset, because the surface clips
+     its overflow and fills its window edge to edge. */
+  .surface:focus-visible {
+    outline: 1px solid var(--accent-secondary);
+    outline-offset: -2px;
+  }
+
   .surface {
     position: relative;
     width: 100%;

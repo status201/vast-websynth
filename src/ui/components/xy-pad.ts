@@ -30,8 +30,15 @@ import { onPress } from '../press';
 const WHEEL_K = 1 / 400;
 /** Spring-back ramp duration (ms). */
 const SPRING_MS = 180;
+/** An arrow press, and a Shift+arrow, in normalized units (REQ-the-arrow-keys-move-the-dot). */
+const KEY_STEP = 0.05;
+const KEY_STEP_FINE = 0.01;
+/** Each arrow's axis and direction. */
+const ARROWS: Record<string, readonly [axis: 'x' | 'y', dir: 1 | -1]> = {
+  ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', 1], ArrowDown: ['y', -1],
+};
 
-type GestureState = 'idle' | 'drag' | 'wheel';
+type GestureState = 'idle' | 'drag' | 'wheel' | 'key';
 
 export function createXyPad(
   bus: ParamBus,
@@ -93,6 +100,11 @@ export function createXyPad(
   const surface = document.createElement('div');
   surface.className = styles.surface!;
   surface.dataset.testid = 'xypad-surface';
+  // A tab stop the arrows sweep (REQ-the-arrow-keys-move-the-dot). There is no
+  // two-dimensional ARIA slider, so it is a named group.
+  surface.tabIndex = 0;
+  surface.setAttribute('role', 'group');
+  surface.setAttribute('aria-roledescription', 'XY pad');
 
   // --- Finer dotted grid: quarter-division lines at 25%/75% on both axes.
   // The 50% centre crosshair is drawn by the surface's ::before/::after; these
@@ -123,6 +135,7 @@ export function createXyPad(
   function syncLabels(): void {
     xLabel.textContent = shortName(ax);
     yLabel.textContent = shortName(ay);
+    surface.setAttribute('aria-label', `XY pad: ${shortName(ax)} and ${shortName(ay)}`);
   }
   syncLabels();
 
@@ -175,9 +188,11 @@ export function createXyPad(
   const unsubBulk = bus.onBulkApply((ids) => {
     for (const id of ids) if (pre.has(id)) pre.set(id, bus.get(id));
   });
-  // Running normalized position for the (incremental) wheel gesture.
+  // Running normalized position for the incremental gestures (wheel and keys).
   let wheelNx = 0;
   let wheelNy = 0;
+  /** The arrows held down; the key gesture lasts while any is. */
+  const heldArrows = new Set<string>();
 
   // --- Dot rendering: subscribe to the two assigned params ---
   let unsubX = bus.subscribe(ax, setDotX);
@@ -313,19 +328,54 @@ export function createXyPad(
     // wheel gesture ends on leaving the surface.
     if (state === 'wheel') release();
   };
+  /** Start an incremental gesture from where the dot is now. */
+  function startNudge(next: 'wheel' | 'key'): void {
+    startGesture(next);
+    const dx = bus.def(ax);
+    const dy = bus.def(ay);
+    wheelNx = dx ? clamp01(toNorm(dx, bus.get(ax))) : 0;
+    wheelNy = dy ? clamp01(toNorm(dy, bus.get(ay))) : 0;
+  }
   const onWheel = (e: WheelEvent): void => {
     if (state === 'drag') return;
     e.preventDefault(); // stop the page scrolling under the pad
-    if (state !== 'wheel') {
-      startGesture('wheel');
-      const dx = bus.def(ax);
-      const dy = bus.def(ay);
-      wheelNx = dx ? clamp01(toNorm(dx, bus.get(ax))) : 0;
-      wheelNy = dy ? clamp01(toNorm(dy, bus.get(ay))) : 0;
-    }
+    if (state !== 'wheel') startNudge('wheel');
     wheelNx = clamp01(wheelNx + e.deltaX * WHEEL_K);
     wheelNy = clamp01(wheelNy - e.deltaY * WHEEL_K);
     apply(wheelNx, wheelNy);
+  };
+
+  // --- Keys (REQ-the-arrow-keys-move-the-dot): holding the arrows is the touch;
+  // releasing the last one is the lift. Every other key passes through.
+  const isPadArrow = (e: KeyboardEvent): boolean =>
+    e.key in ARROWS && !e.ctrlKey && !e.altKey && !e.metaKey;
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (!isPadArrow(e)) return;
+    e.preventDefault();
+    e.stopPropagation(); // never the transport's Shift+arrows, never a page scroll
+    if (state === 'drag') return; // the pointer owns this gesture
+    if (state !== 'key') {
+      // A fresh gesture: an arrow whose keyup went elsewhere (a close, a drag)
+      // must not keep it alive.
+      heldArrows.clear();
+      startNudge('key');
+    }
+    heldArrows.add(e.key);
+    const [axis, dir] = ARROWS[e.key]!;
+    const step = (e.shiftKey ? KEY_STEP_FINE : KEY_STEP) * dir;
+    if (axis === 'x') wheelNx = clamp01(wheelNx + step);
+    else wheelNy = clamp01(wheelNy + step);
+    apply(wheelNx, wheelNy);
+  };
+  const onKeyUp = (e: KeyboardEvent): void => {
+    if (!(e.key in ARROWS)) return;
+    heldArrows.delete(e.key);
+    if (heldArrows.size === 0 && state === 'key') release();
+  };
+  // No keyup reaches a surface that lost focus, so leaving it is the lift.
+  const onBlur = (): void => {
+    heldArrows.clear();
+    if (state === 'key') release();
   };
 
   surface.addEventListener('pointerdown', onPointerDown);
@@ -334,6 +384,9 @@ export function createXyPad(
   surface.addEventListener('pointercancel', onPointerUp);
   surface.addEventListener('pointerleave', onPointerLeave);
   surface.addEventListener('wheel', onWheel, { passive: false });
+  surface.addEventListener('keydown', onKeyDown);
+  surface.addEventListener('keyup', onKeyUp);
+  surface.addEventListener('blur', onBlur);
 
   // --- Axis reassignment ---
   // The gear dropdowns show/edit the BASE assignment (the store is its single

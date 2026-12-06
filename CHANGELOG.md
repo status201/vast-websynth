@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **FX panels can hold more than four knobs.** A panel with more shows four at a
   time, with a small `‹ 1/2 ›` pager by its ON switch. The synth Duck is the first:
   AMT · SRC · VEL · REL on page 1, ATK on page 2.
+- **The XY Pad plays from the keyboard.** Tab to the pad and hold the arrow keys:
+  left/right sweep X, up/down sweep Y (Shift for fine steps), and letting go
+  springs it back like lifting a finger — or leaves it parked with HOLD on (#173).
 
 - **Import a MIDI file.** Song → **Import** (or drag it onto the window) now takes
   a **.mid**. A review lists the parts: pick which play on the synth (they share

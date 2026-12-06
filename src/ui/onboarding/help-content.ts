@@ -1477,7 +1477,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'drags the tempo and the pitch down together, then winds back up on release. ' +
       '<strong>XY&nbsp;Pad</strong> opens the two-axis controller for whichever pair of ' +
       'parameters it is assigned. Drag its bottom-right corner to make it bigger for finer ' +
-      'control; it remembers the size, and a double-click on the corner shrinks it back.</p>' +
+      'control; it remembers the size, and a double-click on the corner shrinks it back. ' +
+      'From the keyboard, Tab to the pad and hold the arrow keys: letting go is like lifting ' +
+      'your finger (Shift moves it finer).</p>' +
       '<p><strong>LIVE FX</strong> opens all of this in a floating window that keeps working ' +
       'on every other tab, so you can perform while a different tab is in front of you.</p>' +
       '<p>They need the transport running to do much — Fill and Stutter act on the steps as ' +
