@@ -101,7 +101,7 @@ export function buildLiveFxControls(engine: StudioApi, opts: { testIdPrefix?: st
  */
 export function xyPadLaunchButton(win: XyPadWindowController, testId: string): HTMLButtonElement {
   const b = createDjButton('XY Pad', testId);
-  onPress(b, () => win.toggle());
+  onPress(b, () => void win.toggle());
   win.onChange((open) => b.classList.toggle('on', open));
   return b;
 }

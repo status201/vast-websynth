@@ -3,7 +3,7 @@
 ```yaml
 id: xy-pad
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - architecture
@@ -13,6 +13,8 @@ related:
   - resize-handle       # the corner grip (REQ-the-pad-is-resizable)
   - motion-sequencer    # the snapshot overlay a held param reuses (REQ-a-held-param-saves-its-return-value)
   - touch-press         # the HOLD button's onPress
+  - runtime-performance # REQ-boot-cost-matches-the-request: the pad loads on first open
+  - lazy-load-failure
 source:
   - src/state/xy-pad.ts                 # XyPadStore (axis assignment, pure)
   - src/ui/components/xy-pad.ts          # the pad surface + assign dropdowns
@@ -59,6 +61,16 @@ subscribes to the assigned params.
   [live-fx-window](live-fx-window.md)) — only one `xypad-window` ever exists,
   and every launcher button mirrors its open state. The window also carries the
   built-in minimise button (see [floating-window](floating-window.md) REQ-every-window-can-minimise).
+- **REQ-the-pad-loads-on-first-open** (v8) — The pad surface
+  (`src/ui/components/xy-pad.ts` and its stylesheet) is imported by the first
+  launch, not at boot ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request), and warmed when idle. The controller is the
+  synchronous facade every launcher holds. `toggle()` resolves once the window is
+  open or closed, and a second tap during the import finds the window already
+  built. A failed load is reported and Retry toggles again
+  ([lazy-load-failure](lazy-load-failure.md) REQ-every-lazy-trigger-reports).
+  Nothing else reads the pad before it opens: the axis assignment is the
+  `XyPadStore`, which stays in the boot set for songs and the motion sequencer.
 - **REQ-xy-axes-are-assignable** — **Assignable axes**: two dropdowns (X and Y),
   each seeded from `bus.ids()`, choose the param each axis drives. The
   assignment lives in a small pure store, `XyPadStore`; defaults are X =
@@ -352,6 +364,12 @@ Scenario: Leaving the pad ends a wheel gesture but a drag ends on release
   Then the params spring back
   But a pointerleave during an active drag does NOT spring back
 # pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: The pad is not in the boot set (REQ-the-pad-loads-on-first-open)
+  Given a fresh boot
+  Then no module statically imports src/ui/components/xy-pad.ts
+  And the first toggle imports it, builds the window and opens it
+# pinned by: tests/ui/lazy-load-failure.test.ts, tests/ui/xy-pad-window.test.ts
 
 Scenario: The launch button toggles a non-modal window and the app stays live
   Given the Song tab is open
