@@ -18,7 +18,7 @@ import {
   type PerfPref,
   type PerfTier,
 } from '../../state/perf-mode';
-import segStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import switchStyles from '../styles/switch.module.css';
 import styles from '../styles/perf-settings.module.css';
 
@@ -112,27 +112,19 @@ function buildPerfSection(opts: PerfSettingsModalContext): HTMLElement[] {
   modeLabel.className = styles.modeLabel!;
   modeLabel.textContent = 'Mode';
 
-  const seg = document.createElement('div');
-  seg.className = segStyles.root!;
-  seg.dataset.testid = 'perf-mode';
-
-  const buttons: HTMLButtonElement[] = OPTIONS.map((opt) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = opt.label;
-    b.dataset.testid = `perf-mode-${opt.value}`;
-    b.addEventListener('click', () => {
-      pref = opt.value;
+  const seg = new SegmentedGroup<PerfPref>({
+    testId: 'perf-mode',
+    options: OPTIONS.map((opt) => ({ value: opt.value, label: opt.label, testId: `perf-mode-${opt.value}` })),
+    onSelect: (value) => {
+      pref = value;
       writePerfPref(pref);
       // Apply the (live) scope fps immediately; audio changes still need a reload.
       opts.onTierPreview?.(resolveTier(pref));
       render();
-    });
-    seg.appendChild(b);
-    return b;
+    },
   });
   modeRow.appendChild(modeLabel);
-  modeRow.appendChild(seg);
+  modeRow.appendChild(seg.el);
 
   const help = document.createElement('div');
   help.className = styles.help!;
@@ -154,7 +146,7 @@ function buildPerfSection(opts: PerfSettingsModalContext): HTMLElement[] {
   reloadBtn.classList.add(styles.reloadBtn!, 'hidden');
 
   function render(): void {
-    buttons.forEach((b, i) => b.classList.toggle('active', OPTIONS[i]!.value === pref));
+    seg.set(pref);
 
     // Status: the tier the selected preference resolves to on this device.
     const tier = resolveTier(pref);

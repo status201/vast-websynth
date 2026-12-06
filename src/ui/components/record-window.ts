@@ -3,7 +3,7 @@ import type { ExportFormat, RecorderPhase } from '../../audio/recorder/recorder-
 import { FloatingWindow } from './floating-window';
 import { confirmDialog } from './dialog';
 import switchStyles from '../styles/switch.module.css';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import songStyles from '../styles/song-panel.module.css';
 import styles from '../styles/record-window.module.css';
 import { UI_ICONS } from './ui-icons';
@@ -128,19 +128,14 @@ export function createRecordWindowLauncher(
   discardBtn.textContent = 'Discard';
   discardBtn.classList.add(styles.danger!);
 
-  const fmtSel = document.createElement('div');
-  // `.fmt` centres it and lets it shrink to its two buttons — the window body is
-  // a column flex, which would otherwise stretch it edge to edge.
-  fmtSel.className = `${segmentedStyles.root!} ${styles.fmt!}`;
-  const fmtBtns: HTMLButtonElement[] = [];
-  (['wav', 'mp3'] as ExportFormat[]).forEach((f) => {
-    const fb = document.createElement('button');
-    fb.type = 'button';
-    fb.textContent = f.toUpperCase();
-    fb.dataset.testid = `record-fmt-${f}`;
-    fb.addEventListener('click', () => { fmt = f; render(); });
-    fmtBtns.push(fb);
-    fmtSel.appendChild(fb);
+  const fmtSel = new SegmentedGroup<ExportFormat>({
+    // `.fmt` centres it and lets it shrink to its two buttons — the window body is
+    // a column flex, which would otherwise stretch it edge to edge.
+    className: styles.fmt!,
+    options: (['wav', 'mp3'] as ExportFormat[]).map((f) => ({
+      value: f, label: f.toUpperCase(), testId: `record-fmt-${f}`,
+    })),
+    onSelect: (f) => { fmt = f; render(); },
   });
 
   toggleBtn.addEventListener('click', () => {
@@ -286,9 +281,7 @@ export function createRecordWindowLauncher(
     saveBtn.textContent = `Save as ${f}`;
     saveBtn.title = `Encode and download this take as ${f}`;
     discardBtn.title = 'Throw this take away';
-    for (const fb of fmtBtns) {
-      fb.classList.toggle('active', fb.dataset.testid === `record-fmt-${fmt}`);
-    }
+    fmtSel.set(fmt);
 
     // REQ-the-launcher-shows-capture-state — a take running behind a closed window. An export is not one, so
     // it must not light the launcher either (REQ-an-export-is-named-as-an-export).
@@ -332,7 +325,7 @@ export function createRecordWindowLauncher(
     const row = document.createElement('div');
     row.className = styles.row!;
     row.append(status, meter, timerEl, toggleBtn, stopBtn, saveBtn, discardBtn);
-    win.body.append(row, fmtSel);
+    win.body.append(row, fmtSel.el);
     return win;
   };
 

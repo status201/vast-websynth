@@ -13,7 +13,7 @@ import { FloatingWindow } from './floating-window';
 import { Segmented } from './segmented';
 import { Dropdown } from './dropdown';
 import { createButton } from './button';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import styles from '../styles/wave-editor.module.css';
 
 /** The wave editor (wave-editor.md). Loaded by its button's first press. */
@@ -168,7 +168,7 @@ class WaveEditor {
 
   private readonly graph: Plot;
   private readonly spectrum: Plot;
-  private readonly tabs = {} as Record<DrawOsc, HTMLButtonElement>;
+  private readonly tabs: SegmentedGroup<DrawOsc>;
   private readonly edges = {} as Record<DrawOsc, HTMLElement>;
   private readonly undoBtn: HTMLButtonElement;
   private readonly redoBtn: HTMLButtonElement;
@@ -183,14 +183,11 @@ class WaveEditor {
   constructor(private readonly bus: ParamBus) {
     this.win = new FloatingWindow({ title: 'Wave editor', testId: 'wave-editor', windowClass: styles.window!, onClose: () => this.settle() });
 
-    const tabs = row(segmentedStyles.root!);
-    tabs.setAttribute('role', 'tablist');
-    for (const osc of DRAW_OSCS) {
-      const b = createButton({ label: NAMES[osc], className: '', testId: `wave-tab-${osc}`, onClick: () => this.show(osc) });
-      b.setAttribute('role', 'tab');
-      this.tabs[osc] = b;
-      tabs.append(b);
-    }
+    this.tabs = new SegmentedGroup<DrawOsc>({
+      tablist: true,
+      options: DRAW_OSCS.map((osc) => ({ value: osc, label: NAMES[osc], testId: `wave-tab-${osc}` })),
+      onSelect: (osc) => this.show(osc),
+    });
 
     this.noteText.className = styles.noteText!;
     this.note.className = styles.note!;
@@ -255,7 +252,7 @@ class WaveEditor {
     );
 
     this.applyBtn = createButton({ label: 'Apply', testId: 'wave-formula-apply', onClick: () => this.applyFormula() });
-    this.win.body.append(tabs, this.note, this.graph.el, caption('Harmonics 1-15'), this.spectrum.el, edges, tools, this.formulaRow());
+    this.win.body.append(this.tabs.el, this.note, this.graph.el, caption('Harmonics 1-15'), this.spectrum.el, edges, tools, this.formulaRow());
 
     const refresh = (): void => this.refresh();
     for (const osc of DRAW_OSCS) {
@@ -444,11 +441,8 @@ class WaveEditor {
       this.points = now;
       this.bars = barsOf(now);
     }
-    for (const o of DRAW_OSCS) {
-      this.tabs[o].classList.toggle('active', o === osc);
-      this.tabs[o].setAttribute('aria-selected', String(o === osc));
-      this.edges[o].hidden = o !== osc;
-    }
+    this.tabs.set(osc);
+    for (const o of DRAW_OSCS) this.edges[o].hidden = o !== osc;
     this.undoBtn.disabled = !this.histories[osc].canUndo;
     this.redoBtn.disabled = !this.histories[osc].canRedo;
     this.copyBtn.textContent = `Copy to ${NAMES[otherOsc(osc)]}`;

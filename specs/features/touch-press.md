@@ -12,7 +12,7 @@ related:
 source:
   - src/ui/press.ts                         # onPress()
   - src/ui/components/switch.ts             # every mute, solo, on and mode switch
-  - src/ui/components/segmented.ts
+  - src/ui/components/segmented-group.ts   # every segmented row, Segmented's included
   - src/ui/components/button.ts             # createButton, the header Play included
   - src/ui/components/transport-controls.ts
   - src/ui/components/studio-transport.ts
@@ -55,7 +55,7 @@ touch-first) is why it is a rule, not a per-control patch.
   pointer is released inside the control. Each finger is tracked alone, so a
   chord held on the keyboard, a knob held by a third finger, or a second tap on
   another control changes nothing. Every control in `source:` goes through it,
-  and so does anything built from `Switch`, `Segmented` or `createButton`,
+  and so does anything built from `Switch`, `Segmented`, `SegmentedGroup` or `createButton`,
   wherever it sits — except a mute switch, which acts on press so a drop-out can
   land on the beat ([mute-hold](mute-hold.md) REQ-a-mute-acts-on-press). A `click` listener wired directly on a dialog or file-chore
   button (sampler Load / Del / Edit / Fit / Rec, the preset manager, the XY pad's

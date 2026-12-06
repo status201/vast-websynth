@@ -1,39 +1,36 @@
 import styles from '../styles/segmented.module.css';
 import type { ParamBus } from '../../state/params';
-import { onPress } from '../press';
+import { SegmentedGroup } from './segmented-group';
 
+/**
+ * A `SegmentedGroup` bound to one param (segmented-group.md): segment `i` writes
+ * `i`, and the bus — not the press — decides which segment is lit
+ * (REQ-the-caller-owns-the-value).
+ */
 export class Segmented {
   readonly el: HTMLElement;
-  private buttons: HTMLButtonElement[] = [];
+  private readonly group: SegmentedGroup<number>;
+  private readonly buttons: readonly HTMLButtonElement[];
   private unsub: () => void = () => {};
 
   constructor(bus: ParamBus, paramId: string, labels: string[], icons?: string[]) {
-    this.el = document.createElement('div');
-    this.el.className = icons ? `${styles.root!} ${styles.icons!}` : styles.root!;
-    this.el.dataset.testid = `seg-${paramId}`;
-
-    labels.forEach((label, idx) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.testid = `seg-${paramId}-${idx}`;
-      const glyph = icons?.[idx];
-      if (glyph) {
-        b.innerHTML = glyph;
-        b.classList.add('icon');
-        b.title = label;
-        b.setAttribute('aria-label', label);
-      } else {
-        b.textContent = label;
-      }
-      onPress(b, () => bus.set(paramId, idx)); // touch-press.md
-      this.el.appendChild(b);
-      this.buttons.push(b);
+    this.group = new SegmentedGroup<number>({
+      testId: `seg-${paramId}`,
+      options: labels.map((label, idx) => ({
+        value: idx, label, testId: `seg-${paramId}-${idx}`, icon: icons?.[idx] || undefined,
+      })),
+      onSelect: (idx) => {
+        bus.set(paramId, idx);
+        // A clamped or refused write must not leave the pressed segment lit.
+        this.group.set(Math.round(bus.get(paramId)));
+      },
     });
+    this.el = this.group.el;
+    // The row keeps the icon metrics when any segment was given a glyph slot.
+    if (icons) this.el.classList.add(styles.icons!);
+    this.buttons = this.group.buttons;
 
-    this.unsub = bus.subscribe(paramId, (v) => {
-      const idx = Math.round(v);
-      this.buttons.forEach((b, i) => b.classList.toggle('active', i === idx));
-    });
+    this.unsub = bus.subscribe(paramId, (v) => this.group.set(Math.round(v)));
   }
 
   /**

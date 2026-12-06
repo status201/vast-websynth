@@ -6,7 +6,7 @@ import { Knob } from './knob';
 import { FloatingWindow } from './floating-window';
 import switchStyles from '../styles/switch.module.css';
 import { createDjButton } from './button';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import styles from '../styles/song-panel.module.css';
 import { UI_ICONS } from './ui-icons';
 import { onPress } from '../press'; // touch-press.md
@@ -77,22 +77,15 @@ export function buildLiveFxControls(engine: StudioApi, opts: { testIdPrefix?: st
   stutterWrap.className = styles.stutter!;
   stutterWrap.appendChild(momentary('Stutter',
     () => engine.perf.setStutter(true), () => engine.perf.setStutter(false), `${p}-stutter`));
-  const sizes = document.createElement('div');
-  sizes.className = `${styles.stutterSize!} ${segmentedStyles.root!}`;
-  ([['1', 1], ['1/8', 2], ['1/4', 4]] as Array<[string, number]>).forEach(([lbl, n], i) => {
-    const sb = document.createElement('button');
-    sb.type = 'button';
-    sb.textContent = lbl;
-    sb.dataset.testid = `${p}-stutter-size-${n}`;
-    if (i === 1) sb.classList.add('active');
-    onPress(sb, () => {
-      engine.perf.setStutterSize(n);
-      for (const c of Array.from(sizes.children)) c.classList.remove('active');
-      sb.classList.add('active');
-    });
-    sizes.appendChild(sb);
+  const sizes = new SegmentedGroup<number>({
+    className: styles.stutterSize!,
+    options: ([['1', 1], ['1/8', 2], ['1/4', 4]] as Array<[string, number]>).map(([label, n]) => ({
+      value: n, label, testId: `${p}-stutter-size-${n}`,
+    })),
+    value: 2,
+    onSelect: (n) => engine.perf.setStutterSize(n),
   });
-  stutterWrap.appendChild(sizes);
+  stutterWrap.appendChild(sizes.el);
   controls.push(stutterWrap);
 
   controls.push(momentary('Drop', () => engine.perf.setDrop(true), () => engine.perf.setDrop(false), `${p}-drop`));

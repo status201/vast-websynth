@@ -58,4 +58,15 @@ describe('Segmented', () => {
     expect(first.querySelector('svg')).not.toBeNull();
     expect(first.getAttribute('aria-label')).toBe(WAVE_LABELS[0]);
   });
+
+  it('a write the bus clamps leaves the value the bus holds lit (segmented-group.md REQ-the-caller-owns-the-value)', () => {
+    const b = bus(); // motion.slide is 0..1
+    b.set('motion.slide', 0);
+    const seg = new Segmented(b, 'motion.slide', ['STEP', 'SLIDE', 'BEYOND']);
+    const buttons = seg.el.querySelectorAll('button');
+    (buttons[2] as HTMLButtonElement).click();
+    expect(b.get('motion.slide')).toBe(1);
+    expect(buttons[1]?.classList.contains('active')).toBe(true);
+    expect(buttons[2]?.classList.contains('active')).toBe(false);
+  });
 });

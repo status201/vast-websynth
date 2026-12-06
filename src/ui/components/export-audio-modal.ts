@@ -6,7 +6,7 @@ import type { StudioApi } from '../studio-api';
 import { FALLBACK_BARS, MAX_RUNS, type ExportFormat } from '../../audio/recorder/recorder-controller';
 import { encodeFailureText } from '../encode-failure';
 import switchStyles from '../styles/switch.module.css';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import dialogStyles from '../styles/dialog.module.css';
 import styles from '../styles/export-audio-modal.module.css';
 import { chooserNote, optionRow } from './chooser';
@@ -109,19 +109,13 @@ export function openExportAudioModal(engine: StudioApi, defaultFormat: ExportFor
   // as part of the verb ("Export as WAV"), while Runs and the tail bar describe
   // what gets rendered. Grouping it with the button it renames also stops it and
   // the Song tab's WAV/MP3 switch reading as one setting.
-  const fmtSel = document.createElement('div');
-  fmtSel.className = segmentedStyles.root!;
-  const fmtBtns: HTMLButtonElement[] = [];
-  (['wav', 'mp3'] as ExportFormat[]).forEach((f) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = f.toUpperCase();
-    b.dataset.testid = `export-audio-fmt-${f}`;
-    b.addEventListener('click', () => { fmt = f; render(); });
-    fmtBtns.push(b);
-    fmtSel.appendChild(b);
+  const fmtSel = new SegmentedGroup<ExportFormat>({
+    options: (['wav', 'mp3'] as ExportFormat[]).map((f) => ({
+      value: f, label: f.toUpperCase(), testId: `export-audio-fmt-${f}`,
+    })),
+    onSelect: (f) => { fmt = f; render(); },
   });
-  const fmtRow = optionRow('Format:', fmtSel);
+  const fmtRow = optionRow('Format:', fmtSel.el);
   fmtRow.classList.add(styles.fmtLast!);
   options.appendChild(fmtRow);
 
@@ -247,7 +241,7 @@ export function openExportAudioModal(engine: StudioApi, defaultFormat: ExportFor
   }
 
   function render(): void {
-    for (const b of fmtBtns) b.classList.toggle('active', b.dataset.testid === `export-audio-fmt-${fmt}`);
+    fmtSel.set(fmt);
     // The song's own bar, so a 7/8 export is estimated in 7/8 bars (meter.md REQ-bar-exact-capture-follows-bar-ticks).
     const seconds = totalBars() * engine.barTicks * sixteenthS;
     const runsPart = runs > 1 ? `${songBars} bars × ${runs}` : `${songBars} bars`;

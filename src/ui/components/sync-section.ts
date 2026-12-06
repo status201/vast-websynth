@@ -5,13 +5,13 @@ import { createButton } from './button';
 import { Dropdown } from './dropdown';
 import { DRUM_CHANNEL, midiInputChannel, setMidiInputChannel } from '../../state/midi-channel';
 import { showLazyLoadFailure } from './lazy-load-toast';
-import segmentedStyles from '../styles/segmented.module.css';
+import { SegmentedGroup } from './segmented-group';
 import switchStyles from '../styles/switch.module.css';
 import styles from '../styles/song-panel.module.css';
 
 /**
  * The Song panel's "Sync" section (midi-clock-sync REQ-a-sync-section-in-the-song-panel): a three-way
- * Off/Master/Slave control plus a status line. Not a bus-bound `Segmented` —
+ * Off/Master/Slave control plus a status line. A `SegmentedGroup`, not a bus-bound `Segmented` —
  * the mode is device-scoped state on the SyncController, never a param
  * (precedent: the WAV/MP3 format selector in song-panel.ts).
  */
@@ -36,22 +36,14 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   ioLabel.textContent = 'MIDI clock:';
   root.appendChild(ioLabel);
 
-  const sel = document.createElement('div');
-  sel.className = segmentedStyles.root!;
-  const btns = new Map<SyncMode, HTMLButtonElement>();
-  for (const [lbl, mode] of MODES) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = lbl;
-    b.dataset.testid = `sync-mode-${mode}`;
-    b.addEventListener('click', () => {
+  const sel = new SegmentedGroup<SyncMode>({
+    options: MODES.map(([label, mode]) => ({ value: mode, label, testId: `sync-mode-${mode}` })),
+    onSelect: (mode) => {
       sync.setMode(mode);
       paint(sync.status);
-    });
-    btns.set(mode, b);
-    sel.appendChild(b);
-  }
-  root.appendChild(sel);
+    },
+  });
+  root.appendChild(sel.el);
 
   const status = document.createElement('span');
   status.className = styles.ioLabel!;
@@ -101,9 +93,10 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
    */
   const paintMode = (s: SyncStatus): void => {
     const armed = s.mode !== 'off' && s.activeMode === 'off';
-    for (const [m, b] of btns) {
+    sel.set(s.mode);
+    for (const [, m] of MODES) {
+      const b = sel.button(m)!;
       const selected = m === s.mode;
-      b.classList.toggle('active', selected);
       b.classList.toggle('armed', selected && armed);
       if (selected && armed) b.title = 'Remembered, but inactive until something is connected';
       else b.title = TITLES[m];

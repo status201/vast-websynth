@@ -7,6 +7,7 @@ import type { UiBridge } from '../ui-bridge';
 import { createUndoButton } from '../components/undo-button';
 import { Switch } from '../components/switch';
 import { Segmented } from '../components/segmented';
+import { SegmentedGroup } from '../components/segmented-group';
 import { Dropdown } from '../components/dropdown';
 import { MotionStepPad, type MotionGesture } from '../components/motion-step-pad';
 import { showValueBubble, hideValueBubble } from '../components/value-bubble';
@@ -33,7 +34,6 @@ import {
 import panelStyles from '../styles/panel.module.css';
 import switchStyles from '../styles/switch.module.css';
 import drumStyles from '../styles/drum.module.css';
-import segmentedStyles from '../styles/segmented.module.css';
 import styles from '../styles/motion.module.css';
 import { iconLabel } from '../components/ui-icons';
 
@@ -93,26 +93,22 @@ export function buildMotionPanel(
   xyHeader.dataset.help = 'motion.xy';
   xyHeader.appendChild(xyPadLaunchButton(xyWin, 'motion-xypad'));
 
-  const viewSel = document.createElement('div');
-  viewSel.className = segmentedStyles.root!;
-  viewSel.dataset.testid = 'motion-view';
-  (['x', 'y'] as const).forEach((axis) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = axis.toUpperCase();
-    b.dataset.testid = `motion-view-${axis}`;
-    b.title = `Graph the ${axis.toUpperCase()} param across the bar`;
-    if (axis === view) b.classList.add('active');
-    b.addEventListener('click', () => {
+  const viewSel = new SegmentedGroup<'x' | 'y'>({
+    testId: 'motion-view',
+    options: (['x', 'y'] as const).map((axis) => ({
+      value: axis,
+      label: axis.toUpperCase(),
+      testId: `motion-view-${axis}`,
+      title: `Graph the ${axis.toUpperCase()} param across the bar`,
+    })),
+    value: view,
+    onSelect: (axis) => {
       view = axis;
-      for (const c of Array.from(viewSel.children)) c.classList.remove('active');
-      b.classList.add('active');
       redrawGraph();
       refreshAxes();
-    });
-    viewSel.appendChild(b);
+    },
   });
-  xyHeader.appendChild(viewSel);
+  xyHeader.appendChild(viewSel.el);
   xyHeader.appendChild(new Segmented(bus, 'motion.slide', ['STEP', 'SLIDE']).el);
   xyHeader.appendChild(laneMuteSwitch(MOTION_XY_LANE));
 
