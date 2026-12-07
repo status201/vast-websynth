@@ -50,6 +50,9 @@ const DISPLAY_TYPE = [
   // tabs beside it — colour, not face, is what tells the two apart (REQ-sans-is-content-type).
   'section-title.module.css .root',
   'tabs.module.css .tab',
+  // Each widget card's title names a tool on the panel, as
+  // a section title does (widget-area.md) — headings, not content.
+  'widget-area.module.css .title',
   'xy-pad.module.css .fieldLabel',
 ];
 

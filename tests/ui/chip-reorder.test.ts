@@ -277,3 +277,32 @@ describe('attachChipReorder', () => {
     });
   });
 });
+
+/** shortcut-dock.md REQ-edit-mode-moves-and-removes: a column-major grid decides on Y. */
+describe("axis 'y'", () => {
+  it('drops before a chip from its upper half and after it from its lower half', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const chips = Array.from({ length: 3 }, (_, i) => {
+      const el = document.createElement('div');
+      el.getBoundingClientRect = () => ({
+        x: 0, y: i * 30, left: 0, right: 28, top: i * 30, bottom: i * 30 + 28,
+        width: 28, height: 28, toJSON: () => ({}),
+      }) as DOMRect;
+      container.appendChild(el);
+      return el;
+    });
+    const reorders = vi.fn();
+    const dispose = attachChipReorder({ container, chips, axis: 'y', onReorder: reorders });
+    const drag = (to: HTMLElement, y: number) => {
+      chips[0]!.dispatchEvent(new MouseEvent('pointerdown', { clientX: 5, clientY: 5, bubbles: true, button: 0 }));
+      to.dispatchEvent(new MouseEvent('pointermove', { clientX: 5, clientY: y, bubbles: true }));
+      to.dispatchEvent(new MouseEvent('pointerup', { clientX: 5, clientY: y, bubbles: true }));
+    };
+    drag(chips[2]!, 60 + 4);  // upper half of the third: in front of it
+    expect(reorders).toHaveBeenLastCalledWith(0, 1);
+    drag(chips[2]!, 60 + 24); // lower half: after it
+    expect(reorders).toHaveBeenLastCalledWith(0, 2);
+    dispose();
+  });
+});

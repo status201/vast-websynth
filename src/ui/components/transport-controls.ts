@@ -1,8 +1,8 @@
 import type { StudioApi } from '../studio-api';
 import type { UiBridge } from '../ui-bridge';
 import { FloatingWindow } from './floating-window';
-import { createDjButton } from './button';
-import songStyles from '../styles/song-panel.module.css';
+import { createDjButton, createPopOutButton } from './button';
+import { createWindowController, windowDoor, type WindowController } from './window-controller';
 import styles from '../styles/transport-controls.module.css';
 import { UI_ICONS } from './ui-icons';
 import { effectiveLoopRange } from '../../audio/transport/transport-loop';
@@ -330,60 +330,47 @@ function transportWidthBounds(body: HTMLElement, controls: HTMLElement[]): { min
 }
 
 /**
- * The "TRANSPORT" launcher (Song panel). Doubles as the section title and opens
- * a non-modal FloatingWindow carrying the same control set as the row, so it
- * keeps working on every other tab. Built lazily and kept alive across closes,
- * exactly like the LIVE FX launcher.
+ * The TRANSPORT window: the same control set as the Song panel's row, so it keeps
+ * working on every other tab. One per app (floating-window.md
+ * REQ-one-controller-many-doors), built lazily and kept alive across closes.
  */
-export function createTransportWindowLauncher(
+export function createTransportWindowController(
   engine: StudioApi,
   bridge: UiBridge,
-): HTMLButtonElement {
-  const b = createDjButton('TRANSPORT', 'transport-open');
-  // The "opens a new window" glyph, drawn rather than typed (iconography.md).
-  // aria-hidden — the button's own aria-label carries the meaning.
-  const glyph = document.createElement('span');
-  glyph.className = songStyles.winGlyph!;
-  glyph.innerHTML = UI_ICONS.popOut;
-  glyph.setAttribute('aria-hidden', 'true');
-  b.appendChild(glyph);
-  b.setAttribute('aria-label', 'Open TRANSPORT window');
-
-  let win: FloatingWindow | null = null;
-  onPress(b, () => {
-    if (win?.isOpen) { win.close(); return; }
-    if (!win) {
-      let controls: HTMLElement[] = [];
-      const w: FloatingWindow = new FloatingWindow({
-        title: 'TRANSPORT',
-        testId: 'transport-window',
-        onClose: () => b.classList.remove('on'),
-        // REQ-the-window-width-is-resizable: automatic until dragged, and never
-        // narrower than the strip's basis or wider than the whole song.
-        resizable: {
-          direction: 'right',
-          cssVar: '--transport-w',
-          bounds: () => transportWidthBounds(w.body, controls),
-          measure: () => w.body.offsetWidth,
-          initial: readSizePref(TRANSPORT_WIDTH_KEY, TRANSPORT_W_FLOOR, TRANSPORT_W_CEIL),
-          step: 24,
-          onCommit: (px) => writeSizePref(TRANSPORT_WIDTH_KEY, px),
-          onReset: () => clearSizePref(TRANSPORT_WIDTH_KEY),
-          label: 'TRANSPORT window width',
-          title: 'Drag to resize — double-click for the automatic width',
-        },
-      });
-      win = w;
-      w.body.className += ` ${styles.window!}`;
-      controls = buildTransportControls(engine, bridge, {
-        testIdPrefix: 'transportw',
-        onStructure: () => w.refreshSize(),
-      });
-      for (const c of controls) w.body.appendChild(c);
-      bindSeekAvailability(engine, w.body);
-    }
-    win.open();
-    b.classList.add('on');
+): WindowController {
+  return createWindowController((closed) => {
+    let controls: HTMLElement[] = [];
+    const w: FloatingWindow = new FloatingWindow({
+      title: 'TRANSPORT',
+      testId: 'transport-window',
+      onClose: closed,
+      // REQ-the-window-width-is-resizable: automatic until dragged, and never
+      // narrower than the strip's basis or wider than the whole song.
+      resizable: {
+        direction: 'right',
+        cssVar: '--transport-w',
+        bounds: () => transportWidthBounds(w.body, controls),
+        measure: () => w.body.offsetWidth,
+        initial: readSizePref(TRANSPORT_WIDTH_KEY, TRANSPORT_W_FLOOR, TRANSPORT_W_CEIL),
+        step: 24,
+        onCommit: (px) => writeSizePref(TRANSPORT_WIDTH_KEY, px),
+        onReset: () => clearSizePref(TRANSPORT_WIDTH_KEY),
+        label: 'TRANSPORT window width',
+        title: 'Drag to resize — double-click for the automatic width',
+      },
+    });
+    w.body.className += ` ${styles.window!}`;
+    controls = buildTransportControls(engine, bridge, {
+      testIdPrefix: 'transportw',
+      onStructure: () => w.refreshSize(),
+    });
+    for (const c of controls) w.body.appendChild(c);
+    bindSeekAvailability(engine, w.body);
+    return w;
   });
-  return b;
+}
+
+/** The TRANSPORT launcher (Song panel) — `transport-open`, the row's section title. */
+export function transportLaunchButton(win: WindowController): HTMLButtonElement {
+  return windowDoor(win, createPopOutButton('TRANSPORT', 'transport-open'));
 }

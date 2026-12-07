@@ -1,6 +1,7 @@
 import type { ParamBus } from '../../state/params';
 import { FloatingWindow } from './floating-window';
 import { loadSurface } from './lazy-load-toast';
+import { createWindowController, type WindowController } from './window-controller';
 
 /**
  * The mod matrix window: eight rows of source → destination → depth.
@@ -15,44 +16,21 @@ import { loadSurface } from './lazy-load-toast';
  *
  * Spec: `specs/features/mod-matrix.md`.
  */
-export interface ModMatrixWindowController {
-  toggle(): Promise<void>;
-  isOpen(): boolean;
-  onChange(cb: (open: boolean) => void): () => void;
-}
+export type ModMatrixWindowController = WindowController;
 
 export function createModMatrixWindowController(bus: ParamBus): ModMatrixWindowController {
-  let win: FloatingWindow | null = null;
-  const listeners = new Set<(open: boolean) => void>();
-  const emit = (open: boolean): void => { for (const l of listeners) l(open); };
-
-  async function toggle(): Promise<void> {
-    if (!win) {
-      const m = await loadSurface('the mod matrix', () => import('./mod-matrix-table'), () => void toggle());
-      if (!m) return;
-      // A second tap during the import finds the window already built.
-      if (!win) {
-        win = new FloatingWindow({
-          title: 'Mod Matrix',
-          testId: 'mod-window',
-          onClose: () => emit(false),
-        });
-        win.body.appendChild(m.buildMatrix(bus));
-      }
-    }
-    if (win.isOpen) { win.close(); return; }
-    win.open();
-    emit(true);
-  }
-
-  return {
-    toggle,
-    isOpen(): boolean { return win?.isOpen ?? false; },
-    onChange(cb): () => void {
-      listeners.add(cb);
-      return () => { listeners.delete(cb); };
-    },
-  };
+  const ctl: WindowController = createWindowController(async (closed) => {
+    const m = await loadSurface('the mod matrix', () => import('./mod-matrix-table'), () => void ctl.toggle());
+    if (!m) return null;
+    const win = new FloatingWindow({
+      title: 'Mod Matrix',
+      testId: 'mod-window',
+      onClose: closed,
+    });
+    win.body.appendChild(m.buildMatrix(bus));
+    return win;
+  });
+  return ctl;
 }
 
 // The launcher lives in `live-fx.ts` beside `xyPadLaunchButton`, so both wear the

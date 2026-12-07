@@ -3,7 +3,7 @@
 ```yaml
 id: equalizer
 status: implemented
-version: 5
+version: 6
 owner: core
 related:
   - architecture
@@ -124,6 +124,16 @@ while bypassed, and a curve computed from bus values with no analyser and no loo
   `{ text: 'Equalizer', icon: 'sliders' }`, rendered **first** in `.bar`, with
   the caret last. The heading is white, never a tab colour, so it never reads as
   a fourth tab ([section-title](section-title.md) REQ-heading-is-white-and-inert).
+- **REQ-the-graph-loads-on-first-unfold** — The three graphs (`EqGraph`) are
+  not on the boot path: the section is folded by default, so they are imported
+  the first time a lane is shown, and built for all three lanes at once. Until
+  they land each page holds an empty box of the graph's own size and testid
+  (`eq-graph-<lane>`), and the graph builds into that box (`EqGraphOptions.host`)
+  rather than replacing it, so nothing moves when the canvas arrives and an info
+  badge anchored on the box keeps its anchor; a device that
+  left the section open loads them right after boot. The lamps, the switch, the
+  preset and the knobs never wait on it — they are built with the section
+  ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request).
 - **REQ-the-eq-tab-led-only-indicates** — The tab LED indicates and never toggles
   (`pointer-events: none`, as on the machine tabs). The switch is a `Switch` in
   the tab body (ADR-014 laws 2 and 6).
@@ -169,7 +179,11 @@ while bypassed, and a curve computed from bus values with no analyser and no loo
   The drum and sampler EQs are song-level and unaffected.
 - **REQ-the-eq-page-mirrors-the-scope-row** (v2) — The page uses the bottom row's
   grid: the controls sit in a column as wide as the wheels box, and the graph's
-  left edge lands on the scope canvas's. What keeps that exact:
+  left edge lands on the scope canvas's. Its right edge is the row's, under the
+  shortcut dock: the scope gives the dock its width
+  ([shortcut-dock](shortcut-dock.md) REQ-the-dock-sits-at-the-scope-rows-right-end),
+  and the EQ has nothing to give it to, so it draws full width rather than leave
+  a dead strip. What keeps the left edge exact:
   - one gutter, `--wheel-col`, declared on `.bottom` and read by both;
   - the column is `calc(var(--wheel-col) - 1px)`, clearing the panel border;
   - the tab shell's horizontal padding is removed for this panel through
@@ -425,6 +439,13 @@ Scenario: The section is folded on first load and remembers a choice (REQ-the-eq
   When the user unfolds it and the section is rebuilt
   Then it renders expanded
 # pinned by: tests/ui/eq-panel.test.ts, e2e/equalizer.spec.ts
+
+Scenario: The graphs load on the first unfold (REQ-the-graph-loads-on-first-unfold)
+  Given the section folded, as on a fresh device
+  Then each page holds an empty eq-graph-<lane> box and no canvas
+  When a lane's tab is pressed
+  Then all three lanes get their canvas, in that same box
+# pinned by: tests/ui/eq-panel.test.ts
 
 Scenario: The header reads EQUALIZER before the three tabs (REQ-the-eq-section-is-a-folded-tab-container)
   Given the built section

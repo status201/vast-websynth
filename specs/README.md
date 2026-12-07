@@ -445,6 +445,8 @@ specs/
     scope.md           ·  wave/spectrum live visualizer + mono/stereo split
     scope-spectrum.md  ·  the Spectrum view: log axis, peak hold, ticks, zones, hover readout
     scope-health.md    ·  the scope never stops painting: watchdog, context loss, idle sleep
+    shortcut-dock.md   ·  the customisable strip of one-tap shortcuts at the scope row's right end
+    widget-area.md     ·  the scope swapped for window contents on a dense unit grid
   recipes/             ← repeatable how-tos / playbooks
     _recipe-template.md       ·  copy this to start a new recipe
     add-a-parameter.md       ·  the 3-edit pattern for any new scalar param

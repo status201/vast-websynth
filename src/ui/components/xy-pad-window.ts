@@ -3,6 +3,7 @@ import type { XyPadStore } from '../../state/xy-pad';
 import type { EffectiveXy } from '../../state/xy-effective';
 import { FloatingWindow } from './floating-window';
 import { loadSurface } from './lazy-load-toast';
+import { createWindowController, type WindowController } from './window-controller';
 import {
   XY_PAD_SIZE_KEY, readSizePref, writeSizePref, clearSizePref,
 } from '../../state/size-pref';
@@ -22,25 +23,12 @@ const XY_PAD_SIDE_MAX = XY_PAD_SIDE_MIN * 4;
  * state to every launcher button via `onChange`. See `specs/features/xy-pad.md`
  * and `specs/features/live-fx-window.md`.
  */
-export interface XyPadWindowController {
-  /** Resolves once the window is open or closed — or the import failed and was reported. */
-  toggle(): Promise<void>;
-  isOpen(): boolean;
-  /** Subscribe to open-state changes; returns an unsubscribe. Fires on toggle. */
-  onChange(cb: (open: boolean) => void): () => void;
-}
+export type XyPadWindowController = WindowController;
 
 export function createXyPadWindowController(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): XyPadWindowController {
-  let win: FloatingWindow | null = null;
-  const listeners = new Set<(open: boolean) => void>();
-  const emit = (open: boolean): void => { for (const l of listeners) l(open); };
-
-  async function ensure(): Promise<FloatingWindow | null> {
-    if (win) return win;
-    const m = await loadSurface('the XY Pad', () => import('./xy-pad'), () => void toggle());
+  const ctl: WindowController = createWindowController(async (closed) => {
+    const m = await loadSurface('the XY Pad', () => import('./xy-pad'), () => void ctl.toggle());
     if (!m) return null;
-    // A second tap during the import finds the window already built.
-    if (win) return win;
     // Build the pad first so its gear can seed the window's title-bar slot.
     const pad = m.createXyPad(bus, xy, effective);
     const w: FloatingWindow = new FloatingWindow({
@@ -63,29 +51,12 @@ export function createXyPadWindowController(bus: ParamBus, xy: XyPadStore, effec
       // so it is the one place a live gesture can be ended. A wheel gesture
       // otherwise ends only on `pointerleave`, which a removed element never
       // fires, leaving both params swept (xy-pad.md REQ-wheel-nudges-the-dot).
-      onClose: () => { pad.endGesture(); emit(false); },
+      onClose: () => { pad.endGesture(); closed(); },
     });
-    win = w;
     w.body.insertBefore(pad.el, w.body.firstChild);
     // The assign row changes the window's height, so the room changes too.
     pad.gear.addEventListener('click', () => w.refreshSize());
     return w;
-  }
-
-  async function toggle(): Promise<void> {
-    const w = await ensure();
-    if (!w) return;
-    if (w.isOpen) { w.close(); return; } // close() -> onClose -> emit(false)
-    w.open();
-    emit(true);
-  }
-
-  return {
-    toggle,
-    isOpen(): boolean { return win?.isOpen ?? false; },
-    onChange(cb): () => void {
-      listeners.add(cb);
-      return () => { listeners.delete(cb); };
-    },
-  };
+  });
+  return ctl;
 }

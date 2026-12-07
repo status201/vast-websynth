@@ -8,6 +8,12 @@ import { onKeyChange, readKeyState } from '../key-roles';
 import { buildEqPanel } from '../panels/eq-panel';
 import { isPhone, pageScrollbarWidth } from '../viewport';
 import { buildScopePanel } from './scope-panel';
+import type { AppWindows } from './windows';
+import { storedDockCount } from '../../state/dock-boot';
+import { loadSurface } from '../components/lazy-load-toast';
+import { whenIdle } from '../../utils/idle';
+import { Song, isDemoName } from '../../state/song';
+import { Presets } from '../../state/preset';
 import bottomStyles from '../styles/bottom.module.css';
 import { audibleTimeline } from '../audible';
 
@@ -19,7 +25,8 @@ import { audibleTimeline } from '../audible';
  * setting changes live.
  */
 export function buildBottom(
-  { engine, bus, bridge }: Pick<ShellDeps, 'engine' | 'bus' | 'bridge'>,
+  { engine, bus, bridge, xy }: Pick<ShellDeps, 'engine' | 'bus' | 'bridge' | 'xy'>,
+  windows: AppWindows,
 ): { el: HTMLElement; scope: Scope; scopeResize: ResizeHandle } {
   const bottom = document.createElement('div');
   bottom.className = bottomStyles.bottom!;
@@ -34,8 +41,29 @@ export function buildBottom(
   wheels.appendChild(new Strip({ bus, paramId: 'master.modWheel', label: 'MOD' }).el);
   top.appendChild(wheels);
 
-  const scopePanel = buildScopePanel(engine, bottom);
+  const scopePanel = buildScopePanel(engine, bottom, { row: top, bus, bridge, xy, effectiveXy: windows.xyAxes });
   top.appendChild(scopePanel.el);
+
+  // The shortcut dock, the row's third column (shortcut-dock.md
+  // REQ-the-dock-sits-at-the-scope-rows-right-end). Its width comes out of the scope.
+  // It loads after the first paint; meanwhile its column holds the stored layout's
+  // width, so the scope does not shift when the tiles land.
+  const dockHost = document.createElement('div');
+  dockHost.className = bottomStyles.dock!;
+  dockHost.style.setProperty('--dock-cols', String(Math.max(1, Math.ceil(storedDockCount() / 3))));
+  top.appendChild(dockHost);
+  const mountDock = async (): Promise<void> => {
+    const m = await loadSurface('the shortcuts', () => import('../components/dock'), () => void mountDock());
+    if (!m || dockHost.firstChild) return;
+    const dock = m.createDock({
+      bus, engine, bridge, windows,
+      songExists: (name) => Song.hasSlot(name) || isDemoName(name),
+      soundExists: (name) => Presets.list().includes(name),
+    });
+    dockHost.appendChild(dock.el);
+    dockHost.classList.add(bottomStyles.dockReady!);
+  };
+  whenIdle(() => void mountDock());
 
   bottom.appendChild(top);
 

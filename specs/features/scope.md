@@ -3,7 +3,7 @@
 ```yaml
 id: scope
 status: implemented
-version: 22
+version: 23
 owner: status201
 related:
   - architecture
@@ -13,6 +13,8 @@ related:
   - audio-lifecycle
   - scope-health                      # never stop painting: the watchdog, context loss, sleep
   - scope-spectrum                    # the Spectrum view: log axis, peak hold, zones, hover
+  - widget-area                       # the Widgets toggle swaps the panel for the widgets
+  - shortcut-dock                     # the row's third column, taken from the scope's width
 source:
   - src/ui/components/scope.ts
   - src/ui/components/scope-math.ts   # the pure half: regions, axes, peak hold, ticks, zones (re-exported by scope.ts)
@@ -93,9 +95,9 @@ The rest of the design follows from what each view is for:
   px), **not** the top-left: the two corner overlay buttons — Mono/Stereo (`top:
   8px; left: 8px`) and Wave/Spectrum (`top: 8px; right: 8px`) — sit flush with
   the canvas corners inside the 8 px-padded `.scopeWrap`, so a top-anchored `L`
-  is completely hidden behind the Mono/Stereo button. The bottom edge is the
-  only quadrant free of overlay chrome in **both** stereo layouts (side-by-side
-  and stacked). This is the same dodge the peak-dB readout already makes by
+  is completely hidden behind the Mono/Stereo button. The bottom-left corner is
+  the only one free of overlay chrome in **both** stereo layouts (side-by-side
+  and stacked) — the bottom-right holds the Widgets toggle, and Zones beside it. This is the same dodge the peak-dB readout already makes by
   centring horizontally.
 - **REQ-a-channels-toggle-button** — A second toggle button
   (`data-testid="scope-channels-toggle"`) sits in the scope panel, labelled

@@ -1,15 +1,12 @@
 import type { ParamBus } from '../../state/params';
 import type { StudioApi } from '../studio-api';
-import type { XyPadWindowController } from './xy-pad-window';
-import type { ModMatrixWindowController } from './mod-matrix-window';
+import { createWindowController, windowDoor, type WindowController } from './window-controller';
 import { Knob } from './knob';
 import { FloatingWindow } from './floating-window';
 import switchStyles from '../styles/switch.module.css';
-import { createDjButton } from './button';
+import { createDjButton, createPopOutButton } from './button';
 import { SegmentedGroup } from './segmented-group';
 import styles from '../styles/song-panel.module.css';
-import { UI_ICONS } from './ui-icons';
-import { onPress } from '../press'; // touch-press.md
 
 /**
  * The live "DJ" FX controls (Fill, Stutter + bar size, Drop, Tape Stop) shared by
@@ -99,51 +96,38 @@ export function buildLiveFxControls(engine: StudioApi, opts: { testIdPrefix?: st
  * buttons (Song panel + LIVE FX window) share one controller, so they toggle a
  * single window and all reflect its open state (`.on`).
  */
-export function xyPadLaunchButton(win: XyPadWindowController, testId: string): HTMLButtonElement {
-  const b = createDjButton('XY Pad', testId);
-  onPress(b, () => void win.toggle());
-  win.onChange((open) => b.classList.toggle('on', open));
-  return b;
+export function xyPadLaunchButton(win: WindowController, testId: string): HTMLButtonElement {
+  return windowDoor(win, createDjButton('XY Pad', testId));
 }
 
 /**
- * The "LIVE FX" launcher button (Song panel). Toggles a non-modal FloatingWindow
- * that surfaces the DJ controls (so they're usable off the Song tab): a DJ Filter
- * knob, the shared momentary controls, and an XY Pad launcher (sharing `xyWin`).
- * The window is built lazily and kept alive across closes.
+ * The LIVE FX window: the DJ controls usable off the Song tab — a DJ Filter knob,
+ * the shared momentary controls, and an XY Pad launcher (sharing `xyWin`). One per
+ * app (floating-window.md REQ-one-controller-many-doors), built lazily and kept
+ * alive across closes.
  */
-export function createLiveFxWindowLauncher(
+export function createLiveFxWindowController(
   engine: StudioApi,
   bus: ParamBus,
-  xyWin: XyPadWindowController,
-): HTMLButtonElement {
-  const b = createDjButton('LIVE FX', 'livefx-open');
-  // The "opens a new window" glyph, drawn rather than typed (iconography.md).
-  // aria-hidden — the button's own aria-label carries the meaning.
-  const glyph = document.createElement('span');
-  glyph.className = styles.winGlyph!;
-  glyph.innerHTML = UI_ICONS.popOut;
-  glyph.setAttribute('aria-hidden', 'true');
-  b.appendChild(glyph);
-  b.setAttribute('aria-label', 'Open LIVE FX window');
-  let win: FloatingWindow | null = null;
-  onPress(b, () => {
-    if (win?.isOpen) { win.close(); return; }
-    if (!win) {
-      win = new FloatingWindow({
-        title: 'LIVE FX',
-        testId: 'livefx-window',
-        onClose: () => b.classList.remove('on'),
-      });
-      win.body.className += ` ${styles.djFxWindow!}`;
-      win.body.appendChild(new Knob({ bus, paramId: 'fx.djfilter', label: 'DJ FLT' }).el);
-      for (const c of buildLiveFxControls(engine, { testIdPrefix: 'livefx' })) win.body.appendChild(c);
-      win.body.appendChild(xyPadLaunchButton(xyWin, 'livefx-xypad'));
-    }
-    win.open();
-    b.classList.add('on');
+  xyWin: WindowController,
+): WindowController {
+  return createWindowController((closed) => {
+    const win = new FloatingWindow({
+      title: 'LIVE FX',
+      testId: 'livefx-window',
+      onClose: closed,
+    });
+    win.body.className += ` ${styles.djFxWindow!}`;
+    win.body.appendChild(new Knob({ bus, paramId: 'fx.djfilter', label: 'DJ FLT' }).el);
+    for (const c of buildLiveFxControls(engine, { testIdPrefix: 'livefx' })) win.body.appendChild(c);
+    win.body.appendChild(xyPadLaunchButton(xyWin, 'livefx-xypad'));
+    return win;
   });
-  return b;
+}
+
+/** The LIVE FX launcher (Song panel) — `livefx-open`, the row's section title. */
+export function liveFxLaunchButton(win: WindowController): HTMLButtonElement {
+  return windowDoor(win, createPopOutButton('LIVE FX', 'livefx-open'));
 }
 
 /**
@@ -157,11 +141,9 @@ export function createLiveFxWindowLauncher(
  * assignment saves with the song.
  */
 export function modMatrixLaunchButton(
-  win: ModMatrixWindowController, testId: string,
+  win: WindowController, testId: string,
 ): HTMLButtonElement {
   const b = createDjButton('MOD', testId);
   b.title = 'Modulation matrix';
-  onPress(b, () => void win.toggle());
-  win.onChange((open) => b.classList.toggle('on', open));
-  return b;
+  return windowDoor(win, b);
 }

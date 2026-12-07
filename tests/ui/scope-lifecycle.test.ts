@@ -612,3 +612,62 @@ describe('Scope lost-context detection (v16, REQ-scope-detection-is-free-or-it-d
     scope.destroy();
   });
 });
+
+/** scope-health.md REQ-a-paused-scope-is-not-a-stalled-one; widget-area.md REQ-a-hidden-scope-does-not-paint. */
+describe('Scope paused behind the widgets', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'], now: 10_000 });
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('queues no frame, and neither the watchdog nor a control revives it', () => {
+    const frames = frameScheduler();
+    const { scope } = mountScope();
+    expect(frames.queued).toBe(1);
+
+    scope.setPaused(true);
+    expect(frames.queued).toBe(0);
+    vi.advanceTimersByTime(SCOPE_STALL_MS + SCOPE_WATCHDOG_MS * 5);
+    scope.setMode('spectrum');          // a mutator is a recovery path — not for a paused panel
+    setHidden(false);                   // nor is becoming visible
+    expect(frames.queued).toBe(0);
+    expect(scope.health.restarts).toBe(0);
+    expect(scope.health.paused).toBe(true);
+
+    scope.setPaused(false);
+    expect(frames.queued).toBe(1);
+    expect(scope.health.paused).toBe(false);
+    scope.destroy();
+  });
+
+  it('a context lost while paused is waited for, not drawn into (REQ-canvas-context-loss-is-survivable, regression)', () => {
+    const frames = frameScheduler();
+    const { scope } = mountScope();
+    scope.setPaused(true);
+    scope.el.dispatchEvent(new Event('contextlost', { cancelable: true }));
+
+    // Back to the scope inside the restore window: stay stopped for contextrestored.
+    vi.advanceTimersByTime(CONTEXT_RESTORE_MS / 2);
+    scope.setPaused(false);
+    expect(frames.queued).toBe(0);
+    scope.el.dispatchEvent(new Event('contextrestored'));
+    expect(frames.queued).toBe(1);
+    scope.destroy();
+  });
+
+  it('a context that died while paused is rebuilt on the way back', () => {
+    const frames = frameScheduler();
+    const { scope } = mountScope();
+    scope.setPaused(true);
+    const before = scope.el;
+    scope.el.dispatchEvent(new Event('contextlost', { cancelable: true }));
+    vi.advanceTimersByTime(CONTEXT_RESTORE_MS + SCOPE_WATCHDOG_MS); // the watchdog stays out of a paused panel
+    expect(scope.health.rebuilds).toBe(0);
+
+    scope.setPaused(false);
+    expect(scope.health.rebuilds).toBe(1);
+    expect(scope.el).not.toBe(before);
+    expect(frames.queued).toBe(1);
+    scope.destroy();
+  });
+});

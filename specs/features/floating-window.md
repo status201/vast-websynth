@@ -3,7 +3,7 @@
 ```yaml
 id: floating-window
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - architecture
@@ -11,9 +11,12 @@ related:
   - record-window     # REQ-a-window-may-veto-its-close's first and only user
   - ../recipes/add-a-floating-window.md
   - resize-handle     # REQ-a-window-may-be-resizable's grip
+  - shortcut-dock     # a door onto every shared window (REQ-one-controller-many-doors)
 source:
   - src/ui/components/floating-window.ts
   - src/ui/styles/floating-window.module.css
+  - src/ui/components/window-controller.ts   # REQ-one-controller-many-doors
+  - src/ui/shell/windows.ts                  # the four shared windows, built once per app
 ```
 
 ## Background / Why
@@ -150,6 +153,23 @@ matrix) reuse it.
   Each sits at the window's outer edge with nothing else hittable beside it, so a
   loose touch lands on the grip or on inert window chrome, never on another
   control. That is the scope grip's deviation, for the same reason.
+- **REQ-one-controller-many-doors** (v8) — **A window that more than one
+  button opens is owned by a `WindowController`, never by a button.**
+  `createWindowController(build)` builds the window on the first `toggle()` and
+  keeps it alive across closes (REQ-floating-window-reopens). Every door calls the
+  same `toggle()` and lights itself from `onChange`, so two doors can never open
+  two copies, and a door added later (a [shortcut](shortcut-dock.md)) gets the
+  open state without the others knowing it exists.
+  - `build(closed)` returns the window, `null` (the build failed and was
+    reported), or a promise of either, for a window whose content is a lazy
+    `import()`. It wires `closed` into the window's `onClose`, so every close —
+    the ✕, a door, a vetoed-then-confirmed close — reports `false` exactly once.
+  - A synchronous build opens on the same tick as the press. A second `toggle()`
+    while an async build is pending waits for that build rather than starting a
+    second one; it then toggles the window the first call opened.
+  - The four shared windows — TRANSPORT, LIVE FX, XY Pad, MOD — are built once
+    per app, in `src/ui/shell/windows.ts`, and handed to every region that has a
+    door onto one.
 
 ## Technical design
 
@@ -192,6 +212,20 @@ FloatingWindowResize:
   title: string                       # names the gesture
 
 FloatingWindow.refreshSize(): void    # re-check the bounds after the content's size changed
+
+WindowController:   # src/ui/components/window-controller.ts (REQ-one-controller-many-doors)
+  toggle(): Promise<void>             # builds on first call; opens or closes; resolves once settled
+  isOpen(): boolean
+  onChange(cb: (open: boolean) => void): () => void   # returns unsubscribe
+createWindowController(
+  build: (closed: () => void) => FloatingWindow | null | Promise<FloatingWindow | null>,
+): WindowController
+windowDoor(win: WindowController, button: HTMLButtonElement): HTMLButtonElement
+  # wires a button as a door: onPress -> toggle(), `.on` mirrors onChange
+
+AppWindows:         # src/ui/shell/windows.ts — one controller per shared window, per app
+  transport / liveFx / xyPad / mod: WindowController
+  xyAxes: EffectiveXy  # the pad's effective axes, shared by the XY Pad window and widget
 ```
 
 ### Layer touchpoints & ordering
@@ -341,6 +375,20 @@ Scenario: A resizable window carries a grip; a plain one does not (REQ-a-window-
   Then its grip is hidden, and restoring shows it
 # pinned by: tests/ui/floating-window.test.ts
 
+Scenario: Two doors share one window (REQ-one-controller-many-doors)
+  Given a WindowController and two buttons wired as its doors
+  When the first is pressed
+  Then exactly one window is open and both buttons carry `.on`
+  When the window's ✕ is clicked
+  Then neither button carries `.on`
+# pinned by: tests/ui/window-controller.test.ts
+
+Scenario: A toggle during a pending lazy build builds once (REQ-one-controller-many-doors, edge)
+  Given a WindowController whose build resolves after a delay
+  When toggle() is called twice before it resolves
+  Then build ran once, and the window ends closed (opened by the first, closed by the second)
+# pinned by: tests/ui/window-controller.test.ts
+
 Scenario: The viewport caps the size where the window stands (REQ-a-window-may-be-resizable)
   Given a resizable window at left 600 in a 1000 px viewport, its content 300 px wide inside 24 px of chrome
   And the consumer's bounds allow up to 900 px
@@ -351,6 +399,6 @@ Scenario: The viewport caps the size where the window stands (REQ-a-window-may-b
 
 ## Tests & verification
 
-- Unit: `tests/ui/floating-window.test.ts` — `npm test`
+- Unit: `tests/ui/floating-window.test.ts`, `tests/ui/window-controller.test.ts` — `npm test`
 - E2E (via the XY Pad and TRANSPORT): `e2e/xy-pad.spec.ts`, `e2e/transport-window.spec.ts` — `npm run e2e`
 - Typecheck: `npm run typecheck`

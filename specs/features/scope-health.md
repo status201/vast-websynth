@@ -3,7 +3,7 @@
 ```yaml
 id: scope-health
 status: implemented
-version: 1
+version: 2
 owner: status201
 related:
   - scope                             # the component this keeps alive
@@ -171,6 +171,17 @@ sleeping loop is not a stall.
   the play button's composited attract pulse, 60 style recalcs a second that the
   pulse alone never needs ([runtime-performance](runtime-performance.md)).
 
+- **REQ-a-paused-scope-is-not-a-stalled-one** — `Scope.setPaused(true)` stops the
+  loop and the wake poll for as long as the panel is swapped out for the widgets
+  ([widget-area](widget-area.md) REQ-a-hidden-scope-does-not-paint). It is the
+  hidden-tab rule for a visible page: the watchdog and `ensureLive` return at once,
+  nothing restarts the loop (`start()` itself refuses while paused), and `health`
+  reports `paused`, which the Debug row prints instead of a stall.
+  `setPaused(false)` re-measures and starts, as becoming visible does — unless
+  the context was lost meanwhile: a dead one is rebuilt, and one still inside its
+  restore window stays stopped for `contextrestored`, exactly as `ensureLive`
+  treats it (REQ-canvas-context-loss-is-survivable).
+
 ## Technical design
 
 ### Contract / public interface
@@ -187,6 +198,7 @@ const REBUILD_MIN_GAP_MS = 5000;   // one canvas rebuild per this, so a dead GPU
 const SCOPE_SLEEP_AFTER_MS = 500;  // quiet frames for this long => asleep (REQ-a-scope-with-nothing-to-show-sleeps)
 const SCOPE_WAKE_POLL_MS = 50;     // a sleeping scope's analyser read: its only work
 interface ScopeHealth {
+  paused: boolean;   // REQ-a-paused-scope-is-not-a-stalled-one
   asleep: boolean; drawing: boolean; frameAgeMs: number; paintAgeMs: number;
   hasBox: boolean; contextLost: boolean;
   restarts: number; rebuilds: number; losses: number;

@@ -29,6 +29,12 @@ function build() {
 const q = (root: HTMLElement, id: string) =>
   root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
+/** Unfold on the seq lane and let the graphs' import land (REQ-the-graph-loads-on-first-unfold). */
+async function unfoldGraphs(panel: { el: HTMLElement }): Promise<void> {
+  q(panel.el, 'tab-eq-seq')!.click();
+  for (let i = 0; i < 20 && !q(panel.el, 'eq-canvas-seq'); i++) await new Promise((r) => setTimeout(r, 0));
+}
+
 /** The lamp inside a tab button — the span `setIndicator` writes `data-state` on. */
 function lamp(root: HTMLElement, tabId: string): HTMLElement {
   const btn = q(root, `tab-${tabId}`)!;
@@ -147,8 +153,9 @@ describe('testid namespace (REQ-eq-tab-ids-are-namespaced)', () => {
     }
   });
 
-  it('mints one graph, preset and reset per lane', () => {
+  it('mints one graph, preset and reset per lane', async () => {
     const { panel } = build();
+    await unfoldGraphs(panel);
     for (const lane of ['seq', 'drums', 'sampler']) {
       expect(q(panel.el, `eq-canvas-${lane}`), lane).not.toBeNull();
       expect(q(panel.el, `eq-preset-${lane}`), lane).not.toBeNull();
@@ -267,7 +274,7 @@ describe('the page mirrors the scope row (REQ-the-eq-page-mirrors-the-scope-row)
     // screenshot review catches.
     expect(bottom).toContain('--wheel-col: 120px;');
     expect(decl(bottom, '.bottomTop', 'grid-template-columns'))
-      .toBe('var(--wheel-col) 1fr');
+      .toMatch(/^var\(--wheel-col\) /); // the dock's column follows the scope's (shortcut-dock.md)
 
     const eqCols = decl(eqCss, '.page', 'grid-template-columns');
     expect(eqCols).toContain('var(--wheel-col)');
@@ -312,8 +319,9 @@ describe('the control column fits the height the scope can shrink to (REQ-the-eq
     expect(knob.style.getPropertyValue('--knob-size')).toBe('28px');
   });
 
-  it('puts ON and RESET on one row, above the preset and the knobs', () => {
+  it('puts ON and RESET on one row, above the preset and the knobs', async () => {
     const { panel } = build();
+    await unfoldGraphs(panel);
     const page = q(panel.el, 'panel-eq-seq')!.firstElementChild!;
     expect(page.children).toHaveLength(2); // controls | graph
     const controls = page.firstElementChild!;
@@ -324,6 +332,34 @@ describe('the control column fits the height the scope can shrink to (REQ-the-eq
     expect(knobs!.children).toHaveLength(3);
     // …and the graph is the grid's second cell, not nested in the controls.
     expect(page.lastElementChild!.contains(q(panel.el, 'eq-canvas-seq')!)).toBe(true);
+  });
+});
+
+describe('the graphs load on the first unfold (REQ-the-graph-loads-on-first-unfold)', () => {
+  it('holds an empty box under the graph testid until a lane is shown, then fills all three', async () => {
+    const { panel } = build();
+    expect(panel.el.classList.contains('collapsed')).toBe(true);
+    for (const lane of ['seq', 'drums', 'sampler']) {
+      expect(q(panel.el, `eq-graph-${lane}`), lane).not.toBeNull();
+      expect(q(panel.el, `eq-canvas-${lane}`), lane).toBeNull();
+    }
+    await new Promise((r) => setTimeout(r, 0));
+    expect(q(panel.el, 'eq-canvas-seq'), 'folded: nothing loads').toBeNull();
+
+    await unfoldGraphs(panel);
+    for (const lane of ['seq', 'drums', 'sampler']) {
+      const box = q(panel.el, `eq-graph-${lane}`)!;
+      expect(box.contains(q(panel.el, `eq-canvas-${lane}`)), lane).toBe(true);
+    }
+    panel.destroy();
+  });
+
+  it('builds nothing once destroyed, even if the import lands after', async () => {
+    const { panel } = build();
+    q(panel.el, 'tab-eq-seq')!.click();
+    panel.destroy();
+    for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(q(panel.el, 'eq-canvas-seq')).toBeNull();
   });
 });
 

@@ -12,7 +12,8 @@ related:
   - add-a-modal-dialog
 source:
   - src/ui/components/floating-window.ts
-  - src/ui/components/transport-controls.ts   # createTransportWindowLauncher (worked instance)
+  - src/ui/components/transport-controls.ts   # createTransportWindowController (worked instance)
+  - src/ui/components/window-controller.ts   # createWindowController + windowDoor
   - src/ui/components/xy-pad-window.ts        # a window shared by three launchers (perf-xypad, livefx-xypad, motion-xypad)
 ```
 
@@ -21,8 +22,9 @@ A repeatable **playbook**, not a feature. `FloatingWindow`
 window: use it whenever a tool must hover over the synth while the instrument
 underneath stays fully interactive. The launcher ceremony (a toggle button that
 lazily builds the window and holds it alive across closes) is the same every
-time. The concrete worked instance is the TRANSPORT launcher
-(`createTransportWindowLauncher` in `src/ui/components/transport-controls.ts`); see
+time, so it is one helper: `createWindowController` owns the window and any
+number of buttons are its doors. The concrete worked instance is TRANSPORT
+(`createTransportWindowController` in `src/ui/components/transport-controls.ts`); see
 [`floating-window`](../features/floating-window.md).
 
 ## Background / Why
@@ -42,34 +44,36 @@ Follow [add-a-ui-component](add-a-ui-component.md): a factory/class exposing an
 `el` (and a `destroy()` if it subscribes to the bus). This is the content that
 goes *inside* the window; it knows nothing about the window.
 
-### 2. Add a launcher toggle — beside the component, or in `src/ui/panels/<panel>.ts`
+### 2. Give it a controller and a door — beside the component
 
-Model it on `createTransportWindowLauncher`. Build the window lazily on first
-open and keep the instance so its live state survives close→open:
+Model it on `createTransportWindowController`. `createWindowController` builds the
+window lazily on first open and keeps the instance so its live state survives
+close→open; `windowDoor` turns any button into a door onto it
+([floating-window](../features/floating-window.md) REQ-one-controller-many-doors):
 
 ```ts
-function buildToolLauncher(bus: ParamBus, store: ToolStore): HTMLButtonElement {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = 'Tool';
-  b.dataset.testid = 'perf-tool';            // stable testid
-  let win: FloatingWindow | null = null;
-  onPress(b, () => {   // src/ui/press.ts: answers while a chord is held
-    if (win?.isOpen) { win.close(); return; }
-    if (!win) {
-      win = new FloatingWindow({
-        title: 'Tool',
-        testId: 'tool-window',
-        onClose: () => b.classList.remove('on'),   // reflect closed state
-      });
-      win.body.appendChild(createTool(bus, store).el);
-    }
-    win.open();
-    b.classList.add('on');
+export function createToolWindowController(bus: ParamBus, store: ToolStore): WindowController {
+  return createWindowController((closed) => {
+    const win = new FloatingWindow({ title: 'Tool', testId: 'tool-window', onClose: closed });
+    win.body.appendChild(createTool(bus, store).el);
+    return win;
   });
-  return b;
 }
+// a door — as many as you like, all on the one window:
+windowDoor(win, createDjButton('Tool', 'perf-tool'));
 ```
+
+Build the controller once per app, in `src/ui/shell/windows.ts`, and hand it to
+every region with a door — the [shortcut dock](../features/shortcut-dock.md) is
+one, if the window belongs in its catalogue. A window whose content is a lazy
+`import()` returns a promise from `build` (`createModMatrixWindowController`).
+
+**Optional — a widget too.** If the tool is worth keeping on screen, add it to the
+[widget area](../features/widget-area.md)'s catalogue (`WIDGET_SIZES`,
+`WIDGET_TITLES`, the content switch in `widget-area.ts`). Give your builder a
+`testIdPrefix` option, as `createXyPad` and `buildMatrix` have, so the widget and
+the open window never mint the same testid, and size it in units from what its one
+row of controls needs (REQ-the-widget-catalogue).
 
 **Optional — a title-bar control (`leading`).** To put a caller-owned button in
 the **top-left of the title bar** (e.g. a settings/gear toggle), have the tool
@@ -78,10 +82,10 @@ component expose that element and pass it as `leading`. Build the content
 
 ```ts
 const tool = createTool(bus, store);          // exposes { el, gear, destroy }
-win = new FloatingWindow({
+const win = new FloatingWindow({
   title: 'Tool', testId: 'tool-window',
   leading: tool.gear,                         // inserted before the title
-  onClose: () => b.classList.remove('on'),
+  onClose: closed,
 });
 win.body.appendChild(tool.el);
 ```
@@ -101,14 +105,6 @@ Call `win.refreshSize()` when your content's size changes. Worked instances: the
 TRANSPORT window's right edge (`transport-controls.ts`) and the XY Pad's corner
 (`xy-pad-window.ts`) — [floating-window](../features/floating-window.md)
 REQ-a-window-may-be-resizable, [resize-handle](../features/resize-handle.md).
-
-**Optional — more than one launcher.** When two buttons must open the *same*
-window (the XY Pad is launched from the Song panel and from inside LIVE FX), move
-the lazy build into a small controller with `toggle()` / `isOpen()` /
-`onChange()` and give each button a thin view onto it, so every launcher reflects
-the one window's state: `createXyPadWindowController`
-(`src/ui/components/xy-pad-window.ts`) and `xyPadLaunchButton`
-(`src/ui/components/live-fx.ts`).
 
 ### 3. Verify
 

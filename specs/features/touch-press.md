@@ -17,7 +17,13 @@ source:
   - src/ui/components/transport-controls.ts
   - src/ui/components/studio-transport.ts
   - src/ui/components/bank-bar.ts
-  - src/ui/components/live-fx.ts            # stutter size and the launchers
+  - src/ui/components/window-controller.ts  # every window launcher's door (windowDoor)
+  - src/ui/components/dock.ts               # the shortcut tiles and the dock's header
+  - src/ui/components/tile-board.ts         # a tile's remove badge
+  - src/ui/components/dock-picker.ts        # the Add dialog's rows, Reset and Done
+  - src/ui/components/widget-area.ts        # the widgets' + / edit and the Play widget
+  - src/ui/shell/scope-panel.ts             # the Widgets toggle
+  - src/ui/panels/song-panel.ts             # Load, the path a song shortcut shares
   - src/ui/components/chain-toggle.ts
   - src/ui/components/chain-lane.ts
   - src/ui/components/tabs.ts

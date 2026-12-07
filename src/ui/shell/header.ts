@@ -193,6 +193,9 @@ function buildPresetGroup(
     restoreDisplay: () => showDisplay(),
   });
   dropdown.onChange((name) => void pickPreset(name));
+  // A sound shortcut on the dock picks through the same picker, so the selector
+  // follows it (shortcut-dock.md REQ-the-catalogue).
+  bridge.pickPreset = (name) => void pickPreset(name);
 
   const managerOptions: PresetManagerOptions = {
     bus,

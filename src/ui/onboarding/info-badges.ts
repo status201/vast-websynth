@@ -175,6 +175,8 @@ const ANCHORS: Anchor[] = [
   { topic: 'transpose', find: () => byTestId('strip-keyboard.transpose') },
   { topic: 'modWheel', find: () => byTestId('strip-master.modWheel') },
   { topic: 'scope', find: () => byTestId('scope-toggle') },
+  // The shortcut dock (shortcut-dock.md REQ-the-dock-carries-a-help-badge).
+  { topic: 'dock', find: () => byTestId('dock') },
   // Tempo "sweet spots" — delay times (ms) + LFO/phaser/wah rates (Hz). The
   // drum/sampler ones sit on their tabs and stay hidden until that panel lays
   // out (same reflow path as the Song per-button badges above).

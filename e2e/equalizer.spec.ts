@@ -43,6 +43,8 @@ async function openLane(page: Page, lane: 'seq' | 'drums' | 'sampler'): Promise<
   }
   await page.getByTestId(`tab-eq-${lane}`).click();
   await expect(page.getByTestId(`panel-eq-${lane}`)).toBeVisible();
+  // The graphs load on the first unfold (REQ-the-graph-loads-on-first-unfold).
+  await expect(page.getByTestId(`eq-canvas-${lane}`)).toBeVisible();
 }
 
 test.describe('EQUALIZER section', () => {
@@ -241,7 +243,16 @@ test.describe('EQUALIZER section', () => {
     // section and the scope does not.
     expect(Math.abs(eq.x - scope.x), `eq ${eq.x} vs scope ${scope.x}`)
       .toBeLessThanOrEqual(1);
-    expect(Math.abs(eq.width - scope.width), `eq ${eq.width} vs scope ${scope.width}`)
+    // The right edge is the row's, under the shortcut dock: the scope gives the
+    // dock its width, the EQ has nothing to give it to.
+    // Measured as the scope's own inset: its canvas sits that far inside its panel.
+    const dock = (await page.getByTestId('dock').boundingBox())!;
+    const inset = await page.evaluate(() => {
+      const c = document.querySelector('[data-testid="scope-canvas"]')!;
+      return c.parentElement!.getBoundingClientRect().right - c.getBoundingClientRect().right;
+    });
+    const rowRight = dock.x + dock.width - inset;
+    expect(Math.abs(eq.x + eq.width - rowRight), `eq right ${eq.x + eq.width} vs row right ${rowRight}`)
       .toBeLessThanOrEqual(2);
   });
 

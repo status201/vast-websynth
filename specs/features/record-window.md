@@ -39,8 +39,8 @@ REQ-capture-is-a-five-phase-machine.
 
 ## Requirements
 
-- **REQ-record-window-is-a-floating-window** — Built like its siblings, following
-  `createTransportWindowLauncher` ([transport-window](transport-window.md)
+- **REQ-record-window-is-a-floating-window** — Built like its siblings
+  ([transport-window](transport-window.md)
   REQ-transport-is-a-floating-window). One `FloatingWindow` is built lazily and
   kept across closes. The launcher toggles it, drops its `.on` in `onClose`, and
   carries the `popOut` icon ([iconography](iconography.md)) and an `aria-label`.

@@ -79,6 +79,12 @@ export interface EqGraphOptions {
   lane: string;
   /** The real context rate — the response of a digital filter depends on it. */
   sampleRate: number;
+  /**
+   * The box to build into, when the page made it before this module loaded
+   * (equalizer.md REQ-the-graph-loads-on-first-unfold): the same element stays
+   * the graph, so nothing that found it — an info badge — loses it.
+   */
+  host?: HTMLElement;
 }
 
 export class EqGraph {
@@ -126,7 +132,7 @@ export class EqGraph {
     this.prefix = opts.prefix;
     this.sampleRate = opts.sampleRate;
 
-    this.el = document.createElement('div');
+    this.el = opts.host ?? document.createElement('div');
     this.el.className = styles.graphWrap!;
     this.el.dataset.testid = `eq-graph-${opts.lane}`;
 

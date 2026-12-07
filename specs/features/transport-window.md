@@ -3,7 +3,7 @@
 ```yaml
 id: transport-window
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - transport
@@ -54,7 +54,9 @@ show the state ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 5).
 - **REQ-transport-is-a-floating-window** — **TRANSPORT floating window.** A
   launcher (`transport-open`) toggles a `FloatingWindow` titled **TRANSPORT**
   (`testId: transport-window`), built lazily on first open and kept alive across
-  closes. Contents in order: Play/Pause, ⏮ return-to-start, the `bar.step`
+  closes. The window is owned by `createTransportWindowController`, one per app
+  ([floating-window](floating-window.md) REQ-one-controller-many-doors), so the
+  launcher and a [shortcut](shortcut-dock.md) toggle the same window. Contents in order: Play/Pause, ⏮ return-to-start, the `bar.step`
   readout, Loop, Follow, the bar scrubber. It takes no `ParamBus` — **neither surface
   mints a second `transport.bpm` or `transport.swing` knob** (see *Background*);
   the header's are the only ones.
@@ -243,8 +245,10 @@ buildTransportControls(engine, bridge, opts?): HTMLElement[]
   # default-prefixed instance would mint a duplicate of it.
   # NO ParamBus: it owns no params, so it cannot duplicate a header knob (REQ-transport-is-a-floating-window).
 
-createTransportWindowLauncher(engine, bridge): HTMLButtonElement
-  # the `transport-open` toggle; owns the TRANSPORT FloatingWindow lazily
+createTransportWindowController(engine, bridge): WindowController
+  # owns the TRANSPORT FloatingWindow lazily (floating-window.md REQ-one-controller-many-doors)
+transportLaunchButton(win: WindowController): HTMLButtonElement
+  # the `transport-open` door; `.on` while the window is open
 
 Arrangement:                                  # src/audio/transport/arrangement.ts
   songBars(): number          # longest ENABLED lane length, all four lanes; 0 when
@@ -255,7 +259,7 @@ Arrangement:                                  # src/audio/transport/arrangement.
 ### Layer touchpoints & ordering
 
 ```yaml
-song-panel: transport row = createTransportWindowLauncher(engine, bridge)
+song-panel: transport row = transportLaunchButton(windows.transport)
   -> buildTransportControls(engine, bridge)          # the same set as the window
   section order: chain lanes -> TRANSPORT -> Live FX -> Song I/O -> Audio -> Sync
 window body: buildTransportControls(engine, bridge, { testIdPrefix:'transportw' })

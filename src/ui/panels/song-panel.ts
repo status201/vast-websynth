@@ -11,13 +11,12 @@ import { audibleLanes, LANE_IDS, type LaneId } from '../../audio/transport/lane-
 import { laneFlags } from '../machine-status';
 import { fxGroup, rowDivider } from '../components/fx-group';
 import { GrMeter } from '../components/gr-meter';
-import type { XyPadWindowController } from '../components/xy-pad-window';
-import { buildLiveFxControls, xyPadLaunchButton, modMatrixLaunchButton, createLiveFxWindowLauncher } from '../components/live-fx';
-import type { ModMatrixWindowController } from '../components/mod-matrix-window';
+import { buildLiveFxControls, xyPadLaunchButton, modMatrixLaunchButton, liveFxLaunchButton } from '../components/live-fx';
+import type { AppWindows } from '../shell/windows';
 import { createAiPromptButton } from '../components/ai-prompt';
 import { buildSyncSection } from '../components/sync-section';
 import {
-  buildTransportControls, createTransportWindowLauncher, bindSeekAvailability, transportRowClass,
+  buildTransportControls, transportLaunchButton, bindSeekAvailability, transportRowClass,
 } from '../components/transport-controls';
 import { confirmDialog, promptName } from '../components/dialog';
 import { alertStorageFailure } from '../storage-failure';
@@ -56,6 +55,7 @@ import { createSongIo } from './song-io';
 import { createDemoLoader } from './demo-loader';
 import { createSongClips } from './song-clips';
 import { el } from '../dom';
+import { onPress } from '../press'; // touch-press.md
 
 /** Demo buttons shown inline; the rest hide behind "All Demos" (song-mode.md REQ-the-demo-row-overflows-into-a-menu).
  *  Was 6, which hid most of a growing library; 10 is what fits a desktop row. */
@@ -113,7 +113,7 @@ export interface SongPanel {
   loadedDemo: () => string | null;
 }
 
-export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: PresetSession, xy: XyPadStore, bridge: UiBridge, xyWin: XyPadWindowController, modWin: ModMatrixWindowController, baseline: SessionBaseline): SongPanel {
+export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: PresetSession, xy: XyPadStore, bridge: UiBridge, windows: AppWindows, baseline: SessionBaseline): SongPanel {
   const root = el('div', `${panelStyles.patternPanel!} ${styles.panel!}`);
 
   // ---- Chain lanes (each with DJ mute / solo / volume) ----
@@ -166,7 +166,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // REQ-one-transport-control-builder, v5). BPM and SWING are on neither surface: they are permanently in
   // the header, and only that copy knows to disable itself while slaved (midi-clock-sync.md REQ-the-bpm-knob-shows-slaved).
   const transport = el('div', transportRowClass);
-  transport.appendChild(createTransportWindowLauncher(engine, bridge));
+  transport.appendChild(transportLaunchButton(windows.transport));
   for (const c of buildTransportControls(engine, bridge)) {
     transport.appendChild(c);
   }
@@ -180,16 +180,16 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   const fx = el('div', styles.djFx!);
   // The LIVE FX launcher doubles as the section title (replaces the old text label,
   // saving space) and leads the row; it opens the floating window usable off the Song tab.
-  fx.appendChild(createLiveFxWindowLauncher(engine, bus, xyWin));
+  fx.appendChild(liveFxLaunchButton(windows.liveFx));
   fx.appendChild(new Knob({ bus, paramId: 'fx.djfilter', label: 'DJ FLT' }).el);
   for (const c of buildLiveFxControls(engine)) fx.appendChild(c); // Fill / Stutter / Drop / Tape Stop (perf-*)
-  fx.appendChild(xyPadLaunchButton(xyWin, 'perf-xypad'));
+  fx.appendChild(xyPadLaunchButton(windows.xyPad, 'perf-xypad'));
   // MOD is *not* a Live FX control — the rest of this row is momentary performance
   // gestures, and this is a door onto the patch's modulation routing. Same vertical
   // rule `fxGroup` puts before COMP on the other side, so the row reads as three
   // things rather than one long strip.
   fx.appendChild(rowDivider());
-  fx.appendChild(modMatrixLaunchButton(modWin, 'perf-mod'));
+  fx.appendChild(modMatrixLaunchButton(windows.mod, 'perf-mod'));
   const masterGr = new GrMeter('grmeter-fx.master.comp');
   engine.masterComp.onGr((db) => masterGr.update(db));
   fx.appendChild(fxGroup(bus, 'COMP', 'fx.master.comp', [
@@ -250,8 +250,9 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
 
   const loadBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Load');
   loadBtn.dataset.testid = 'song-load';
-  loadBtn.addEventListener('click', async () => {
-    const name = dropdown.value;
+  // One load path for a name, whoever names it: the Load button and a song shortcut
+  // on the dock (shortcut-dock.md REQ-the-catalogue).
+  const loadByName = async (name: string): Promise<void> => {
     const f = Song.loadSlot(name);
     if (f) {
       // Unsaved work is asked about first (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
@@ -272,8 +273,10 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     // slot or a drop-in, so we only land here when a slot vanished mid-click
     // (deleted in another tab), and loading an unrelated song is a worse answer
     // to that race than loading nothing.
-    if (isDemoName(name)) void demos.loadDemo(name);
-  });
+    if (isDemoName(name)) await demos.loadDemo(name);
+  };
+  onPress(loadBtn, () => void loadByName(dropdown.value)); // touch-press.md
+  bridge.loadSong = loadByName;
 
   const saveBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Save');
   saveBtn.dataset.testid = 'song-save';

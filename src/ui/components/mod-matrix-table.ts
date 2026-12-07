@@ -16,7 +16,10 @@ const OFF_DEST = LFO_DEST_LABELS.indexOf('off');
  * The mod matrix window's table: a header row, the two LFO rows, then the six free rows.
  * Imported on the first open (mod-matrix.md REQ-the-matrix-loads-on-first-open).
  */
-export function buildMatrix(bus: ParamBus): HTMLElement {
+export function buildMatrix(bus: ParamBus, opts: { testIdPrefix?: string } = {}): HTMLElement {
+  // A widget and the window may both show the matrix; each mints its own testids
+  // (widget-area.md REQ-the-widget-catalogue).
+  const p = opts.testIdPrefix ?? 'mod';
   const root = document.createElement('div');
   root.className = styles.matrix!;
 
@@ -31,14 +34,14 @@ export function buildMatrix(bus: ParamBus): HTMLElement {
 
   // Rows 0-1: the LFOs. Their source is fixed, so it is text rather than a picker —
   // a dropdown with one option is a control that lies about being a choice.
-  root.appendChild(fixedRow(bus, 'LFO 1', 'lfo', 0));
-  root.appendChild(fixedRow(bus, 'LFO 2', 'lfo2', 1));
+  root.appendChild(fixedRow(bus, 'LFO 1', 'lfo', 0, p));
+  root.appendChild(fixedRow(bus, 'LFO 2', 'lfo2', 1, p));
 
-  for (let n = 0; n < MOD_ROWS; n++) root.appendChild(freeRow(bus, n));
+  for (let n = 0; n < MOD_ROWS; n++) root.appendChild(freeRow(bus, n, p));
 
   const hint = document.createElement('p');
   hint.className = styles.hint!;
-  hint.dataset.testid = 'mod-hint';
+  hint.dataset.testid = `${p}-hint`;
   // ADR-017's boundary, said once where someone would otherwise look for a missing
   // destination. Without it the short list reads as an omission.
   hint.textContent = 'Routes are summed in the audio engine, so they cost nothing to '
@@ -50,10 +53,10 @@ export function buildMatrix(bus: ParamBus): HTMLElement {
 }
 
 /** One of the two grandfathered LFO rows (REQ-eight-rows-two-grandfathered). */
-function fixedRow(bus: ParamBus, name: string, prefix: 'lfo' | 'lfo2', row: number): HTMLElement {
+function fixedRow(bus: ParamBus, name: string, prefix: 'lfo' | 'lfo2', row: number, p: string): HTMLElement {
   const el = document.createElement('div');
   el.className = styles.row!;
-  el.dataset.testid = `mod-row-${row}`;
+  el.dataset.testid = `${p}-row-${row}`;
 
   const src = document.createElement('span');
   src.className = styles.fixedSrc!;
@@ -61,7 +64,7 @@ function fixedRow(bus: ParamBus, name: string, prefix: 'lfo' | 'lfo2', row: numb
   el.appendChild(src);
 
   const dest = new ParamDropdown(bus, `${prefix}.dest`, LFO_DEST_LABELS);
-  dest.el.dataset.testid = `mod-dst-${row}`;
+  dest.el.dataset.testid = `${p}-dst-${row}`;
   el.appendChild(dest.el);
 
   el.appendChild(new Knob({ bus, paramId: `${prefix}.amount`, label: '', size: 32 }).el);
@@ -78,14 +81,14 @@ function fixedRow(bus: ParamBus, name: string, prefix: 'lfo' | 'lfo2', row: numb
 }
 
 /** One of the six free rows. */
-function freeRow(bus: ParamBus, n: number): HTMLElement {
+function freeRow(bus: ParamBus, n: number, p: string): HTMLElement {
   const row = n + 2;                       // display index: the LFOs are 0 and 1
   const el = document.createElement('div');
   el.className = styles.row!;
-  el.dataset.testid = `mod-row-${row}`;
+  el.dataset.testid = `${p}-row-${row}`;
 
   const src = new Dropdown(MOD_SOURCE_LABELS, NONE_SRC);
-  src.el.dataset.testid = `mod-src-${row}`;
+  src.el.dataset.testid = `${p}-src-${row}`;
   src.onChange((v) => {
     const i = MOD_SOURCE_LABELS.indexOf(v);
     if (i >= 0) bus.set(`mod.${n}.src`, i);
@@ -97,7 +100,7 @@ function freeRow(bus: ParamBus, n: number): HTMLElement {
   el.appendChild(src.el);
 
   const dest = new ParamDropdown(bus, `mod.${n}.dst`, MOD_DEST_LABELS);
-  dest.el.dataset.testid = `mod-dst-${row}`;
+  dest.el.dataset.testid = `${p}-dst-${row}`;
   el.appendChild(dest.el);
 
   el.appendChild(new Knob({ bus, paramId: `mod.${n}.amt`, label: '', size: 32 }).el);
