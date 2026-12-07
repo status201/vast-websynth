@@ -446,6 +446,8 @@ async function boot() {
       () => import('./ui/components/mod-matrix-table'),
       // The XY pad surface, imported on its first open (xy-pad.md REQ-the-pad-loads-on-first-open).
       () => import('./ui/components/xy-pad'),
+      // The FX pager's page-turn slide (knob-pager.md REQ-a-page-turn-slides).
+      () => import('./ui/components/knob-pager').then((m) => m.warmKnobSlide()),
       // Sync works offline (MIDI; WiFi on a LAN), so its lazy halves are warmed too
       // (midi-clock-sync.md REQ-the-sync-roles-load-with-the-mode, webrtc-sync.md REQ-the-wifi-transport-loads-at-pairing).
       () => import('./audio/transport/sync/sync-roles'),

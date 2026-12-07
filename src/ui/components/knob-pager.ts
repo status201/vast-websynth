@@ -5,6 +5,20 @@ import { onPress } from '../press';
 /** How many knobs an FX rack panel shows at once (knob-pager.md REQ-a-panel-shows-four-knobs-at-a-time). */
 export const KNOBS_PER_PAGE = 4;
 
+/**
+ * The page-turn slide, in a chunk of its own so the boot bundle does not carry it
+ * (knob-pager.md REQ-a-page-turn-slides). Until it has loaded, or if it fails to,
+ * a page turns at once; a later turn retries.
+ */
+let slideMod: typeof import('./knob-slide') | null = null;
+let slideLoad: Promise<void> | null = null;
+export function warmKnobSlide(): Promise<void> {
+  slideLoad ??= import('./knob-slide')
+    .then((m) => { slideMod = m; })
+    .catch(() => { slideLoad = null; });
+  return slideLoad;
+}
+
 /** Pages for `n` knobs — at least 1. */
 export function pageCount(n: number, perPage = KNOBS_PER_PAGE): number {
   return Math.max(1, Math.ceil(n / perPage));
@@ -43,6 +57,9 @@ export function createKnobPager(knobs: readonly HTMLElement[], prefix: string, t
     b.title = dir === 'prev' ? 'Previous knobs' : 'More knobs';
     // The header is not a drag handle, but nothing under an arrow should see the press.
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    // Aiming at an arrow fetches the slide, so the turn it leads to can use it.
+    b.addEventListener('pointerenter', () => { void warmKnobSlide(); });
+    b.addEventListener('focus', () => { void warmKnobSlide(); });
     return b;
   };
   const prev = button('prev');
@@ -53,16 +70,27 @@ export function createKnobPager(knobs: readonly HTMLElement[], prefix: string, t
   root.append(prev, readout, next);
 
   let page = 0;
-  const show = (p: number): void => {
+  /** Finishes the slide in flight, if any (REQ-a-page-turn-slides). */
+  let settle: () => void = () => {};
+  const show = (p: number, animate = true): void => {
+    settle();
+    const from = pageStart(n, page);
     // Wraps both ways (REQ-paging-wraps-around).
     page = ((p % pages) + pages) % pages;
     const start = pageStart(n, page);
-    knobs.forEach((k, i) => { k.hidden = i < start || i >= start + KNOBS_PER_PAGE; });
+    const onPage = (i: number): boolean => i >= start && i < start + KNOBS_PER_PAGE;
     readout.textContent = `${page + 1}/${pages}`;
+    const mod = slideMod;
+    if (!animate || start === from || !knobs[0]!.parentElement || !mod || !mod.canSlide(knobs[0]!)) {
+      if (animate && !mod) void warmKnobSlide();
+      knobs.forEach((k, i) => { k.hidden = !onPage(i); });
+      return;
+    }
+    settle = mod.slide(knobs, onPage, start > from ? 1 : -1);
   };
   // On press, so a page turns while another finger holds a chord (REQ-the-arrows-act-on-press).
   onPress(prev, () => show(page - 1));
   onPress(next, () => show(page + 1));
-  show(0);
+  show(0, false);
   return root;
 }

@@ -3,7 +3,7 @@
 ```yaml
 id: knob-pager
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - responsive-synth-panels   # REQ-fx-panels-fit-their-knob-run — why a panel may not grow a fifth column
@@ -14,6 +14,7 @@ related:
   - knob-keyboard-access      # a hidden knob is not a tab stop
 source:
   - src/ui/components/knob-pager.ts
+  - src/ui/components/knob-slide.ts      # the page-turn slide, loaded on demand
   - src/ui/styles/knob-pager.module.css
   - src/ui/panels/fx-rack.ts
 ```
@@ -57,6 +58,24 @@ the player reaches from the panel's header.
 - **REQ-the-arrows-act-on-press** — The arrows are wired with `onPress`
   ([touch-press](touch-press.md)), so they page while another finger holds a
   chord. Their `pointerdown` does not reach the panel.
+- **REQ-a-page-turn-slides** (v2) — A page turn slides the knob row like a strip,
+  so the eye follows the knobs instead of rereading every label. A knob on both
+  pages slides to its new place, a knob leaving slides out and fades, and a knob
+  arriving slides in from the other side and fades in. The direction follows the
+  knob order, not the arrow: a later run of knobs slides the row left (the new
+  knobs come in from the right), an earlier run slides it right, so a wrap back
+  to page 1 slides right. The slide takes 500 ms, ease-in-out, so the travel is
+  watchable rather than a twitch; a leaving or arriving knob stays opaque for most
+  of its way and fades only near the row's edge. It moves only `transform` and
+  `opacity` through the Web Animations API, and runs only on a page turn, never
+  per frame. The row clips while it slides, so no knob crosses into a
+  neighbouring panel. A page turn during a slide finishes the slide at once
+  first. With `prefers-reduced-motion: reduce`, or no `Element.animate`, the
+  turn is instant. Positions are layout pixels (`offsetLeft`), which the UI
+  scale's zoom does not change ([ui-scale](ui-scale.md)). The slide is a chunk of
+  its own (`knob-slide.ts`), kept out of the boot bundle: it is warmed when the
+  app is idle and fetched when the pointer or focus reaches an arrow, and until
+  it has loaded, or if it fails to, a page turns at once.
 
 ## Technical design
 
@@ -69,7 +88,12 @@ knob-pager.ts:  # src/ui/components/knob-pager.ts
   pageStart(n, page, perPage = KNOBS_PER_PAGE): number       # min(perPage * page, n - perPage), 0-based page; 0 when n <= perPage
   createKnobPager(knobs: HTMLElement[], prefix: string, title: string): HTMLElement | null
     # null when knobs.length <= KNOBS_PER_PAGE (nothing to page);
-    # otherwise the header control, with page 1 applied to the knobs
+    # otherwise the header control, with page 1 applied to the knobs (no slide)
+  warmKnobSlide(): Promise<void>                              # fetch the slide chunk; idempotent, a failure clears for a retry
+knob-slide.ts:  # src/ui/components/knob-slide.ts — REQ-a-page-turn-slides
+  SLIDE_MS: 500
+  canSlide(el): boolean                                      # Element.animate exists and motion is not reduced
+  slide(knobs, onPage, dir): () => void                      # starts the slide; returns the finish-now
 ```
 
 ### Layer touchpoints
@@ -112,6 +136,22 @@ Scenario: The arrows page and wrap (REQ-paging-wraps-around)
   When the player presses next again
   Then the readout says 1/2 and knobs 1–4 show
   And previous from page 1 goes to page 2
+# pinned by: tests/ui/knob-pager.test.ts
+
+Scenario: A page turn slides the row along the knob order (REQ-a-page-turn-slides)
+  Given the five-knob DUCK panel on page 1, in a browser that animates
+  When the player presses next
+  Then SRC, VEL and REL slide one place left, AMT slides out left and fades
+  And ATK slides in from the right and fades in
+  And when the slide ends AMT is hidden and nothing is left transformed
+  When the player presses next again (the wrap to page 1)
+  Then the row slides right
+# pinned by: tests/ui/knob-pager.test.ts
+
+Scenario: Reduced motion turns the page at once (REQ-a-page-turn-slides)
+  Given prefers-reduced-motion is reduce
+  When the player presses next
+  Then no animation runs and knobs 2–5 show at once
 # pinned by: tests/ui/knob-pager.test.ts
 
 Scenario: A hidden knob follows its param (REQ-a-hidden-knob-stays-live)

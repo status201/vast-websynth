@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createKnobPager, pageCount, pageStart } from '../../src/ui/components/knob-pager';
+import { createKnobPager, pageCount, pageStart, warmKnobSlide } from '../../src/ui/components/knob-pager';
 import { buildFxRack } from '../../src/ui/panels/fx-rack';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 
@@ -81,5 +81,92 @@ describe('knob pager (knob-pager.md)', () => {
     // A four-knob panel has no pager.
     expect(rack.querySelector('[data-testid="fxpage-fx.delay"]')).toBeNull();
     rack.remove();
+  });
+});
+
+// REQ-a-page-turn-slides: jsdom has no layout and no Element.animate, so both are
+// stood in for — a knob's left is its place among the knobs in the flow, 50px apart.
+describe('a page turn slides (knob-pager.md REQ-a-page-turn-slides)', () => {
+  type Call = { el: HTMLElement; frames: Keyframe[] };
+  let calls: Call[];
+  let resolvers: Array<() => void>;
+
+  beforeEach(async () => { await warmKnobSlide(); });
+
+  function rig(n = 5, reduced = false) {
+    vi.stubGlobal('matchMedia', vi.fn((q: string) => ({
+      matches: reduced && q.includes('reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })));
+    calls = [];
+    resolvers = [];
+    const row = document.createElement('div');
+    const ks = knobs(n);
+    for (const k of ks) {
+      row.appendChild(k);
+      Object.defineProperty(k, 'offsetLeft', {
+        get: () => (k.style.position === 'absolute'
+          ? parseFloat(k.style.left)
+          : ks.filter((o) => !o.hidden && o.style.position !== 'absolute').indexOf(k) * 50),
+      });
+      Object.defineProperty(k, 'offsetTop', { get: () => 0 });
+      Object.defineProperty(k, 'offsetWidth', { get: () => 44 });
+      (k as unknown as { animate: unknown }).animate = (frames: Keyframe[]) => {
+        calls.push({ el: k, frames });
+        let resolve!: () => void;
+        const finished = new Promise<void>((r) => { resolve = r; });
+        resolvers.push(resolve);
+        return { finished, cancel: vi.fn() };
+      };
+    }
+    document.body.appendChild(row);
+    const pager = createKnobPager(ks, 'fx.duck', 'Duck')!;
+    document.body.appendChild(pager);
+    const next = pager.querySelector('[data-testid="fxpage-fx.duck-next"]')!;
+    const end = async (): Promise<void> => { for (const r of resolvers) r(); await Promise.resolve(); await Promise.resolve(); };
+    const frameOf = (k: HTMLElement): Keyframe[] | undefined => calls.find((c) => c.el === k)?.frames;
+    return { ks, row, next, end, frameOf };
+  }
+
+  it('slides the strip left to a later page: stayers move one place, AMT leaves, ATK arrives', async () => {
+    const { ks, row, next, end, frameOf } = rig();
+    expect(calls).toHaveLength(0); // the first page is applied without a slide
+    press(next);
+    expect(frameOf(ks[1]!)![0]!.transform).toBe('translate(50px, 0px)');
+    expect(frameOf(ks[4]!)![0]).toMatchObject({ transform: 'translateX(50px)', opacity: 0 });
+    expect(frameOf(ks[0]!)!.at(-1)).toMatchObject({ transform: 'translateX(-50px)', opacity: 0 });
+    expect(ks[0]!.hidden).toBe(false); // still sliding out
+    expect(row.style.overflow).toBe('hidden');
+    await end();
+    expect(shown(ks)).toEqual(['k2', 'k3', 'k4', 'k5']);
+    expect(ks[0]!.style.position).toBe('');
+    expect(row.style.overflow).toBe('');
+  });
+
+  it('the wrap back to page 1 slides the strip right', async () => {
+    const { ks, next, end, frameOf } = rig();
+    press(next);
+    await end();
+    calls = [];
+    press(next);
+    expect(frameOf(ks[0]!)![0]).toMatchObject({ transform: 'translateX(-50px)', opacity: 0 });
+    expect(frameOf(ks[4]!)!.at(-1)).toMatchObject({ transform: 'translateX(50px)', opacity: 0 });
+    await end();
+    expect(shown(ks)).toEqual(['k1', 'k2', 'k3', 'k4']);
+  });
+
+  it('a page turn mid-slide finishes the slide first', () => {
+    const { ks, next } = rig();
+    press(next);
+    press(next);
+    expect(ks[0]!.style.position).toBe('');
+    expect(ks[4]!.hidden).toBe(false); // sliding out now, on its way back to hidden
+    expect(ks[4]!.style.position).toBe('absolute');
+  });
+
+  it('turns at once with reduced motion', () => {
+    const { ks, next } = rig(5, true);
+    press(next);
+    expect(calls).toHaveLength(0);
+    expect(shown(ks)).toEqual(['k2', 'k3', 'k4', 'k5']);
   });
 });
