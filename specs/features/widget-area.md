@@ -124,6 +124,12 @@ space, and has nothing to tidy.
   subscriptions its knobs and pickers make are made once, never once per show. A
   widget nobody has shown costs nothing; the XY Pad's and the matrix's builders are
   the lazy modules their windows already load, imported on first show.
+  - **A live gesture ends when its widget stops being reachable**: the area
+    hiding (back to the scope), edit mode starting, or the widget's removal each
+    end the XY Pad's gesture (`endGesture`), as the window's close does
+    ([xy-pad](xy-pad.md) REQ-wheel-nudges-the-dot). A wheel nudge otherwise ends
+    only on `pointerleave`, which a hidden or detached pad never fires, and its
+    params would stay swept.
 
 ### Gesture inventory
 
@@ -157,7 +163,8 @@ unitGrid(w: number, h: number): { cols: number; rows: number }
 readWidgetsMode(): boolean / writeWidgetsMode(on: boolean)
 
 # src/ui/components/widget-area.ts (lazy)
-createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement }   # built once, kept for the page's life
+createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidden(): void }   # built once, kept for the page's life
+  # hidden(): the area left the screen — end any live widget gesture
 WidgetAreaDeps: { engine, bus, bridge, xy, effectiveXy }      # effectiveXy: AppWindows.xyAxes, the window's own
 
 # Scope
@@ -244,6 +251,12 @@ Scenario: A removed widget comes back as the same one (REQ-a-widget-is-built-whe
   Given the Mod Matrix widget is showing
   When it is removed and the removal undone
   Then its card holds the very rows it held before
+# pinned by: tests/ui/widget-area.test.ts
+
+Scenario: A wheel nudge on the XY Pad widget does not outlive the widget (REQ-a-widget-is-built-when-shown, regression)
+  Given the XY Pad widget mid wheel-nudge, the pointer still on it
+  When the area hides, edit mode starts, or the widget is removed
+  Then the pad springs back
 # pinned by: tests/ui/widget-area.test.ts
 
 Scenario: On a phone the dock shows only beside the widgets (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets)

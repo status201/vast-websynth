@@ -330,6 +330,10 @@ export class Scope {
     this.paused = paused;
     if (paused) { this.stop(); return; }
     this.measure();
+    // A context lost while the widgets showed is handled as ensureLive handles it
+    // (REQ-canvas-context-loss-is-survivable): rebuilt if dead, waited for if restoring.
+    if (this.contextDead()) { this.rebuildCanvas(); return; }
+    if (this.lostAt >= 0) return;
     this.start();
   }
 

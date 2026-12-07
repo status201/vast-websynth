@@ -99,6 +99,12 @@ export class TileBoard<Id extends string> {
       testId: `${this.opts.testIdPrefix}-toast`,
       onAction: () => {
         if (this.has(id)) return;
+        // Filled in the meantime: putting it back would show a tile the stored
+        // layout drops (shortcut-dock.md REQ-a-removal-can-be-undone).
+        if (this.isFull) {
+          showToast({ message: `${this.opts.place.charAt(0).toUpperCase()}${this.opts.place.slice(1)} is full — remove something first.`, testId: `${this.opts.testIdPrefix}-toast` });
+          return;
+        }
         const next = [...this.order];
         next.splice(Math.min(at, next.length), 0, id);
         this.commit(next);

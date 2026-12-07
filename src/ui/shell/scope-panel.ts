@@ -109,7 +109,7 @@ export function buildScopePanel(
   widgetsToggle.innerHTML = UI_ICONS.widgets;
   scopeWrap.appendChild(widgetsToggle);
 
-  let area: HTMLElement | null = null;
+  let area: { el: HTMLElement; hidden(): void } | null = null;
   let loading = false;
   const ensureArea = async (): Promise<void> => {
     if (area || loading) return;
@@ -117,11 +117,12 @@ export function buildScopePanel(
     const m = await loadSurface('the widgets', () => import('../components/widget-area'), () => void ensureArea());
     loading = false;
     if (!m || area) return;
-    area = m.createWidgetArea({
+    const made = m.createWidgetArea({
       engine, bus: widgets.bus, bridge: widgets.bridge, xy: widgets.xy, effectiveXy: widgets.effectiveXy,
-    }).el;
-    area.classList.add(bottomStyles.widgetArea!);
-    scopeWrap.insertBefore(area, widgetsToggle);
+    });
+    made.el.classList.add(bottomStyles.widgetArea!);
+    scopeWrap.insertBefore(made.el, widgetsToggle);
+    area = made;
   };
 
   const setWidgets = (on: boolean): void => {
@@ -130,6 +131,7 @@ export function buildScopePanel(
     widgets.row.classList.toggle(bottomStyles.widgetsOn!, on);
     // REQ-a-hidden-scope-does-not-paint.
     scope.setPaused(on);
+    if (!on) area?.hidden(); // a gesture on a widget must not outlive its being seen
     widgetsToggle.classList.toggle('on', on);
     widgetsToggle.setAttribute('aria-pressed', String(on));
     const label = on ? 'Show the scope' : 'Show the widgets';

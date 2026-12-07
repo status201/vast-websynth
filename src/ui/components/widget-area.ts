@@ -44,7 +44,7 @@ export const WIDGET_ICONS: Record<WidgetId, IconName> = {
   mod: 'matrix',
 };
 
-export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
+export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidden(): void } {
   const { engine, bus, bridge, xy, effectiveXy } = deps;
 
   const el = document.createElement('div');
@@ -76,6 +76,13 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     void go();
   };
 
+  /**
+   * Ends the XY Pad widget's live gesture. A wheel nudge ends on `pointerleave`,
+   * which a hidden or detached pad never fires, so everything that takes the pad
+   * off screen calls this (REQ-a-widget-is-built-when-shown).
+   */
+  let endPadGesture = (): void => {};
+
   /** Anything a widget puts in its card's title bar (the XY Pad's gear), kept with the content. */
   const titleExtras = new Map<WidgetId, HTMLElement>();
 
@@ -102,6 +109,7 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
         const hint = pad.el.querySelector<HTMLElement>('[data-testid="xypadwd-hint"]');
         if (hint) hint.hidden = true;
         body.append(pad.el);
+        endPadGesture = () => pad.endGesture();
         titleExtras.set('xypad', pad.gear);
         cards.get('xypad')?.firstElementChild?.appendChild(pad.gear);
         fitPad(body);
@@ -134,7 +142,14 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     card.append(title, body);
     cards.set(id, card);
     // The content outlives the card: a widget removed and added back is the same one.
-    return { el: card, destroy: () => { cards.delete(id); body.remove(); } };
+    return {
+      el: card,
+      destroy: () => {
+        if (id === 'xypad') endPadGesture();
+        cards.delete(id);
+        body.remove();
+      },
+    };
   };
 
   // ---- the unit grid (REQ-widgets-pack-on-a-unit-grid) ----
@@ -179,6 +194,7 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     onRender: applySpans,
     onEditing: (on) => {
       editing = on;
+      if (on) endPadGesture(); // the content goes inert under the pointer
       for (const body of contents.values()) body.inert = on;
       editBtn.innerHTML = on ? UI_ICONS.check : UI_ICONS.edit;
       editBtn.classList.toggle('on', on);
@@ -203,7 +219,7 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     });
   })());
 
-  return { el };
+  return { el, hidden: () => endPadGesture() };
 }
 
 function barButton(testId: string, svg: string, label: string): HTMLButtonElement {

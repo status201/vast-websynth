@@ -177,7 +177,10 @@ sleeping loop is not a stall.
   hidden-tab rule for a visible page: the watchdog and `ensureLive` return at once,
   nothing restarts the loop (`start()` itself refuses while paused), and `health`
   reports `paused`, which the Debug row prints instead of a stall.
-  `setPaused(false)` re-measures and starts, as becoming visible does.
+  `setPaused(false)` re-measures and starts, as becoming visible does — unless
+  the context was lost meanwhile: a dead one is rebuilt, and one still inside its
+  restore window stays stopped for `contextrestored`, exactly as `ensureLive`
+  treats it (REQ-canvas-context-loss-is-survivable).
 
 ## Technical design
 

@@ -6,6 +6,7 @@ import { FloatingWindow } from '../../src/ui/components/floating-window';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { UiBridge } from '../../src/ui/ui-bridge';
 import { DOCK_KEY } from '../../src/state/dock';
+import { DOCK_MAX_TILES } from '../../src/state/limits';
 import type { StudioApi } from '../../src/ui/studio-api';
 import type { AppWindows } from '../../src/ui/shell/windows';
 import { installLocalStorageMock } from '../storage-mock';
@@ -141,6 +142,19 @@ describe('the shortcut dock', () => {
     expect(key('win:transport', 'a').defaultPrevented).toBe(false);
     key('win:livefx', 'Delete');
     expect(tileIds()).toEqual(['win:mod', 'win:transport']);
+  });
+
+  it('an Undo into a dock filled meanwhile puts nothing back (REQ-a-removal-can-be-undone, regression)', () => {
+    const full = Array.from({ length: DOCK_MAX_TILES }, (_, i) => `song:s${i}`);
+    const { dock } = mount(full);
+    q('dock-edit')!.click();
+    q('dock-remove-song:s3')!.click();
+    expect(dock.board.add('win:xypad')).toBe(true);    // the space is taken
+    q('toast-action')!.click();                         // Undo
+    expect(tileIds()).toHaveLength(DOCK_MAX_TILES);
+    expect(tileIds()).not.toContain('song:s3');
+    expect(JSON.parse(localStorage.getItem(DOCK_KEY)!)).toHaveLength(DOCK_MAX_TILES);
+    expect(q('dock-toast')!.textContent).toContain('is full');
   });
 
   it('a removal is undone from its toast (REQ-a-removal-can-be-undone)', () => {

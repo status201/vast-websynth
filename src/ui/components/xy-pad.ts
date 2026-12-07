@@ -40,6 +40,22 @@ const ARROWS: Record<string, readonly [axis: 'x' | 'y', dir: 1 | -1]> = {
 
 type GestureState = 'idle' | 'drag' | 'wheel' | 'key';
 
+/**
+ * Every live pad — the window's and the widget's — so the two act as one
+ * instrument (REQ-two-pads-are-one-pad): a gesture starting on one takes over the
+ * other's return values, and no pad's write reads as a user edit to another.
+ */
+interface LivePad {
+  /** Only pads on one bus are one instrument. */
+  readonly bus: ParamBus;
+  readonly pre: Map<string, number>;
+  /** Let go of a held gesture without writing: another pad has taken it over. */
+  yieldHold(): void;
+}
+const livePads = new Set<LivePad>();
+/** Above zero while any pad is writing. */
+let padWrites = 0;
+
 export function createXyPad(
   bus: ParamBus,
   xy: XyPadStore,
@@ -178,17 +194,22 @@ export function createXyPad(
   /** HOLD: a gesture's end parks instead of springing back (REQ-hold-parks-the-pad). */
   let hold = false;
   let rampRaf = 0;
-  /** True while the pad itself writes, so its own writes never move `pre`. */
-  let selfWrite = false;
+  /** Any pad's write — this one's or the other's — never moves `pre` (REQ-two-pads-are-one-pad). */
   const write = (id: string, v: number): void => {
-    selfWrite = true;
-    try { bus.set(id, v); } finally { selfWrite = false; }
+    padWrites++;
+    try { bus.set(id, v); } finally { padWrites--; }
   };
   // A user edit or a load of a held param replaces what it returns to, so
   // HOLD off never brings back a value the player has replaced.
   const unsubEdit = bus.onChange((id, v) => {
-    if (!selfWrite && pre.has(id)) pre.set(id, v);
+    if (padWrites === 0 && pre.has(id)) pre.set(id, v);
   });
+  const me: LivePad = {
+    bus,
+    pre,
+    yieldHold: () => { cancelRamp(); pre.clear(); state = 'idle'; },
+  };
+  livePads.add(me);
   const unsubBulk = bus.onBulkApply((ids) => {
     for (const id of ids) if (pre.has(id)) pre.set(id, bus.get(id));
   });
@@ -241,8 +262,15 @@ export function createXyPad(
     // gestures still returns to the true starting point.
     cancelRamp();
     if (pre.size === 0) {
-      pre.set(ax, bus.get(ax));
-      pre.set(ay, bus.get(ay));
+      // The other pad's gesture, if it holds one, is this one's to continue: its
+      // return values come along, and it lets go (REQ-two-pads-are-one-pad).
+      for (const other of livePads) {
+        if (other === me || other.bus !== bus || other.pre.size === 0) continue;
+        for (const [id, v] of other.pre) pre.set(id, v);
+        other.yieldHold();
+      }
+      if (!pre.has(ax)) pre.set(ax, bus.get(ax));
+      if (!pre.has(ay)) pre.set(ay, bus.get(ay));
     }
     state = next;
   }
@@ -432,6 +460,7 @@ export function createXyPad(
 
   function destroy(): void {
     abortGesture();
+    livePads.delete(me);
     removeOverlay();
     unsubEdit();
     unsubBulk();

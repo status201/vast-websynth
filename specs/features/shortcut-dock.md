@@ -130,7 +130,10 @@ and a sound through the header's picker. A shortcut owns no state of its own.
 
 - **REQ-a-removal-can-be-undone** — ✕ (or Delete/Backspace on a focused tile in
   edit mode) removes the tile and shows a toast naming it with **Undo**
-  ([toast](toast.md)), which puts it back at the same place (law 3).
+  ([toast](toast.md)), which puts it back at the same place (law 3). An Undo
+  that would take the dock past `DOCK_MAX_TILES` — the space was filled in the
+  meantime — puts nothing back and says the dock is full, rather than show a tile
+  the stored layout would silently drop.
 
 - **REQ-a-dead-shortcut-offers-its-removal** — A song or sound shortcut whose name
   no longer resolves — no stored slot and no demo by that name; no stored or

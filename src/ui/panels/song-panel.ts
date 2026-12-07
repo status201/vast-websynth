@@ -55,6 +55,7 @@ import { createSongIo } from './song-io';
 import { createDemoLoader } from './demo-loader';
 import { createSongClips } from './song-clips';
 import { el } from '../dom';
+import { onPress } from '../press'; // touch-press.md
 
 /** Demo buttons shown inline; the rest hide behind "All Demos" (song-mode.md REQ-the-demo-row-overflows-into-a-menu).
  *  Was 6, which hid most of a growing library; 10 is what fits a desktop row. */
@@ -274,7 +275,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     // to that race than loading nothing.
     if (isDemoName(name)) await demos.loadDemo(name);
   };
-  loadBtn.addEventListener('click', () => void loadByName(dropdown.value));
+  onPress(loadBtn, () => void loadByName(dropdown.value)); // touch-press.md
   bridge.loadSong = loadByName;
 
   const saveBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Save');
