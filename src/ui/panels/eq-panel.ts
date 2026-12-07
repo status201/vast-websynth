@@ -9,7 +9,8 @@ import { Switch } from '../components/switch';
 import { Knob } from '../components/knob';
 import { Dropdown } from '../components/dropdown';
 import { createButton } from '../components/button';
-import { EqGraph } from '../components/eq-graph';
+import type { EqGraph } from '../components/eq-graph';
+import { loadSurface } from '../components/lazy-load-toast';
 import type { MachineState } from '../machine-status';
 import styles from '../styles/eq.module.css';
 
@@ -55,12 +56,14 @@ export interface EqPanel {
 export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
   const disposers: Array<() => void> = [];
   const graphs = new Map<string, EqGraph>();
+  /** Each page's graph box until the graphs land (REQ-the-graph-loads-on-first-unfold). */
+  const slots = new Map<string, HTMLElement>();
 
   const pages = LANES.map((lane) => ({
     id: lane.id,
     label: lane.label,
     indicator: true,
-    content: buildLanePage(bus, engine, lane, disposers, graphs),
+    content: buildLanePage(bus, lane, disposers, slots),
   }));
 
   const tabs = new TabContainer(pages, LANES[0]!.id, {
@@ -88,7 +91,39 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
   // Off-screen means off-duty, and a fold counts as off screen
   // (runtime-performance REQ-no-work-for-offscreen-dom). `onViewChange` fires on both a tab switch and a
   // collapse, which is exactly the pair that decides this.
+  //
+  // The graphs themselves wait for the first lane to be shown
+  // (REQ-the-graph-loads-on-first-unfold), then come in for all three at once.
+  let loading = false;
+  let destroyed = false;
+  const loadGraphs = async (): Promise<void> => {
+    if (loading || graphs.size) return;
+    loading = true;
+    const m = await loadSurface('the equalizer graph', () => import('../components/eq-graph'), () => void loadGraphs());
+    loading = false;
+    if (!m || destroyed || graphs.size) return;
+    for (const lane of LANES) {
+      const graph = new m.EqGraph({
+        bus,
+        prefix: lane.prefix,
+        lane: lane.key,
+        // The response of a digital filter depends on the sample rate, so the
+        // drawing must use the real one or it would disagree with the audio near
+        // the top of the axis. `ctx` is already on StudioApi — no new member.
+        sampleRate: engine.ctx.sampleRate,
+        // Into the box the page already holds, so an info badge anchored on it keeps it.
+        host: slots.get(lane.id),
+      });
+      graphs.set(lane.id, graph);
+    }
+    slots.clear();
+    syncVisibility();
+  };
   const syncVisibility = (): void => {
+    if (!graphs.size) {
+      if (LANES.some((lane) => tabs.isVisible(lane.id))) void loadGraphs();
+      return;
+    }
     for (const lane of LANES) graphs.get(lane.id)?.setVisible(tabs.isVisible(lane.id));
   };
   disposers.push(tabs.onViewChange(syncVisibility));
@@ -98,6 +133,7 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
     el: tabs.el,
     tabs,
     destroy(): void {
+      destroyed = true;
       for (const d of disposers) d();
       disposers.length = 0;
       for (const g of graphs.values()) g.destroy();
@@ -114,10 +150,9 @@ function eqState(bus: ParamBus, prefix: string): MachineState {
 
 function buildLanePage(
   bus: ParamBus,
-  engine: StudioApi,
   lane: Lane,
   disposers: Array<() => void>,
-  graphs: Map<string, EqGraph>,
+  slots: Map<string, HTMLElement>,
 ): HTMLElement {
   // The page IS the grid (equalizer.md REQ-the-eq-page-mirrors-the-scope-row): one gutter-wide column of controls, then
   // the graph. Same `--wheel-col 1fr` the wheels and scope use one row up.
@@ -162,16 +197,12 @@ function buildLanePage(
   controls.appendChild(switchRow);
   controls.appendChild(presetWrap);
 
-  const graph = new EqGraph({
-    bus,
-    prefix: lane.prefix,
-    lane: lane.key,
-    // The response of a digital filter depends on the sample rate, so the
-    // drawing must use the real one or it would disagree with the audio near
-    // the top of the axis. `ctx` is already on StudioApi — no new member.
-    sampleRate: engine.ctx.sampleRate,
-  });
-  graphs.set(lane.id, graph);
+  // The graph's box, with its class and testid; the graph builds into it when it
+  // loads (REQ-the-graph-loads-on-first-unfold), so the page keeps its shape meanwhile.
+  const graphSlot = document.createElement('div');
+  graphSlot.className = styles.graphWrap!;
+  graphSlot.dataset.testid = `eq-graph-${lane.key}`;
+  slots.set(lane.id, graphSlot);
 
   // HP · LP · Q side by side, where the three wheels sit in the row above.
   // Size 28 is not a taste call: three knob roots (`knob-size + 8`) plus two
@@ -194,7 +225,7 @@ function buildLanePage(
   controls.appendChild(knobs);
 
   page.appendChild(controls);
-  page.appendChild(graph.el);
+  page.appendChild(graphSlot);
 
   // Keep the dropdown honest: the moment the curve stops being the named shape
   // it says so, rather than naming a shape that is no longer on screen
