@@ -40,6 +40,12 @@ export interface ChipReorderOptions {
    */
   onReorder(from: number, to: number): void;
   slopPx?: number;
+  /**
+   * Which half of the chip under the pointer decides before/after. `x` (the
+   * default) for a row; `y` for a grid filled column by column, where the next
+   * slot is below (shortcut-dock.md REQ-edit-mode-moves-and-removes).
+   */
+  axis?: 'x' | 'y';
 }
 
 /**
@@ -136,7 +142,10 @@ export function attachChipReorder(opts: ChipReorderOptions): () => void {
     // every list reorder uses, and the only way a drop can land past the last
     // chip and append rather than swapping with it.
     const box = (over as HTMLElement).getBoundingClientRect();
-    gap = e.clientX < box.left + box.width / 2 ? at : at + 1;
+    const before = opts.axis === 'y'
+      ? e.clientY < box.top + box.height / 2
+      : e.clientX < box.left + box.width / 2;
+    gap = before ? at : at + 1;
     markGap();
   };
 

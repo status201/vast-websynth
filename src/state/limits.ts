@@ -79,6 +79,10 @@ export const MAX_PARAM_KEYS = 4096;
  */
 export const MAX_NAME_CHARS = 50;
 
+/** Shortcuts the dock holds (shortcut-dock.md REQ-the-layout-is-stored-per-device): eight
+ *  columns of three. Past it a stored layout is cut, never refused. */
+export const DOCK_MAX_TILES = 24;
+
 /** The wave editor's formula field, which also bounds its parser's recursion (wave-editor.md REQ-a-formula-fills-the-points). */
 export const MAX_FORMULA_CHARS = 200;
 

@@ -1,0 +1,59 @@
+/* A player-arranged board's edit mode — the shortcut dock and the widget area
+   (shortcut-dock.md REQ-edit-mode-moves-and-removes, widget-area.md
+   REQ-widget-edit-mode-moves-and-removes). The tiles' own look is their owner's;
+   this is only what edit mode adds: a dashed outline, the remove badge, the drag. */
+
+@layer components {
+  .tile {
+    position: relative;
+  }
+
+  /* The mode is visible on every tile (ADR-014 law 5). */
+  .editing .tile {
+    outline: 1px dashed color-mix(in srgb, var(--accent-secondary) 70%, transparent);
+    outline-offset: 1px;
+    cursor: grab;
+  }
+
+  .remove {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    z-index: 2;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--panel-border);
+    background: var(--accent-bad);
+    color: var(--lit-text);
+    font-size: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  .tile[data-dragging='true'] {
+    opacity: 0.4;
+    cursor: grabbing;
+  }
+
+  /* The gap a drop would use: an edge bar on the neighbouring tile, so nothing
+     reflows under the pointer (the chip lanes' idiom, arrangement.md). Which edge
+     follows the board's axis: a column-major grid's next slot is below. */
+  .tile[data-drag-over]::after {
+    content: '';
+    position: absolute;
+    border-radius: 1px;
+    background: var(--accent-secondary);
+    box-shadow: 0 0 6px var(--accent-secondary-glow);
+    pointer-events: none;
+  }
+  .axisX .tile[data-drag-over]::after { top: -1px; bottom: -1px; width: 2px; }
+  .axisX .tile[data-drag-over='before']::after { left: -4px; }
+  .axisX .tile[data-drag-over='after']::after { right: -4px; }
+  .axisY .tile[data-drag-over]::after { left: -1px; right: -1px; height: 2px; }
+  .axisY .tile[data-drag-over='before']::after { top: -4px; }
+  .axisY .tile[data-drag-over='after']::after { bottom: -4px; }
+}

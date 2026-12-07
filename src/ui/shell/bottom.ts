@@ -8,6 +8,10 @@ import { onKeyChange, readKeyState } from '../key-roles';
 import { buildEqPanel } from '../panels/eq-panel';
 import { isPhone, pageScrollbarWidth } from '../viewport';
 import { buildScopePanel } from './scope-panel';
+import type { AppWindows } from './windows';
+import { createDock } from '../components/dock';
+import { Song, isDemoName } from '../../state/song';
+import { Presets } from '../../state/preset';
 import bottomStyles from '../styles/bottom.module.css';
 import { audibleTimeline } from '../audible';
 
@@ -20,6 +24,7 @@ import { audibleTimeline } from '../audible';
  */
 export function buildBottom(
   { engine, bus, bridge }: Pick<ShellDeps, 'engine' | 'bus' | 'bridge'>,
+  windows: AppWindows,
 ): { el: HTMLElement; scope: Scope; scopeResize: ResizeHandle } {
   const bottom = document.createElement('div');
   bottom.className = bottomStyles.bottom!;
@@ -36,6 +41,16 @@ export function buildBottom(
 
   const scopePanel = buildScopePanel(engine, bottom);
   top.appendChild(scopePanel.el);
+
+  // The shortcut dock, the row's third column (shortcut-dock.md
+  // REQ-the-dock-sits-at-the-scope-rows-right-end). Its width comes out of the scope.
+  const dock = createDock({
+    bus, engine, bridge, windows,
+    songExists: (name) => Song.hasSlot(name) || isDemoName(name),
+    soundExists: (name) => Presets.list().includes(name),
+  });
+  dock.el.classList.add(bottomStyles.dock!);
+  top.appendChild(dock.el);
 
   bottom.appendChild(top);
 

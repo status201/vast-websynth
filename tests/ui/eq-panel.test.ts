@@ -267,7 +267,7 @@ describe('the page mirrors the scope row (REQ-the-eq-page-mirrors-the-scope-row)
     // screenshot review catches.
     expect(bottom).toContain('--wheel-col: 120px;');
     expect(decl(bottom, '.bottomTop', 'grid-template-columns'))
-      .toBe('var(--wheel-col) 1fr');
+      .toMatch(/^var\(--wheel-col\) /); // the dock's column follows the scope's (shortcut-dock.md)
 
     const eqCols = decl(eqCss, '.page', 'grid-template-columns');
     expect(eqCols).toContain('var(--wheel-col)');

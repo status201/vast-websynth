@@ -56,4 +56,11 @@ export class UiBridge {
    * Same late-bound seam as `toggleInfoBadges`, so `shortcuts.ts` never reaches
    * into a panel: the Song panel assigns it when it builds the launcher. */
   toggleRecordWindow = (): void => {};
+  /** Load a song by name — a stored slot or a demo — through the Song panel's one
+   *  load path, which asks about unsaved work first (shortcut-dock.md REQ-the-catalogue,
+   *  unsaved-changes.md). Assigned by the Song panel; the default loads nothing. */
+  loadSong = async (_name: string): Promise<void> => {};
+  /** Pick a sound by name through the header's picker, so the selector shows it
+   *  (shortcut-dock.md REQ-the-catalogue). Assigned in buildHeader. */
+  pickPreset = (_name: string): void => {};
 }

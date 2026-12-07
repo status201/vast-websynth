@@ -142,6 +142,12 @@ shell (ui/shell/*, panels/fx-rack.ts):
   scope-toggle · scope-channels-toggle · scope-canvas    # features/scope.md
   scope-resize-handle                # features/scope.md REQ-a-scope-resize-handle — drags the panel taller
   scope-zones-toggle                 # features/scope-spectrum.md REQ-a-zones-toggle — hidden unless Spectrum
+  dock · dock-tiles · dock-add · dock-edit · dock-toast     # features/shortcut-dock.md
+  dock-tile-<id> · dock-remove-<id>  # <id> is the shortcut's id: win:transport, mute:drum, song:<name>, …
+  dock-picker · dock-picker-close · dock-picker-done · dock-reset · dock-tab-<n> · dock-pick-<id>   # the Add dialog
+  scope-widgets-toggle · widget-area · widget-add · widget-edit · widget-toast   # features/widget-area.md
+  widget-<id> · widget-remove-<id>   # a card; its content's testids carry the widget's own prefix (widget-area.md REQ-the-widget-catalogue)
+  widget-picker · widget-picker-close · widget-picker-done · widget-reset · widget-pick-<id>
   eq-section                         # features/equalizer.md — the whole folded section
   tab-eq-<seq|drums|sampler>         # equalizer.md REQ-eq-tab-ids-are-namespaced — NOT tab-<lane>: those
   panel-eq-<seq|drums|sampler>       #   belong to the pattern row (REQ-a-catalogue-id-is-not-renamed-alone)

@@ -249,8 +249,9 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
 
   const loadBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Load');
   loadBtn.dataset.testid = 'song-load';
-  loadBtn.addEventListener('click', async () => {
-    const name = dropdown.value;
+  // One load path for a name, whoever names it: the Load button and a song shortcut
+  // on the dock (shortcut-dock.md REQ-the-catalogue).
+  const loadByName = async (name: string): Promise<void> => {
     const f = Song.loadSlot(name);
     if (f) {
       // Unsaved work is asked about first (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
@@ -271,8 +272,10 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     // slot or a drop-in, so we only land here when a slot vanished mid-click
     // (deleted in another tab), and loading an unrelated song is a worse answer
     // to that race than loading nothing.
-    if (isDemoName(name)) void demos.loadDemo(name);
-  });
+    if (isDemoName(name)) await demos.loadDemo(name);
+  };
+  loadBtn.addEventListener('click', () => void loadByName(dropdown.value));
+  bridge.loadSong = loadByName;
 
   const saveBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Save');
   saveBtn.dataset.testid = 'song-save';

@@ -89,7 +89,7 @@ export function mountApp(root: HTMLElement, deps: ShellDeps): Onboarding {
   bridge.importSongBytes = patternRow.importSongBytes;
   bridge.importSongFile = patternRow.importSongFile;
   root.appendChild(patternRow.el);
-  const bottom = buildBottom(deps);
+  const bottom = buildBottom(deps, windows);
   setScopeFps = (fps) => bottom.scope.setFps(fps);
   setScopeFft = (fftSize) => bottom.scope.setFftSize(fftSize);
   // Whether the panel is actually painting, for the Debug row (scope-health.md REQ-the-panel-says-whether-it-is-drawing).

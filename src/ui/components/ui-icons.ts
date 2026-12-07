@@ -163,6 +163,52 @@ export const UI_ICONS = {
   /** ▶ — Play, on the studio's transport strip and its Play selection. */
   play: icon('<path class="fill" d="M5 3.2 L12.6 8 L5 12.8 Z"/>'),
 
+  // — the shortcut dock's tiles and the widget toggle (shortcut-dock.md REQ-the-catalogue,
+  //   widget-area.md REQ-widgets-replace-the-scope). Drawn for a tile's ~16–20px. —
+
+  /** TRANSPORT — return-to-start and play, side by side: the window's two verbs. */
+  transport: icon(
+    '<path d="M2.2 4 V12"/>' +
+    '<path class="fill" d="M8 4 L3.6 8 L8 12 Z"/>' +
+    '<path class="fill" d="M9.4 4 L14.2 8 L9.4 12 Z"/>',
+  ),
+
+  /** MOD — the matrix: a framed grid with two patched crossings. */
+  matrix: icon(
+    '<rect x="2.2" y="2.2" width="11.6" height="11.6" rx="1.6"/>' +
+    '<path d="M2.2 6.1 H13.8"/><path d="M2.2 9.9 H13.8"/>' +
+    '<path d="M6.1 2.2 V13.8"/><path d="M9.9 2.2 V13.8"/>' +
+    '<circle class="fill" cx="6.1" cy="9.9" r="1.3"/><circle class="fill" cx="9.9" cy="6.1" r="1.3"/>',
+  ),
+
+  /** LIVE FX — a bolt: the momentary, hit-it-now effects. */
+  bolt: icon('<path class="fill" d="M9.4 1.4 L3.4 9 H7.3 L6.4 14.6 L12.6 6.7 H8.6 Z"/>'),
+
+  /** XY Pad — a framed field, its two axes, and the dot. */
+  crosshair: icon(
+    '<rect x="2.2" y="2.2" width="11.6" height="11.6" rx="1.6"/>' +
+    '<path d="M8 2.2 V13.8"/><path d="M2.2 8 H13.8"/>' +
+    '<circle class="fill" cx="10.8" cy="5.2" r="1.7"/>',
+  ),
+
+  /** A lane mute — a speaker struck out. */
+  muted: icon(
+    '<path d="M2.2 6 H4.8 L8.4 3 V13 L4.8 10 H2.2 Z"/>' +
+    '<path d="M10.6 6 L14 9.4"/><path d="M14 6 L10.6 9.4"/>',
+  ),
+
+  /** A song — an eighth note. */
+  note: icon(
+    '<circle class="fill" cx="5.4" cy="11.6" r="2.3"/>' +
+    '<path d="M7.6 11.6 V2.4 L12.8 4.2 V6.6 L7.6 4.8"/>',
+  ),
+
+  /** Widgets — four tiles: the scope row as a board of tools. */
+  widgets: icon(
+    '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/>' +
+    '<rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
+  ),
+
   // — section headings (section-title.md REQ-heading-is-icon-then-text). No character stood in for
   //   these; they are drawn at ~14px, which is what the detail is sized for. —
 

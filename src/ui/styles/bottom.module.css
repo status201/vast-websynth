@@ -34,12 +34,25 @@
     min-height: 0;
   }
 
+  /* wheels | scope | dock. The dock takes what its tiles need, up to half the row
+     (shortcut-dock.md REQ-the-dock-sits-at-the-scope-rows-right-end); the scope
+     gives it up. */
   .bottomTop {
     display: grid;
-    grid-template-columns: var(--wheel-col) 1fr;
+    grid-template-columns: var(--wheel-col) minmax(0, 1fr) fit-content(50%);
     gap: 10px;
     flex: 1 1 0;
     min-height: var(--scope-h, 130px);
+  }
+
+  /* A phone has no width to spare: the dock shows only beside the widgets
+     (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets). The breakpoint is
+     isPhone()'s. With the dock hidden the scope takes its column too. */
+  @container viewport (max-width: 767px) {
+    .bottomTop:not(.widgetsOn) {
+      grid-template-columns: var(--wheel-col) minmax(0, 1fr);
+    }
+    .bottomTop:not(.widgetsOn) > .dock { display: none; }
   }
 
   .wheels {

@@ -454,7 +454,8 @@ export type TopicId =
   | 'pitchBend'
   | 'transpose'
   | 'modWheel'
-  | 'scope';
+  | 'scope'
+  | 'dock';
 
 export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
   transport: {
@@ -1700,5 +1701,23 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>click the graph</strong> to reset it.</p>' +
       '<p>It taps the signal <em>before</em> the volume knob, so the display stays steady whatever ' +
       'your volume.</p>',
+  },
+  // shortcut-dock.md REQ-the-dock-carries-a-help-badge.
+  dock: {
+    title: 'Shortcuts',
+    body:
+      '<p>One-tap doors onto the things you reach for while playing, on screen whatever tab is ' +
+      'open. A window shortcut opens and closes the same window as its button on the ' +
+      '<strong>Song</strong> tab, and lights while it is open; a mute lights while its lane is ' +
+      'muted; <strong>Play</strong> lights while the song runs.</p>' +
+      '<p><strong>+</strong> adds a shortcut: a window, Record, Play, a lane mute, one of your ' +
+      'songs or a demo, or a sound. A song shortcut loads that song (asking first if you have ' +
+      'unsaved work); a sound shortcut loads that sound.</p>' +
+      '<p>The pencil arranges them: drag a shortcut to move it, or press its ' +
+      '<strong>×</strong> to remove it (Undo brings it back). Press the pencil again when you ' +
+      'are done. A shortcut to a song or sound you have since deleted is dimmed, and pressing ' +
+      'it offers to remove it.</p>' +
+      '<p>The shortcuts belong to this device, not to a song. On a phone they show next to the ' +
+      '<strong>Widgets</strong>.</p>',
   },
 };
