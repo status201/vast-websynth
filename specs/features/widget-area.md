@@ -2,7 +2,7 @@
 
 ```yaml
 id: widget-area
-status: active
+status: implemented
 version: 1
 owner: core
 related:
@@ -20,8 +20,10 @@ source:
   - src/ui/shell/scope-panel.ts            # the Widgets toggle, the swap
   - src/ui/components/widget-area.ts       # the grid, the widgets, edit mode — loaded on first use
   - src/ui/components/dock-picker.ts       # the Add dialog, shared with the dock
+  - src/ui/components/tile-board.ts        # edit mode, shared with the dock
   - src/ui/components/scope.ts             # setPaused
-  - src/state/widgets.ts                   # the catalogue, the validator, the stored layout and mode
+  - src/state/widgets.ts                   # the catalogue, the validator, the stored layout
+  - src/state/widgets-mode.ts              # the stored mode, the one piece the boot path reads
   - src/ui/styles/widget-area.module.css
 ```
 
@@ -48,9 +50,11 @@ space, and has nothing to tidy.
 - **REQ-widgets-replace-the-scope** — A toggle on the scope
   (`scope-widgets-toggle`, `UI_ICONS.widgets`, `aria-pressed`) swaps the canvas and
   its overlay buttons for the widget area, inside the same panel; pressing it again
-  brings the scope back. It sits at the top-right, left of Wave/Spectrum, and stays
-  at that place in both modes, so the way back is where the way in was. The row's
-  height, its resize handle and the dock are unchanged by the swap.
+  brings the scope back. It sits in the panel's bottom-right corner — the top edge
+  already threads the resize grip between two buttons, and a third would squeeze
+  the grip out on a phone — with Zones moved to its left. It stays in that corner
+  in both modes, so the way back is where the way in was. The row's height, its
+  resize handle and the dock are unchanged by the swap.
 
 - **REQ-a-hidden-scope-does-not-paint** — While the widgets show, the scope is
   paused (`Scope.setPaused(true)`): no animation frame is requested, and the
@@ -70,17 +74,23 @@ space, and has nothing to tidy.
   | Id | Title | Content | Size | Testid prefix |
   | --- | --- | --- | --- | --- |
   | `play` | Play | one large Play/Stop (`UiBridge.toggleTransport`), lit while playing | 1 × 1 | `widget-play` |
-  | `transport` | Transport | `buildTransportControls` | 4 × 1 | `transportwd` |
-  | `livefx` | Live FX | DJ FLT knob + `buildLiveFxControls` | 4 × 1 | `livefxwd` |
-  | `xypad` | XY Pad | `createXyPad` | 2 × 2 | `xypadwd` |
-  | `mod` | Mod Matrix | `buildMatrix` | 4 × 2 | `modwd` |
+  | `transport` | Transport | `buildTransportControls` | 5 × 1 | `transportwd` |
+  | `livefx` | Live FX | DJ FLT knob + `buildLiveFxControls` | 7 × 1 | `livefxwd` |
+  | `xypad` | XY Pad | `createXyPad`, its gear in the card's title bar, HOLD beside the pad and the hint left to the window | 3 × 2 | `xypadwd` |
+  | `mod` | Mod Matrix | `buildMatrix` | 5 × 2 | `modwd` |
 
-  The defaults, with nothing stored, are `play`, `transport`, `xypad`. Each widget
-  is a card with its title in a slim bar; content taller or wider than its card
-  scrolls inside the card, never the area.
+  A width is what the content's one row of controls needs at the unit's minimum
+  (Transport's five buttons, Live FX's knob, four buttons and the Stutter rate);
+  Transport's scrub keeps the line when there is room and wraps beneath it when
+  there is not, as it does in the window. The defaults, with nothing stored, are `play`,
+  `transport`, `xypad`. Each widget is a card with its title in a slim bar; content
+  taller or wider than its card scrolls inside the card, never the area. The XY
+  Pad is square, as large as its card allows.
 
-- **REQ-widgets-pack-on-a-unit-grid** — The area is a CSS grid of square-ish units
-  at least `WIDGET_UNIT` (64 px) on a side: as many columns and rows as fit, each
+- **REQ-widgets-pack-on-a-unit-grid** — The area is a CSS grid of units at least
+  `WIDGET_UNIT_W` (64 px) wide and `WIDGET_UNIT_H` (96 px) tall — a row is as tall
+  as one line of controls under a card title, so the row's default 130 px holds one
+  and its 260 px maximum two: as many columns and rows as fit, each
   stretched to share the remainder, so the units fill the area exactly. Widgets are
   placed in order with `grid-auto-flow: dense`, which back-fills a hole with a later,
   smaller widget. A widget wider or taller than the area spans what there is. What
@@ -89,9 +99,12 @@ space, and has nothing to tidy.
   they change ([runtime-performance](runtime-performance.md)
   REQ-dom-writes-are-guarded-on-what-is-rendered).
 
-- **REQ-the-widget-header-holds-add-and-edit** — A header strip across the area's
-  top holds the legend **WIDGETS**, **+** (`widget-add`) and **edit**
-  (`widget-edit`), beside the toggle back to the scope. + opens the Add dialog the
+- **REQ-the-widget-header-holds-add-and-edit** — A narrow column down the area's
+  right edge holds **+** (`widget-add`) and **edit** (`widget-edit`) at its top,
+  and ends where the toggle back to the scope holds the corner, so the three read
+  as one strip, nothing overlays a widget and the grid keeps the row's full height
+  — at the row's default 130 px a header bar would cost a third of it. There is no
+  legend: the lit toggle says which mode the panel is in. + opens the Add dialog the
   dock uses ([shortcut-dock](shortcut-dock.md) REQ-the-add-dialog-lists-the-catalogue)
   with the five widgets as its one list; a widget already shown is checked and
   disabled. **Reset widgets** puts back the defaults after asking.
@@ -103,10 +116,14 @@ space, and has nothing to tidy.
   move (`attachChipReorder`, `axis: 'x'`), Delete/⌫ and arrows on a focused card.
   A removal is undone from its toast.
 
-- **REQ-a-widget-is-built-when-shown** — A widget's content is built when it is
-  first shown and destroyed when it is removed or the area returns to the scope,
-  so a widget nobody shows costs nothing. The XY Pad's and the matrix's builders
-  are the lazy modules their windows already load.
+- **REQ-a-widget-is-built-when-shown** — A widget's content is built the first
+  time it is shown and then kept, across a hide of the area and across its own
+  removal, exactly as a window is kept across a close
+  ([floating-window](floating-window.md) REQ-floating-window-reopens): its live
+  state (the XY Pad's dot, the matrix's open picker) survives, and the bus
+  subscriptions its knobs and pickers make are made once, never once per show. A
+  widget nobody has shown costs nothing; the XY Pad's and the matrix's builders are
+  the lazy modules their windows already load, imported on first show.
 
 ### Gesture inventory
 
@@ -132,13 +149,16 @@ WIDGET_SIZES: Record<WidgetId, { cols: number; rows: number }>
 WIDGET_DEFAULTS: readonly WidgetId[]           # ['play', 'transport', 'xypad']
 parseWidgets(raw: string | null): WidgetId[]   # unknown / duplicate dropped; bad JSON -> defaults
 readWidgets() / writeWidgets(ids)
-readWidgetsMode(): boolean / writeWidgetsMode(on: boolean)
 unitGrid(w: number, h: number): { cols: number; rows: number }
-  # floor((size + WIDGET_GAP) / (WIDGET_UNIT + WIDGET_GAP)), at least 1 — WIDGET_UNIT 64, WIDGET_GAP 8
+  # per side: floor((size + WIDGET_GAP) / (unit + WIDGET_GAP)), at least 1 — WIDGET_UNIT_W 64, WIDGET_UNIT_H 96, WIDGET_GAP 8
+
+# src/state/widgets-mode.ts — the boot path's one read, a module of its own so the
+# catalogue is not pulled into the entry chunk with it
+readWidgetsMode(): boolean / writeWidgetsMode(on: boolean)
 
 # src/ui/components/widget-area.ts (lazy)
-createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; destroy(): void }
-WidgetAreaDeps: { engine, bus, bridge, xy, effectiveXy }
+createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement }   # built once, kept for the page's life
+WidgetAreaDeps: { engine, bus, bridge, xy, effectiveXy }      # effectiveXy: AppWindows.xyAxes, the window's own
 
 # Scope
 Scope.setPaused(paused: boolean): void         # REQ-a-hidden-scope-does-not-paint
@@ -151,7 +171,7 @@ buildMatrix(bus, opts?: { testIdPrefix?: string })                  # default 'm
 ### Layer touchpoints & ordering
 
 ```yaml
-scope-panel: the toggle flips a class on the scope row (`widgetsOn`), pauses or
+scope-panel: the toggle flips a class on the scope row (`widgetsOn`, bottom.module.css), pauses or
   resumes the Scope, and on first use awaits import('./widget-area')
   (loadSurface, so a failed load is reported and retried like every lazy surface)
 bottom: the class is on the row, so the dock's phone rule (shortcut-dock.md
@@ -169,11 +189,10 @@ websynth.ui.widgets.layout: JSON array of WidgetId   # absent = WIDGET_DEFAULTS
 
 ```
 ┌wheels┐┌───────────── widget area ─────────────────┐┌ dock ┐
-│      ││ WIDGETS                    [+][✎] [▦]     ││      │  header; [▦] = back to scope
-│      ││ ┌Play┐┌Transport──────────────┐┌XY──────┐ ││      │
-│      ││ │ ▶  ││ ▶ ⏮ 3.01 Loop ▏1▕2▕3▕ ││   ·    │ ││      │
-│      ││ └────┘└───────────────────────┘│        │ ││      │
-│      ││                                └────────┘ ││      │
+│      ││ ┌Play┐┌Transport────────────┐┌XY────┐ [+] ││      │  [+] [✎]: the column
+│      ││ │ ▶  ││ ▶ ⏮ 3.01 Loop Follow││  ·   │ [✎] ││      │
+│      ││ │    ││ ▬▬▬▬▬▬▬▬ scrub ▬▬▬▬ ││      │     ││      │
+│      ││ └────┘└─────────────────────┘└──────┘ [▦] ││      │  [▦] = back to scope
 └──────┘└───────────────────────────────────────────┘└──────┘
 ```
 
@@ -190,7 +209,7 @@ Scenario: The toggle swaps the scope for the widgets and back (REQ-widgets-repla
 Scenario: A hidden scope requests no frames (REQ-a-hidden-scope-does-not-paint)
   Given the widgets are showing
   Then the scope has no animation frame pending, and its watchdog does not restart it
-# pinned by: tests/ui/scope.test.ts
+# pinned by: tests/ui/scope-lifecycle.test.ts
 
 Scenario: The mode survives a reload (REQ-the-mode-is-remembered-per-device)
   Given the widgets were showing
@@ -210,15 +229,21 @@ Scenario: The layout is validated (REQ-the-widget-catalogue)
 # pinned by: tests/state/widgets.test.ts
 
 Scenario: Units fill the area (REQ-widgets-pack-on-a-unit-grid)
-  Given an area 400 × 150 px and the 8 px gap
+  Given an area 400 × 210 px and the 8 px gap
   Then it has 5 columns and 2 rows, and an area smaller than one unit still has 1 × 1
 # pinned by: tests/state/widgets.test.ts
 
 Scenario: Edit mode makes the content inert and moves a card (REQ-widget-edit-mode-moves-and-removes)
-  Given edit mode is on
+  Given the widgets Play, Transport, Mod Matrix and edit mode on
   Then every card's content is inert
-  When Play is dragged after XY Pad
-  Then the layout reads Transport, XY Pad, Play
+  When Play is moved two places later (dragged, or by the arrow keys)
+  Then the layout reads Transport, Mod Matrix, Play
+# pinned by: tests/ui/widget-area.test.ts
+
+Scenario: A removed widget comes back as the same one (REQ-a-widget-is-built-when-shown)
+  Given the Mod Matrix widget is showing
+  When it is removed and the removal undone
+  Then its card holds the very rows it held before
 # pinned by: tests/ui/widget-area.test.ts
 
 Scenario: On a phone the dock shows only beside the widgets (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets)
@@ -232,7 +257,7 @@ Scenario: On a phone the dock shows only beside the widgets (shortcut-dock.md RE
 ## Tests & verification
 
 - Unit: `tests/state/widgets.test.ts`, `tests/ui/widget-area.test.ts`,
-  `tests/ui/scope.test.ts` (paused) — `npm test`.
+  `tests/ui/scope-lifecycle.test.ts` (paused) — `npm test`.
 - E2E: `e2e/widgets.spec.ts` — `npm run e2e`.
 - `npm run bench:perf`: the widgets showing must cost no more at idle than the
   scope does, with a before/after pair.

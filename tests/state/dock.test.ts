@@ -44,3 +44,20 @@ describe('the dock layout', () => {
     expect(isDockId('mute:keys')).toBe(false);
   });
 });
+
+describe('storedDockCount', () => {
+  beforeEach(() => { installLocalStorageMock(); });
+
+  it('guesses the tile count for the boot-time column reserve (REQ-the-dock-sits-at-the-scope-rows-right-end)', async () => {
+    const { storedDockCount, DOCK_KEY } = await import('../../src/state/dock');
+    expect(storedDockCount()).toBe(3);
+    localStorage.setItem(DOCK_KEY, '["win:mod","act:play","mute:seq","mute:drum"]');
+    expect(storedDockCount()).toBe(4);
+    localStorage.setItem(DOCK_KEY, '[]');
+    expect(storedDockCount()).toBe(0);
+    localStorage.setItem(DOCK_KEY, 'nope');
+    expect(storedDockCount()).toBe(3);
+    localStorage.setItem(DOCK_KEY, JSON.stringify(Array.from({ length: 99 }, (_, i) => `x${i}`)));
+    expect(storedDockCount()).toBe(DOCK_MAX_TILES);
+  });
+});

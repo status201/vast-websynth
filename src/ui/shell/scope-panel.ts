@@ -1,4 +1,13 @@
 import type { StudioApi } from '../studio-api';
+import type { ParamBus } from '../../state/params';
+import type { XyPadStore } from '../../state/xy-pad';
+import type { UiBridge } from '../ui-bridge';
+import type { EffectiveXy } from '../../state/xy-effective';
+import { readWidgetsMode, writeWidgetsMode } from '../../state/widgets-mode';
+import { loadSurface } from '../components/lazy-load-toast';
+import { UI_ICONS } from '../components/ui-icons';
+import { onPress } from '../press'; // touch-press.md
+import { whenIdle } from '../../utils/idle';
 import { Scope } from '../components/scope';
 import { ResizeHandle } from '../components/resize-handle';
 import {
@@ -21,6 +30,7 @@ import bottomStyles from '../styles/bottom.module.css';
  */
 export function buildScopePanel(
   engine: StudioApi, resizeTarget: HTMLElement,
+  widgets: { row: HTMLElement; bus: ParamBus; bridge: UiBridge; xy: XyPadStore; effectiveXy: EffectiveXy },
 ): { el: HTMLElement; scope: Scope; scopeResize: ResizeHandle } {
   // Read once here; the ResizeHandle below writes it onto the target in its
   // constructor (scope REQ-the-scope-height-persists). The CSS default covers "nothing stored".
@@ -88,6 +98,56 @@ export function buildScopePanel(
     className: bottomStyles.scopeResize!,
   });
   scopeWrap.appendChild(scopeResize.el);
+
+  // ---- Widgets (widget-area.md) ----
+  // The toggle holds the bottom-right corner in both modes, so the way back is where
+  // the way in was (REQ-widgets-replace-the-scope); Zones sits to its left.
+  const widgetsToggle = document.createElement('button');
+  widgetsToggle.type = 'button';
+  widgetsToggle.className = `${switchStyles.root!} ${bottomStyles.scopeWidgetsToggle!}`;
+  widgetsToggle.dataset.testid = 'scope-widgets-toggle';
+  widgetsToggle.innerHTML = UI_ICONS.widgets;
+  scopeWrap.appendChild(widgetsToggle);
+
+  let area: HTMLElement | null = null;
+  let loading = false;
+  const ensureArea = async (): Promise<void> => {
+    if (area || loading) return;
+    loading = true;
+    const m = await loadSurface('the widgets', () => import('../components/widget-area'), () => void ensureArea());
+    loading = false;
+    if (!m || area) return;
+    area = m.createWidgetArea({
+      engine, bus: widgets.bus, bridge: widgets.bridge, xy: widgets.xy, effectiveXy: widgets.effectiveXy,
+    }).el;
+    area.classList.add(bottomStyles.widgetArea!);
+    scopeWrap.insertBefore(area, widgetsToggle);
+  };
+
+  const setWidgets = (on: boolean): void => {
+    // On the row, so the dock's phone rule reads it from CSS alone
+    // (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets).
+    widgets.row.classList.toggle(bottomStyles.widgetsOn!, on);
+    // REQ-a-hidden-scope-does-not-paint.
+    scope.setPaused(on);
+    widgetsToggle.classList.toggle('on', on);
+    widgetsToggle.setAttribute('aria-pressed', String(on));
+    const label = on ? 'Show the scope' : 'Show the widgets';
+    widgetsToggle.setAttribute('aria-label', label);
+    widgetsToggle.title = label;
+  };
+  onPress(widgetsToggle, () => {
+    const on = !widgets.row.classList.contains(bottomStyles.widgetsOn!);
+    setWidgets(on);
+    writeWidgetsMode(on); // REQ-the-mode-is-remembered-per-device
+    if (on) void ensureArea();
+  });
+  // A device that left the widgets showing boots into them: the scope never starts
+  // painting, and the widget code loads once the first paint is out of the way.
+  const startOn = readWidgetsMode();
+  setWidgets(startOn);
+  if (startOn) whenIdle(() => void ensureArea());
+
   return { el: scopeWrap, scope, scopeResize };
 }
 

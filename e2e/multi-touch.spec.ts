@@ -212,3 +212,16 @@ test('a second finger resting on a knob makes its drag fine', async ({ page }) =
 
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 });
+
+test('a dock shortcut opens its window from a tap while a key is held (shortcut-dock.md REQ-a-shortcut-presses-under-a-held-chord)', async ({ page }) => {
+  const { cdp, key } = await setup(page);
+  const tile = await pointOf(page, 'dock-tile-win:transport', null, 2);
+  const keyEl = page.locator('[data-testid="keyboard"] [data-note]').first();
+  await tapWhileHolding(cdp, key, tile, async () => {
+    await expect(page.getByTestId('transport-window')).toBeVisible();
+    await expect(keyEl).toHaveClass(/active/);
+  });
+  // Exactly once: no late click closing it again.
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('transport-window')).toBeVisible();
+});

@@ -225,6 +225,7 @@ windowDoor(win: WindowController, button: HTMLButtonElement): HTMLButtonElement
 
 AppWindows:         # src/ui/shell/windows.ts — one controller per shared window, per app
   transport / liveFx / xyPad / mod: WindowController
+  xyAxes: EffectiveXy  # the pad's effective axes, shared by the XY Pad window and widget
 ```
 
 ### Layer touchpoints & ordering

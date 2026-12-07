@@ -1,6 +1,6 @@
 import type { ShellDeps } from './deps';
 import type { WindowController } from '../components/window-controller';
-import { createEffectiveXy } from '../../state/xy-effective';
+import { createEffectiveXy, type EffectiveXy } from '../../state/xy-effective';
 import { createXyPadWindowController } from '../components/xy-pad-window';
 import { createModMatrixWindowController } from '../components/mod-matrix-window';
 import { createLiveFxWindowController } from '../components/live-fx';
@@ -18,6 +18,8 @@ export interface AppWindows {
   liveFx: WindowController;
   xyPad: WindowController;
   mod: WindowController;
+  /** The pad's effective axes, one for every pad: the window's and the widget's. */
+  xyAxes: EffectiveXy;
 }
 
 export function createAppWindows(
@@ -32,5 +34,6 @@ export function createAppWindows(
     liveFx: createLiveFxWindowController(engine, bus, xyPad),
     xyPad,
     mod: createModMatrixWindowController(bus),
+    xyAxes: effectiveXy,
   };
 }

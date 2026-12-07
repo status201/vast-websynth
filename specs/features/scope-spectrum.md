@@ -3,7 +3,7 @@
 ```yaml
 id: scope-spectrum
 status: implemented
-version: 1
+version: 2
 owner: status201
 related:
   - scope                             # the component; channels, layout, Wave, resize
@@ -118,8 +118,9 @@ coarseness, so the renderer interpolates where columns outnumber bins.
   the region top so they clear the two corner overlay buttons; names are dropped
   on a region too narrow to hold them while the bands themselves stay. Default
   **off**, and — like every other view mode here — held in memory only (see
-  Persistence). The button sits **bottom-right**, the last corner free of
-  chrome, and the plot **reserves nothing for it** — bars, ruler and peak line
+  Persistence). The button sits **bottom-right**, just left of the Widgets toggle
+  that holds the corner itself ([widget-area](widget-area.md)
+  REQ-widgets-replace-the-scope), and the plot **reserves nothing for it** — bars, ruler and peak line
   all run the full width of the region. The 10 kHz label lands at ≈90 % of the
   width whatever the panel size, so on a narrow panel (and on a stereo half) it
   goes **behind** the button. That is deliberate: the first cut of this feature

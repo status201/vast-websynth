@@ -45,6 +45,18 @@
     min-height: var(--scope-h, 130px);
   }
 
+  /* The dock's column. The dock itself loads after the first paint; until it lands
+     the column holds the stored layout's width (--dock-cols, set from script) so the
+     scope does not shift. 65px a column and 15px of chrome are dock.module.css's
+     60px tiles + 5px gap, and its padding, inset and borders. */
+  .dock {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+  }
+  .dock > * { flex: 1 1 auto; }
+  .dock:not(.dockReady) { width: calc(var(--dock-cols, 1) * 65px + 15px); }
+
   /* A phone has no width to spare: the dock shows only beside the widgets
      (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets). The breakpoint is
      isPhone()'s. With the dock hidden the scope takes its column too. */
@@ -122,12 +134,35 @@
   .scopeZonesToggle {
     position: absolute;
     bottom: 8px;
-    right: 8px;
+    right: 42px; /* left of the Widgets toggle, which holds the corner */
     z-index: 1;
     min-height: 28px !important;
     padding: 4px 10px !important;
     font-size: 10px !important;
   }
+
+  /* The Widgets toggle (widget-area.md REQ-widgets-replace-the-scope): the bottom-
+     right corner in both modes, so the way back is where the way in was. Not on
+     the top edge, where the grip already threads between two buttons. */
+  .scopeWidgetsToggle {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 2;
+    width: 28px;
+    min-height: 28px !important;
+    padding: 0 !important;
+    justify-content: center;
+    font-size: 14px !important;
+  }
+
+  /* Widgets showing: the canvas, its screen and the scope's own buttons step aside
+     (the Scope is paused too — widget-area.md REQ-a-hidden-scope-does-not-paint);
+     the grip and the Widgets toggle stay where they are. */
+  .widgetsOn > .scopeWrap > :is(canvas, .scopeScreen, .scopeToggle, .scopeChannelsToggle, .scopeZonesToggle) {
+    display: none;
+  }
+  .bottomTop:not(.widgetsOn) .widgetArea { display: none; }
 
   /* Resize grip, top-centre — the only edge of this panel free of chrome, since
      the two toggles above take the corners. It has to thread between them, so the

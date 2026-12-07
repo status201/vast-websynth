@@ -56,7 +56,8 @@ function ago(at: number | null): string {
  */
 function formatScopeHealth(h: ReturnType<typeof scopeStats>): string {
   if (!h) return 'n/a';
-  const state = h.contextLost ? 'ctx lost'
+  const state = h.paused ? 'paused (widgets)'
+    : h.contextLost ? 'ctx lost'
     : !h.hasBox ? 'no box'
     : h.asleep ? 'asleep'
     : h.drawing ? 'drawing'

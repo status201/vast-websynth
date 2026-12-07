@@ -13,8 +13,8 @@ import { DOCK_MAX_TILES, MAX_NAME_CHARS } from './limits';
 export type DockKind = 'win' | 'act' | 'mute' | 'song' | 'sound';
 export type DockId = string;
 
-/** The stored layout (storage-keys.md). */
-export const DOCK_KEY = 'websynth.ui.dock';
+import { DOCK_KEY, DOCK_DEFAULTS } from './dock-boot';
+export { DOCK_KEY, DOCK_DEFAULTS, storedDockCount } from './dock-boot';
 
 /** The closed part of the catalogue, in the Add dialog's order (REQ-the-catalogue). */
 export const DOCK_FIXED = [
@@ -23,8 +23,6 @@ export const DOCK_FIXED = [
   'mute:seq', 'mute:drum', 'mute:sampler', 'mute:motion',
 ] as const satisfies readonly DockId[];
 
-/** REQ-the-defaults-are-three-windows. */
-export const DOCK_DEFAULTS: readonly DockId[] = ['win:transport', 'win:mod', 'win:livefx'];
 
 const FIXED = new Set<string>(DOCK_FIXED);
 
@@ -69,6 +67,7 @@ export function parseDock(raw: string | null): DockId[] {
 }
 
 export const readDock = (): DockId[] => parseDock(readPref(DOCK_KEY));
+
 
 export function writeDock(ids: readonly DockId[]): void {
   writePref(DOCK_KEY, JSON.stringify(ids.slice(0, DOCK_MAX_TILES)));

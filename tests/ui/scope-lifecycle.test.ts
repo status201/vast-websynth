@@ -612,3 +612,31 @@ describe('Scope lost-context detection (v16, REQ-scope-detection-is-free-or-it-d
     scope.destroy();
   });
 });
+
+/** scope-health.md REQ-a-paused-scope-is-not-a-stalled-one; widget-area.md REQ-a-hidden-scope-does-not-paint. */
+describe('Scope paused behind the widgets', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'], now: 10_000 });
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('queues no frame, and neither the watchdog nor a control revives it', () => {
+    const frames = frameScheduler();
+    const { scope } = mountScope();
+    expect(frames.queued).toBe(1);
+
+    scope.setPaused(true);
+    expect(frames.queued).toBe(0);
+    vi.advanceTimersByTime(SCOPE_STALL_MS + SCOPE_WATCHDOG_MS * 5);
+    scope.setMode('spectrum');          // a mutator is a recovery path — not for a paused panel
+    setHidden(false);                   // nor is becoming visible
+    expect(frames.queued).toBe(0);
+    expect(scope.health.restarts).toBe(0);
+    expect(scope.health.paused).toBe(true);
+
+    scope.setPaused(false);
+    expect(frames.queued).toBe(1);
+    expect(scope.health.paused).toBe(false);
+    scope.destroy();
+  });
+});

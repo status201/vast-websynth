@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Shortcuts and widgets.** The scope row now ends in a dock of one-tap
+  shortcuts — the Transport, Mod and Live FX windows to start with. **+** adds
+  more (the XY Pad, Record, Play, a lane mute, a song or a sound), and the pencil
+  moves or removes them. A new button in the scope's corner swaps the scope for
+  **widgets**: Play, the Transport, Live FX, the XY Pad and the Mod Matrix, laid
+  out in the scope's space and arranged the same way. Both are remembered on this
+  device; on a phone the dock shows beside the widgets (#195).
 - **A sync master can play the other device.** A new **Send notes** switch in the
   Song tab's Sync section (off by default) sends what you play live — the on-screen
   keys, the computer keys and a MIDI keyboard — to the slave, on MIDI channel 1 and

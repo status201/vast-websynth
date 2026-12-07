@@ -104,6 +104,8 @@ const SPECTRUM_FLOOR_DB = SPECTRUM_DB_TOP - SPECTRUM_DB_RANGE;
 
 /** What the panel knows about its own liveness — the Debug panel's row. (REQ-the-panel-says-whether-it-is-drawing) */
 export interface ScopeHealth {
+  /** Swapped out for the widgets (scope-health.md REQ-a-paused-scope-is-not-a-stalled-one): stopped on purpose. */
+  paused: boolean;
   /** Sleeping with nothing to show (REQ-a-scope-with-nothing-to-show-sleeps): not drawing, and not stalled. */
   asleep: boolean;
   /** A frame arrived recently AND a paint landed recently. */
@@ -190,6 +192,7 @@ export class Scope {
    * every way back into this component wakes it without knowing about sleep.
    */
   private asleep = false;
+  private paused = false;
   /** The wake poll's `window.setInterval` id; 0 = not polling. */
   private wakePoll = 0;
   /** Whether the frame just drawn showed anything that can still change by itself. */
@@ -318,6 +321,18 @@ export class Scope {
     this.canvas.removeEventListener('contextrestored', this.onContextRestored);
   }
 
+  /**
+   * Stop drawing while the widgets stand in the panel's place, and start again when
+   * they leave (widget-area.md REQ-a-hidden-scope-does-not-paint).
+   */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (paused) { this.stop(); return; }
+    this.measure();
+    this.start();
+  }
+
   setMode(m: ScopeMode): void {
     // Every control is a recovery path (REQ-every-public-mutator-is-a-recovery-path). Poking a button is what a user does
     // to a dead panel, and until v16 it was the one thing that could not help: these
@@ -413,7 +428,7 @@ export class Scope {
    * a healthy scope it must force no layout read and re-arm no frame. (REQ-every-public-mutator-is-a-recovery-path)
    */
   ensureLive(): void {
-    if (document.hidden) return;
+    if (document.hidden || this.paused) return;
     if (this.contextDead()) { this.rebuildCanvas(); return; }
     // Still inside the restore window we asked for: REQ-canvas-context-loss-is-survivable says stay stopped, and
     // restarting would only spend frames on a context whose every method is a no-op.
@@ -454,7 +469,8 @@ export class Scope {
   private readonly onWatchdog = (): void => {
     // While hidden the loop is *meant* to be stopped (performance-mode REQ-scope-fps-and-fft-apply-live,
     // runtime-performance REQ-visibility-gating-is-for-pixels-not-sound). First line, so a background tab pays nothing.
-    if (document.hidden) return;
+    // Paused is the same rule for a visible page (scope-health.md REQ-a-paused-scope-is-not-a-stalled-one).
+    if (document.hidden || this.paused) return;
     if (this.contextDead()) { this.rebuildCanvas(); return; }
     // Inside the restore window — REQ-canvas-context-loss-is-survivable's pause is deliberate, and it is the only
     // period in which a stopped loop on a visible page is correct.
@@ -516,6 +532,7 @@ export class Scope {
     const frameAgeMs = now - this.lastFrameTs;
     const paintAgeMs = now - this.lastPaintTs;
     return {
+      paused: this.paused,
       asleep: this.asleep,
       drawing: this.running && frameAgeMs < SCOPE_STALL_MS && paintAgeMs < SCOPE_PAINT_STALL_MS,
       frameAgeMs,
@@ -659,6 +676,9 @@ export class Scope {
    * callback in flight.
    */
   private start(): void {
+    // Every way back in ends here, so this one guard keeps a paused panel stopped
+    // (scope-health.md REQ-a-paused-scope-is-not-a-stalled-one).
+    if (this.paused) return;
     this.clearSleep();
     cancelAnimationFrame(this.rafId);
     this.running = true;

@@ -3,7 +3,7 @@
 ```yaml
 id: scope
 status: implemented
-version: 22
+version: 23
 owner: status201
 related:
   - architecture
@@ -13,6 +13,8 @@ related:
   - audio-lifecycle
   - scope-health                      # never stop painting: the watchdog, context loss, sleep
   - scope-spectrum                    # the Spectrum view: log axis, peak hold, zones, hover
+  - widget-area                       # the Widgets toggle swaps the panel for the widgets
+  - shortcut-dock                     # the row's third column, taken from the scope's width
 source:
   - src/ui/components/scope.ts
   - src/ui/components/scope-math.ts   # the pure half: regions, axes, peak hold, ticks, zones (re-exported by scope.ts)

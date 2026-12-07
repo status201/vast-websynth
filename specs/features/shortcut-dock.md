@@ -2,7 +2,7 @@
 
 ```yaml
 id: shortcut-dock
-status: active
+status: implemented
 version: 1
 owner: core
 related:
@@ -23,6 +23,7 @@ related:
   - toast
 source:
   - src/state/dock.ts                      # the catalogue, the validator, the stored layout
+  - src/state/dock-boot.ts                 # the key, the defaults, the boot-time column reserve
   - src/ui/components/dock.ts              # the tiles, edit mode, reorder, remove
   - src/ui/components/dock-picker.ts       # the "Add a shortcut" dialog, loaded on first +
   - src/ui/components/chip-reorder.ts      # the drag, with `axis: 'y'` for a column-major grid
@@ -53,7 +54,11 @@ and a sound through the header's picker. A shortcut owns no state of its own.
   ([scope](scope.md) REQ-a-scope-resize-handle). Its width is what its tiles need,
   taken from the scope, up to half the row; past that the tiles scroll sideways
   inside the dock. The scope re-measures through its own observer, so its stereo
-  layout follows the narrower canvas without a change of its own.
+  layout follows the narrower canvas without a change of its own. The dock's code
+  is not on the boot path: it loads once the first paint is out of the way
+  ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request),
+  and until it lands its column already holds the stored layout's width, so the
+  scope does not shift when the tiles appear.
 
 - **REQ-tiles-fill-three-rows-column-by-column** — Tiles sit in a grid of three
   rows filled column by column, so the dock grows one column per three shortcuts.
@@ -178,9 +183,14 @@ also moves the step selection.
 ### Contract / public interface
 
 ```yaml
+# src/state/dock-boot.ts — the boot path's reads, a module of its own so the
+# validator is not pulled into the entry chunk with them (re-exported by dock.ts)
+DOCK_KEY: 'websynth.ui.dock'
+DOCK_DEFAULTS: readonly DockId[]     # ['win:transport', 'win:mod', 'win:livefx']
+storedDockCount(): number            # unvalidated guess, for the column reserve
+
 # src/state/dock.ts — pure, no DOM
 DockId: string                       # 'win:transport' | … | 'song:<name>' | 'sound:<name>'
-DOCK_DEFAULTS: readonly DockId[]     # ['win:transport', 'win:mod', 'win:livefx']
 DOCK_FIXED: readonly DockId[]        # the catalogue's closed part, in the Add dialog's order
 DOCK_MAX_TILES: number               # 24 — src/state/limits.ts
 parseDock(raw: string | null): DockId[]   # the validator (REQ-the-layout-is-stored-per-device)
@@ -190,7 +200,7 @@ dockKind(id): 'win' | 'act' | 'mute' | 'song' | 'sound'
 dockName(id): string                 # the part after the colon
 
 # src/ui/components/dock.ts
-createDock(deps: DockDeps): { el: HTMLElement }
+createDock(deps: DockDeps): { el: HTMLElement; board: TileBoard<DockId> }   # board: src/ui/components/tile-board.ts
 DockDeps:
   bus: ParamBus
   engine: StudioApi                  # clock.onStart/onStop, recorder.onPhase
@@ -211,7 +221,9 @@ ChipReorderOptions.axis?: 'x' | 'y'  # default 'x'; which half of the chip under
 
 ```yaml
 app.ts: createAppWindows -> header (binds bridge.pickPreset) -> pattern row (Song
-  panel binds bridge.loadSong, bridge.toggleRecordWindow) -> bottom (createDock)
+  panel binds bridge.loadSong, bridge.toggleRecordWindow) -> bottom (reserves the
+  column from storedDockCount(); after the first paint, whenIdle -> import('./dock')
+  through loadSurface -> createDock into it)
 dock lit state: subscribed ONCE per source when the dock is built — each window's
   onChange, clock.onStart/onStop, recorder.onPhase, the four <lane>.mute params —
   and repainted onto whichever tiles are present; a re-render never adds a
@@ -336,5 +348,5 @@ Scenario: A shortcut presses under a held chord (REQ-a-shortcut-presses-under-a-
   `tests/ui/dock.test.ts` (tiles, lit state, edit mode, remove/undo, dead tiles),
   `tests/ui/dock-picker.test.ts` (the Add dialog) — `npm test`.
 - E2E: `e2e/dock.spec.ts`, `e2e/multi-touch.spec.ts` — `npm run e2e`.
-- `npm run build && npm run check:bundle`: the dock is on the boot path; the
-  Add dialog is not.
+- `npm run build && npm run check:bundle`: neither the dock nor its Add dialog
+  is in the entry chunk; only the layout read that reserves the column is.

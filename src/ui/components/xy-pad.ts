@@ -44,7 +44,11 @@ export function createXyPad(
   bus: ParamBus,
   xy: XyPadStore,
   effective?: EffectiveXy,
+  opts: { testIdPrefix?: string } = {},
 ): { el: HTMLElement; gear: HTMLElement; destroy(): void; endGesture(): void } {
+  // A widget and the window may both show a pad; each mints its own testids
+  // (widget-area.md REQ-the-widget-catalogue).
+  const p = opts.testIdPrefix ?? 'xypad';
   // The base assignment is also what the motion XY lane drives, so it offers
   // only what that lane may target (motion-lane-mute.md REQ-a-lane-cannot-target-the-machine-or-itself).
   const ids = bus.ids().filter((id) => motionTargetAllowed(MOTION_XY_LANE, id)).sort();
@@ -66,9 +70,9 @@ export function createXyPad(
 
   const base = xy.get();
   const ddX = new Dropdown(ids, base.x);
-  ddX.el.dataset.testid = 'xypad-assign-x';
+  ddX.el.dataset.testid = `${p}-assign-x`;
   const ddY = new Dropdown(ids, base.y);
-  ddY.el.dataset.testid = 'xypad-assign-y';
+  ddY.el.dataset.testid = `${p}-assign-y`;
 
   assignRow.appendChild(labeled('X', ddX.el));
   assignRow.appendChild(labeled('Y', ddY.el));
@@ -81,7 +85,7 @@ export function createXyPad(
   gear.type = 'button';
   gear.className = styles.gearBtn!;
   gear.innerHTML = UI_ICONS.gear;
-  gear.dataset.testid = 'xypad-gear';
+  gear.dataset.testid = `${p}-gear`;
   gear.setAttribute('aria-label', 'Axis assignment');
   // Stop the pointerdown so a click on the gear never starts a window drag.
   gear.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -99,7 +103,7 @@ export function createXyPad(
   // --- Surface + dot ---
   const surface = document.createElement('div');
   surface.className = styles.surface!;
-  surface.dataset.testid = 'xypad-surface';
+  surface.dataset.testid = `${p}-surface`;
   // A tab stop the arrows sweep (REQ-the-arrow-keys-move-the-dot). There is no
   // two-dimensional ARIA slider, so it is a named group.
   surface.tabIndex = 0;
@@ -126,10 +130,10 @@ export function createXyPad(
   // --- On-surface axis labels (short param name, kept in sync with ax/ay).
   const xLabel = document.createElement('span');
   xLabel.className = styles.axisLabelX!;
-  xLabel.dataset.testid = 'xypad-axis-x';
+  xLabel.dataset.testid = `${p}-axis-x`;
   const yLabel = document.createElement('span');
   yLabel.className = styles.axisLabelY!;
-  yLabel.dataset.testid = 'xypad-axis-y';
+  yLabel.dataset.testid = `${p}-axis-y`;
   surface.appendChild(xLabel);
   surface.appendChild(yLabel);
   function syncLabels(): void {
@@ -141,7 +145,7 @@ export function createXyPad(
 
   const dot = document.createElement('div');
   dot.className = styles.dot!;
-  dot.dataset.testid = 'xypad-dot';
+  dot.dataset.testid = `${p}-dot`;
   surface.appendChild(dot);
   el.appendChild(surface);
 
@@ -150,12 +154,12 @@ export function createXyPad(
   footer.className = styles.footer!;
   const hint = document.createElement('div');
   hint.className = styles.hint!;
-  hint.dataset.testid = 'xypad-hint';
+  hint.dataset.testid = `${p}-hint`;
   hint.textContent = 'Two-finger scroll to nudge';
   const holdBtn = document.createElement('button');
   holdBtn.type = 'button';
   holdBtn.className = styles.holdBtn!;
-  holdBtn.dataset.testid = 'xypad-hold';
+  holdBtn.dataset.testid = `${p}-hold`;
   holdBtn.textContent = 'HOLD';
   holdBtn.title = 'Hold: a released sweep stays where you let go';
   footer.appendChild(hint);

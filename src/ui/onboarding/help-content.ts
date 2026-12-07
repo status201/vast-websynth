@@ -1700,7 +1700,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'compressors. It holds the peak briefly, then falls back very slowly; ' +
       '<strong>click the graph</strong> to reset it.</p>' +
       '<p>It taps the signal <em>before</em> the volume knob, so the display stays steady whatever ' +
-      'your volume.</p>',
+      'your volume.</p>' +
+      // widget-area.md
+      '<p>The button in the bottom-right corner swaps the view for <strong>Widgets</strong>: the ' +
+      'Transport, Live FX, XY Pad and Mod Matrix windows, and a big Play button, laid out in the ' +
+      'same space. <strong>+</strong> adds a widget, the pencil moves or removes them, and the ' +
+      'same corner button brings the view back. A widget and its window can both be open. ' +
+      'Drag the top edge taller to fit more.</p>',
   },
   // shortcut-dock.md REQ-the-dock-carries-a-help-badge.
   dock: {
