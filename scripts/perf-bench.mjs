@@ -12,6 +12,8 @@
 //   --only <name>    run just this scenario (repeatable)
 //   --set id=value   ParamBus write applied before every scenario's own params
 //                    (repeatable), e.g. --set filter.model=2 to cost one filter model
+//   --storage k=v    localStorage entry set before boot (repeatable), e.g.
+//                    --storage websynth.ui.widgets=on to cost the widget area
 //   --url <url>      drive an already-running dev server (skips spawning vite)
 //   --nodes          also rank where the render time goes, per AudioNode type. Its
 //                    trace logs every node every block and inflates the totals, so
@@ -91,6 +93,12 @@ const sets = Object.fromEntries(flags('set').filter(Boolean).map((pair) => {
   const value = Number(pair.slice(eq + 1));
   if (!Number.isFinite(value)) { console.error(`perf-bench: --set value must be numeric: "${pair}"`); process.exit(1); }
   return [pair.slice(0, eq), value];
+}));
+/** `--storage key=value`: device prefs written before boot, like the e2e helpers' flags. */
+const storage = Object.fromEntries(flags('storage').filter(Boolean).map((pair) => {
+  const eq = pair.indexOf('=');
+  if (eq < 0) { console.error(`perf-bench: --storage expects key=value, got "${pair}"`); process.exit(1); }
+  return [pair.slice(0, eq), pair.slice(eq + 1)];
 }));
 const SETTLE_MS = 1500;
 const MEASURE_MS = 4000;
@@ -173,7 +181,7 @@ function printNodes(events, blockCount) {
 async function runOnce(browser, sc) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   const page = await context.newPage();
-  await bootApp(page, url, { tier: sc.tier ?? 'medium' });
+  await bootApp(page, url, { tier: sc.tier ?? 'medium', storage });
   if (sc.demo) {
     await page.getByTestId('tab-song').click();
     const btn = page.getByTestId(`song-demo-${sc.demo}`);
