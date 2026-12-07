@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  buildTransportControls, bindSeekAvailability, createTransportWindowLauncher,
+  buildTransportControls, bindSeekAvailability, createTransportWindowController, transportLaunchButton,
   resetTransportFollow,
 } from '../../src/ui/components/transport-controls';
 import { PatternStore, SEQ_LENGTH } from '../../src/state/patterns';
@@ -304,10 +304,10 @@ describe('buildTransportControls', () => {
   });
 });
 
-describe('createTransportWindowLauncher', () => {
+describe('createTransportWindowController', () => {
   it('opens a TRANSPORT window carrying the full control set (REQ-transport-is-a-floating-window/REQ-the-transport-launcher-is-the-section-title)', () => {
     const { api, bridge } = harness();
-    const b = createTransportWindowLauncher(api, bridge);
+    const b = transportLaunchButton(createTransportWindowController(api, bridge));
     expect(b.dataset.testid).toBe('transport-open');
     expect(b.getAttribute('aria-label')).toBe('Open TRANSPORT window');
     expect(b.querySelector('svg.ui-icon')).not.toBeNull(); // the "opens a window" glyph

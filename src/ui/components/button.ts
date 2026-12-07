@@ -1,6 +1,7 @@
 import styles from '../styles/switch.module.css';
 import djStyles from '../styles/song-panel.module.css';
 import { onPress } from '../press';
+import { UI_ICONS } from './ui-icons';
 
 /**
  * Shared button factory. Every button in the app is a switch-styled
@@ -105,5 +106,22 @@ export function createDjButton(label: string, testid: string): HTMLButtonElement
   b.className = `${styles.root!} ${djStyles.djBtn!}`;
   b.textContent = label;
   b.dataset.testid = testid;
+  return b;
+}
+
+/**
+ * A faceplate launcher that doubles as its row's section title (TRANSPORT, LIVE
+ * FX), wearing the "opens a new window" glyph — drawn rather than typed
+ * (iconography.md); aria-hidden, since the button's own aria-label carries the
+ * meaning. Wire it to its window with `windowDoor` (window-controller.ts).
+ */
+export function createPopOutButton(label: string, testid: string): HTMLButtonElement {
+  const b = createDjButton(label, testid);
+  const glyph = document.createElement('span');
+  glyph.className = djStyles.winGlyph!;
+  glyph.innerHTML = UI_ICONS.popOut;
+  glyph.setAttribute('aria-hidden', 'true');
+  b.appendChild(glyph);
+  b.setAttribute('aria-label', `Open ${label} window`);
   return b;
 }

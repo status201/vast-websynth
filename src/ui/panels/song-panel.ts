@@ -11,13 +11,12 @@ import { audibleLanes, LANE_IDS, type LaneId } from '../../audio/transport/lane-
 import { laneFlags } from '../machine-status';
 import { fxGroup, rowDivider } from '../components/fx-group';
 import { GrMeter } from '../components/gr-meter';
-import type { XyPadWindowController } from '../components/xy-pad-window';
-import { buildLiveFxControls, xyPadLaunchButton, modMatrixLaunchButton, createLiveFxWindowLauncher } from '../components/live-fx';
-import type { ModMatrixWindowController } from '../components/mod-matrix-window';
+import { buildLiveFxControls, xyPadLaunchButton, modMatrixLaunchButton, liveFxLaunchButton } from '../components/live-fx';
+import type { AppWindows } from '../shell/windows';
 import { createAiPromptButton } from '../components/ai-prompt';
 import { buildSyncSection } from '../components/sync-section';
 import {
-  buildTransportControls, createTransportWindowLauncher, bindSeekAvailability, transportRowClass,
+  buildTransportControls, transportLaunchButton, bindSeekAvailability, transportRowClass,
 } from '../components/transport-controls';
 import { confirmDialog, promptName } from '../components/dialog';
 import { alertStorageFailure } from '../storage-failure';
@@ -113,7 +112,7 @@ export interface SongPanel {
   loadedDemo: () => string | null;
 }
 
-export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: PresetSession, xy: XyPadStore, bridge: UiBridge, xyWin: XyPadWindowController, modWin: ModMatrixWindowController, baseline: SessionBaseline): SongPanel {
+export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: PresetSession, xy: XyPadStore, bridge: UiBridge, windows: AppWindows, baseline: SessionBaseline): SongPanel {
   const root = el('div', `${panelStyles.patternPanel!} ${styles.panel!}`);
 
   // ---- Chain lanes (each with DJ mute / solo / volume) ----
@@ -166,7 +165,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // REQ-one-transport-control-builder, v5). BPM and SWING are on neither surface: they are permanently in
   // the header, and only that copy knows to disable itself while slaved (midi-clock-sync.md REQ-the-bpm-knob-shows-slaved).
   const transport = el('div', transportRowClass);
-  transport.appendChild(createTransportWindowLauncher(engine, bridge));
+  transport.appendChild(transportLaunchButton(windows.transport));
   for (const c of buildTransportControls(engine, bridge)) {
     transport.appendChild(c);
   }
@@ -180,16 +179,16 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   const fx = el('div', styles.djFx!);
   // The LIVE FX launcher doubles as the section title (replaces the old text label,
   // saving space) and leads the row; it opens the floating window usable off the Song tab.
-  fx.appendChild(createLiveFxWindowLauncher(engine, bus, xyWin));
+  fx.appendChild(liveFxLaunchButton(windows.liveFx));
   fx.appendChild(new Knob({ bus, paramId: 'fx.djfilter', label: 'DJ FLT' }).el);
   for (const c of buildLiveFxControls(engine)) fx.appendChild(c); // Fill / Stutter / Drop / Tape Stop (perf-*)
-  fx.appendChild(xyPadLaunchButton(xyWin, 'perf-xypad'));
+  fx.appendChild(xyPadLaunchButton(windows.xyPad, 'perf-xypad'));
   // MOD is *not* a Live FX control — the rest of this row is momentary performance
   // gestures, and this is a door onto the patch's modulation routing. Same vertical
   // rule `fxGroup` puts before COMP on the other side, so the row reads as three
   // things rather than one long strip.
   fx.appendChild(rowDivider());
-  fx.appendChild(modMatrixLaunchButton(modWin, 'perf-mod'));
+  fx.appendChild(modMatrixLaunchButton(windows.mod, 'perf-mod'));
   const masterGr = new GrMeter('grmeter-fx.master.comp');
   engine.masterComp.onGr((db) => masterGr.update(db));
   fx.appendChild(fxGroup(bus, 'COMP', 'fx.master.comp', [

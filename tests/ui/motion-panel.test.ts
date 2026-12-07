@@ -69,6 +69,7 @@ function harness() {
   // open/close signal; nothing else here touches the controller.
   const xyWin = {
     toggle: () => {},
+    isOpen: () => false,
     onChange: () => () => {},
   } as unknown as XyPadWindowController;
 

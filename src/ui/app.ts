@@ -16,6 +16,7 @@ import { buildSynthPanels } from './panels/synth-panels';
 import { buildFxRack } from './panels/fx-rack';
 import { buildPatternRow } from './shell/pattern-row';
 import { buildBottom } from './shell/bottom';
+import { createAppWindows } from './shell/windows';
 import { installEasterEgg } from './shell/easter-egg';
 
 export function mountApp(root: HTMLElement, deps: ShellDeps): Onboarding {
@@ -64,7 +65,11 @@ export function mountApp(root: HTMLElement, deps: ShellDeps): Onboarding {
   const fx = buildFxRack(bus);
   fxExpand = fx.expand;
   root.appendChild(fx.el);
-  const patternRow = buildPatternRow(deps);
+  // One controller per shared floating window, so every door — the Song panel's
+  // launchers and the shortcut dock alike — toggles the same window
+  // (floating-window.md REQ-one-controller-many-doors).
+  const windows = createAppWindows(deps);
+  const patternRow = buildPatternRow(deps, windows);
   songLoadDemo = patternRow.loadDemo;
   songLoadedDemo = patternRow.loadedDemo;
   // Hidden on purpose (rickroll-easter-egg.md). Needs the Song panel's loader,

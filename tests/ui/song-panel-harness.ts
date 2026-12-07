@@ -46,7 +46,7 @@ export function mountSongPanel(): {
   // A real baseline over the real stores, starting saved as a fresh boot does (unsaved-changes.md).
   const baseline = new SessionBaseline(() => Song.capture(bus, patterns, arrangement, 'session'));
   baseline.mark();
-  const panel = buildSongPanel(bus, engine, a, a, new UiBridge(), a, a, baseline);
+  const panel = buildSongPanel(bus, engine, a, a, new UiBridge(), a, baseline);
   document.body.appendChild(panel.el);
   return { panel, arrangement, patterns, bus, baseline };
 }

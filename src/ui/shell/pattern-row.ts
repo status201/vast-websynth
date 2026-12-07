@@ -1,9 +1,7 @@
 import type { UndoMachine } from '../../state/pattern-undo';
 import type { ShellDeps } from './deps';
-import { createEffectiveXy } from '../../state/xy-effective';
 import { TabContainer } from '../components/tabs';
-import { createXyPadWindowController } from '../components/xy-pad-window';
-import { createModMatrixWindowController } from '../components/mod-matrix-window';
+import type { AppWindows } from './windows';
 import {
   ARP_TAB, KEY_TAB, MACHINE_IDS, MACHINE_TAB,
   readArpStatus, readKeyStatus, readMachineStatus,
@@ -31,29 +29,23 @@ import patternRowStyles from '../styles/pattern-row.module.css';
  * Returns the Song panel's demo loader, loaded demo and song importer, which the rest of
  * the app reaches through `mountApp`'s late-bound hooks.
  */
-export function buildPatternRow({ engine, bus, bridge, session, xy, patternUndo, baseline }: ShellDeps): {
+export function buildPatternRow(
+  { engine, bus, bridge, session, xy, patternUndo, baseline }: ShellDeps,
+  windows: AppWindows,
+): {
   el: HTMLElement;
   loadDemo: (name: string) => Promise<void>;
   importSongBytes: (bytes: Uint8Array, name: string) => Promise<boolean>;
   importSongFile: (file: File) => Promise<boolean>;
   loadedDemo: () => string | null;
 } {
-  // One shared XY Pad window controller for every launcher (Song panel, LIVE FX
-  // window, Motion panel) — they must all toggle the SAME window (xy-pad.md).
-  // The pad's axes follow the *effective* assignment (a motion play bank's
-  // override wins while motion is on), so its labels stay truthful per bar.
-  const effectiveXy = createEffectiveXy(xy, engine.patterns, engine.arrangement, bus);
-  const xyWin = createXyPadWindowController(bus, xy, effectiveXy);
-  // One controller for the whole app, like `xyWin`: every launcher must toggle the
-  // SAME window, never spawn a second (mod-matrix.md, floating-window.md REQ-floating-window-reopens).
-  const modWin = createModMatrixWindowController(bus);
-  const song = buildSongPanel(bus, engine, session, xy, bridge, xyWin, modWin, baseline);
+  const song = buildSongPanel(bus, engine, session, xy, bridge, windows, baseline);
   // Hoisted out of the tabs array: the panel is built before the TabContainer
   // exists, so this is the only way to keep a handle on it (see below).
   const seq = buildSeqPanel(bus, engine, patternUndo, bridge);
   const drums = buildDrumPanel(bus, engine, patternUndo, bridge);
   const sampler = buildSamplerPanel(bus, engine, patternUndo, bridge);
-  const motion = buildMotionPanel(bus, engine, xy, xyWin, patternUndo, bridge);
+  const motion = buildMotionPanel(bus, engine, xy, windows.xyPad, patternUndo, bridge);
   const tabs = new TabContainer([
     { id: 'arp', label: 'Arpeggiator', content: buildArpPanel(bus), indicator: true },
     { id: 'key', label: 'Key', content: buildKeyPanel(bus), indicator: true },

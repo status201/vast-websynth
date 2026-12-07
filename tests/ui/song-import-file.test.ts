@@ -22,7 +22,7 @@ function panel() {
   const bus = new ParamBus();
   registerDefaults(bus);
   const a = anything() as never;
-  return buildSongPanel(bus, a, a, a, new UiBridge(), a, a);
+  return buildSongPanel(bus, a, a, a, new UiBridge(), a);
 }
 
 /** A File stand-in whose bytes would have to be fetched — so a read is observable. */

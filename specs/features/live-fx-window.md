@@ -3,7 +3,7 @@
 ```yaml
 id: live-fx-window
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - performance
@@ -13,7 +13,7 @@ related:
   - onboarding
   - transport-window
 source:
-  - src/ui/components/live-fx.ts          # shared DJ-control builder + LIVE FX window launcher
+  - src/ui/components/live-fx.ts          # shared DJ-control builder + LIVE FX window controller and door
   - src/ui/components/xy-pad-window.ts     # single shared XY Pad window controller
   - src/ui/panels/song-panel.ts           # hosts both launchers in the Live FX row
   - src/ui/components/floating-window.ts   # the host window
@@ -63,7 +63,9 @@ shared controller so both launchers toggle one instance (never two).
   `testId: 'livefx-window'`). Its body contains, in order: a DJ Filter `Knob`
   (`fx.djfilter`), the shared DJ controls (`testIdPrefix: 'livefx'`), and an XY
   Pad launcher button (`livefx-xypad`). The window is built lazily on first open
-  and kept alive across closes.
+  and kept alive across closes, by `createLiveFxWindowController` — one per app
+  ([floating-window](floating-window.md) REQ-one-controller-many-doors), so the
+  launcher and a [shortcut](shortcut-dock.md) toggle the same window.
 
 - **REQ-one-shared-xy-pad-window** — **Single shared XY Pad window**:
   `createXyPadWindowController(bus, xy)` owns exactly one XY Pad
@@ -113,15 +115,14 @@ buildLiveFxControls(engine: StudioApi, opts?: { testIdPrefix?: string }): HTMLEl
   # returns [Fill, StutterWrap(+size), Drop, TapeStop]; testids `${prefix}-fill`,
   # `${prefix}-stutter`, `${prefix}-stutter-size-<n>`, `${prefix}-drop`, `${prefix}-tapestop`
 
-createLiveFxWindowLauncher(engine: StudioApi, bus: ParamBus, xyWin: XyPadWindowController): HTMLButtonElement
-  # the `livefx-open` toggle button; builds/owns the LIVE FX FloatingWindow lazily
+createLiveFxWindowController(engine: StudioApi, bus: ParamBus, xyWin: WindowController): WindowController
+  # builds/owns the LIVE FX FloatingWindow lazily (floating-window.md REQ-one-controller-many-doors)
+liveFxLaunchButton(win: WindowController): HTMLButtonElement
+  # the `livefx-open` door; `.on` while the window is open
 
-createXyPadWindowController(bus: ParamBus, xy: XyPadStore): XyPadWindowController
-XyPadWindowController:
-  toggle(): void
-  isOpen(): boolean
-  onChange(cb: (open: boolean) => void): () => void   # returns unsubscribe
-xyPadLaunchButton(win: XyPadWindowController, testId: string): HTMLButtonElement
+createXyPadWindowController(bus: ParamBus, xy: XyPadStore, effective?): WindowController
+  # WindowController: floating-window.md REQ-one-controller-many-doors
+xyPadLaunchButton(win: WindowController, testId: string): HTMLButtonElement
   # a `switchStyles.root + djBtn` button labelled "XY Pad"; toggles the shared window,
   # mirrors `.on` via win.onChange
 ```
@@ -129,8 +130,9 @@ xyPadLaunchButton(win: XyPadWindowController, testId: string): HTMLButtonElement
 ### Layer touchpoints & ordering
 
 ```yaml
-song-panel: builds one `xyWin = createXyPadWindowController(bus, xy)`. Live FX row =
-  createLiveFxWindowLauncher(engine, bus, xyWin)  # `livefx-open`, doubles as the section title
+shell/windows.ts: builds the app's one xyPad, liveFx and mod controllers; the Song
+  panel receives them. Live FX row =
+  liveFxLaunchButton(windows.liveFx)  # `livefx-open`, doubles as the section title
   -> DJ FLT Knob(fx.djfilter) -> buildLiveFxControls(engine)  # Fill / Stutter / Drop / Tape Stop
   -> xyPadLaunchButton(xyWin, 'perf-xypad') -> rowDivider()
   -> modMatrixLaunchButton(modWin, 'perf-mod') -> GrMeter + master COMP fxGroup.
