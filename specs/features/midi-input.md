@@ -3,7 +3,7 @@
 ```yaml
 id: midi-input
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture
@@ -91,7 +91,9 @@ performer's hands, not to a sound, which is why they are never saved.
   channel is selectable.** With two devices on one interface, omni plays both
   into the synth. A **MIDI in** picker in the Song tab's Sync section
   (`sync-midi-channel`) offers **Omni** and channels 1–16 except 10 (which is
-  the sampler's). Omni is the default and means every channel but 10. The
+  the sampler's). It shows only while at least one MIDI input port is connected,
+  whatever the sync mode: with no input there is nothing to filter, and a MIDI
+  keyboard plays the synth with sync off too. It appears when a port does. Omni is the default and means every channel but 10. The
   choice is device-scoped and remembered (`websynth.midi.channel`,
   `src/state/midi-channel.ts`), like the sync mode — not a param, because it
   describes the rig, not the song. A stored value that is not a valid channel
@@ -199,6 +201,13 @@ Scenario: The input channel filters what plays the synth (REQ-the-midi-input-cha
   And with Omni, both play
   And a stored channel of 10 or 99 reads as Omni
 # pinned by: tests/audio/midi.test.ts, tests/state/midi-channel.test.ts
+
+Scenario: The picker shows only with a MIDI input connected (REQ-the-midi-input-channel-is-selectable)
+  Given no MIDI input port, or no Web MIDI at all
+  Then the MIDI in picker is hidden
+  When an input port connects
+  Then it shows, in every sync mode
+# pinned by: tests/ui/sync-section.test.ts
 
 Scenario: CC11 rides inside the volume (REQ-cc11-is-expression)
   Given master.volume is 0.8

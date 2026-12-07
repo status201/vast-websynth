@@ -1605,7 +1605,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>Your choice is remembered, but it only takes effect while something is actually ' +
       'connected — disconnect and it greys out to <em>armed</em>, the BPM knob comes back to ' +
       'you, and it picks up again by itself when the clock returns.</p>' +
-      '<p><strong>MIDI in</strong> chooses which channel plays the synth. <em>Omni</em>, the ' +
+      '<p><strong>MIDI in</strong> (shown once a MIDI input is connected) chooses which channel ' +
+      'plays the synth. <em>Omni</em>, the ' +
       'default, listens on every channel but 10, which always plays the sampler.</p>' +
       '<p><strong>Send notes</strong> (shown once you pick Master; off by default) lets a Master play the other device too: ' +
       'what you play on its keys — on screen, on the computer keys or from a MIDI keyboard — ' +

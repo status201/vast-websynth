@@ -98,6 +98,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Sync section's **MIDI in** picker shows only while a MIDI input is
+  connected, and **Send notes** only while Master is selected: each appears
+  where it does something.
 - The Duck knobs read **AMT · SRC · VEL · REL · ATK** on both the synth and the
   sampler, so the two match and the knob played least comes last.
 - **A load asks before it replaces unsaved work.** Loading a demo, a saved song,

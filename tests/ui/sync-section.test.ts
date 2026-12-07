@@ -57,6 +57,21 @@ describe('sync-section', () => {
     expect(q(el, 'sync-mode-off').classList.contains('active')).toBe(false);
   });
 
+  // midi-input.md REQ-the-midi-input-channel-is-selectable
+  it('the MIDI in picker shows only while a MIDI input is connected, in any mode', () => {
+    const { ctrl, push } = stubController();
+    const el = buildSyncSection(ctrl, rtcStub);
+    const dd = q(el, 'sync-midi-channel');
+    expect(dd.hidden).toBe(true); // no Web MIDI yet
+    const base = ctrl.status;
+    push({ ...base, links: [{ id: 'midi', ins: 0, outs: 2 }] });
+    expect(dd.hidden).toBe(true);
+    push({ ...base, links: [{ id: 'midi', ins: 1, outs: 0 }] });
+    expect(dd.hidden).toBe(false);
+    push({ ...base, mode: 'slave', links: [{ id: 'midi', ins: 1, outs: 0 }] });
+    expect(dd.hidden).toBe(false);
+  });
+
   // sync-note-forwarding.md REQ-a-master-can-send-its-notes
   it('the Send notes switch shows only with Master selected', () => {
     const { ctrl } = stubController();

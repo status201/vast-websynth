@@ -64,6 +64,13 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   chDd.el.title = 'Which MIDI channel plays the synth — channel 10 always plays the sampler pads';
   chDd.onChange((v) => setMidiInputChannel(v === 'Omni' ? 0 : Number(v.slice(3))));
   root.appendChild(chDd.el);
+  // Only while a MIDI input is connected, in any sync mode: with no input there is
+  // nothing to filter (midi-input.md REQ-the-midi-input-channel-is-selectable).
+  const paintChannel = (s: SyncStatus): void => {
+    const ins = s.links.find((l) => l.id === 'midi')?.ins ?? 0;
+    chLabel.hidden = ins === 0;
+    chDd.el.hidden = ins === 0;
+  };
 
   // WiFi pairing (WebRTC) — coexists with MIDI; opens the serverless pair modal.
   // Lazy-loaded: pairing is rare, so the modal (+ vendored QR encoder) is
@@ -135,6 +142,7 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
     paintMode(s);
     paintStatus(s);
     paintNotes();
+    paintChannel(s);
   };
 
   paint(sync.status);
