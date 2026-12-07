@@ -21,7 +21,7 @@ source:
   - src/audio/sample-hold.ts       # the random source and its smoother
   - src/state/params.ts            # mod.* params + the two append-only label arrays
   - src/ui/components/mod-matrix-window.ts
-  - src/ui/components/mod-matrix-table.ts  # the window's rows, imported on the first open
+  - src/ui/components/mod-matrix-table.ts  # the window's rows, imported on the first open; buildMatrix(bus, { testIdPrefix }) — the widget's is 'modwd'
   - src/state/mod-routing.ts       # the vocabulary + the per-voice rule + depth table
   - src/state/mod-depth.ts         # reach + position maths for the knob bands, pure
   - src/ui/components/knob.ts      # the range band, the live tick, its direction colour

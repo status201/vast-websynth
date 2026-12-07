@@ -68,6 +68,13 @@ every region with a door — the [shortcut dock](../features/shortcut-dock.md) i
 one, if the window belongs in its catalogue. A window whose content is a lazy
 `import()` returns a promise from `build` (`createModMatrixWindowController`).
 
+**Optional — a widget too.** If the tool is worth keeping on screen, add it to the
+[widget area](../features/widget-area.md)'s catalogue (`WIDGET_SIZES`,
+`WIDGET_TITLES`, the content switch in `widget-area.ts`). Give your builder a
+`testIdPrefix` option, as `createXyPad` and `buildMatrix` have, so the widget and
+the open window never mint the same testid, and size it in units from what its one
+row of controls needs (REQ-the-widget-catalogue).
+
 **Optional — a title-bar control (`leading`).** To put a caller-owned button in
 the **top-left of the title bar** (e.g. a settings/gear toggle), have the tool
 component expose that element and pass it as `leading`. Build the content

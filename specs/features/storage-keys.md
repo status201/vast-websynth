@@ -65,8 +65,8 @@ localStorage:
   websynth.ui.scope.height : scope panel height in px, 130..260 # state/scope-height.ts — device-scoped workspace pref, NOT a patch param
   websynth.ui.window.transport.width : TRANSPORT window width in px; absent = automatic  # state/size-pref.ts (features/transport-window.md)
   websynth.ui.window.xypad.size      : XY Pad side in px, 240..960; absent = 240         # state/size-pref.ts (features/xy-pad.md)
-  websynth.ui.dock    : the shortcut dock's ordered ids, JSON; absent = the three defaults, [] = empty  # state/dock.ts (features/shortcut-dock.md)
-  websynth.ui.widgets : 'on' while the scope row shows the widgets; absent = the scope  # state/widgets.ts (features/widget-area.md)
+  websynth.ui.dock    : the shortcut dock's ordered ids, JSON; absent = the three defaults, [] = empty  # state/dock-boot.ts (features/shortcut-dock.md)
+  websynth.ui.widgets : 'on' while the scope row shows the widgets; absent = the scope  # state/widgets-mode.ts (features/widget-area.md)
   websynth.ui.widgets.layout : the widget area's ordered ids, JSON; absent = the defaults  # state/widgets.ts (features/widget-area.md)
 sessionStorage:
   websynth.session.tab : this tab's id, minting `websynth.session.<tab>` — dies with the tab,

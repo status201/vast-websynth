@@ -289,6 +289,13 @@ mic:                            🎙    # the Sampler's Record a sound (sample-r
 record:                         ●     # the studio's Record face and its REC readout
 stop:                           ■     # the studio's Stop face and the transport strip's Stop
 play:                           ▶     # the studio's transport strip Play and Play selection
+transport:                      —     # the TRANSPORT window's shortcut (shortcut-dock.md)
+matrix:                         —     # the MOD window's shortcut, the Mod Matrix widget
+bolt:                           —     # the LIVE FX window's shortcut and widget
+crosshair:                      —     # the XY Pad's shortcut and widget
+muted:                          —     # a lane-mute shortcut
+note:                           —     # a song shortcut
+widgets:                        —     # the scope's Widgets toggle (widget-area.md)
 ```
 
 ```yaml

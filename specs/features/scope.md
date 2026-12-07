@@ -95,9 +95,9 @@ The rest of the design follows from what each view is for:
   px), **not** the top-left: the two corner overlay buttons — Mono/Stereo (`top:
   8px; left: 8px`) and Wave/Spectrum (`top: 8px; right: 8px`) — sit flush with
   the canvas corners inside the 8 px-padded `.scopeWrap`, so a top-anchored `L`
-  is completely hidden behind the Mono/Stereo button. The bottom edge is the
-  only quadrant free of overlay chrome in **both** stereo layouts (side-by-side
-  and stacked). This is the same dodge the peak-dB readout already makes by
+  is completely hidden behind the Mono/Stereo button. The bottom-left corner is
+  the only one free of overlay chrome in **both** stereo layouts (side-by-side
+  and stacked) — the bottom-right holds the Widgets toggle, and Zones beside it. This is the same dodge the peak-dB readout already makes by
   centring horizontally.
 - **REQ-a-channels-toggle-button** — A second toggle button
   (`data-testid="scope-channels-toggle"`) sits in the scope panel, labelled
