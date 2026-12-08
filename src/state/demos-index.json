@@ -317,6 +317,15 @@
       "motion"
     ]
   },
+  "Playing_Ground.websynth.json": {
+    "name": "Playing Ground",
+    "bpm": 122,
+    "bars": 101,
+    "uses": [
+      "seq",
+      "drums"
+    ]
+  },
   "Radio_Ga_Ga.websynth.zip": {
     "name": "Radio Ga Ga",
     "bpm": 114,
@@ -364,6 +373,16 @@
     "uses": [
       "seq",
       "drums"
+    ]
+  },
+  "Sample_Madness.websynth.zip": {
+    "name": "Sample Madness",
+    "bpm": 120,
+    "bars": 1,
+    "uses": [
+      "seq",
+      "drums",
+      "sampler"
     ]
   },
   "Slouch.websynth.json": {
