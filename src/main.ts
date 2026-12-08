@@ -28,6 +28,7 @@ import { alertDialog, confirmDialog } from './ui/components/dialog';
 import { buildFailureReportFor, thrownMessage } from './ui/failure-report';
 import { WakeLockManager } from './utils/wake-lock';
 import { showToast, type ToastHandle } from './ui/components/toast';
+import { warmKnobSlide } from './ui/components/knob-pager';
 import { onTakeover } from './ui/components/version-skew-toast';
 import { watchForTakeover } from './utils/live-version';
 import { setClipStatsSource, setMidiStatsSource, setWakeLockSource } from './state/debug-sources';
@@ -446,8 +447,10 @@ async function boot() {
       () => import('./ui/components/mod-matrix-table'),
       // The XY pad surface, imported on its first open (xy-pad.md REQ-the-pad-loads-on-first-open).
       () => import('./ui/components/xy-pad'),
-      // The FX pager's page-turn slide (knob-pager.md REQ-a-page-turn-slides).
-      () => import('./ui/components/knob-pager').then((m) => m.warmKnobSlide()),
+      // The FX pager's page-turn slide (knob-pager.md REQ-a-page-turn-slides). The
+      // pager itself is in the entry chunk (the FX rack imports it), so it is called,
+      // not imported: only its slide is a chunk of its own.
+      warmKnobSlide,
       // Sync works offline (MIDI; WiFi on a LAN), so its lazy halves are warmed too
       // (midi-clock-sync.md REQ-the-sync-roles-load-with-the-mode, webrtc-sync.md REQ-the-wifi-transport-loads-at-pairing).
       () => import('./audio/transport/sync/sync-roles'),
