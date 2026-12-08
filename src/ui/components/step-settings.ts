@@ -261,9 +261,20 @@ export function stepTitle(s: StepSettings): string {
     + (s.ratchet > 1 ? ` · ×${s.ratchet}` : '')
     + (s.tie ? ' · tie' : '')
     + (s.micro ? ` · micro ${microLabel(s.micro)}` : '')
-    + (bendOf(s) ? ` · ${(s as SeqStep).bendShape} ${semitoneLabel(bendOf(s))}` : '')
-    + ('pitch' in s && (s as SamplerStep).pitch ? ` · pitch ${semitoneLabel((s as SamplerStep).pitch)}` : '')
-    + ('slice' in s && (s as SamplerStep).slice ? ` · slice ${(s as SamplerStep).slice}` : '');
+    + (bendOf(s) ? ` · ${(s as SeqStep).bendShape} ${semitoneLabel(bendOf(s))}` : '');
+}
+
+/**
+ * A sampler cell's tooltip: `stepTitle` plus its locks as they are heard — the
+ * part that plays as `k/N`, nothing for an inert slice — so it agrees with the
+ * label and the edit row (sampler-step-locks.md REQ-a-locked-cell-says-what-it-plays).
+ * Only the sampler painter calls it, so a drum cell's stray lock is never named.
+ */
+export function samplerStepTitle(cell: SamplerStep, sliceCount: number): string {
+  const part = playedSlice(cell.slice ?? 0, sliceCount);
+  return stepTitle(cell)
+    + (cell.pitch ? ` · pitch ${semitoneLabel(cell.pitch)}` : '')
+    + (part ? ` · slice ${part}/${sliceCount}` : '');
 }
 
 /** A step's bend, 0 for a trigger cell (which has none). */
@@ -300,6 +311,7 @@ export function samplerCellLabel(cell: LockFields, sliceCount: number): string {
 /** {@link paintTriggerCell}, plus the label a sampler step's locks write. */
 export function paintSamplerCell(sb: StepButton, cell: SamplerStep, sliceCount: number): void {
   paintTriggerCell(sb, cell);
+  sb.el.title = samplerStepTitle(cell, sliceCount);
   sb.setLabel(samplerCellLabel(cell, sliceCount));
 }
 

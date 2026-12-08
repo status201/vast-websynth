@@ -159,6 +159,20 @@ describe('a step slice plays its part of the window (REQ-a-step-slice-picks-a-pa
     expect(src.stop).toHaveBeenCalledWith((0.5 - CHOKE_FADE) + CHOKE_STOP);
   });
 
+  it('shortens an ATK longer than the part, so the part still ends at zero (edge)', () => {
+    const rig = build();
+    rig.sm.setSlotSlices(0, 16); // 0.125 s parts
+    rig.sm.setSlotAttack(0, 0.3);
+    fire(rig, { slice: 5 });
+    const src = firstSrc(rig.ctx);
+    expect(src.start).toHaveBeenCalledWith(0, 0.5);
+    const ramps = hitGain(rig.ctx).gain.linearRampToValueAtTime.mock.calls as [number, number][];
+    expect(ramps[0]![1]).toBeCloseTo(0.125 - CHOKE_FADE, 12); // the attack ends where the fade begins
+    expect(ramps.at(-1)![0]).toBe(0);
+    expect(ramps.at(-1)![1]).toBeCloseTo(0.125, 12);
+    expect(src.stop).toHaveBeenCalledWith((0.125 - CHOKE_FADE) + CHOKE_STOP);
+  });
+
   it('fades the last part into the buffer end, not past it (regression guard)', () => {
     const rig = build();
     rig.sm.setSlotSlices(0, 4);

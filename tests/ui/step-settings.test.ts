@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { StepSettingsEditor, stepTitle, samplerCellLabel } from '../../src/ui/components/step-settings';
+import { StepSettingsEditor, stepTitle, samplerCellLabel, samplerStepTitle } from '../../src/ui/components/step-settings';
 import {
   TRIGGER_CELL_DEFAULTS, SAMPLER_STEP_DEFAULTS, makeSeqTrack,
   type SeqStep, type SamplerStep, type StepSettings,
@@ -455,9 +455,14 @@ describe('the sampler lock controls', () => {
     expect(samplerCellLabel({ pitch: 0, slice: 0 }, 16)).toBe('');
   });
 
-  it('names both locks in the tooltip', () => {
-    expect(stepTitle({ ...SAMPLER_STEP_DEFAULTS, pitch: 5, slice: 3 } as SamplerStep))
-      .toMatch(/pitch \+5 st · slice 3$/);
-    expect(stepTitle({ ...SAMPLER_STEP_DEFAULTS })).not.toMatch(/pitch|slice/);
+  it('names the locks in the tooltip as they are heard', () => {
+    const cell: SamplerStep = { ...SAMPLER_STEP_DEFAULTS, pitch: 5, slice: 11 };
+    expect(samplerStepTitle(cell, 8)).toMatch(/pitch \+5 st · slice 3\/8$/); // the part, like the label
+    expect(samplerStepTitle(cell, 1)).toMatch(/pitch \+5 st$/);              // SLICES off: no slice
+    expect(samplerStepTitle({ ...SAMPLER_STEP_DEFAULTS }, 8)).not.toMatch(/pitch|slice/);
+  });
+
+  it('never names a stray lock on a drum cell (edge)', () => {
+    expect(stepTitle({ ...SAMPLER_STEP_DEFAULTS, pitch: 4, slice: 2 } as SamplerStep)).not.toMatch(/pitch|slice/);
   });
 });

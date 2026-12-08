@@ -372,15 +372,9 @@ function expandHitBank<T extends TriggerCell>(
         step = hit.step;
         overrides = readOverrides(hitPath, hit, add);
         // The sampler's locks, on the hit only (sampler-step-locks.md
-        // REQ-a-sampler-step-carries-two-locks). A drum has no slot to pitch or
-        // slice, so there they are a mistake worth naming rather than ignoring.
-        if (kind === 'sampler') {
-          Object.assign(overrides, readSamplerLocks(hitPath, hit, add));
-        } else {
-          for (const k of ['pitch', 'slice'] as const) {
-            if (hit[k] !== undefined) add(`${hitPath}.${k} is a sampler hit field — a drum track has no ${k} lock`);
-          }
-        }
+        // REQ-a-sampler-step-carries-two-locks). A drum hit's are ignored, as its
+        // `bend` is: refusing would break a file that loaded before the locks.
+        if (kind === 'sampler') Object.assign(overrides, readSamplerLocks(hitPath, hit, add));
       }
       if (typeof step !== 'number' || !Number.isInteger(step) || step < 0 || step >= SEQ_LENGTH) {
         add(`${hitPath}${isObject(hit) ? '.step' : ''} must be an integer step 0..${SEQ_LENGTH - 1} (got ${describe(step)})`);

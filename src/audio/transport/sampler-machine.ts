@@ -415,7 +415,12 @@ export class SamplerMachine {
     src.buffer = reversed ? this.reversedBuffer(slot, buf) : buf;
     const offset = reversed ? dur - endSec : startSec;
 
-    const atk = Math.max(this.attackS[slot] ?? 0, SAMPLER_ATTACK);
+    let atk = Math.max(this.attackS[slot] ?? 0, SAMPLER_ATTACK);
+    // A slice part reaches zero at its own end (below), so an ATK longer than the
+    // part is shortened to end where its fade begins — otherwise the cut would wait
+    // for the attack and the part would play on into the next ones
+    // (sampler-step-locks.md REQ-a-step-slice-picks-a-part).
+    if (sliced) atk = Math.min(atk, Math.max(SAMPLER_ATTACK, (endSec - startSec) / rate - CHOKE_FADE));
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vel, t + atk);
     src.connect(g).connect(out);

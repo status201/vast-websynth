@@ -201,9 +201,10 @@ export const BEND_MAX = 12;
 
 /**
  * The bound on a sampler step's `pitch`, in semitones either way
- * (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks). The slot's own
- * PITCH spans the same two octaves, so a step can reach any pitch the knob can,
- * from any knob position, and the sum stays a playback rate of 1/16..16.
+ * (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks). It is added to the
+ * slot's own PITCH, which spans the same two octaves, so a step moves two octaves
+ * either way from wherever the knob sits and the sum stays within ±48: a playback
+ * rate of 1/16..16.
  */
 export const STEP_PITCH_MAX = 24;
 

@@ -58,7 +58,9 @@ slices already have a home as slots.
   export's rounding exactly and validate with `Number.isInteger`. **Sampler only**: a
   drum cell carrying either is tolerated, never read, and dropped on export, the
   treatment a trigger cell's `bend` gets ([step-settings](step-settings.md)
-  REQ-a-seq-step-carries-a-bend).
+  REQ-a-seq-step-carries-a-bend). An authoring file's drum hit carrying either is
+  ignored the same way, as its `bend` is: refusing the song would break a file
+  that loaded before the locks existed.
 
 - **REQ-a-step-pitch-adds-to-the-slot** — A hit's rate is
   `2 ** ((slotPitch + step.pitch) / 12)`: the step transposes the slot, varispeed
@@ -84,7 +86,8 @@ slices already have a home as slots.
     same early fade. It never fades through the audio after it, because that audio
     is the next part's onset: a break cut on its hits would otherwise sound each
     step's following hit for the fade's length, and parts played in order would
-    double every onset;
+    double every onset. A slot ATK longer than the part is shortened to fit it,
+    so the attack ramp still ends before the part's fade begins;
   - the gate choke, decay, choke groups and the shortest-cut rule are untouched.
 
 - **REQ-locks-belong-to-the-pattern** — Only a **pattern hit** reads the locks. A
@@ -102,7 +105,9 @@ slices already have a home as slots.
   the pitch as `+5` / `-7`, the part that plays as its number when the slot is
   sliced, or both as `3 +5`. A lock that is inert (a slice with SLICES off) shows
   nothing on the grid, because the label says what is heard. Changing SLICES repaints
-  the slot's row and the edit row's readout. The tooltip names both locks.
+  the slot's row and the edit row's readout. The tooltip says the same: the pitch
+  and the part that plays as `slice 3/8`, and nothing for an inert lock. A drum
+  cell's tooltip names no lock, even when it carries a stray one.
 
 - **REQ-the-wheel-steps-a-cells-pitch** — The wheel on a sampler cell steps that
   step's pitch by one semitone per notch (Shift: 12), clamped to ±24, and selects the
@@ -240,6 +245,12 @@ Scenario: An inner part fades out inside itself (REQ-a-step-slice-picks-a-part, 
   Given a 2 s buffer, SLICES 4 and a step with slice 3
   When the step fires at t
   Then the per-hit gain reaches 0 at t + 0.5, the part's end, not a CHOKE_FADE past it
+# pinned by: tests/audio/transport/sampler-step-locks.test.ts
+
+Scenario: A long attack is shortened to fit the part (REQ-a-step-slice-picks-a-part, edge)
+  Given a 2 s buffer, SLICES 16, ATK 0.3 s and a step with slice 5
+  When the step fires at t
+  Then the attack ramp ends by t + 0.12 and the per-hit gain reaches 0 at t + 0.125
 # pinned by: tests/audio/transport/sampler-step-locks.test.ts
 
 Scenario: A pad plays the slot, not a step (REQ-locks-belong-to-the-pattern)

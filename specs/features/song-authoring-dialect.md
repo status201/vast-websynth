@@ -3,7 +3,7 @@
 ```yaml
 id: song-authoring-dialect
 status: implemented
-version: 9
+version: 10
 owner: state
 related:
   - song-mode
@@ -76,7 +76,7 @@ exported — see ADR-013.
   `{step, velocity?, gate?, prob?, ratchet?, tie?, micro?}`. `sampler` banks are the
   same shape with slot keys `s1..s8` or `"0".."7"`, and a sampler hit object may also
   carry `pitch?` and `slice?` ([sampler-step-locks](sampler-step-locks.md)), on the
-  hit only (no bank cascade, like `bend`). On a `drums` hit they are an error.
+  hit only (no bank cascade, like `bend`). On a `drums` hit they are ignored, as `bend` is.
 
 - **REQ-a-chain-is-a-string-of-letters** — A chain
   (`seqChain`/`drumChain`/`samplerChain`) is a **string** of bank letters

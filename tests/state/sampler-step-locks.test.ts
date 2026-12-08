@@ -110,9 +110,15 @@ describe('sampler step locks in the authoring dialect (song-authoring-dialect.md
     if (!res.ok) expect(res.errors[0]).toMatch(/sampler\[0\]\.s2\[0\]\.pitch.*-24\.\.24/);
   });
 
-  it('names a lock on a drum hit as a mistake (edge)', () => {
-    const res = expandAuthorSong(base({ drums: [{ kick: [{ step: 0, slice: 2 }] }] }));
-    expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.errors[0]).toMatch(/drums\[0\]\.kick\[0\]\.slice is a sampler hit field/);
+  // A file that expanded before the locks existed must still expand.
+  it('ignores a lock on a drum hit, as it ignores a bend there (edge)', () => {
+    const res = expandAuthorSong(base({ drums: [{ kick: [{ step: 0, slice: 2, pitch: 4 }] }] }));
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      const cell = res.file.drumBanks[0]![0]![0]! as unknown as Record<string, unknown>;
+      expect(cell.on).toBe(true);
+      expect(cell.pitch).toBeUndefined();
+      expect(cell.slice).toBeUndefined();
+    }
   });
 });
