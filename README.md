@@ -168,6 +168,7 @@ click through it area by area.
 
 - **Each slot is a full voice**: **pitch** ±2 octaves (varispeed), **trim** start and end, play **backwards**, **attack/decay**, a resonant **tone** filter, **pan** and level. Slots in one **choke group** cut each other, and a **mono** slot cuts its own previous hit
 - **Record or load**: WAV/MP3, or the microphone in a full-screen studio with input meter, count-in, metronome and transport. Edit with crop, low/hi-pass, octave, reverse, normalize, fades, boost, fit, pitch-shift, scratch and vocoder (ten steps of undo); ✎ reopens any slot
+- **Melodies and breaks from one slot**: each step can lock its own **pitch** (±2 octaves on top of the slot's) and a **slice**. **SLICES** cuts the slot into 2–16 equal parts and a step picks the part it plays, so one slot plays a bassline or re-sequences a break. The mouse wheel on a cell retunes it
 - **Chop a break**: 2–8 slices, evenly or **at the transients**, drag the boundaries, then **spread** them across the slots in one undoable step
 - **Scratch by drawing**: draw the record's speed over sixteenths at your tempo (below the line runs backwards) and cut with the crossfader lane. Start from a classic (baby, transformer, chirp, tear, flare, scribble, stab) or a random one, preview it, print it
 - **Vocoder**: make a clip talk. **Record voice** against the clip (counted in, latency-corrected) or use another slot as the voice; shape it with Offset, Bands, Formant, Smooth, Clarity, Sibilance and Dry
@@ -330,13 +331,13 @@ from the running site (`/schema/…`) as well as from this repo.
 
 | Format | Ver | Schema | Spec | What it is |
 | --- | --- | --- | --- | --- |
-| `websynth-song` | 9 | [song](public/schema/websynth-song.schema.json) | [song-mode](specs/features/song-mode.md) | The canonical song the app exports |
+| `websynth-song` | 10 | [song](public/schema/websynth-song.schema.json) | [song-mode](specs/features/song-mode.md) | The canonical song the app exports |
 | `websynth-song-author` | 1 | [song-author](public/schema/websynth-song-author.schema.json) | [song-authoring-dialect](specs/features/song-authoring-dialect.md) | The compact dialect an AI writes — input only |
 | `websynth-preset` | 1 | [preset](public/schema/websynth-preset.schema.json) | [preset-authoring](specs/features/preset-authoring.md) | One sound |
 | `websynth-preset-bank` | 1 | [bank](public/schema/websynth-preset-bank.schema.json) | [presets](specs/features/presets.md) | Many sounds in one file |
 
 Song versioning is **additive** — a bump only ever adds optional fields or widens a
-range (v8 and v9 raised the bank count), so every version from v1 up still loads and there is no migration step (see
+range (v8 and v9 raised the bank count, v10 added the sampler's step locks), so every version from v1 up still loads and there is no migration step (see
 [ADR-007](specs/decisions/adr-007-songfile-additive-versioning.md)).
 
 The **parameter list** is deliberately not written into any of those schemas —

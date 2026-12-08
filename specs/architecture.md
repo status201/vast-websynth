@@ -3,7 +3,7 @@
 ```yaml
 id: architecture
 status: implemented
-version: 16
+version: 17
 owner: core
 related: []
 source:
@@ -419,7 +419,8 @@ ParamDef:                # the scalar "schema" — src/state/params.ts
 PatternStore step types: # src/state/pattern-model.ts (re-exported by patterns.ts)
   StepSettings: { velocity, gate, prob, ratchet, tie, micro }   # micro: step-settings.md REQ-a-step-carries-a-micro-offset
   SeqStep:     StepSettings + { on, note, bend, bendShape }   # bend/bendShape: seq only, step-settings.md REQ-a-seq-step-carries-a-bend
-  TriggerCell: StepSettings + { on }   # DrumCell / SamplerStep
+  TriggerCell: StepSettings + { on }   # DrumCell
+  SamplerStep: TriggerCell + { pitch, slice }   # the locks: sampler-step-locks.md REQ-a-sampler-step-carries-two-locks
 ```
 
 `SongFile` (the persistence schema) is specified in
