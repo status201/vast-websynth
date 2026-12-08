@@ -888,7 +888,11 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>The EQ comes <strong>first</strong> in each lane, before its effects, so it changes what ' +
       'Dirt bites on and, on the drums, what the compressor reacts to. A boost makes ' +
       'the lane <strong>louder</strong> on purpose; bring it back down with that lane’s volume. ' +
-      'There is no undo for a drawn curve: double-tap a band or press Reset.</p>',
+      'There is no undo for a drawn curve: double-tap a band or press Reset.</p>' +
+      // vu-meter.md
+      '<p>The <strong>meter</strong> beside the graph shows how loud the whole mix is, left and ' +
+      'right, before the volume knob. The bar moves like a VU needle and the line above it holds ' +
+      'the latest peak. Red means over 0 dB.</p>',
   },
   'eq.graph.seq': EQ_GRAPH_HELP,
   'eq.graph.drums': EQ_GRAPH_HELP,
@@ -1696,17 +1700,21 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'the <strong>L</strong> and <strong>R</strong> channels separately, so you can see stereo ' +
       'effects (the reverb and the chorus) move the channels apart.</p>' +
       '<p>In <strong>Spectrum</strong> a dotted <strong>max-dB</strong> line is pushed up by the ' +
-      'bars to mark the loudest level reached (0 dB at the top is full scale: past it, at full volume, the LIMITER has to catch the peaks) — handy when riding the ' +
+      'bars to mark the loudest level reached. A single tone reads its true level: 0 dB at the top is ' +
+      'a full-scale tone, and past it, at full volume, the LIMITER has to catch the peaks. A full mix ' +
+      'spreads over many bars, so each reads lower than the whole; the meter beside the ' +
+      '<strong>Equalizer</strong> shows the mix’s level. Handy when riding the ' +
       'compressors. It holds the peak briefly, then falls back very slowly; ' +
       '<strong>click the graph</strong> to reset it.</p>' +
       '<p>It taps the signal <em>before</em> the volume knob, so the display stays steady whatever ' +
       'your volume.</p>' +
       // widget-area.md
       '<p>The button in the bottom-right corner swaps the view for <strong>Widgets</strong>: the ' +
-      'Transport, Live FX, XY Pad and Mod Matrix windows, and a big Play button, laid out in the ' +
+      'Transport, Live FX and Mod Matrix windows, and a big Play button, laid out in the ' +
       'same space. <strong>+</strong> adds a widget, the pencil moves or removes them, and the ' +
       'same corner button brings the view back. A widget and its window can both be open. ' +
-      'Drag the top edge taller to fit more.</p>',
+      'Drag the top edge taller to fit more. A phone keeps the scope: the widgets need a ' +
+      'wider screen.</p>',
   },
   // shortcut-dock.md REQ-the-dock-carries-a-help-badge.
   dock: {
@@ -1723,7 +1731,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>×</strong> to remove it (Undo brings it back). Press the pencil again when you ' +
       'are done. A shortcut to a song or sound you have since deleted is dimmed, and pressing ' +
       'it offers to remove it.</p>' +
-      '<p>The shortcuts belong to this device, not to a song. On a phone they show next to the ' +
-      '<strong>Widgets</strong>.</p>',
+      '<p>The shortcuts belong to this device, not to a song. A phone has no room for them ' +
+      'beside the scope, so they show on wider screens only.</p>',
   },
 };

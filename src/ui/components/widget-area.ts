@@ -1,8 +1,6 @@
 import type { ParamBus } from '../../state/params';
-import type { XyPadStore } from '../../state/xy-pad';
 import type { StudioApi } from '../studio-api';
 import type { UiBridge } from '../ui-bridge';
-import type { EffectiveXy } from '../../state/xy-effective';
 import {
   WIDGET_DEFAULTS, WIDGET_GAP, WIDGET_IDS, WIDGET_SIZES, WIDGET_TITLES,
   readWidgets, unitGrid, writeWidgets, type WidgetId,
@@ -31,21 +29,17 @@ export interface WidgetAreaDeps {
   engine: StudioApi;
   bus: ParamBus;
   bridge: UiBridge;
-  xy: XyPadStore;
-  /** The app's one effective-axes view, shared with the XY Pad window. */
-  effectiveXy: EffectiveXy;
 }
 
 export const WIDGET_ICONS: Record<WidgetId, IconName> = {
   play: 'play',
   transport: 'transport',
   livefx: 'bolt',
-  xypad: 'crosshair',
   mod: 'matrix',
 };
 
-export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidden(): void } {
-  const { engine, bus, bridge, xy, effectiveXy } = deps;
+export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
+  const { engine, bus, bridge } = deps;
 
   const el = document.createElement('div');
   el.className = styles.area!;
@@ -76,16 +70,6 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidde
     void go();
   };
 
-  /**
-   * Ends the XY Pad widget's live gesture. A wheel nudge ends on `pointerleave`,
-   * which a hidden or detached pad never fires, so everything that takes the pad
-   * off screen calls this (REQ-a-widget-is-built-when-shown).
-   */
-  let endPadGesture = (): void => {};
-
-  /** Anything a widget puts in its card's title bar (the XY Pad's gear), kept with the content. */
-  const titleExtras = new Map<WidgetId, HTMLElement>();
-
   const content = (id: WidgetId): HTMLElement => {
     const have = contents.get(id);
     if (have) return have;
@@ -99,21 +83,6 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidde
     } else if (id === 'livefx') {
       body.appendChild(new Knob({ bus, paramId: 'fx.djfilter', label: 'DJ FLT', size: 36 }).el);
       for (const c of buildLiveFxControls(engine, { testIdPrefix: 'livefxwd' })) body.appendChild(c);
-    } else if (id === 'xypad') {
-      lazy('the XY Pad', () => import('./xy-pad'), (m) => {
-        const pad = m.createXyPad(bus, xy, effectiveXy, { testIdPrefix: 'xypadwd' });
-        // HOLD beside the pad rather than under it, and the hint left to the window:
-        // a row of the area is too short for a square pad with a footer below it.
-        pad.el.classList.add(styles.xyRoot!);
-        pad.el.querySelector<HTMLElement>('[data-testid="xypadwd-surface"]')?.classList.add(styles.xySurface!);
-        const hint = pad.el.querySelector<HTMLElement>('[data-testid="xypadwd-hint"]');
-        if (hint) hint.hidden = true;
-        body.append(pad.el);
-        endPadGesture = () => pad.endGesture();
-        titleExtras.set('xypad', pad.gear);
-        cards.get('xypad')?.firstElementChild?.appendChild(pad.gear);
-        fitPad(body);
-      });
     } else {
       lazy('the mod matrix', () => import('./mod-matrix-table'), (m) => {
         body.appendChild(m.buildMatrix(bus, { testIdPrefix: 'modwd' }));
@@ -135,8 +104,6 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidde
     title.className = styles.title!;
     title.textContent = WIDGET_TITLES[id];
     const body = content(id);
-    const extra = titleExtras.get(id);
-    if (extra) title.appendChild(extra);
     // In edit mode nothing in a card can be played by a stray touch (REQ-widget-edit-mode-moves-and-removes).
     body.inert = editing;
     card.append(title, body);
@@ -145,7 +112,6 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidde
     return {
       el: card,
       destroy: () => {
-        if (id === 'xypad') endPadGesture();
         cards.delete(id);
         body.remove();
       },
@@ -194,7 +160,6 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidde
     onRender: applySpans,
     onEditing: (on) => {
       editing = on;
-      if (on) endPadGesture(); // the content goes inert under the pointer
       for (const body of contents.values()) body.inert = on;
       editBtn.innerHTML = on ? UI_ICONS.check : UI_ICONS.edit;
       editBtn.classList.toggle('on', on);
@@ -219,7 +184,7 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement; hidde
     });
   })());
 
-  return { el, hidden: () => endPadGesture() };
+  return { el };
 }
 
 function barButton(testId: string, svg: string, label: string): HTMLButtonElement {
@@ -251,17 +216,4 @@ function playButton(engine: StudioApi, bridge: UiBridge): HTMLButtonElement {
   engine.clock.onStop(paint);
   paint();
   return b;
-}
-
-/** The pad is square: as large as the card's body allows (`--xy-size`, xy-pad.md). */
-function fitPad(body: HTMLElement): void {
-  if (typeof ResizeObserver === 'undefined') return;
-  let last = '';
-  new ResizeObserver((entries) => {
-    const box = entries[entries.length - 1]!.contentRect;
-    if (box.width <= 0 || box.height <= 0) return;
-    // HOLD takes ~60 px beside the pad.
-    const side = `${Math.max(48, Math.floor(Math.min(box.width - 64, box.height)))}px`;
-    if (side !== last) body.style.setProperty('--xy-size', (last = side));
-  }).observe(body);
 }

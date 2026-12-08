@@ -7,7 +7,7 @@ import { gotoAndStart } from './helpers';
  * The widget area in the scope's place — specs/features/widget-area.md. The unit
  * suite (tests/ui/widget-area.test.ts) pins the cards and edit mode over jsdom;
  * this file proves the swap in the real panel, the remembered mode, a widget
- * beside its own window, and the phone rule shared with the dock.
+ * beside its own window, and that a phone shows the scope.
  */
 
 const cardIds = (page: Page): Promise<string[]> =>
@@ -26,7 +26,7 @@ test.describe('widget area', () => {
     await expect(page.getByTestId('widget-area')).toBeVisible();
     await expect(scopeCanvas(page)).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(await cardIds(page)).toEqual(['play', 'transport', 'xypad']);
+    expect(await cardIds(page)).toEqual(['play', 'transport', 'livefx']);
 
     await toggle.click();
     await expect(scopeCanvas(page)).toBeVisible();
@@ -54,7 +54,7 @@ test.describe('widget area', () => {
         const id = el.dataset.testid!;
         seen.set(id, (seen.get(id) ?? 0) + 1);
       }
-      return [...seen].filter(([id, n]) => n > 1 && /^(transport|transportw|transportwd|xypad|xypadwd|widget)-/.test(id));
+      return [...seen].filter(([id, n]) => n > 1 && /^(transport|transportw|transportwd|livefx|livefxwd|widget)-/.test(id));
     });
     expect(dupes).toEqual([]);
 
@@ -69,13 +69,31 @@ test.describe('widget area', () => {
 });
 
 test.describe('widget area on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test('the dock shows only beside the widgets (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets)', async ({ page }) => {
+  test('a phone shows the scope and no toggle, and keeps the stored mode (REQ-no-widgets-on-a-phone)', async ({ page }) => {
     await gotoAndStart(page);
-    await expect(page.getByTestId('dock')).toBeHidden();
     await page.getByTestId('scope-widgets-toggle').click();
     await expect(page.getByTestId('widget-area')).toBeVisible();
-    await expect(page.getByTestId('dock')).toBeVisible();
+
+    // Narrowed past the phone breakpoint: the row swaps back live.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(scopeCanvas(page)).toBeVisible();
+    await expect(page.getByTestId('widget-area')).toBeHidden();
+    await expect(page.getByTestId('scope-widgets-toggle')).toBeHidden();
+    await expect(page.getByTestId('dock')).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('websynth.ui.widgets'))).toBe('on');
+
+    // Widened again: the stored mode was kept.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByTestId('widget-area')).toBeVisible();
+    await expect(scopeCanvas(page)).toBeHidden();
+  });
+
+  test('a phone that stored the widgets boots into the scope', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => localStorage.setItem('websynth.ui.widgets', 'on'));
+    await gotoAndStart(page);
+    await expect(scopeCanvas(page)).toBeVisible();
+    await expect(page.getByTestId('scope-widgets-toggle')).toBeHidden();
+    await expect(page.getByTestId('widget-area')).toHaveCount(0); // never loaded
   });
 });

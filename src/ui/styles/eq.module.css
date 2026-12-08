@@ -13,15 +13,17 @@
   }
 
   /* The page mirrors the scope row above it (REQ-the-eq-page-mirrors-the-scope-row): one gutter-wide column of
-     controls, then the graph filling the rest.
+     controls, the graph under the scope, and the level meter under the dock
+     (vu-meter.md REQ-the-meter-sits-under-the-dock) — --dock-w is the dock's width,
+     measured by buildBottom; 80px, one tile column, until it has been.
 
-     The `- 1px` is this section's own left border. The wheels box sits directly in
+     The `- 1px` on each outer column is this section's own border on that side. The wheels box sits directly in
      `.bottom` and starts at its content edge; this page sits inside a bordered
      panel and starts one pixel in — so subtracting it is what puts the graph's
      left edge on exactly the same x as the scope canvas above. */
   .page {
     display: grid;
-    grid-template-columns: calc(var(--wheel-col) - 1px) 1fr;
+    grid-template-columns: calc(var(--wheel-col) - 1px) 1fr calc(var(--dock-w, 80px) - 1px);
     gap: 10px;
     /* `.content` is a flex container (tabs.module.css), so without this the page
        is sized by its contents and the `1fr` column collapses to whatever the
@@ -102,7 +104,8 @@
      rectangles on the same x — which is the alignment being asked for. No border
      of its own: the section is already a bordered panel, and the recessed look
      belongs to the screen below, exactly as it does in the scope. */
-  .graphWrap {
+  .graphWrap,
+  .vuWrap {
     position: relative;
     min-width: 0;
     height: var(--scope-h, 130px);
@@ -111,7 +114,8 @@
 
   /* The screen itself, wearing what `.scopeScreen` + `scope.module.css .root`
      wear together, so the two read as the same piece of hardware. */
-  .graph {
+  .graph,
+  .vu {
     display: block;
     width: 100%;
     height: 100%;
@@ -121,10 +125,15 @@
     box-shadow:
       inset 0 0 20px rgba(0, 0, 0, 0.8),
       inset 0 0 0 1px color-mix(in srgb, var(--accent-secondary) 5%, transparent);
-    cursor: crosshair;
   }
 
-  /* No phone override: the scope row keeps its `--wheel-col 1fr` grid at every
-     width, so mirroring it means this does too. At 360px the graph still gets
-     ~230px, exactly as the scope does. */
+  .graph { cursor: crosshair; }
+
+  /* A phone has no dock (shortcut-dock.md REQ-the-dock-hides-on-a-phone), so no
+     meter column: the graph runs to the row's end, as the scope does. The
+     breakpoint is isPhone()'s, the one the bottom row's grid uses. */
+  @container viewport (max-width: 767px) {
+    .page { grid-template-columns: calc(var(--wheel-col) - 1px) 1fr; }
+    .vuWrap { display: none; }
+  }
 }

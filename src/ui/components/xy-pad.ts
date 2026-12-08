@@ -40,31 +40,11 @@ const ARROWS: Record<string, readonly [axis: 'x' | 'y', dir: 1 | -1]> = {
 
 type GestureState = 'idle' | 'drag' | 'wheel' | 'key';
 
-/**
- * Every live pad — the window's and the widget's — so the two act as one
- * instrument (REQ-two-pads-are-one-pad): a gesture starting on one takes over the
- * other's return values, and no pad's write reads as a user edit to another.
- */
-interface LivePad {
-  /** Only pads on one bus are one instrument. */
-  readonly bus: ParamBus;
-  readonly pre: Map<string, number>;
-  /** Let go of a held gesture without writing: another pad has taken it over. */
-  yieldHold(): void;
-}
-const livePads = new Set<LivePad>();
-/** Above zero while any pad is writing. */
-let padWrites = 0;
-
 export function createXyPad(
   bus: ParamBus,
   xy: XyPadStore,
   effective?: EffectiveXy,
-  opts: { testIdPrefix?: string } = {},
 ): { el: HTMLElement; gear: HTMLElement; destroy(): void; endGesture(): void } {
-  // A widget and the window may both show a pad; each mints its own testids
-  // (widget-area.md REQ-the-widget-catalogue).
-  const p = opts.testIdPrefix ?? 'xypad';
   // The base assignment is also what the motion XY lane drives, so it offers
   // only what that lane may target (motion-lane-mute.md REQ-a-lane-cannot-target-the-machine-or-itself).
   const ids = bus.ids().filter((id) => motionTargetAllowed(MOTION_XY_LANE, id)).sort();
@@ -86,9 +66,9 @@ export function createXyPad(
 
   const base = xy.get();
   const ddX = new Dropdown(ids, base.x);
-  ddX.el.dataset.testid = `${p}-assign-x`;
+  ddX.el.dataset.testid = 'xypad-assign-x';
   const ddY = new Dropdown(ids, base.y);
-  ddY.el.dataset.testid = `${p}-assign-y`;
+  ddY.el.dataset.testid = 'xypad-assign-y';
 
   assignRow.appendChild(labeled('X', ddX.el));
   assignRow.appendChild(labeled('Y', ddY.el));
@@ -101,7 +81,7 @@ export function createXyPad(
   gear.type = 'button';
   gear.className = styles.gearBtn!;
   gear.innerHTML = UI_ICONS.gear;
-  gear.dataset.testid = `${p}-gear`;
+  gear.dataset.testid = 'xypad-gear';
   gear.setAttribute('aria-label', 'Axis assignment');
   // Stop the pointerdown so a click on the gear never starts a window drag.
   gear.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -119,7 +99,7 @@ export function createXyPad(
   // --- Surface + dot ---
   const surface = document.createElement('div');
   surface.className = styles.surface!;
-  surface.dataset.testid = `${p}-surface`;
+  surface.dataset.testid = 'xypad-surface';
   // A tab stop the arrows sweep (REQ-the-arrow-keys-move-the-dot). There is no
   // two-dimensional ARIA slider, so it is a named group.
   surface.tabIndex = 0;
@@ -146,10 +126,10 @@ export function createXyPad(
   // --- On-surface axis labels (short param name, kept in sync with ax/ay).
   const xLabel = document.createElement('span');
   xLabel.className = styles.axisLabelX!;
-  xLabel.dataset.testid = `${p}-axis-x`;
+  xLabel.dataset.testid = 'xypad-axis-x';
   const yLabel = document.createElement('span');
   yLabel.className = styles.axisLabelY!;
-  yLabel.dataset.testid = `${p}-axis-y`;
+  yLabel.dataset.testid = 'xypad-axis-y';
   surface.appendChild(xLabel);
   surface.appendChild(yLabel);
   function syncLabels(): void {
@@ -161,7 +141,7 @@ export function createXyPad(
 
   const dot = document.createElement('div');
   dot.className = styles.dot!;
-  dot.dataset.testid = `${p}-dot`;
+  dot.dataset.testid = 'xypad-dot';
   surface.appendChild(dot);
   el.appendChild(surface);
 
@@ -170,12 +150,12 @@ export function createXyPad(
   footer.className = styles.footer!;
   const hint = document.createElement('div');
   hint.className = styles.hint!;
-  hint.dataset.testid = `${p}-hint`;
+  hint.dataset.testid = 'xypad-hint';
   hint.textContent = 'Two-finger scroll to nudge';
   const holdBtn = document.createElement('button');
   holdBtn.type = 'button';
   holdBtn.className = styles.holdBtn!;
-  holdBtn.dataset.testid = `${p}-hold`;
+  holdBtn.dataset.testid = 'xypad-hold';
   holdBtn.textContent = 'HOLD';
   holdBtn.title = 'Hold: a released sweep stays where you let go';
   footer.appendChild(hint);
@@ -194,22 +174,17 @@ export function createXyPad(
   /** HOLD: a gesture's end parks instead of springing back (REQ-hold-parks-the-pad). */
   let hold = false;
   let rampRaf = 0;
-  /** Any pad's write — this one's or the other's — never moves `pre` (REQ-two-pads-are-one-pad). */
+  /** True while the pad itself writes, so its own writes never move `pre`. */
+  let selfWrite = false;
   const write = (id: string, v: number): void => {
-    padWrites++;
-    try { bus.set(id, v); } finally { padWrites--; }
+    selfWrite = true;
+    try { bus.set(id, v); } finally { selfWrite = false; }
   };
   // A user edit or a load of a held param replaces what it returns to, so
   // HOLD off never brings back a value the player has replaced.
   const unsubEdit = bus.onChange((id, v) => {
-    if (padWrites === 0 && pre.has(id)) pre.set(id, v);
+    if (!selfWrite && pre.has(id)) pre.set(id, v);
   });
-  const me: LivePad = {
-    bus,
-    pre,
-    yieldHold: () => { cancelRamp(); pre.clear(); state = 'idle'; },
-  };
-  livePads.add(me);
   const unsubBulk = bus.onBulkApply((ids) => {
     for (const id of ids) if (pre.has(id)) pre.set(id, bus.get(id));
   });
@@ -262,15 +237,8 @@ export function createXyPad(
     // gestures still returns to the true starting point.
     cancelRamp();
     if (pre.size === 0) {
-      // The other pad's gesture, if it holds one, is this one's to continue: its
-      // return values come along, and it lets go (REQ-two-pads-are-one-pad).
-      for (const other of livePads) {
-        if (other === me || other.bus !== bus || other.pre.size === 0) continue;
-        for (const [id, v] of other.pre) pre.set(id, v);
-        other.yieldHold();
-      }
-      if (!pre.has(ax)) pre.set(ax, bus.get(ax));
-      if (!pre.has(ay)) pre.set(ay, bus.get(ay));
+      pre.set(ax, bus.get(ax));
+      pre.set(ay, bus.get(ay));
     }
     state = next;
   }
@@ -460,7 +428,6 @@ export function createXyPad(
 
   function destroy(): void {
     abortGesture();
-    livePads.delete(me);
     removeOverlay();
     unsubEdit();
     unsubBulk();

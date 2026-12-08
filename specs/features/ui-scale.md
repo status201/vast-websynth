@@ -39,6 +39,7 @@ source:
   - src/ui/components/sync-pair-modal.ts
   - src/ui/components/scope.ts
   - src/ui/components/eq-graph.ts
+  - src/ui/components/vu-meter.ts
   - src/ui/components/scratch-graph.ts
   - src/ui/components/record-sound-modal.ts
   - src/ui/onboarding/info-badges.ts

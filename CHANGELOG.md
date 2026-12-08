@@ -22,9 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   shortcuts — the Transport, Mod and Live FX windows to start with. **+** adds
   more (the XY Pad, Record, Play, a lane mute, a song or a sound), and the pencil
   moves or removes them. A new button in the scope's corner swaps the scope for
-  **widgets**: Play, the Transport, Live FX, the XY Pad and the Mod Matrix, laid
+  **widgets**: Play, the Transport, Live FX and the Mod Matrix, laid
   out in the scope's space and arranged the same way. Both are remembered on this
-  device; on a phone the dock shows beside the widgets (#195).
+  device. A phone keeps the plain scope row: no dock and no widgets (#195).
+- **A VU meter on the Equalizer.** Beside the EQ graph, under the shortcuts and as
+  wide as them, two bars show the level of the whole mix, left and right, with a
+  held peak and red above 0 dB. The graph now ends where the scope does.
+- **The Spectrum's dB reads true.** Its scale was the analyser's default range
+  relabelled, so a tone read about 16 dB louder than it was. Now 0 dB at the top
+  is a full-scale tone, a tone's peak reads its real level, and the bars stand
+  lower than before.
 - **A sync master can play the other device.** A new **Send notes** switch in the
   Song tab's Sync section (off by default) sends what you play live — the on-screen
   keys, the computer keys and a MIDI keyboard — to the slave, on MIDI channel 1 and

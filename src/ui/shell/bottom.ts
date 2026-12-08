@@ -25,7 +25,7 @@ import { audibleTimeline } from '../audible';
  * setting changes live.
  */
 export function buildBottom(
-  { engine, bus, bridge, xy }: Pick<ShellDeps, 'engine' | 'bus' | 'bridge' | 'xy'>,
+  { engine, bus, bridge }: Pick<ShellDeps, 'engine' | 'bus' | 'bridge'>,
   windows: AppWindows,
 ): { el: HTMLElement; scope: Scope; scopeResize: ResizeHandle } {
   const bottom = document.createElement('div');
@@ -41,7 +41,7 @@ export function buildBottom(
   wheels.appendChild(new Strip({ bus, paramId: 'master.modWheel', label: 'MOD' }).el);
   top.appendChild(wheels);
 
-  const scopePanel = buildScopePanel(engine, bottom, { row: top, bus, bridge, xy, effectiveXy: windows.xyAxes });
+  const scopePanel = buildScopePanel(engine, bottom, { row: top, bus, bridge });
   top.appendChild(scopePanel.el);
 
   // The shortcut dock, the row's third column (shortcut-dock.md
@@ -52,9 +52,11 @@ export function buildBottom(
   dockHost.className = bottomStyles.dock!;
   dockHost.style.setProperty('--dock-cols', String(Math.max(1, Math.ceil(storedDockCount() / 3))));
   top.appendChild(dockHost);
+  let dockMounted = false;
   const mountDock = async (): Promise<void> => {
     const m = await loadSurface('the shortcuts', () => import('../components/dock'), () => void mountDock());
-    if (!m || dockHost.firstChild) return;
+    if (!m || dockMounted) return;
+    dockMounted = true;
     const dock = m.createDock({
       bus, engine, bridge, windows,
       songExists: (name) => Song.hasSlot(name) || isDemoName(name),
@@ -64,6 +66,26 @@ export function buildBottom(
     dockHost.classList.add(bottomStyles.dockReady!);
   };
   whenIdle(() => void mountDock());
+  // The EQ page's meter column is as wide as the dock (vu-meter.md
+  // REQ-the-meter-sits-under-the-dock), and the EQ is not in this grid, so the
+  // dock's width is handed down as --dock-w. Whole px, written only when it changes
+  // (runtime-performance.md REQ-dom-writes-are-guarded-on-what-is-rendered).
+  // What is observed is a zero-height sizer spanning the column, not the column:
+  // the column's height follows the scope row, which the keyboard observer's
+  // --kb-key-w write resizes, and two observed boxes at one depth resizing each
+  // other's frame is the "ResizeObserver loop" error (keyboard-range.md
+  // REQ-the-observer-watches-only-what-its-write-cannot-resize).
+  if (typeof ResizeObserver !== 'undefined') {
+    const sizer = document.createElement('div');
+    sizer.className = bottomStyles.dockSizer!;
+    sizer.setAttribute('aria-hidden', 'true');
+    dockHost.appendChild(sizer);
+    let dockW = '';
+    new ResizeObserver(() => {
+      const next = `${sizer.offsetWidth}px`;
+      if (next !== dockW) bottom.style.setProperty('--dock-w', (dockW = next));
+    }).observe(sizer);
+  }
 
   bottom.appendChild(top);
 

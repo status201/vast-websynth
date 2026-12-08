@@ -243,17 +243,21 @@ test.describe('EQUALIZER section', () => {
     // section and the scope does not.
     expect(Math.abs(eq.x - scope.x), `eq ${eq.x} vs scope ${scope.x}`)
       .toBeLessThanOrEqual(1);
-    // The right edge is the row's, under the shortcut dock: the scope gives the
-    // dock its width, the EQ has nothing to give it to.
-    // Measured as the scope's own inset: its canvas sits that far inside its panel.
-    const dock = (await page.getByTestId('dock').boundingBox())!;
-    const inset = await page.evaluate(() => {
-      const c = document.querySelector('[data-testid="scope-canvas"]')!;
-      return c.parentElement!.getBoundingClientRect().right - c.getBoundingClientRect().right;
-    });
-    const rowRight = dock.x + dock.width - inset;
-    expect(Math.abs(eq.x + eq.width - rowRight), `eq right ${eq.x + eq.width} vs row right ${rowRight}`)
-      .toBeLessThanOrEqual(2);
+    // …and so do the right edges: the meter takes the column under the dock.
+    expect(Math.abs(eq.x + eq.width - (scope.x + scope.width)), `eq right ${eq.x + eq.width} vs scope right ${scope.x + scope.width}`)
+      .toBeLessThanOrEqual(1);
+  });
+
+  test('the meter is as wide as the dock above it (vu-meter.md REQ-the-meter-sits-under-the-dock)', async ({ page }) => {
+    await gotoAndStart(page);
+    await openLane(page, 'seq');
+    await expect(page.getByTestId('eq-vu-canvas')).toBeVisible();
+    const vu = (await page.getByTestId('eq-vu-seq').boundingBox())!;
+    // The dock's column, not the dock: the column is what the EQ's grid mirrors.
+    const col = (await page.getByTestId('dock').locator('xpath=..').boundingBox())!;
+    // Within the section's own 1px border, as the control column is.
+    expect(Math.abs(vu.x - col.x), `vu ${vu.x} vs dock ${col.x}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(vu.x + vu.width - (col.x + col.width))).toBeLessThanOrEqual(1);
   });
 
   test('the control column is exactly the wheels\' width (REQ-the-eq-page-mirrors-the-scope-row)', async ({ page }) => {
@@ -540,3 +544,18 @@ test.describe('section headings', () => {
   });
 });
 
+
+test.describe('EQUALIZER section on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('no meter, and the graph still ends where the scope does (REQ-the-eq-page-mirrors-the-scope-row)', async ({ page }) => {
+    await gotoAndStart(page);
+    await openLane(page, 'seq');
+    // No dock on a phone (shortcut-dock.md REQ-the-dock-hides-on-a-phone), so no column under it.
+    await expect(page.getByTestId('eq-vu-seq')).toBeHidden();
+    const eq = (await page.getByTestId('eq-canvas-seq').boundingBox())!;
+    const scope = (await page.getByTestId('scope-canvas').boundingBox())!;
+    expect(Math.abs(eq.x - scope.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(eq.x + eq.width - (scope.x + scope.width))).toBeLessThanOrEqual(1);
+  });
+});

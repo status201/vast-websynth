@@ -34,7 +34,6 @@ function mount(stored?: string[], opts: { songs?: string[] } = {}) {
   const windows: AppWindows = {
     transport: winOf('transport-window'), liveFx: winOf('livefx-window'),
     xyPad: winOf('xypad-window'), mod: winOf('mod-window'),
-    xyAxes: { get: () => ({ x: '', y: '' }), onChange: () => () => {} } as unknown as AppWindows['xyAxes'],
   };
   const songs = new Set(opts.songs ?? []);
   const dock: Dock = createDock({

@@ -5,7 +5,7 @@
 import { readPref, writePref } from './prefs';
 export { WIDGETS_MODE_KEY, readWidgetsMode, writeWidgetsMode } from './widgets-mode';
 
-export type WidgetId = 'play' | 'transport' | 'livefx' | 'xypad' | 'mod';
+export type WidgetId = 'play' | 'transport' | 'livefx' | 'mod';
 
 /** The widgets' order (storage-keys.md). */
 export const WIDGETS_LAYOUT_KEY = 'websynth.ui.widgets.layout';
@@ -15,21 +15,19 @@ export const WIDGET_SIZES: Record<WidgetId, { cols: number; rows: number }> = {
   play: { cols: 1, rows: 1 },
   transport: { cols: 5, rows: 1 },
   livefx: { cols: 7, rows: 1 },
-  xypad: { cols: 3, rows: 2 },
   mod: { cols: 5, rows: 2 },
 };
 
-export const WIDGET_IDS: readonly WidgetId[] = ['play', 'transport', 'livefx', 'xypad', 'mod'];
+export const WIDGET_IDS: readonly WidgetId[] = ['play', 'transport', 'livefx', 'mod'];
 
 export const WIDGET_TITLES: Record<WidgetId, string> = {
   play: 'Play',
   transport: 'Transport',
   livefx: 'Live FX',
-  xypad: 'XY Pad',
   mod: 'Mod Matrix',
 };
 
-export const WIDGET_DEFAULTS: readonly WidgetId[] = ['play', 'transport', 'xypad'];
+export const WIDGET_DEFAULTS: readonly WidgetId[] = ['play', 'transport', 'livefx'];
 
 /**
  * A grid unit's least width and height, and the gap between units

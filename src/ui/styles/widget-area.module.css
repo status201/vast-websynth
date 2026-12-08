@@ -78,31 +78,6 @@
     gap: 6px;
   }
 
-  /* The pad is square and centred; fitPad() sizes it to the body (--xy-size). */
-  .xypad {
-    display: flex;
-    justify-content: center;
-    padding: 0 4px 4px;
-  }
-
-  /* Same layer as xy-pad.module.css, so two classes outrank its one. */
-  .xypad .xyRoot {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    align-content: center;
-    gap: 6px;
-    width: auto;
-  }
-  .xypad .xyRoot > :first-child { flex-basis: 100%; } /* the X/Y assign row, when open */
-  .xypad .xySurface {
-    flex: none;
-    width: var(--xy-size, 96px);
-  }
-
-  /* The gear sits in the card's title bar, as it sits in the window's. */
-  .title :global(button) { flex: none; }
-
   .play {
     width: 100%;
     height: 100%;

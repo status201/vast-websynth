@@ -37,6 +37,7 @@ source:
   - src/ui/components/perf-settings-modal.ts  # the Settings dialog that holds it
   - src/ui/components/scope.ts
   - src/ui/components/eq-graph.ts
+  - src/ui/components/vu-meter.ts
   - src/ui/components/scratch-graph.ts
   - src/ui/components/record-sound-modal.ts
   - scripts/css-cascade/fingerprint.mjs  # --rendered: the zero-change proof for a token move

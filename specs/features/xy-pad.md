@@ -3,7 +3,7 @@
 ```yaml
 id: xy-pad
 status: implemented
-version: 10
+version: 9
 owner: core
 related:
   - architecture
@@ -212,17 +212,6 @@ subscribes to the assigned params.
   - This holds for every gesture, not only a park: a drag held still past the
     autosave's debounce no longer stores the swept value.
 
-- **REQ-two-pads-are-one-pad** (v10) — **The window's pad and the widget's are one
-  instrument.** Both can be on screen ([widget-area](widget-area.md)
-  REQ-the-widget-catalogue), on the same assignment, so neither may treat the
-  other's writes as a user edit, and only one may hold return values at a time —
-  two overlays on one param would let the later one save a swept value. A gesture
-  starting on one pad while the other holds (mid-gesture, springing back or
-  parked) **takes over** the other's return values, as a restart on the same pad
-  keeps its original `pre`; the other lets go without writing. So whichever pad
-  springs back last returns to the value from before the first touch, and a
-  capture taken meanwhile stores that value.
-
 ## Technical design
 
 ### Contract / public interface
@@ -235,8 +224,7 @@ XyPadStore:   # src/state/xy-pad.ts (pure — no DOM, no bus, no localStorage)
 XyAssign: { x: string; y: string }     # ParamBus ids
 XY_DEFAULT_ASSIGN: { x: 'filter.cutoff', y: 'filter.resonance' }
 
-createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy, opts?: { testIdPrefix?: string }): { el: HTMLElement; gear: HTMLElement; destroy(): void; endGesture(): void }
-  # testIdPrefix: default 'xypad'; the XY Pad widget mints 'xypadwd' (widget-area.md REQ-the-widget-catalogue)
+createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLElement; gear: HTMLElement; destroy(): void; endGesture(): void }
   # endGesture(): spring back any live gesture or park (the window controller calls it on close)
   # the HOLD button (xypad-hold) is inside `el`; its state is the pad's own (REQ-hold-parks-the-pad)
   # builds the window content; `gear` is the assign-row toggle button the caller
@@ -262,8 +250,7 @@ rampRaf: number                        # active spring-back rAF handle (0 = none
 
 startGesture(next):
   cancelRamp()
-  if pre is empty: adopt every other live pad's pre, and that pad yields   # REQ-two-pads-are-one-pad
-  if pre is still empty: pre = { ax: bus.get(ax), ay: bus.get(ay) }   # mid-ramp or parked -> KEEP pre
+  if pre is empty: pre = { ax: bus.get(ax), ay: bus.get(ay) }   # mid-ramp or parked -> KEEP pre
   state = next
 
 release():                             # every gesture end
