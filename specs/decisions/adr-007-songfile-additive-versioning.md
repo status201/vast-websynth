@@ -105,3 +105,14 @@ new files degrade gracefully. The procedure is captured in
 > REQ-song-file-v9-raises-the-bank-ceiling) — again no field, again a relaxation,
 > again bumped only so an older build names the version instead of a range. The
 > decision is unchanged.
+
+> **Follow-up (2026-12-08):** **v10** adds the sampler step locks, `pitch` and
+> `slice` ([`features/song-file`](../features/song-file.md)
+> REQ-song-file-v10-adds-sampler-step-locks): optional and defaulted, the ordinary
+> case. What it settles is *when* an optional field bumps at all. A seq step's
+> `bend` went in without one, because an older build that drops it still plays the
+> note, only unbent. An older build that drops `slice` plays the whole break on
+> every step, which is a different song. So the test is what the older build
+> *does* with the file: a field it may lose quietly rides on the current version;
+> one whose loss changes what plays bumps, so that build refuses the file by name.
+> The decision is unchanged.

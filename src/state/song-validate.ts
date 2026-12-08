@@ -20,7 +20,7 @@
  * tests (every demo must pass `validateSongFile`).
  */
 import type { SongFile } from './song';
-import type { SeqStep, BendShape } from './patterns';
+import type { SeqStep, SamplerStep, BendShape } from './patterns';
 import { KNOWN_SONG_VERSIONS } from './song-version';
 import {
   MIN_BANK_COUNT, MAX_BANK_COUNT, REST, SEQ_LENGTH, SEQ_TRACK_COUNT, DRUM_TRACK_COUNT,
@@ -33,7 +33,7 @@ import {
 } from './validate-utils';
 import {
   MAX_CHAIN_STEPS, MAX_CHAIN_TRANSPOSE, MAX_PARAM_KEYS,
-  MICRO_MAX, MIDI_NOTE_MIN, MIDI_NOTE_MAX, MAX_RATCHET, BEND_MAX} from './limits';
+  MICRO_MAX, MIDI_NOTE_MIN, MIDI_NOTE_MAX, MAX_RATCHET, BEND_MAX, STEP_PITCH_MAX, SLICE_MAX} from './limits';
 
 export type SongValidation =
   | { ok: true; file: SongFile; warnings?: string[] }
@@ -151,6 +151,30 @@ export function readBend(
   return out;
 }
 
+/** An optional integer in `min..max`; returns it when it passed. */
+function checkIntIn(path: string, v: unknown, min: number, max: number, add: AddError): number | undefined {
+  if (v === undefined) return undefined;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) {
+    add(`${path} must be an integer ${min}..${max} (got ${describe(v)})`);
+    return undefined;
+  }
+  return v;
+}
+
+/** A sampler step's two locks (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks).
+ *  Both optional on disk; returns the fields that passed. Shared with the dialect,
+ *  which reads them off a sampler hit object, so the two cannot disagree on a bound. */
+export function readSamplerLocks(
+  path: string, c: Record<string, unknown>, add: AddError,
+): Partial<Pick<SamplerStep, 'pitch' | 'slice'>> {
+  const out: Partial<Pick<SamplerStep, 'pitch' | 'slice'>> = {};
+  const pitch = checkIntIn(`${path}.pitch`, c.pitch, -STEP_PITCH_MAX, STEP_PITCH_MAX, add);
+  if (pitch !== undefined) out.pitch = pitch;
+  const slice = checkIntIn(`${path}.slice`, c.slice, 0, SLICE_MAX, add);
+  if (slice !== undefined) out.slice = slice;
+  return out;
+}
+
 /** A boolean; with `optional`, absent is fine too. Returns it when it passed. */
 export function checkBool(path: string, v: unknown, add: AddError, optional: boolean): boolean | undefined {
   if (v === undefined && optional) return undefined;
@@ -196,6 +220,13 @@ const validateTriggerCell: CellValidator = (path, value, add) => {
   if (!checkKeys(path, value, add)) return;
   checkBool(`${path}.on`, value.on, add, false);
   checkStepSettings(path, value, add);
+};
+
+/** A trigger cell plus the sampler's locks. A DRUM cell carrying them is tolerated
+ *  and never read (validateTriggerCell), the way a trigger cell's `bend` is. */
+const validateSamplerStep: CellValidator = (path, value, add) => {
+  validateTriggerCell(path, value, add);
+  if (isObject(value)) readSamplerLocks(path, value, add);
 };
 
 /**
@@ -450,7 +481,7 @@ export function validateSongFile(value: unknown): SongValidation {
   checkChain('drumChain', o.drumChain, false, add);
 
   // v2 (optional) — only validated when present, so v1 files still pass.
-  if (o.samplerBanks !== undefined) check3D('samplerBanks', o.samplerBanks, SAMPLER_SLOT_COUNT, SEQ_LENGTH, validateTriggerCell, add);
+  if (o.samplerBanks !== undefined) check3D('samplerBanks', o.samplerBanks, SAMPLER_SLOT_COUNT, SEQ_LENGTH, validateSamplerStep, add);
   if (o.samplerChain !== undefined) checkChain('samplerChain', o.samplerChain, true, add);
   if (o.sampleNames !== undefined) checkSampleNames(o.sampleNames, add);
 

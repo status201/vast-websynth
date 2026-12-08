@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, startAudio, makeWavBuffer } from './helpers';
+import { gotoAndStart, startAudio, makeWavBuffer, busGet, busSet, loadAnyway } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const slotLoaded = (page: Page, slot: number): Promise<boolean> =>
@@ -272,5 +272,51 @@ test.describe('the slot strip info badges', () => {
     await page.getByTestId('tab-sampler').click();
     await showStrip(page);
     await expect(page.getByTestId('info-badge-sampler.tone')).toBeVisible();
+  });
+});
+
+/**
+ * sampler-step-locks.md — a step's pitch and slice, set through the edit row,
+ * survive a save and a load, and the cell says what it plays.
+ */
+test.describe('sampler step locks', () => {
+  test('locks set in the edit row survive save → new → load', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-sampler').click();
+
+    // A tap turns step 3 of slot 0 on and selects it for the edit row.
+    const cell = page.getByTestId('sampler-step-0-3');
+    await cell.click();
+    // SLICES lives on the strip (REQ-slices-sit-on-the-slot-strip); its value is an
+    // index into off/2/3/4/…, so 3 is four parts.
+    await expect(page.getByTestId('sampler-slices')).toBeVisible();
+    await busSet(page, 'sampler.t0.slices', 3);
+    for (let i = 0; i < 2; i++) await page.getByTestId('sampler-slice-inc').click();
+    for (let i = 0; i < 7; i++) await page.getByTestId('sampler-pitch-inc').click();
+    await expect(page.getByTestId('sampler-slice-value')).toHaveText('2/4');
+    await expect(cell).toHaveText('2 +7');
+
+    await page.getByTestId('tab-song').click();
+    const jsonDownload = page.waitForEvent('download');
+    await page.getByTestId('song-save').click();
+    await page.getByTestId('dialog-input').fill('test-e2e-locks');
+    await page.getByTestId('dialog-confirm').click();
+    await jsonDownload;
+    await expect(page.getByTestId('dialog-confirm')).toHaveCount(0);
+    const stored = await page.evaluate(() => localStorage.getItem('websynth.song.test-e2e-locks'));
+    expect(stored).toContain('"slice":2');
+
+    // New clears the patterns; params ride on until a load replaces them, so
+    // SLICES is moved off by hand to prove the load is what brings it back.
+    await page.getByTestId('song-new').click();
+    await page.getByTestId('dialog-confirm').click();
+    await expect.poll(() => page.evaluate(() => (window as any).__synth.patterns.sampler[0][3].on)).toBe(false);
+    await busSet(page, 'sampler.t0.slices', 0);
+    await page.getByTestId('song-load').click();
+    await loadAnyway(page); // that edit is an unsaved change, so the load asks first
+    await expect.poll(() => busGet(page, 'sampler.t0.slices')).toBe(3);
+
+    await page.getByTestId('tab-sampler').click();
+    await expect(cell).toHaveText('2 +7');
   });
 });

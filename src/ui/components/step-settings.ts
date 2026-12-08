@@ -1,7 +1,9 @@
 import switchStyles from '../styles/switch.module.css';
 import styles from '../styles/step-settings.module.css';
-import { BEND_SHAPES, type SeqStep, type StepSettings, type TriggerCell } from '../../state/patterns';
-import { BEND_MAX, MICRO_MAX, MICRO_UNITS, MAX_RATCHET} from '../../state/limits';
+import {
+  BEND_SHAPES, type SeqStep, type StepSettings, type TriggerCell, type SamplerStep,
+} from '../../state/patterns';
+import { BEND_MAX, MICRO_MAX, MICRO_UNITS, MAX_RATCHET, STEP_PITCH_MAX, SLICE_MAX } from '../../state/limits';
 import { createButton } from './button';
 import type { StepButton } from './step-button';
 import { plural } from '../../utils/format';
@@ -16,10 +18,13 @@ import { onPress } from '../press'; // touch-press.md
  * tie LED button. The panel owns the selection cursor and hands in get/set for
  * the selected step; extra controls (the seq's note picker) can be prepended
  * into `el`. Testids: `<prefix>-vel/-gate/-prob/-micro/-ratchet(-<n>)/-tie`, plus
- * `<prefix>-bend` and `<prefix>-bend-scoop/-fall` when `bend` is passed (the seq).
+ * `<prefix>-bend` and `<prefix>-bend-scoop/-fall` when `bend` is passed (the seq),
+ * `<prefix>-pitch` and `<prefix>-slice` when `sampler` is passed.
  */
 /** The seq-only bend fields (step-settings.md REQ-a-seq-step-carries-a-bend). */
 type BendFields = Pick<SeqStep, 'bend' | 'bendShape'>;
+/** The sampler-only locks (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks). */
+type LockFields = Pick<SamplerStep, 'pitch' | 'slice'>;
 
 export interface StepSettingsEditorOptions {
   testidPrefix: string; // 'seq' | 'drum' | 'sampler'
@@ -31,6 +36,14 @@ export interface StepSettingsEditorOptions {
   bend?: {
     get: () => BendFields | undefined;
     set: (patch: Partial<BendFields>) => void;
+  };
+  /** The sampler's Pitch and Slice locks (step-settings.md
+   *  REQ-the-sampler-row-carries-its-locks). `sliceCount` is the selected slot's
+   *  SLICES, read on every refresh, so the readout says which part plays. */
+  sampler?: {
+    get: () => LockFields | undefined;
+    set: (patch: Partial<LockFields>) => void;
+    sliceCount: () => number;
   };
 }
 
@@ -83,6 +96,9 @@ export class StepSettingsEditor {
     // slider's factory again, in semitones, then the shape as two labelled
     // buttons (a toggle would read as on/off, and "fall" is not "scoop off").
     if (opts.bend) this.mountBend(prefix, opts.bend);
+    // The sampler's per-step locks (sampler-step-locks.md
+    // REQ-the-edit-row-carries-pitch-and-slice): the same factory again.
+    if (opts.sampler) this.mountLocks(prefix, opts.sampler);
 
     // Ratchet — 1..4 sub-hits within the step.
     const ratchetCtrl = document.createElement('div');
@@ -133,7 +149,7 @@ export class StepSettingsEditor {
         snap: 1,
         keyStep: 1,
         resetTo: 0,
-        format: bendLabel,
+        format: semitoneLabel,
         testid: `${prefix}-bend`,
         title: 'Pitch bend — drag, −/+ or the arrow keys to set how many semitones'
           + ' this note bends; double-click for none',
@@ -170,6 +186,44 @@ export class StepSettingsEditor {
     });
   }
 
+  private mountLocks(prefix: string, lock: NonNullable<StepSettingsEditorOptions['sampler']>): void {
+    const pitch = makeSlider('Pitch', -STEP_PITCH_MAX, STEP_PITCH_MAX, () => lock.get()?.pitch ?? 0,
+      (v) => lock.set({ pitch: v }), {
+        center: true,
+        stepper: true,
+        snap: 1,
+        keyStep: 1,
+        resetTo: 0,
+        format: semitoneLabel,
+        testid: `${prefix}-pitch`,
+        title: 'Step pitch — drag, −/+ or the arrow keys to transpose this step'
+          + ' against the slot; double-click for none',
+        stepTitles: ['Down a semitone', 'Up a semitone'],
+      });
+    this.el.appendChild(pitch.el);
+
+    const slice = makeSlider('Slice', 0, SLICE_MAX, () => lock.get()?.slice ?? 0,
+      (v) => lock.set({ slice: v }), {
+        stepper: true,
+        snap: 1,
+        keyStep: 1,
+        resetTo: 0,
+        format: (v) => sliceReadout(v, lock.sliceCount()),
+        testid: `${prefix}-slice`,
+        title: 'Slice — which part of the slot this step plays, once the slot has'
+          + ' SLICES; drag, −/+ or the arrow keys; double-click for the whole sample',
+        stepTitles: ['Previous slice', 'Next slice'],
+      });
+    this.el.appendChild(slice.el);
+
+    this.refreshers.push(pitch.refresh, slice.refresh, () => {
+      // Still editable while inert — pick the slice, then set SLICES — but
+      // dimmed, because it is not audible yet (the Bend shape's rule).
+      const k = lock.get()?.slice ?? 0;
+      slice.el.classList.toggle(styles.inert!, k === 0 || lock.sliceCount() <= 1);
+    });
+  }
+
   /** Repaint every control from the current selected step. */
   refresh(): void {
     for (const fn of this.refreshers) fn();
@@ -182,9 +236,22 @@ function microLabel(v: number): string {
   return v === 0 ? '0' : `${v > 0 ? '+' : ''}${v}/${MICRO_UNITS}`;
 }
 
-/** The Bend readout: `0`, `+2 st`, `-12 st`. */
-function bendLabel(v: number): string {
+/** A semitone readout — the Bend's and the sampler Pitch's: `0`, `+2 st`, `-12 st`. */
+function semitoneLabel(v: number): string {
   return v === 0 ? '0' : `${v > 0 ? '+' : ''}${v} st`;
+}
+
+/** The part a slice lock plays on a slot of `count` parts, 1-based; 0 when inert. */
+function playedSlice(slice: number, count: number): number {
+  return slice > 0 && count > 1 ? ((slice - 1) % count) + 1 : 0;
+}
+
+/** The Slice readout: `off`; the part that plays as `3/8`; or the bare lock while
+ *  the slot has no SLICES, so the value being set is still visible. */
+function sliceReadout(v: number, count: number): string {
+  if (v === 0) return 'off';
+  const part = playedSlice(v, count);
+  return part > 0 ? `${part}/${count}` : String(v);
 }
 
 /** Tooltip fragment for a step: `vel 80% · gate 50% · prob 100% · ×3 · tie`. */
@@ -194,7 +261,20 @@ export function stepTitle(s: StepSettings): string {
     + (s.ratchet > 1 ? ` · ×${s.ratchet}` : '')
     + (s.tie ? ' · tie' : '')
     + (s.micro ? ` · micro ${microLabel(s.micro)}` : '')
-    + (bendOf(s) ? ` · ${(s as SeqStep).bendShape} ${bendLabel(bendOf(s))}` : '');
+    + (bendOf(s) ? ` · ${(s as SeqStep).bendShape} ${semitoneLabel(bendOf(s))}` : '');
+}
+
+/**
+ * A sampler cell's tooltip: `stepTitle` plus its locks as they are heard — the
+ * part that plays as `k/N`, nothing for an inert slice — so it agrees with the
+ * label and the edit row (sampler-step-locks.md REQ-a-locked-cell-says-what-it-plays).
+ * Only the sampler painter calls it, so a drum cell's stray lock is never named.
+ */
+export function samplerStepTitle(cell: SamplerStep, sliceCount: number): string {
+  const part = playedSlice(cell.slice ?? 0, sliceCount);
+  return stepTitle(cell)
+    + (cell.pitch ? ` · pitch ${semitoneLabel(cell.pitch)}` : '')
+    + (part ? ` · slice ${part}/${sliceCount}` : '');
 }
 
 /** A step's bend, 0 for a trigger cell (which has none). */
@@ -211,6 +291,28 @@ export function paintTriggerCell(sb: StepButton, cell: TriggerCell): void {
   sb.setOn(cell.on);
   sb.setViz(cell);
   sb.el.title = stepTitle(cell);
+}
+
+/**
+ * A sampler cell's label: what its locks make it play (sampler-step-locks.md
+ * REQ-a-locked-cell-says-what-it-plays) — the part that sounds when the slot is
+ * sliced, then the pitch: `3`, `+5`, `3 +5`. Empty at the defaults, and a slice
+ * lock the slot's SLICES leaves inert shows nothing, because nothing is heard.
+ */
+export function samplerCellLabel(cell: LockFields, sliceCount: number): string {
+  const parts: string[] = [];
+  const part = playedSlice(cell.slice ?? 0, sliceCount);
+  if (part > 0) parts.push(String(part));
+  const pitch = cell.pitch ?? 0;
+  if (pitch !== 0) parts.push(`${pitch > 0 ? '+' : ''}${pitch}`);
+  return parts.join(' ');
+}
+
+/** {@link paintTriggerCell}, plus the label a sampler step's locks write. */
+export function paintSamplerCell(sb: StepButton, cell: SamplerStep, sliceCount: number): void {
+  paintTriggerCell(sb, cell);
+  sb.el.title = samplerStepTitle(cell, sliceCount);
+  sb.setLabel(samplerCellLabel(cell, sliceCount));
 }
 
 /**

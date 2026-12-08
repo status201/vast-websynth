@@ -1,8 +1,8 @@
 {
   "format": "websynth-params",
   "version": 1,
-  "songVersion": 9,
-  "count": 519,
+  "songVersion": 10,
+  "count": 527,
   "params": [
     {
       "id": "voicing.mode",
@@ -4214,6 +4214,25 @@
       ]
     },
     {
+      "id": "sampler.t0.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    {
       "id": "sampler.t1.mute",
       "min": 0,
       "max": 1,
@@ -4331,6 +4350,25 @@
       "labels": [
         "poly",
         "mono"
+      ]
+    },
+    {
+      "id": "sampler.t1.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
       ]
     },
     {
@@ -4454,6 +4492,25 @@
       ]
     },
     {
+      "id": "sampler.t2.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    {
       "id": "sampler.t3.mute",
       "min": 0,
       "max": 1,
@@ -4571,6 +4628,25 @@
       "labels": [
         "poly",
         "mono"
+      ]
+    },
+    {
+      "id": "sampler.t3.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
       ]
     },
     {
@@ -4694,6 +4770,25 @@
       ]
     },
     {
+      "id": "sampler.t4.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    {
       "id": "sampler.t5.mute",
       "min": 0,
       "max": 1,
@@ -4811,6 +4906,25 @@
       "labels": [
         "poly",
         "mono"
+      ]
+    },
+    {
+      "id": "sampler.t5.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
       ]
     },
     {
@@ -4934,6 +5048,25 @@
       ]
     },
     {
+      "id": "sampler.t6.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    {
       "id": "sampler.t7.mute",
       "min": 0,
       "max": 1,
@@ -5051,6 +5184,25 @@
       "labels": [
         "poly",
         "mono"
+      ]
+    },
+    {
+      "id": "sampler.t7.slices",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "patch": false,
+      "step": 1,
+      "taper": "discrete",
+      "labels": [
+        "off",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
       ]
     },
     {

@@ -374,6 +374,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t0.decay": number  // range 0..4, default 0
 - "sampler.t0.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t0.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t0.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "sampler.t1.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.t1.vol": number  // range 0..1, default 1
 - "sampler.t1.pan": number  // range -1..1, default 0
@@ -387,6 +388,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t1.decay": number  // range 0..4, default 0
 - "sampler.t1.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t1.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t1.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "sampler.t2.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.t2.vol": number  // range 0..1, default 1
 - "sampler.t2.pan": number  // range -1..1, default 0
@@ -400,6 +402,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t2.decay": number  // range 0..4, default 0
 - "sampler.t2.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t2.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t2.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "sampler.t3.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.t3.vol": number  // range 0..1, default 1
 - "sampler.t3.pan": number  // range -1..1, default 0
@@ -413,6 +416,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t3.decay": number  // range 0..4, default 0
 - "sampler.t3.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t3.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t3.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "sampler.t4.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.t4.vol": number  // range 0..1, default 1
 - "sampler.t4.pan": number  // range -1..1, default 0
@@ -426,6 +430,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t4.decay": number  // range 0..4, default 0
 - "sampler.t4.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t4.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t4.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "sampler.t5.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.t5.vol": number  // range 0..1, default 1
 - "sampler.t5.pan": number  // range -1..1, default 0
@@ -439,6 +444,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t5.decay": number  // range 0..4, default 0
 - "sampler.t5.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t5.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t5.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "sampler.t6.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.t6.vol": number  // range 0..1, default 1
 - "sampler.t6.pan": number  // range -1..1, default 0
@@ -452,6 +458,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t6.decay": number  // range 0..4, default 0
 - "sampler.t6.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t6.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t6.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "sampler.t7.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.t7.vol": number  // range 0..1, default 1
 - "sampler.t7.pan": number  // range -1..1, default 0
@@ -465,6 +472,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "sampler.t7.decay": number  // range 0..4, default 0
 - "sampler.t7.choke": number  // range 0..4, default 0, step 1, values 0=off 1=1 2=2 3=3 4=4
 - "sampler.t7.poly": number  // range 0..1, default 0, step 1, values 0=poly 1=mono
+- "sampler.t7.slices": number  // range 0..7, default 0, step 1, values 0=off 1=2 2=3 3=4 4=6 5=8 6=12 7=16
 - "motion.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "motion.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "motion.slide": number  // range 0..1, default 1, step 1, values 0=step 1=slide

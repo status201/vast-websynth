@@ -21,12 +21,13 @@ import { alertDialog } from '../components/dialog';
 import { buildFailureReportFor } from '../failure-report';
 import { oversizedFileMessage } from '../../state/import-cap';
 import { loadSurface } from '../components/lazy-load-toast';
-import { StepSettingsEditor, paintTriggerCell } from '../components/step-settings';
+import { StepSettingsEditor, paintSamplerCell } from '../components/step-settings';
+import { attachWheelSteps } from '../wheel-steps';
 import { audioBufferToCaptured, capturedToAudioBuffer } from '../../audio/recorder/audio-buffer';
 import { showToast } from '../components/toast';
 import { NOT_DOWNLOADED_YET, PLAY_OFFLINE_HINT } from '../offline-wording';
-import { MIN_STRETCH_RATIO, MAX_STRETCH_RATIO } from '../../state/limits';
-import { SAMPLER_SLOT_COUNT, slotTag } from '../../state/patterns';
+import { MIN_STRETCH_RATIO, MAX_STRETCH_RATIO, STEP_PITCH_MAX } from '../../state/limits';
+import { SAMPLER_SLOT_COUNT, SLICE_LABELS, sliceCountAt, slotTag } from '../../state/patterns';
 import { ALL_CELLS, bindLaneGrid, laneGrid } from '../lane-grid';
 import panelStyles from '../styles/panel.module.css';
 import drumStyles from '../styles/drum.module.css';
@@ -297,6 +298,14 @@ export function buildSamplerPanel(
     editor.refresh();
   });
   const setSelected = (sl: number, st: number): void => cursor.set(sl, st);
+  /** The slot's SLICES as a count (1 = off), for the labels and the Slice readout. */
+  const sliceCount = (slot: number): number => sliceCountAt(bus.get(`sampler.t${slot}.slices`));
+  /** Step a cell's pitch lock, clamped to the editor's own range. */
+  const bumpPitch = (slot: number, step: number, by: number): void => {
+    const cur = engine.patterns.sampler[slot]?.[step]?.pitch ?? 0;
+    const next = Math.max(-STEP_PITCH_MAX, Math.min(STEP_PITCH_MAX, cur + by));
+    if (next !== cur) engine.patterns.setSamplerCell(slot, step, { pitch: next });
+  };
 
   const refreshLabel = (slot: number): void => {
     const lbl = labels[slot];
@@ -481,7 +490,14 @@ export function buildSamplerPanel(
       const sb = new StepButton('');
       sb.el.dataset.testid = `sampler-step-${slot}-${s}`;
       sb.el.classList.add(StepButton.drumCellClass);
-      paintTriggerCell(sb, cell);
+      paintSamplerCell(sb, cell, sliceCount(slot));
+      // The seq grid's wheel, retuning the step's pitch lock instead of a note
+      // (sampler-step-locks.md REQ-the-wheel-steps-a-cells-pitch). By distance and
+      // only once aimed at (wheel-steps.md), like every wheel on a step.
+      attachWheelSteps(sb.el, (dir, e) => {
+        setSelected(slot, s);
+        bumpPitch(slot, s, dir * (e.shiftKey ? 12 : 1));
+      });
       cells.appendChild(sb.el);
       trackBtns.push(sb);
     }
@@ -571,6 +587,7 @@ export function buildSamplerPanel(
   const revCell = cellFor();
   const monoCell = cellFor();
   const chokeCell = cellFor();
+  const slicesCell = cellFor();
   // A dropdown, not a knob: a choke group is a name, not a quantity, and a knob
   // that landed between "2" and "3" would be a lie about what it sets.
   const chokeLabel = document.createElement('span');
@@ -582,6 +599,16 @@ export function buildSamplerPanel(
   const chokePick = document.createElement('div');
   chokePick.className = samplerStyles.chokePick!;
   chokeCell.append(chokeLabel, chokePick);
+  // SLICES — a count on a short list, so a dropdown like CHOKE beside it
+  // (sampler-step-locks.md REQ-slices-sit-on-the-slot-strip).
+  const slicesLabel = document.createElement('span');
+  slicesLabel.className = drumStyles.kitLabel!;
+  slicesLabel.textContent = 'SLICES';
+  slicesLabel.title = "Cut this slot into equal parts for a step's Slice to pick";
+  const slicesPick = document.createElement('div');
+  slicesPick.className = samplerStyles.chokePick!;
+  slicesCell.append(slicesLabel, slicesPick);
+  let stripSlices: ParamDropdown | null = null;
   function renderSlotStrip(): void {
     // The knobs bind per-slot paramIds, so the strip only needs rebuilding when the
     // selected SLOT changes — not on every step click within it.
@@ -614,6 +641,10 @@ export function buildSamplerPanel(
     chokePick.replaceChildren();
     stripChoke = new ParamDropdown(bus, `sampler.t${cursor.selRow}.choke`, CHOKE_LABELS);
     chokePick.appendChild(stripChoke.el);
+    stripSlices?.destroy();
+    slicesPick.replaceChildren();
+    stripSlices = new ParamDropdown(bus, `sampler.t${cursor.selRow}.slices`, SLICE_LABELS, 'sampler-slices');
+    slicesPick.appendChild(stripSlices.el);
   }
   const stripReset = createButton({
     label: 'Reset',
@@ -622,7 +653,7 @@ export function buildSamplerPanel(
       // Same baseline a knob's double-tap uses: the loaded preset/song value, else
       // the default (param-reset-baseline.md).
       for (const { suffix } of SLOT_PARAMS) bus.reset(`sampler.t${cursor.selRow}.${suffix}`);
-      for (const suffix of ['rev', 'poly', 'choke']) {
+      for (const suffix of ['rev', 'poly', 'choke', 'slices']) {
         bus.reset(`sampler.t${cursor.selRow}.${suffix}`);
       }
     },
@@ -637,6 +668,12 @@ export function buildSamplerPanel(
     testidPrefix: 'sampler',
     get: () => engine.patterns.sampler[cursor.selRow]?.[cursor.selCol],
     set: (p) => engine.patterns.setSamplerCell(cursor.selRow, cursor.selCol, p),
+    // The step's locks (sampler-step-locks.md REQ-the-edit-row-carries-pitch-and-slice).
+    sampler: {
+      get: () => engine.patterns.sampler[cursor.selRow]?.[cursor.selCol],
+      set: (p) => engine.patterns.setSamplerCell(cursor.selRow, cursor.selCol, p),
+      sliceCount: () => sliceCount(cursor.selRow),
+    },
   });
   const selectedLabel = document.createElement('div');
   selectedLabel.className = editStyles.selectedLabel!;
@@ -656,7 +693,7 @@ export function buildSamplerPanel(
     for (let s = 0; s < SAMPLER_SLOT_COUNT; s++) {
       for (let i = 0; i < ALL_CELLS; i++) {
         const sb = stepBtns[s]?.[i];
-        if (sb) paintTriggerCell(sb, bank[s]![i]!);
+        if (sb) paintSamplerCell(sb, bank[s]![i]!, sliceCount(s));
       }
     }
     editor.refresh();
@@ -665,9 +702,23 @@ export function buildSamplerPanel(
   // Live step edit updates
   engine.patterns.onSamplerChange((slot, step, cell) => {
     const sb = stepBtns[slot]?.[step];
-    if (sb) paintTriggerCell(sb, cell);
+    if (sb) paintSamplerCell(sb, cell, sliceCount(slot));
     if (slot === cursor.selRow && step === cursor.selCol) editor.refresh();
   });
+
+  // A slot's SLICES changes which part every locked step plays, so its row's
+  // labels and the edit row's readout follow it (sampler-step-locks.md
+  // REQ-a-locked-cell-says-what-it-plays). Subscribed once, for the page's life.
+  for (let slot = 0; slot < SAMPLER_SLOT_COUNT; slot++) {
+    bus.subscribe(`sampler.t${slot}.slices`, () => {
+      const row = engine.patterns.sampler[slot];
+      stepBtns[slot]?.forEach((sb, i) => {
+        const cell = row?.[i];
+        if (cell) paintSamplerCell(sb, cell, sliceCount(slot));
+      });
+      if (slot === cursor.selRow) editor.refresh();
+    });
+  }
 
   // Filename / load-state changes
   engine.patterns.onSampleMetaChange((slot) => {

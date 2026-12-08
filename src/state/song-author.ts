@@ -15,7 +15,7 @@
  * demo registration.
  */
 import type { SongFile, ChainData } from './song';
-import type { SeqStep, TriggerCell, MotionStep, MotionAssign, MotionTrack } from './patterns';
+import type { SeqStep, TriggerCell, SamplerStep, MotionStep, MotionAssign, MotionTrack } from './patterns';
 import {
   MIN_BANK_COUNT,
   MAX_BANK_COUNT,
@@ -26,6 +26,7 @@ import {
   SAMPLER_SLOT_COUNT,
   REST,
   TRIGGER_CELL_DEFAULTS,
+  SAMPLER_STEP_DEFAULTS,
   MOTION_STEP_DEFAULTS,
   MOTION_TRACK_COUNT,
   MOTION_TRACK_LABELS,
@@ -35,7 +36,8 @@ import {
   highestChainBank,
 } from './patterns';
 import {
-  validateSongFile, checkUnit, checkRatchet, checkMicro, checkBool, readBend, type SongValidation,
+  validateSongFile, checkUnit, checkRatchet, checkMicro, checkBool, readBend, readSamplerLocks,
+  type SongValidation,
 } from './song-validate';
 import { MAX_CHAIN_STEPS, MAX_CHAIN_DEPTH, MAX_CHAIN_TRANSPOSE } from './limits';
 import {
@@ -317,9 +319,11 @@ function expandSeqBanks(v: unknown, add: AddError): SeqStep[][][] {
 
 /* ---------------- drum / sampler hit banks ---------------- */
 
-function makeTriggerGrid(rows: number): TriggerCell[][] {
+/** A blank grid of `rows` lanes, each cell a copy of `defaults` — the drums'
+ *  `TRIGGER_CELL_DEFAULTS`, the sampler's `SAMPLER_STEP_DEFAULTS`. */
+function makeTriggerGrid<T extends TriggerCell>(rows: number, defaults: T): T[][] {
   return Array.from({ length: rows }, () =>
-    Array.from({ length: SEQ_LENGTH }, () => ({ ...TRIGGER_CELL_DEFAULTS })),
+    Array.from({ length: SEQ_LENGTH }, () => ({ ...defaults })),
   );
 }
 
@@ -336,14 +340,15 @@ function resolveRowKey(kind: 'drums' | 'sampler', key: string, rows: number): nu
 }
 
 /** Expand one hit-list bank ({kick:[0,4,8,12], ...}) onto a default trigger grid. */
-function expandHitBank(
+function expandHitBank<T extends TriggerCell>(
   kind: 'drums' | 'sampler',
   path: string,
   bank: unknown,
   rows: number,
+  defaults: T,
   add: AddError,
-): TriggerCell[][] {
-  const grid = makeTriggerGrid(rows);
+): T[][] {
+  const grid = makeTriggerGrid(rows, defaults);
   if (!isObject(bank)) {
     add(`${path} must be an object mapping ${kind === 'drums' ? 'track names' : 'slots'} to hit lists (got ${describe(bank)})`);
     return grid;
@@ -362,10 +367,14 @@ function expandHitBank(
     hits.forEach((hit: unknown, h) => {
       const hitPath = `${path}.${key}[${h}]`;
       let step: unknown = hit;
-      let overrides: StepOverrides = {};
+      let overrides: StepOverrides & Partial<Pick<SamplerStep, 'pitch' | 'slice'>> = {};
       if (isObject(hit)) {
         step = hit.step;
         overrides = readOverrides(hitPath, hit, add);
+        // The sampler's locks, on the hit only (sampler-step-locks.md
+        // REQ-a-sampler-step-carries-two-locks). A drum hit's are ignored, as its
+        // `bend` is: refusing would break a file that loaded before the locks.
+        if (kind === 'sampler') Object.assign(overrides, readSamplerLocks(hitPath, hit, add));
       }
       if (typeof step !== 'number' || !Number.isInteger(step) || step < 0 || step >= SEQ_LENGTH) {
         add(`${hitPath}${isObject(hit) ? '.step' : ''} must be an integer step 0..${SEQ_LENGTH - 1} (got ${describe(step)})`);
@@ -378,13 +387,14 @@ function expandHitBank(
   return grid;
 }
 
-function expandHitBanks(
+function expandHitBanks<T extends TriggerCell>(
   kind: 'drums' | 'sampler',
   v: unknown,
   rows: number,
+  defaults: T,
   add: AddError,
-): TriggerCell[][][] {
-  const banks: TriggerCell[][][] = Array.from({ length: MIN_BANK_COUNT }, () => makeTriggerGrid(rows));
+): T[][][] {
+  const banks: T[][][] = Array.from({ length: MIN_BANK_COUNT }, () => makeTriggerGrid(rows, defaults));
   if (v === undefined) return banks;
   if (!Array.isArray(v)) {
     add(`${kind} must be an array of up to ${MAX_BANK_COUNT} banks (got ${describe(v)})`);
@@ -392,7 +402,7 @@ function expandHitBanks(
   }
   if (v.length > MAX_BANK_COUNT) add(`${kind} has ${v.length} banks — the most is ${MAX_BANK_COUNT} (A..${BANK_LABELS[MAX_BANK_COUNT - 1]})`);
   for (let b = 0; b < Math.min(v.length, MAX_BANK_COUNT); b++) {
-    banks[b] = expandHitBank(kind, `${kind}[${b}]`, v[b], rows, add);
+    banks[b] = expandHitBank(kind, `${kind}[${b}]`, v[b], rows, defaults, add);
   }
   return banks;
 }
@@ -836,7 +846,7 @@ export function expandAuthorSong(value: unknown): SongValidation {
 
   const params = expandParams(o.params, add);
   const seqBanks = expandSeqBanks(o.seq, add);
-  const drumBanks = expandHitBanks('drums', o.drums, DRUM_TRACK_COUNT, add);
+  const drumBanks = expandHitBanks('drums', o.drums, DRUM_TRACK_COUNT, TRIGGER_CELL_DEFAULTS, add);
   const { chain: seqChain, transpose: seqTranspose } =
     expandSeqChain(o.seqChain, o.seqTranspose, add);
   const drumChain = expandChain('drumChain', o.drumChain, add);
@@ -844,7 +854,7 @@ export function expandAuthorSong(value: unknown): SongValidation {
   // Sampler fields are emitted only when the author supplied sampler content,
   // mirroring how a v1/v2 canonical file simply lacks them.
   const hasSampler = o.sampler !== undefined || o.samplerChain !== undefined || o.sampleNames !== undefined;
-  const samplerBanks = hasSampler ? expandHitBanks('sampler', o.sampler, SAMPLER_SLOT_COUNT, add) : undefined;
+  const samplerBanks = hasSampler ? expandHitBanks('sampler', o.sampler, SAMPLER_SLOT_COUNT, SAMPLER_STEP_DEFAULTS, add) : undefined;
   const samplerChain = hasSampler ? expandChain('samplerChain', o.samplerChain, add) : undefined;
   const sampleNames = hasSampler ? expandSampleNames(o.sampleNames, add) : undefined;
 
@@ -915,6 +925,10 @@ export function expandAuthorSong(value: unknown): SongValidation {
   // the rung (ADR-022).
   const anyMotionTrackGrown = (motionTracks ?? [])
     .some((bank) => motionTrackDepth(bank) > MIN_MOTION_TRACK_COUNT);
+  // v10: a sampler step carrying a lock. An older build would drop it and play the
+  // whole slot on every step (song-file.md REQ-song-file-v10-adds-sampler-step-locks).
+  const anySamplerLock = (samplerBanks ?? [])
+    .some((bank) => bank.some((row) => row.some((c) => c.pitch !== 0 || c.slice !== 0)));
 
   const file: SongFile = {
     format: 'websynth-song',
@@ -922,7 +936,9 @@ export function expandAuthorSong(value: unknown): SongValidation {
     // still expands to the same v3 file it always did (ADR-007). Each bump adds a
     // NEW TOP rung; replacing an existing one with SONG_VERSION would make every
     // simple song jump version (recipes/evolve-the-song-format.md).
-    version: anyMachinePastV8
+    version: anySamplerLock
+      ? 10
+      : anyMachinePastV8
       ? 9
       : anyMachineGrown || anyMotionTrackGrown
       ? 8

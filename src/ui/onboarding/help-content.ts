@@ -1267,8 +1267,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'slower</em> — so it changes the <strong>length</strong> as well as the note. Down an ' +
       'octave is twice as long: a chop that filled its step will now run past it, which is ' +
       'the sound, not a bug.</p>' +
-      '<p>Pitch belongs to the <em>slot</em>, not to a step — every hit on that row is ' +
-      'tuned the same. To hear two pitches at once, put the sample in two slots.</p>' +
+      '<p>This knob tunes the whole <em>slot</em>. A step can add its own on top: select ' +
+      'it and set <strong>Pitch</strong> in the row below the grid, or roll the mouse ' +
+      'wheel over the step. That is how one sampled note plays a whole bass line.</p>' +
       '<p>When you want one without the other, the sample editor separates them: ' +
       '<strong>Fit</strong> changes the length and leaves the pitch alone, ' +
       '<strong>Shift</strong> changes the pitch and leaves the length alone. Both rewrite the ' +
@@ -1285,7 +1286,11 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '— START is still the front of the sound, so reversing does not turn your trim inside ' +
       'out.</p>' +
       '<p>Drag END below START and it holds at the shortest playable sliver rather than ' +
-      'going silent, so a slot never stops responding.</p>',
+      'going silent, so a slot never stops responding.</p>' +
+      '<p><strong>SLICES</strong> cuts what START and END leave into equal parts, and a ' +
+      "step's <strong>Slice</strong> (in the row below the grid) picks the part it plays. " +
+      'Fit a one-bar break to the bar, set 16 slices, and slice 5 is the fifth 16th note: ' +
+      'reorder the slices to re-sequence the break from one row.</p>',
   },
 
   'sampler.env': {

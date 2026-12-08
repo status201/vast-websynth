@@ -199,6 +199,22 @@ export const MICRO_MAX = 12;
  */
 export const BEND_MAX = 12;
 
+/**
+ * The bound on a sampler step's `pitch`, in semitones either way
+ * (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks). It is added to the
+ * slot's own PITCH, which spans the same two octaves, so a step moves two octaves
+ * either way from wherever the knob sits and the sum stays within ±48: a playback
+ * rate of 1/16..16.
+ */
+export const STEP_PITCH_MAX = 24;
+
+/**
+ * The highest slice a sampler step may name (sampler-step-locks.md
+ * REQ-a-sampler-step-carries-two-locks): the most a slot can be divided into,
+ * the last of `SLICE_COUNTS`. 0 is "no lock".
+ */
+export const SLICE_MAX = 16;
+
 /* ------------------------------------------------------- sample time-stretch */
 /*
  * time-stretch.md REQ-the-stretch-ratio-is-bounded. These bound a *local* edit rather than a payload, and

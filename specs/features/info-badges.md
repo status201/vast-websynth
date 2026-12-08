@@ -3,7 +3,7 @@
 ```yaml
 id: info-badges
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - onboarding            # the help copy, the tour and About; the lazy body these load with
@@ -343,7 +343,7 @@ where a badge may show, and which controls carry one.
 
 - **REQ-the-sampler-strip-carries-five-badges** — **The Sampler's
   selected-slot strip carries five badges**: `sampler.pitch`, `sampler.window`
-  (START, speaking for END and REV), `sampler.env` (DECAY, for ATK),
+  (START, speaking for END, REV and SLICES), `sampler.env` (DECAY, for ATK),
   `sampler.tone` (TONE, for RES) and `sampler.choke` (CHOKE, for MONO). Between
   them they cover the controls a player cannot guess — pitch that changes a
   hit's *length*, a trim that stays in forward coordinates when reversed, a

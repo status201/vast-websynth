@@ -153,13 +153,15 @@
     }
   }
 
-  /* The CHOKE picker in the selected-slot strip. `ParamDropdown` applies the shared
-     `.compact` class, which is `width: 100%` for the narrow columns it was built
-     for — inside the strip's wrapping flex row that makes it claim a whole line.
-     The wrapper bounds it instead of fighting `.compact` on specificity. */
+  /* The CHOKE and SLICES pickers in the selected-slot strip. `ParamDropdown` applies
+     the shared `.compact` class, which is `width: 100%` for the narrow columns it
+     was built for — inside the strip's wrapping flex row that makes it claim a
+     whole line. The wrapper bounds it instead of fighting `.compact` on
+     specificity. Its width is the content's, not a fixed one: the toggle has a
+     120 px floor, and a narrower wrapper let it spill over the next cell's label. */
   .chokePick {
     flex: 0 0 auto;
-    width: 76px;
+    width: max-content;
   }
 
   /* The selected-slot strip's control row (sampler.md REQ-each-slot-has-a-channel/REQ-a-slot-can-cut-another-slot).

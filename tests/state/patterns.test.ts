@@ -271,7 +271,7 @@ describe('PatternStore', () => {
     const ps = new PatternStore();
     // Live edits that a legacy load must reset.
     ps.setDrumCell(0, 0, { gate: 0.3, prob: 0.5, ratchet: 4, tie: true });
-    ps.setSamplerCell(0, 0, { gate: 0.3 });
+    ps.setSamplerCell(0, 0, { gate: 0.3, pitch: 5, slice: 2 });
     ps.restore({
       drumBanks: [[[{ on: true, velocity: 0.7 }]]] as DrumCell[][][],
       samplerBanks: [[[{ on: true, velocity: 0.6 }]]] as DrumCell[][][],
@@ -279,7 +279,8 @@ describe('PatternStore', () => {
     const d = ps.drumBanks[0]![0]![0]!;
     expect(d).toEqual({ on: true, velocity: 0.7, gate: 1, prob: 1, ratchet: 1, tie: false, micro: 0 });
     const s = ps.samplerBanks[0]![0]![0]!;
-    expect(s).toEqual({ on: true, velocity: 0.6, gate: 1, prob: 1, ratchet: 1, tie: false, micro: 0 });
+    // …and a sampler cell also loses its locks (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks).
+    expect(s).toEqual({ on: true, velocity: 0.6, gate: 1, prob: 1, ratchet: 1, tie: false, micro: 0, pitch: 0, slice: 0 });
   });
 
   it('round-trips through snapshot/restore', () => {

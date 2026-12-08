@@ -12,8 +12,8 @@
     },
     "version": {
       "type": "integer",
-      "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9],
-      "description": "Format version. capture() always writes 9 (the highest in this enum); every earlier version still loads because each addition is optional — v1 files (incl. some built-in demos) lack the sampler fields, v2 files lack the XY Pad assignment, v3 files lack the motion-sequencer fields, v4 files lack 'motionTracks', v5 files lack 'seqTracks', v6 files lack 'seqTranspose', and v1-v7 files always carry exactly 4 banks per machine and exactly 2 motion lanes per bank. v8 widened both of those dimensions (at most 8 banks per machine) and v9 raised the bank ceiling to 16 — neither adds a field of its own. Versions beyond those this build knows are rejected."
+      "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "description": "Format version. capture() always writes 10 (the highest in this enum); every earlier version still loads because each addition is optional — v1 files (incl. some built-in demos) lack the sampler fields, v2 files lack the XY Pad assignment, v3 files lack the motion-sequencer fields, v4 files lack 'motionTracks', v5 files lack 'seqTracks', v6 files lack 'seqTranspose', and v1-v7 files always carry exactly 4 banks per machine and exactly 2 motion lanes per bank. v8 widened both of those dimensions (at most 8 banks per machine) and v9 raised the bank ceiling to 16 — neither adds a field of its own. v10 adds the optional sampler step locks (pitch, slice); v1-v9 sampler steps lack them. Versions beyond those this build knows are rejected."
     },
     "name": {
       "type": "string",
@@ -79,7 +79,7 @@
           "type": "array",
           "minItems": 16,
           "maxItems": 16,
-          "items": { "$ref": "#/$defs/triggerCell" }
+          "items": { "$ref": "#/$defs/samplerStep" }
         }
       }
     },
@@ -222,6 +222,16 @@
       "allOf": [{ "$ref": "#/$defs/stepSettings" }],
       "properties": {
         "on": { "type": "boolean", "description": "Whether this cell triggers." }
+      }
+    },
+    "samplerStep": {
+      "type": "object",
+      "description": "A sampler step: a trigger cell plus two optional v10 locks. Requires on; everything else is optional and defaulted.",
+      "required": ["on"],
+      "allOf": [{ "$ref": "#/$defs/triggerCell" }],
+      "properties": {
+        "pitch": { "type": "integer", "minimum": -24, "maximum": 24, "description": "v10. Semitones added to the slot's own pitch for this step alone, -24..24 (varispeed, so it also changes the hit's length). 0 = none (default)." },
+        "slice": { "type": "integer", "minimum": 0, "maximum": 16, "description": "v10. Which equal part of the slot's start..end window this step plays, 1-based, wrapping past the slot's 'sampler.t{i}.slices' count. 0 = no lock: the whole window (default). Inert while the slot's slices is off." }
       }
     },
     "motionStep": {

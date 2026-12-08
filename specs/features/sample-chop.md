@@ -3,10 +3,11 @@
 ```yaml
 id: sample-chop
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - sampler
+  - sampler-step-locks    # equal slices of one slot, picked per step
   - sample-recorder
   - sample-persistence
   - project-export
@@ -32,12 +33,14 @@ new order. The [record/edit modal](sample-recorder.md) already owns the hard hal
 (waveform, selection handles, preview, undo), so chopping is a slice calculation
 plus a way to place the results.
 
-**Slices go to slots** (the MPC's "chop to pads"), not to a per-step slice index.
-`SamplerStep` is exactly `TriggerCell`, and splitting them would be a song-format
-change (ADR-007) that gave each slice *less* control. As slots, slices inherit the
+**Slices go to slots** (the MPC's "chop to pads"). As slots, slices inherit the
 whole per-slot channel ([sampler](sampler.md)
 REQ-each-slot-has-a-channel/REQ-a-hit-plays-a-window-of-the-buffer) and the
-existing eight-lane grid.
+existing eight-lane grid, and they can be cut at detected onsets. The other route,
+**equal** slices of one slot picked per step, is
+[sampler-step-locks](sampler-step-locks.md): one lane and no new buffers, but equal
+parts only. A break FIT to the bar suits the step locks; a live take with uneven
+hits suits the chop.
 
 ## Requirements
 
@@ -292,7 +295,8 @@ Scenario: Declining the confirmation changes nothing (REQ-spreading-is-confirmed
   and an equal chop into 16 *is* the grid chop, with no new control. What is left
   open is chopping at the grid *without* retiming the audio — worth a surface only
   if fitting first turns out to be the wrong default for someone.
-- **Per-step slice choice** — rejected for v1 (see Background); revisit only with
-  a reason that outweighs a song-format change.
+- **Onset slices picked per step** — the chop's markers kept on one slot for a
+  step's `slice` to pick ([sampler-step-locks](sampler-step-locks.md) "Open
+  questions"). Equal slices are what the step lock picks today.
 - **Re-chop without re-loading** — the original is discarded once slices are
   spread. Keeping it would mean holding a second copy of every chopped break.

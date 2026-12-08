@@ -3,7 +3,7 @@
 ```yaml
 id: song-file
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - song-mode              # captures and applies it
@@ -15,6 +15,7 @@ related:
   - sequencer
   - arrangement
   - xy-pad
+  - sampler-step-locks     # REQ-song-file-v10-adds-sampler-step-locks
   - ../decisions/adr-007-songfile-additive-versioning
   - ../decisions/adr-011-export-precision-and-default-sparse-serialization
   - ../recipes/evolve-the-song-format
@@ -36,7 +37,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
 ## Requirements
 
 - **REQ-song-file-is-a-versioned-union** — `SongFile` is a **versioned union**
-  (`version: 1 | … | 9`), and this spec owns the ladder:
+  (`version: 1 | … | 10`), and this spec owns the ladder:
 
   | v | adds (all optional, so every older file still loads) |
   | --- | --- |
@@ -48,6 +49,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   | 7 | `seqTranspose` (REQ-song-file-v7-adds-slot-transpose) |
   | 8 | no field: 4..8 banks per machine, and motion lanes widened from 2 to 2..4 (REQ-song-file-v8-widens-the-bank-count) |
   | 9 | no field: the bank ceiling raised to 16 (REQ-song-file-v9-raises-the-bank-ceiling) |
+  | 10 | sampler step `pitch` / `slice` locks (REQ-song-file-v10-adds-sampler-step-locks) |
 
   `capture()` writes the exported **`SONG_VERSION`**, not a literal; the published
   schema and `llms.txt` are pinned to it by `tests/state/authoring-docs.test.ts`.
@@ -135,6 +137,15 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   REQ-the-emitted-version-is-the-lowest-that-fits); `capture()` writes
   `SONG_VERSION` as it always has.
 
+- **REQ-song-file-v10-adds-sampler-step-locks** — v10 adds two optional fields to a
+  `samplerBanks` cell: `pitch` (int `-STEP_PITCH_MAX..STEP_PITCH_MAX`) and `slice`
+  (int `0..SLICE_MAX`), [sampler-step-locks](sampler-step-locks.md)
+  REQ-a-sampler-step-carries-two-locks. Both are dropped at 0, so a song without
+  locks exports exactly as before. The bump exists because an older build that drops
+  a `slice` plays the whole break on every step: the "silently drops what it cannot
+  hold" case of v8, not the "plays it plainer" case of `bend`, which needed none. The
+  dialect stamps 10 only when a sampler step carries a lock.
+
 ## Technical design
 
 ### Data shapes (the persistence schema)
@@ -144,7 +155,7 @@ Nested beyond ~3 levels, so as flat YAML:
 ```yaml
 SongFile:
   format: 'websynth-song'            # required discriminator
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
   name: string
   params: Record<string, number>     # = ParamBus.snapshot()
   seqBanks:  SeqStep[][]             # 4..16 banks × 16 steps — since v6 this is TRACK 1 only
@@ -214,13 +225,16 @@ strict (reject + name the path):
     SeqStep.note: int 0..127                        # MIDI range (untrusted-input REQ-payload-values-are-bounded)
     SeqStep.bend: int -BEND_MAX..BEND_MAX ; SeqStep.bendShape: 'scoop' | 'fall'
                                                     # seq only (step-settings.md REQ-a-seq-step-carries-a-bend)
+    SamplerStep.pitch: int -STEP_PITCH_MAX..STEP_PITCH_MAX ; SamplerStep.slice: int 0..SLICE_MAX
+                                                    # sampler only (REQ-song-file-v10-adds-sampler-step-locks)
   seqTranspose?: number[]                           # v7; each int, |offset| <= MAX_CHAIN_TRANSPOSE
   refused at the three validators that build objects from payload keys —
-    validateSeqStep, validateTriggerCell, checkParams — via checkKeys():
+    validateSeqStep, validateTriggerCell, validateSamplerStep, checkParams — via checkKeys():
     __proto__ / constructor / prototype             # untrusted-input REQ-reserved-keys-are-refused scopes this exactly
 lenient (additive — do NOT require):
   per-step velocity/gate/prob/ratchet/tie/micro  # pre-v3 cells omit them; restore defaults them
   SeqStep bend/bendShape                         # seq only; absent = no bend
+  SamplerStep pitch/slice                        # sampler only; absent = no lock
   required-per-cell: SeqStep -> {on, note}; TriggerCell -> {on}
 surface:
   fromJSON(text): SongFile | null              # back-compat: returns null on any failure
@@ -257,6 +271,7 @@ round:   every number -> Number(n.toPrecision(4))   # 4 sig-figs; inaudible, kee
 sparse cells (drop fields equal to the cell's restore default):
   trigger (drum/sampler): keep `on`; drop velocity/gate/prob/ratchet/tie/micro when default
                           -> a dead cell is just { "on": false }
+  sampler: the trigger rule, plus drop pitch/slice at 0; a drum cell never writes them
   seq:     keep on/note/velocity/gate ALWAYS; drop prob/ratchet/tie/micro/bend/bendShape when default
            # asymmetry: restore spreads SEQ_EXTRA_DEFAULTS (prob/ratchet/tie/micro/bend/bendShape) only,
            # and apply() does not reset the store first, so velocity/gate must be present
@@ -272,7 +287,7 @@ whitespace: download() -> pretty (2-space indent + trailing \n) — byte-identic
 round-trip: fromJSON(toJSON(x)) === compactSongForExport(x)   # canonical inverse, NOT raw x
             full fidelity is restored by apply()/restore re-expanding defaults
 reuse:   compare-to-default happens AFTER rounding (0.8500001 -> 0.85 -> dropped);
-         defaults come from TRIGGER_CELL_DEFAULTS / SEQ_EXTRA_DEFAULTS (patterns.ts)
+         defaults come from TRIGGER_CELL_DEFAULTS / SAMPLER_STEP_DEFAULTS / SEQ_EXTRA_DEFAULTS (patterns.ts)
 ```
 
 ## Scenarios (BDD)

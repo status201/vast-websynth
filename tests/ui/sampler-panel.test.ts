@@ -80,7 +80,7 @@ function harness() {
   } as unknown as StudioApi;
   const panel = buildSamplerPanel(bus, engine, new PatternUndo(patterns), new UiBridge());
   document.body.appendChild(panel.el);
-  return { engine, buffers, decodes, patterns, panel };
+  return { engine, buffers, decodes, patterns, panel, bus };
 }
 
 /** Choose a file on slot `slot`'s hidden input and fire its change. */
@@ -252,5 +252,57 @@ describe('sampler panel Del', () => {
     btn('sampler-name-0').click();
     expect(h.engine.sampler.triggerSlot).toHaveBeenCalledWith(0, 0.9);
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+// sampler-step-locks.md REQ-a-locked-cell-says-what-it-plays / REQ-the-wheel-steps-a-cells-pitch /
+// REQ-slices-sit-on-the-slot-strip.
+describe('sampler panel step locks', () => {
+  beforeEach(() => { document.body.innerHTML = ''; });
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  const cell = (slot: number, step: number) =>
+    document.querySelector<HTMLElement>(`[data-testid="sampler-step-${slot}-${step}"]`)!;
+  const label = (slot: number, step: number) => cell(slot, step).textContent;
+
+  it('labels a locked cell with what it plays, and follows SLICES', () => {
+    const h = harness();
+    h.patterns.setSamplerCell(0, 2, { on: true, pitch: 5, slice: 11 });
+    expect(label(0, 2)).toBe('+5'); // SLICES off: the slice is not heard
+    expect(label(0, 3)).toBe('');
+  });
+
+  it('repaints a slot row when its SLICES changes', () => {
+    const { patterns, bus } = harness();
+    patterns.setSamplerCell(1, 4, { on: true, slice: 11 });
+    expect(label(1, 4)).toBe('');
+    bus.set('sampler.t1.slices', 5); // 8 parts
+    expect(label(1, 4)).toBe('3');
+    bus.set('sampler.t1.slices', 0);
+    expect(label(1, 4)).toBe('');
+  });
+
+  it('the wheel on an aimed cell steps its pitch and selects it', () => {
+    const { patterns } = harness();
+    const el = cell(1, 4);
+    el.dispatchEvent(new MouseEvent('pointermove', { clientX: 311, clientY: 97, bubbles: true }));
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    expect(patterns.sampler[1]![4]!.pitch).toBe(1);
+    expect(document.body.textContent).toContain('S2 · step 5');
+    expect(label(1, 4)).toBe('+1');
+  });
+
+  it('a wheel that was never aimed leaves the pitch alone', () => {
+    const { patterns } = harness();
+    cell(2, 0).dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    expect(patterns.sampler[2]![0]!.pitch).toBe(0);
+  });
+
+  it('puts SLICES on the slot strip, and Reset returns it to off', () => {
+    const { bus } = harness();
+    expect(document.querySelector('[data-testid="sampler-slices"]')).not.toBeNull();
+    bus.set('sampler.t0.slices', 3);
+    document.querySelector<HTMLElement>('[data-testid="sampler-slot-reset"]')!.click();
+    expect(bus.get('sampler.t0.slices')).toBe(0);
   });
 });

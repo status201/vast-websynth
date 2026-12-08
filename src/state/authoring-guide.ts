@@ -24,7 +24,7 @@ import { DRAW_WAVE, FIRST_CUSTOM_WAVE, SHAPE_POINTS, isDrawPoint } from './osc-w
 import { isPatchParam } from './preset-session';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-validate';
 import { SONG_VERSION } from './song-version';
-import { MAX_CHAIN_TRANSPOSE, MAX_NAME_CHARS } from './limits';
+import { MAX_CHAIN_TRANSPOSE, MAX_NAME_CHARS, STEP_PITCH_MAX, SLICE_MAX } from './limits';
 import {
   SEQ_LENGTH,
   SEQ_TRACK_COUNT,
@@ -217,6 +217,8 @@ HitBank — one bar of triggers: an object mapping a track to its hits.
   Drum tracks: kick, snare, chat (closed hat), ohat (open hat), ltom, mtom, htom, clap — or "0".."7" (${drumTracks}).
   Sampler slots: "s1".."s${SAMPLER_SLOT_COUNT}" or "0".."${SAMPLER_SLOT_COUNT - 1}".
   Hit = step index 0-${SEQ_LENGTH - 1} | { "step": 0-${SEQ_LENGTH - 1}, "velocity"?: 0-1, "gate"?: 0-1, "prob"?: 0-1, "ratchet"?: 1-4, "tie"?: bool, "micro"?: -12..12 }.
+  A SAMPLER hit object may also lock its step: "pitch"?: -${STEP_PITCH_MAX}..${STEP_PITCH_MAX} (semitones on top of the slot's own),
+  "slice"?: 0..${SLICE_MAX} (which equal part of the slot plays; needs "sampler.t{i}.slices") — on the hit only, not on a drum.
 
 MotionBank — one bar of XY param automation: anchors the synth moves through while playing.
   Either an anchor list [ { "step": 0-${SEQ_LENGTH - 1}, "x": 0-1, "y": 0-1 }, … ] or
@@ -345,6 +347,11 @@ ${CUSTOM_WAVE_NOTE}
   "pan", "vol". All default to a no-op, so a slot you say nothing about sounds exactly as before.
   "sampler.t{i}.choke" 1-4 puts slots in a group that cut each other (closed hat silencing an open one),
   and "sampler.t{i}.poly": 1 makes a slot cut its OWN previous hit instead of layering.
+- ONE sampler slot can play a melody or a re-sequenced break, through per-hit locks. "pitch" on a
+  hit transposes that step (a bass line from one sampled note: {"step": 4, "pitch": 7}).
+  "sampler.t{i}.slices" cuts the slot's start..end into equal parts — its value is an index into
+  off/2/3/4/6/8/12/16, so 7 means 16 parts — and "slice" on a hit (1-based) picks the part that
+  step plays. A one-bar break at 16 slices, its hits re-ordered by "slice", is the classic chop.
   Remember the audio itself never travels in a song — only "sampleNames" — so these are staging for
   whatever the player loads into those slots.
 - A song is a STAGE SETUP for a player, not only a description of what sounds by itself. It is correct
@@ -374,7 +381,7 @@ or when editing a file the synth exported. Every grid must be written out to ful
 TOP-LEVEL SHAPE
 {
   "format": "websynth-song",          // literal, required
-  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (8 caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
+  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (9 lacks the sampler step locks; 8 also caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
   "name": "string",                   // up to ${MAX_NAME_CHARS} characters; a longer one is shortened on load
   "params": { "<id>": number, ... },
   "seqBanks":  SeqStep[${MIN_BANK_COUNT}..${MAX_BANK_COUNT}][${SEQ_LENGTH}],       // ${MIN_BANK_COUNT}-${MAX_BANK_COUNT} banks, ${SEQ_LENGTH} steps each
@@ -430,12 +437,14 @@ SeqStep  = { "on": boolean, "note": number /* MIDI 0-127 */, "velocity": number 
              "prob": number /* 0..1, default 1 */, "ratchet": number /* 1-4, default 1 */, "tie": boolean /* default false */,
              "micro": number /* integer -12..12, 1/24 of a step; default 0 */,
              "bend": number /* integer semitones -12..12; default 0 = none */, "bendShape": "scoop" | "fall" /* default "scoop" */ }
-DrumCell = SamplerStep = { "on": boolean, "velocity": number /* 0..1 */, "gate": number /* 0..1; 1 = ring naturally (default) */,
+DrumCell = { "on": boolean, "velocity": number /* 0..1 */, "gate": number /* 0..1; 1 = ring naturally (default) */,
              "prob": number /* 0..1, default 1 */, "ratchet": number /* 1-4, default 1 */, "tie": boolean /* default false */,
              "micro": number /* integer -12..12, 1/24 of a step; default 0 */ }
+SamplerStep = DrumCell + { "pitch": number /* integer semitones -${STEP_PITCH_MAX}..${STEP_PITCH_MAX}, added to the slot's; default 0 */,
+             "slice": number /* integer 0..${SLICE_MAX}: the slot's equal part to play, 1-based; default 0 = the whole sample */ }
 MotionStep = { "on": boolean, "x": number /* 0..1 */, "y": number /* 0..1 */ }   // a dead step is { "on": false }
 MotionAssign = { "x"?: "<param id>", "y"?: "<param id>" }
-On import, any omitted "gate"/"prob"/"ratchet"/"tie"/"micro"/"bend"/"bendShape" falls back to its default, so plain
+On import, any omitted "gate"/"prob"/"ratchet"/"tie"/"micro"/"bend"/"bendShape"/"pitch"/"slice" falls back to its default, so plain
 { "on", "velocity" } cells stay valid.
 
 EXAMPLE SHAPE (illustrative — fill EVERY array to full size; "…" marks omissions, never output it)
