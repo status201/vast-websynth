@@ -49,12 +49,18 @@ export function scopeRegions(channels: ScopeChannels, w: number, h: number): Sco
 /** dB shown at the very top of a spectrum region — full scale (REQ-zero-db-is-the-top-of-the-graph). */
 export const SPECTRUM_DB_TOP = 0;
 
-/**
- * dB span from the top of a region to its bottom. 70 matches the AnalyserNode's
- * default `getByteFrequencyData` range (−100…−30 dB), so the displayed scale is a
- * pure +30 re-label of the existing bars — bar heights are untouched (REQ-zero-db-is-the-top-of-the-graph).
- */
+/** dB span from the top of a region to its bottom (REQ-zero-db-is-the-top-of-the-graph). */
 export const SPECTRUM_DB_RANGE = 70;
+
+/**
+ * The FFT bin a full-scale sine produces in the analyser's own dB: half its
+ * amplitude, times the Blackman window's coherent gain (0.42) — about −13.56 dB.
+ * The Scope tops its analysers' byte range here, so 0 dB on the graph is 0 dBFS
+ * for a sine and the Spectrum agrees with the VU meter (REQ-zero-db-is-the-top-of-the-graph).
+ */
+export const SINE_BIN_DB = 20 * Math.log10(0.5 * 0.42);
+export const SPECTRUM_MAX_DECIBELS = SINE_BIN_DB;
+export const SPECTRUM_MIN_DECIBELS = SINE_BIN_DB - SPECTRUM_DB_RANGE;
 
 /** Peak-hold fall rate. Deliberately very slow ("real slow"); single tunable knob. */
 export const PEAK_DECAY_DB_PER_SEC = 3;
