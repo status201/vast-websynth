@@ -164,6 +164,7 @@ Scenario: A slave voices a peer's note and releases it when the link drops (REQ-
   Then the slave plays 62 under the source peer
   When the link goes away
   Then 62 is released
+# pinned by: tests/audio/transport/sync/sync-note-forwarding.test.ts
 
 Scenario: A dropped WiFi link releases its notes while MIDI keeps the slave running (REQ-no-note-is-left-hanging, regression)
   Given a playing slave with a MIDI input port and a WiFi peer

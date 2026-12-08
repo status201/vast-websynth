@@ -96,7 +96,7 @@ test.describe('shortcut dock', () => {
 test.describe('shortcut dock on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('is hidden while the scope shows (REQ-the-dock-hides-on-a-phone-outside-widgets)', async ({ page }) => {
+  test('is hidden (REQ-the-dock-hides-on-a-phone)', async ({ page }) => {
     await gotoAndStart(page);
     await expect(page.getByTestId('dock')).toBeHidden();
   });

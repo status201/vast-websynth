@@ -361,3 +361,32 @@ test.describe('scope resize', () => {
     expect(await rowHeight(page)).toBe(SCOPE_H_DEFAULT);
   });
 });
+
+// scope-spectrum.md REQ-zero-db-is-the-top-of-the-graph — 0 dB at the top is a full-scale sine, so a sine's
+// held peak reads its level in dBFS and agrees with the VU meter's sample peak
+// (vu-meter.md). It read about 16 dB high when the scale was the analyser's
+// default range relabelled.
+test('a sine reads its level in dBFS on the Spectrum, as the meter does', async ({ page }) => {
+  await gotoAndStart(page);
+  await page.getByTestId('scope-toggle').click(); // Spectrum
+  const read = await page.evaluate(async () => {
+    const e = (window as any).__synth.engine;
+    const ctx: AudioContext = e.ctx;
+    const osc = ctx.createOscillator();
+    osc.frequency.value = 1000;
+    const g = ctx.createGain();
+    g.gain.value = 0.1; // -20 dBFS
+    osc.connect(g).connect(e.preMaster);
+    osc.start();
+    await new Promise((r) => setTimeout(r, 1500));
+    const buf = new Float32Array(e.analyserL.fftSize);
+    e.analyserL.getFloatTimeDomainData(buf);
+    let peak = 0;
+    for (const v of buf) peak = Math.max(peak, Math.abs(v));
+    const label = (document.querySelector('[data-testid="scope-canvas"]') as HTMLElement).dataset.peak;
+    osc.stop();
+    return { sample: 20 * Math.log10(peak), spectrum: Number(label) };
+  });
+  expect(read.sample).toBeCloseTo(-20, 1);
+  expect(Math.abs(read.spectrum - -20), `spectrum read ${read.spectrum} dB`).toBeLessThanOrEqual(1.5);
+});

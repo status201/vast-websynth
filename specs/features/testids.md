@@ -154,6 +154,7 @@ shell (ui/shell/*, panels/fx-rack.ts):
   eq-graph-<lane> · eq-canvas-<lane> # the wrapper carries data-eq-curve (equalizer.md REQ-the-drawn-curve-is-exact);
                                      #   the curve itself is canvas strokes, so the
                                      #   eight bands mint no ids of their own
+  eq-vu-<lane> · eq-vu-canvas        # the meter's box on each page; one canvas moves between them (vu-meter.md)
   eq-preset-<lane> · eq-reset-<lane> # equalizer.md REQ-eq-presets-are-a-table-of-bus-writes
   # Its switches and knobs mint from param ids like every other control
   # (REQ-param-controls-mint-from-the-param-id): switch-fx.eq.on, knob-fx.drum.eq.hp, and so on.

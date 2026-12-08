@@ -1,13 +1,13 @@
 import type { StudioApi } from '../studio-api';
 import type { ParamBus } from '../../state/params';
-import type { XyPadStore } from '../../state/xy-pad';
 import type { UiBridge } from '../ui-bridge';
-import type { EffectiveXy } from '../../state/xy-effective';
 import { readWidgetsMode, writeWidgetsMode } from '../../state/widgets-mode';
 import { loadSurface } from '../components/lazy-load-toast';
 import { UI_ICONS } from '../components/ui-icons';
 import { onPress } from '../press'; // touch-press.md
 import { whenIdle } from '../../utils/idle';
+import { isPhone } from '../viewport';
+import { onUiScaleChange } from '../ui-scale';
 import { Scope } from '../components/scope';
 import { ResizeHandle } from '../components/resize-handle';
 import {
@@ -30,7 +30,7 @@ import bottomStyles from '../styles/bottom.module.css';
  */
 export function buildScopePanel(
   engine: StudioApi, resizeTarget: HTMLElement,
-  widgets: { row: HTMLElement; bus: ParamBus; bridge: UiBridge; xy: XyPadStore; effectiveXy: EffectiveXy },
+  widgets: { row: HTMLElement; bus: ParamBus; bridge: UiBridge },
 ): { el: HTMLElement; scope: Scope; scopeResize: ResizeHandle } {
   // Read once here; the ResizeHandle below writes it onto the target in its
   // constructor (scope REQ-the-scope-height-persists). The CSS default covers "nothing stored".
@@ -109,7 +109,7 @@ export function buildScopePanel(
   widgetsToggle.innerHTML = UI_ICONS.widgets;
   scopeWrap.appendChild(widgetsToggle);
 
-  let area: { el: HTMLElement; hidden(): void } | null = null;
+  let area: HTMLElement | null = null;
   let loading = false;
   const ensureArea = async (): Promise<void> => {
     if (area || loading) return;
@@ -117,38 +117,51 @@ export function buildScopePanel(
     const m = await loadSurface('the widgets', () => import('../components/widget-area'), () => void ensureArea());
     loading = false;
     if (!m || area) return;
-    const made = m.createWidgetArea({
-      engine, bus: widgets.bus, bridge: widgets.bridge, xy: widgets.xy, effectiveXy: widgets.effectiveXy,
-    });
-    made.el.classList.add(bottomStyles.widgetArea!);
-    scopeWrap.insertBefore(made.el, widgetsToggle);
+    const made = m.createWidgetArea({ engine, bus: widgets.bus, bridge: widgets.bridge }).el;
+    made.classList.add(bottomStyles.widgetArea!);
+    scopeWrap.insertBefore(made, widgetsToggle);
     area = made;
   };
 
+  // What is stored, and what shows: the widgets show when they are stored on and
+  // this is not a phone (REQ-no-widgets-on-a-phone). The stored mode survives a
+  // phone-width spell, so widening the window brings the widgets back.
+  let wanted = readWidgetsMode();
+  let shown: boolean | null = null;
   const setWidgets = (on: boolean): void => {
-    // On the row, so the dock's phone rule reads it from CSS alone
-    // (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets).
     widgets.row.classList.toggle(bottomStyles.widgetsOn!, on);
     // REQ-a-hidden-scope-does-not-paint.
     scope.setPaused(on);
-    if (!on) area?.hidden(); // a gesture on a widget must not outlive its being seen
     widgetsToggle.classList.toggle('on', on);
     widgetsToggle.setAttribute('aria-pressed', String(on));
     const label = on ? 'Show the scope' : 'Show the widgets';
     widgetsToggle.setAttribute('aria-label', label);
     widgetsToggle.title = label;
   };
-  onPress(widgetsToggle, () => {
-    const on = !widgets.row.classList.contains(bottomStyles.widgetsOn!);
+  /** Show what should show now; a no-op unless that changed. */
+  const apply = (): boolean => {
+    const on = wanted && !isPhone();
+    if (on === shown) return false;
+    shown = on;
     setWidgets(on);
-    writeWidgetsMode(on); // REQ-the-mode-is-remembered-per-device
-    if (on) void ensureArea();
+    return true;
+  };
+  onPress(widgetsToggle, () => {
+    wanted = !wanted;
+    writeWidgetsMode(wanted); // REQ-the-mode-is-remembered-per-device
+    apply();
+    if (shown) void ensureArea();
   });
+  // Followed live: a resize, a rotation or a UI-scale change can cross the
+  // breakpoint. A window drag fires resize every frame; each costs one media-query
+  // match and a compare, and does nothing more unless the answer changed.
+  const follow = (): void => { if (apply() && shown) void ensureArea(); };
+  window.addEventListener('resize', follow);
+  onUiScaleChange(follow);
   // A device that left the widgets showing boots into them: the scope never starts
   // painting, and the widget code loads once the first paint is out of the way.
-  const startOn = readWidgetsMode();
-  setWidgets(startOn);
-  if (startOn) whenIdle(() => void ensureArea());
+  apply();
+  if (shown) whenIdle(() => void ensureArea());
 
   return { el: scopeWrap, scope, scopeResize };
 }

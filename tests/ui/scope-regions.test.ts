@@ -17,6 +17,7 @@ import {
   Scope,
   type ScopeRegion,
 } from '../../src/ui/components/scope';
+import { SINE_BIN_DB, SPECTRUM_MAX_DECIBELS, SPECTRUM_MIN_DECIBELS } from '../../src/ui/components/scope-math';
 
 /** Sum of region areas must equal the panel area when regions tile it exactly. */
 const area = (rs: ScopeRegion[]): number => rs.reduce((a, r) => a + r.w * r.h, 0);
@@ -220,6 +221,22 @@ describe('Scope.setChannels (defensive fallback)', () => {
     getFloatTimeDomainData: () => {},
     getByteFrequencyData: () => {},
   } as unknown as AnalyserNode);
+
+  it('calibrates its analysers so 0 dB is a full-scale sine (scope-spectrum.md REQ-zero-db-is-the-top-of-the-graph)', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    // Half the amplitude times the Blackman window's coherent gain.
+    expect(SINE_BIN_DB).toBeCloseTo(-13.556, 3);
+    const all = [fakeAnalyser(), fakeAnalyser(), fakeAnalyser()];
+    const scope = new Scope({ mono: all[0]!, left: all[1]!, right: all[2]! });
+    for (const a of all) {
+      expect(a.maxDecibels).toBe(SPECTRUM_MAX_DECIBELS);
+      expect(a.minDecibels).toBe(SPECTRUM_MIN_DECIBELS);
+      expect(a.maxDecibels - a.minDecibels).toBe(SPECTRUM_DB_RANGE);
+    }
+    scope.destroy();
+  });
 
   it('stays mono when stereo is requested without per-channel analysers', () => {
     // jsdom has no canvas 2d context nor rAF; stub both so the Scope constructs.

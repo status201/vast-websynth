@@ -10,6 +10,7 @@ import { Knob } from '../components/knob';
 import { Dropdown } from '../components/dropdown';
 import { createButton } from '../components/button';
 import type { EqGraph } from '../components/eq-graph';
+import type { VuMeter } from '../components/vu-meter';
 import { loadSurface } from '../components/lazy-load-toast';
 import type { MachineState } from '../machine-status';
 import styles from '../styles/eq.module.css';
@@ -58,12 +59,15 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
   const graphs = new Map<string, EqGraph>();
   /** Each page's graph box until the graphs land (REQ-the-graph-loads-on-first-unfold). */
   const slots = new Map<string, HTMLElement>();
+  /** Each page's meter box; the one meter moves into the shown page's (vu-meter.md REQ-the-meter-sits-under-the-dock). */
+  const vuSlots = new Map<string, HTMLElement>();
+  let meter: VuMeter | null = null;
 
   const pages = LANES.map((lane) => ({
     id: lane.id,
     label: lane.label,
     indicator: true,
-    content: buildLanePage(bus, lane, disposers, slots),
+    content: buildLanePage(bus, lane, disposers, slots, vuSlots),
   }));
 
   const tabs = new TabContainer(pages, LANES[0]!.id, {
@@ -93,17 +97,23 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
   // collapse, which is exactly the pair that decides this.
   //
   // The graphs themselves wait for the first lane to be shown
-  // (REQ-the-graph-loads-on-first-unfold), then come in for all three at once.
+  // (REQ-the-graph-loads-on-first-unfold), then come in for all three at once —
+  // with the level meter (vu-meter.md REQ-the-meter-loads-with-the-graphs).
   let loading = false;
   let destroyed = false;
   const loadGraphs = async (): Promise<void> => {
     if (loading || graphs.size) return;
     loading = true;
-    const m = await loadSurface('the equalizer graph', () => import('../components/eq-graph'), () => void loadGraphs());
+    const m = await loadSurface(
+      'the equalizer graph',
+      () => Promise.all([import('../components/eq-graph'), import('../components/vu-meter')]),
+      () => void loadGraphs(),
+    );
     loading = false;
     if (!m || destroyed || graphs.size) return;
+    const [g, v] = m;
     for (const lane of LANES) {
-      const graph = new m.EqGraph({
+      const graph = new g.EqGraph({
         bus,
         prefix: lane.prefix,
         lane: lane.key,
@@ -117,6 +127,8 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
       graphs.set(lane.id, graph);
     }
     slots.clear();
+    meter = new v.VuMeter({ left: engine.analyserL, right: engine.analyserR });
+    meter.el.classList.add(styles.vu!);
     syncVisibility();
   };
   const syncVisibility = (): void => {
@@ -125,6 +137,12 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
       return;
     }
     for (const lane of LANES) graphs.get(lane.id)?.setVisible(tabs.isVisible(lane.id));
+    if (meter) {
+      const shown = LANES.find((lane) => tabs.isVisible(lane.id));
+      const box = shown && vuSlots.get(shown.id);
+      if (box && meter.el.parentElement !== box) box.appendChild(meter.el);
+      meter.setVisible(!!shown);
+    }
   };
   disposers.push(tabs.onViewChange(syncVisibility));
   syncVisibility();
@@ -138,6 +156,8 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
       disposers.length = 0;
       for (const g of graphs.values()) g.destroy();
       graphs.clear();
+      meter?.destroy();
+      meter = null;
     },
   };
 }
@@ -153,9 +173,10 @@ function buildLanePage(
   lane: Lane,
   disposers: Array<() => void>,
   slots: Map<string, HTMLElement>,
+  vuSlots: Map<string, HTMLElement>,
 ): HTMLElement {
-  // The page IS the grid (equalizer.md REQ-the-eq-page-mirrors-the-scope-row): one gutter-wide column of controls, then
-  // the graph. Same `--wheel-col 1fr` the wheels and scope use one row up.
+  // The page IS the grid (equalizer.md REQ-the-eq-page-mirrors-the-scope-row): one gutter-wide column of controls, the
+  // graph, and the meter — the wheels, the scope and the dock one row up.
   const page = document.createElement('div');
   page.className = styles.page!;
 
@@ -224,8 +245,15 @@ function buildLanePage(
   }
   controls.appendChild(knobs);
 
+  // The meter's box, under the dock (vu-meter.md REQ-the-meter-sits-under-the-dock).
+  const vuSlot = document.createElement('div');
+  vuSlot.className = styles.vuWrap!;
+  vuSlot.dataset.testid = `eq-vu-${lane.key}`;
+  vuSlots.set(lane.id, vuSlot);
+
   page.appendChild(controls);
   page.appendChild(graphSlot);
+  page.appendChild(vuSlot);
 
   // Keep the dropdown honest: the moment the curve stops being the named shape
   // it says so, rather than naming a shape that is no longer on screen

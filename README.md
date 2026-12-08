@@ -48,7 +48,7 @@ Vanilla TypeScript + Vite, zero runtime dependencies.
 </p>
 
 <p align="center">
-  A drawable 8-band EQ on each machine — sequencer, drum machine and sampler — with the problem zones the Spectrum names (mud, box, nasal, harsh) shaded on its graph.<br>
+  A drawable 8-band EQ on each machine — sequencer, drum machine and sampler — with the problem zones the Spectrum names (mud, box, nasal, harsh) shaded on its graph, and a VU meter of the mix beside it.<br>
   See the problem, then fix it in one click with De-Mud, De-Box, De-Nasal or De-Harsh.<br>
   Want it all on one screen? Scale the interface from 50% to 150% in Settings; the keyboard grows extra octaves to fill the width.
 </p>
@@ -192,7 +192,7 @@ click through it area by area.
 - **XY Pad**: a Kaoss-style controller in a movable window; each axis drives **any** parameter (default cutoff × resonance) and springs back on release, so it colours a moment without editing the patch; **HOLD** leaves a sweep parked so both hands are free, and a save while parked still stores the sound you started from. From the keyboard, Tab to it and hold the arrows. Drag its corner to make it up to four times bigger; its assignment saves with the song
 - **Input**: on-screen keyboard (3 octaves, up to 6 on an ultrawide), computer keyboard (QWERTY, AZERTY, QWERTZ or Dvorak) and Web MIDI with velocity, pitch bend, mod wheel, aftertouch, **sustain pedal** (also an arp latch), **expression** (CC11) and volume/cutoff/resonance CCs. **Channel 10 plays the sampler** (pads from C1), and a **MIDI in** picker chooses the synth's channel
 - **Transport sync (MIDI + WiFi)**: one **Master**, one **Slave**, over MIDI clock (USB or any cable) or over **WiFi** with no cable and no server (pair by QR code or link). A slave joins mid-song at the right bar and rides out dropouts. With **Send notes** on, the master's keys play on the slave too. The **Ageispolis-1** and **-2** demos are a matched pair to try it with
-- **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs and sounds; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX, the XY Pad and the Mod Matrix, laid out in its place
+- **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs and sounds; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX and the Mod Matrix, laid out in its place (wider screens only)
 - **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, with **Zones** shading mud, boxy, nasal and harsh
 - **Pitch-bend and mod wheels**
 

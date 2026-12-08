@@ -9,8 +9,8 @@ import { installLocalStorageMock } from '../storage-mock';
 describe('the widget layout', () => {
   beforeEach(() => { installLocalStorageMock(); });
 
-  it('defaults to Play, Transport and XY Pad', () => {
-    expect(readWidgets()).toEqual(['play', 'transport', 'xypad']);
+  it('defaults to Play, Transport and Live FX', () => {
+    expect(readWidgets()).toEqual(['play', 'transport', 'livefx']);
   });
 
   it('drops unknown and duplicate ids', () => {

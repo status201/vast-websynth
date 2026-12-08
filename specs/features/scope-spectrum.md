@@ -3,7 +3,7 @@
 ```yaml
 id: scope-spectrum
 status: implemented
-version: 2
+version: 3
 owner: status201
 related:
   - scope                             # the component; channels, layout, Wave, resize
@@ -35,14 +35,20 @@ coarseness, so the renderer interpolates where columns outnumber bins.
   line in each of L and R). Wave view draws no line and does **not** update the
   held peak (it is frozen while in Wave, resumed on return to Spectrum).
 
-- **REQ-zero-db-is-the-top-of-the-graph** — The displayed dB scale is **0 dB at
-  the top of the graph** down to `-SPECTRUM_DB_RANGE` (−70 dB) at the bottom,
-  computed by a pure `byteToDisplayDb(byte)` that re-labels the analyser's
-  default byte range. **Bar heights are unchanged** — no analyser/`engine.ts`
-  change; only the dB *label* and the line's vertical position derive from this
-  scale. `dbToFrac(db)` is the inverse, clamped to `[0,1]`, used to place the
-  line on the same vertical scale as the bars (so it rides on top of the tallest
-  visible bar). The dB text turns the red accent as the peak approaches 0 dB
+- **REQ-zero-db-is-the-top-of-the-graph** (v3) — The displayed dB scale is **0
+  dB at the top of the graph** down to `-SPECTRUM_DB_RANGE` (−70 dB) at the
+  bottom, computed by a pure `byteToDisplayDb(byte)`. **0 dB is full scale for a
+  sine**: the Scope sets its analysers' byte range to `SPECTRUM_MIN_DECIBELS` …
+  `SPECTRUM_MAX_DECIBELS`, whose top is `SINE_BIN_DB` — the FFT bin a full-scale
+  sine produces, half its amplitude times the Blackman window's coherent gain
+  (0.42), about −13.6 dB. So a sine's bar and peak read its level in dBFS, within
+  the window's scalloping (up to about 1.1 dB between bins), and agree with the
+  [VU meter](vu-meter.md)'s sample peak for that sine. A mix spreads its energy
+  over many bins, so its tallest bar reads below the meter's peak, never above it.
+  `dbToFrac(db)` is the inverse, clamped to `[0,1]`, used to place the line on the
+  same vertical scale as the bars (so it rides on top of the tallest visible bar).
+  Nothing else reads the analysers' frequency data, so the range is the Scope's
+  to set. The dB text turns the red accent as the peak approaches 0 dB
   (full scale: the graph taps before the volume, so past it, at full volume, the
   [master limiter](master-limiter.md) is what catches the peaks).
 
@@ -211,8 +217,11 @@ function visibleTicks(regionW: number, fMax?: number): SpectrumTick[]; // collis
 function columnBinEdges(cols: number, fftSize: number, sampleRate: number): Float32Array;
 
 // Pure, exported, canvas-free — the peak-hold dB math (REQ-zero-db-is-the-top-of-the-graph/REQ-a-taller-bar-pins-the-peak):
-const SPECTRUM_DB_TOP = 0;       // dB shown at the top of the graph (full scale)
-const SPECTRUM_DB_RANGE = 70;    // dB span to the bottom (matches analyser -100..-30)
+const SPECTRUM_DB_TOP = 0;       // dB shown at the top of the graph (full scale for a sine)
+const SPECTRUM_DB_RANGE = 70;    // dB span to the bottom
+const SINE_BIN_DB = 20 * log10(0.5 * 0.42);           // a full-scale sine's bin, ~ -13.56 dB
+const SPECTRUM_MAX_DECIBELS = SINE_BIN_DB;            // the analysers' byte range, set by Scope
+const SPECTRUM_MIN_DECIBELS = SINE_BIN_DB - SPECTRUM_DB_RANGE;
 const PEAK_DECAY_DB_PER_SEC = …; // very slow fall rate (tuned by ear)
 const PEAK_HOLD_SEC = …;         // plateau the peak is pinned at a new max before it falls
 interface PeakState { db: number; holdS: number; }              // per-channel held peak
@@ -224,8 +233,8 @@ function updatePeak(state: PeakState, currentMaxDb: number, dtSec: number): Peak
 
 ### Data shapes
 
-Peak-hold dB scale (REQ-zero-db-is-the-top-of-the-graph/REQ-a-taller-bar-pins-the-peak) — a fixed re-labelling of the existing byte bars,
-no analyser change:
+Peak-hold dB scale (REQ-zero-db-is-the-top-of-the-graph/REQ-a-taller-bar-pins-the-peak) — the analysers' byte range, calibrated so
+byte 255 is a full-scale sine's bin:
 
 ```yaml
 PEAK_DECAY_DB_PER_SEC: ~3  # tuned by ear to feel "real slow"; single tunable constant
@@ -292,12 +301,23 @@ of the far right of the scale where the panel is too narrow to keep them apart:
 ## Scenarios (BDD)
 
 ```gherkin
-Scenario: The dB scale re-labels the top of the graph as 0 dB
+Scenario: The dB scale puts 0 dB at the top of the graph
   Given the peak-hold dB helpers
   When byteToDisplayDb is evaluated
   Then byte 255 maps to 0 dB, byte 0 maps to -70 dB, and byte 128 to about -35 dB
   And dbToFrac is its inverse clamped to [0,1]
 # pinned by: tests/ui/scope-regions.test.ts
+
+Scenario: The Scope calibrates its analysers so 0 dB is a full-scale sine (REQ-zero-db-is-the-top-of-the-graph)
+  Given a Scope over three analysers
+  Then each has maxDecibels SINE_BIN_DB and minDecibels SINE_BIN_DB - 70
+# pinned by: tests/ui/scope-regions.test.ts
+
+Scenario: A sine's peak reads its level in dBFS, as the meter does (REQ-zero-db-is-the-top-of-the-graph, regression)
+  Given a 1 kHz sine at -20 dBFS in the mix, in a real browser
+  Then the Spectrum's held peak reads -20 dB within 1.5 dB
+  And the analyser's sample peak, which the VU meter reads, is -20 dB
+# pinned by: e2e/scope.spec.ts
 
 Scenario: A taller bar pushes the held peak up, pins it, then it falls slowly
   Given a held peak and a current spectrum maximum

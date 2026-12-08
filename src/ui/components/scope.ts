@@ -8,6 +8,8 @@ import {
   scopeRegions,
   SPECTRUM_DB_TOP,
   SPECTRUM_DB_RANGE,
+  SPECTRUM_MAX_DECIBELS,
+  SPECTRUM_MIN_DECIBELS,
   byteToDisplayDb,
   updatePeak,
   WAVE_SILENCE_PEAK,
@@ -994,6 +996,10 @@ function makeCanvas(): HTMLCanvasElement {
 }
 
 function makeChannel(analyser: AnalyserNode): Channel {
+  // 0 dB at the top of the Spectrum is a full-scale sine (scope-spectrum.md
+  // REQ-zero-db-is-the-top-of-the-graph). The top first: the range must stay min < max.
+  analyser.maxDecibels = SPECTRUM_MAX_DECIBELS;
+  analyser.minDecibels = SPECTRUM_MIN_DECIBELS;
   return {
     analyser,
     wave: new Float32Array(analyser.fftSize),

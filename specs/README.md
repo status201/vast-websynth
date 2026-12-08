@@ -447,6 +447,7 @@ specs/
     scope-health.md    ·  the scope never stops painting: watchdog, context loss, idle sleep
     shortcut-dock.md   ·  the customisable strip of one-tap shortcuts at the scope row's right end
     widget-area.md     ·  the scope swapped for window contents on a dense unit grid
+    vu-meter.md        ·  the EQ page's L/R level meter of the mix, under the dock
   recipes/             ← repeatable how-tos / playbooks
     _recipe-template.md       ·  copy this to start a new recipe
     add-a-parameter.md       ·  the 3-edit pattern for any new scalar param

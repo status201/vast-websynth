@@ -16,7 +16,9 @@ import { readSource as read, cssDecl as decl } from '../css-source';
  */
 
 /** The panel reads exactly one thing off the facade — the context's rate. */
-const studio = { ctx: { sampleRate: 48000 } } as unknown as StudioApi;
+/** A silent analyser: the meter reads it (vu-meter.md REQ-the-meter-reads-the-mix). */
+const silent = (): AnalyserNode => ({ fftSize: 32, getFloatTimeDomainData: (b: Float32Array) => b.fill(0) }) as unknown as AnalyserNode;
+const studio = { ctx: { sampleRate: 48000 }, analyserL: silent(), analyserR: silent() } as unknown as StudioApi;
 
 function build() {
   const bus = new ParamBus();
@@ -279,8 +281,11 @@ describe('the page mirrors the scope row (REQ-the-eq-page-mirrors-the-scope-row)
     const eqCols = decl(eqCss, '.page', 'grid-template-columns');
     expect(eqCols).toContain('var(--wheel-col)');
     // …minus this section's own border, and nothing else: that 1px is what puts
-    // the graph's left edge on the same x as the scope canvas.
-    expect(eqCols).toBe('calc(var(--wheel-col) - 1px) 1fr');
+    // the graph's left edge on the same x as the scope canvas. The meter's column
+    // is the dock's width less the border on that side (vu-meter.md REQ-the-meter-sits-under-the-dock).
+    expect(eqCols).toBe('calc(var(--wheel-col) - 1px) 1fr calc(var(--dock-w, 80px) - 1px)');
+    // …which buildBottom measures off the dock's column.
+    expect(read('src/ui/shell/bottom.ts')).toContain("setProperty('--dock-w'");
   });
 
   it('uses the same 10px gap as the row it mirrors', () => {
@@ -289,7 +294,9 @@ describe('the page mirrors the scope row (REQ-the-eq-page-mirrors-the-scope-row)
 
   it('takes the graph height from the scope, not a literal of its own', () => {
     // So the scope's resize grip sizes both and they cannot drift apart.
-    expect(decl(eqCss, '.graphWrap', 'height')).toBe('var(--scope-h, 130px)');
+    // The meter's box shares the rule, so the two stand the same height.
+    expect(eqCss).toMatch(/\.graphWrap,\s*\.vuWrap \{/);
+    expect(decl(eqCss, '.vuWrap', 'height')).toBe('var(--scope-h, 130px)');
   });
 
   it('cancels the tab shell padding rather than changing it for every panel', () => {
@@ -323,7 +330,7 @@ describe('the control column fits the height the scope can shrink to (REQ-the-eq
     const { panel } = build();
     await unfoldGraphs(panel);
     const page = q(panel.el, 'panel-eq-seq')!.firstElementChild!;
-    expect(page.children).toHaveLength(2); // controls | graph
+    expect(page.children).toHaveLength(3); // controls | graph | meter
     const controls = page.firstElementChild!;
     const [switchRow, presetWrap, knobs] = [...controls.children];
     expect(switchRow!.contains(q(panel.el, 'switch-fx.eq.on')!)).toBe(true);
@@ -331,7 +338,8 @@ describe('the control column fits the height the scope can shrink to (REQ-the-eq
     expect(presetWrap!.contains(q(panel.el, 'eq-preset-seq')!)).toBe(true);
     expect(knobs!.children).toHaveLength(3);
     // …and the graph is the grid's second cell, not nested in the controls.
-    expect(page.lastElementChild!.contains(q(panel.el, 'eq-canvas-seq')!)).toBe(true);
+    expect(page.children[1]!.contains(q(panel.el, 'eq-canvas-seq')!)).toBe(true);
+    expect(page.lastElementChild!.contains(q(panel.el, 'eq-vu-canvas')!)).toBe(true);
   });
 });
 
@@ -351,6 +359,21 @@ describe('the graphs load on the first unfold (REQ-the-graph-loads-on-first-unfo
       const box = q(panel.el, `eq-graph-${lane}`)!;
       expect(box.contains(q(panel.el, `eq-canvas-${lane}`)), lane).toBe(true);
     }
+    panel.destroy();
+  });
+
+  it("brings one meter with the graphs, in the shown lane's box (vu-meter.md REQ-the-meter-loads-with-the-graphs, REQ-the-meter-sits-under-the-dock)", async () => {
+    const { panel } = build();
+    expect(q(panel.el, 'eq-vu-canvas'), 'folded: no meter').toBeNull();
+    for (const lane of ['seq', 'drums', 'sampler']) expect(q(panel.el, `eq-vu-${lane}`), lane).not.toBeNull();
+
+    await unfoldGraphs(panel);
+    const meter = q(panel.el, 'eq-vu-canvas')!;
+    expect(q(panel.el, 'eq-vu-seq')!.contains(meter)).toBe(true);
+
+    q(panel.el, 'tab-eq-drums')!.click();
+    expect(panel.el.querySelectorAll('[data-testid="eq-vu-canvas"]')).toHaveLength(1);
+    expect(q(panel.el, 'eq-vu-drums')!.contains(meter), 'the same canvas, moved').toBe(true);
     panel.destroy();
   });
 

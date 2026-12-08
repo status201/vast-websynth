@@ -3,7 +3,7 @@
 ```yaml
 id: equalizer
 status: implemented
-version: 6
+version: 7
 owner: core
 related:
   - architecture
@@ -18,6 +18,7 @@ related:
   - dropdown
   - section-title
   - onboarding           # the badges live there (REQ-the-equalizer-carries-seven-badges)
+  - vu-meter             # the page's third column
   - ../decisions/adr-006-no-op-param-defaults
   - ../decisions/adr-008-components-self-wire-params
   - ../decisions/adr-010-musical-stable-cheap-dsp
@@ -177,17 +178,27 @@ while bypassed, and a curve computed from bus values with no analyser and no loo
 - **REQ-every-preset-bank-pins-eq-off** — Every factory preset bank pins
   `fx.eq.on: 0` ([presets](presets.md) REQ-a-factory-preset-sets-the-full-sound).
   The drum and sampler EQs are song-level and unaffected.
-- **REQ-the-eq-page-mirrors-the-scope-row** (v2) — The page uses the bottom row's
-  grid: the controls sit in a column as wide as the wheels box, and the graph's
-  left edge lands on the scope canvas's. Its right edge is the row's, under the
-  shortcut dock: the scope gives the dock its width
-  ([shortcut-dock](shortcut-dock.md) REQ-the-dock-sits-at-the-scope-rows-right-end),
-  and the EQ has nothing to give it to, so it draws full width rather than leave
-  a dead strip. What keeps the left edge exact:
+- **REQ-the-eq-page-mirrors-the-scope-row** (v3) — The page uses the bottom row's
+  grid: the controls sit in a column as wide as the wheels box, the graph's left
+  and right edges land on the scope canvas's, and a third column, as wide as the
+  shortcut dock above it, holds the level meter ([vu-meter](vu-meter.md)
+  REQ-the-meter-sits-under-the-dock). What keeps the edges exact:
   - one gutter, `--wheel-col`, declared on `.bottom` and read by both;
-  - the column is `calc(var(--wheel-col) - 1px)`, clearing the panel border;
+  - the dock's width, `--dock-w`, written on `.bottom` by a `ResizeObserver` on a
+    zero-height sizer spanning the dock's column (`buildBottom`; whole px, only when
+    it changes), since the dock sizes to its tiles and the EQ is not in its grid.
+    The sizer, not the column: the column's height follows the scope row, which the
+    keyboard's observer resizes, and observing it raised the "ResizeObserver loop"
+    error ([keyboard-range](keyboard-range.md)
+    REQ-the-observer-watches-only-what-its-write-cannot-resize);
+  - the outer columns are `calc(var(--wheel-col) - 1px)` and
+    `calc(var(--dock-w) - 1px)`, each clearing the panel border on its side;
   - the tab shell's horizontal padding is removed for this panel through
     `TabOptions.pageClass`.
+
+  On a phone there is no dock ([shortcut-dock](shortcut-dock.md)
+  REQ-the-dock-hides-on-a-phone), so the page drops the meter's column and the
+  graph runs to the row's end, as the scope does.
 
   **Height comes from `--scope-h`**, so the scope's grip resizes both. This is a
   deliberate coupling: two panels meant to read as one grid must not resize
@@ -542,11 +553,16 @@ Scenario: The graph takes its height from the scope (REQ-the-eq-page-mirrors-the
   Then the graph box's height is var(--scope-h), the property the scope owns
 # pinned by: tests/ui/eq-panel.test.ts
 
-Scenario: The graph's left edge lands on the scope's (REQ-the-eq-page-mirrors-the-scope-row)
-  Given the section is open in a real browser
+Scenario: The graph's edges land on the scope's (REQ-the-eq-page-mirrors-the-scope-row)
+  Given the section is open in a real browser, on a desktop width and on a phone
   When the EQ canvas and the scope canvas are measured
-  Then their left edges agree within a pixel, and so do their widths
+  Then their left edges agree within a pixel, and so do their right edges
 # pinned by: e2e/equalizer.spec.ts
+
+Scenario: Measuring the dock raises no ResizeObserver loop (REQ-the-eq-page-mirrors-the-scope-row, regression)
+  Given the window is resized from 2739 to 1440 px wide and back
+  Then no "ResizeObserver loop" error is reported
+# pinned by: e2e/keyboard-height.spec.ts
 
 Scenario: Resizing the scope resizes the EQ graph with it (REQ-the-eq-page-mirrors-the-scope-row)
   Given the section is open

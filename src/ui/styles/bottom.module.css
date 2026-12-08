@@ -50,21 +50,36 @@
      scope does not shift. 65px a column and 15px of chrome are dock.module.css's
      60px tiles + 5px gap, and its padding, inset and borders. */
   .dock {
+    position: relative;
     display: flex;
     min-width: 0;
     min-height: 0;
   }
   .dock > * { flex: 1 1 auto; }
+  /* The column's width, measured without its height (vu-meter.md
+     REQ-the-meter-sits-under-the-dock): out of the flex flow, as wide as the column. */
+  .dockSizer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 0;
+    pointer-events: none;
+  }
   .dock:not(.dockReady) { width: calc(var(--dock-cols, 1) * 65px + 15px); }
 
   /* A phone has no width to spare: the dock shows only beside the widgets
-     (shortcut-dock.md REQ-the-dock-hides-on-a-phone-outside-widgets). The breakpoint is
-     isPhone()'s. With the dock hidden the scope takes its column too. */
+     (shortcut-dock.md REQ-the-dock-hides-on-a-phone), and no widgets either
+     (widget-area.md REQ-no-widgets-on-a-phone): the toggle goes, and Zones takes
+     the corner it held. The breakpoint is isPhone()'s, which scope-panel follows
+     to keep the scope showing here. With the dock hidden the scope takes its column. */
   @container viewport (max-width: 767px) {
-    .bottomTop:not(.widgetsOn) {
+    .bottomTop {
       grid-template-columns: var(--wheel-col) minmax(0, 1fr);
     }
-    .bottomTop:not(.widgetsOn) > .dock { display: none; }
+    .bottomTop > .dock { display: none; }
+    .scopeWrap > .scopeWidgetsToggle { display: none; }
+    .scopeWrap > .scopeZonesToggle { right: 8px; }
   }
 
   .wheels {

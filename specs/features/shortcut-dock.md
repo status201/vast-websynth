@@ -3,12 +3,13 @@
 ```yaml
 id: shortcut-dock
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - floating-window     # REQ-one-controller-many-doors: a window shortcut is one more door
   - scope               # the dock takes its width out of the scope row
-  - widget-area         # on a phone the dock shows only beside the widgets
+  - widget-area         # same edit mode, same Add dialog
+  - vu-meter            # the EQ page's meter takes the dock's width
   - transport-window
   - live-fx-window
   - mod-matrix
@@ -143,11 +144,11 @@ and a sound through the header's picker. A shortcut owns no state of its own.
   anything: it asks whether to remove the shortcut (**Remove** / **Keep**), and
   Remove takes the same path as ✕, toast and Undo included.
 
-- **REQ-the-dock-hides-on-a-phone-outside-widgets** — Below the phone breakpoint
-  (`isPhone()`, 767 px) the scope row has no width to spare, so the dock is shown
-  only while the scope row is in Widgets mode ([widget-area](widget-area.md)
-  REQ-widgets-replace-the-scope) and is hidden otherwise. It is CSS only: the dock
-  is still built, so the layout is the same one when it appears.
+- **REQ-the-dock-hides-on-a-phone** — Below the phone breakpoint (`isPhone()`,
+  767 px) the scope row has no width to spare, so the dock is not shown and the
+  scope takes its column; there are no widgets there either
+  ([widget-area](widget-area.md) REQ-no-widgets-on-a-phone). It is CSS only: the
+  dock is still built, so a window widened past the breakpoint shows it as it was.
 
 - **REQ-a-shortcut-presses-under-a-held-chord** — Every tile, ✕ and header button
   is wired with `onPress()` ([touch-press](touch-press.md)), so a tap lands while
@@ -333,7 +334,7 @@ Scenario: A song shortcut loads through the Song panel (REQ-the-catalogue)
   Then UiBridge.loadSong receives "Night Drive"
 # pinned by: tests/ui/dock.test.ts, e2e/dock.spec.ts
 
-Scenario: The dock is hidden on a phone (REQ-the-dock-hides-on-a-phone-outside-widgets)
+Scenario: The dock is hidden on a phone (REQ-the-dock-hides-on-a-phone)
   Given a 390 px wide viewport and the scope showing
   Then the dock is not displayed
 # pinned by: e2e/dock.spec.ts
