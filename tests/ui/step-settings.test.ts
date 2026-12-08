@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { StepSettingsEditor, stepTitle } from '../../src/ui/components/step-settings';
-import { TRIGGER_CELL_DEFAULTS, makeSeqTrack, type SeqStep, type StepSettings } from '../../src/state/patterns';
+import { StepSettingsEditor, stepTitle, samplerCellLabel } from '../../src/ui/components/step-settings';
+import {
+  TRIGGER_CELL_DEFAULTS, SAMPLER_STEP_DEFAULTS, makeSeqTrack,
+  type SeqStep, type SamplerStep, type StepSettings,
+} from '../../src/state/patterns';
 import { bendDirection } from '../../src/ui/components/step-button';
 
 /**
@@ -367,5 +370,94 @@ describe('StepSettingsEditor slider vs a second finger', () => {
     window.dispatchEvent(finger('pointermove', 1, { clientX: 100 }));
     expect(step.velocity).toBeGreaterThan(held); // the stroke is still finger 1's
     window.dispatchEvent(finger('pointerup', 1, {}));
+  });
+});
+
+// sampler-step-locks.md REQ-the-edit-row-carries-pitch-and-slice / REQ-a-locked-cell-says-what-it-plays.
+describe('the sampler lock controls', () => {
+  function buildSampler(count = 8) {
+    const step: SamplerStep = { ...SAMPLER_STEP_DEFAULTS, on: true };
+    let slices = count;
+    const editor = new StepSettingsEditor({
+      testidPrefix: 'sampler',
+      get: () => step,
+      set: (p) => Object.assign(step, p),
+      sampler: { get: () => step, set: (p) => Object.assign(step, p), sliceCount: () => slices },
+    });
+    document.body.appendChild(editor.el);
+    const q = (id: string) => editor.el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+    return { editor, step, q, setSlices: (n: number) => { slices = n; } };
+  }
+
+  it('+ twice on Pitch and three times on Slice set pitch 2, slice 3', () => {
+    const { step, editor, q } = buildSampler(8);
+    q('sampler-pitch-inc').click();
+    q('sampler-pitch-inc').click();
+    for (let i = 0; i < 3; i++) q('sampler-slice-inc').click();
+    editor.refresh();
+    expect(step.pitch).toBe(2);
+    expect(step.slice).toBe(3);
+    expect(q('sampler-pitch-value').textContent).toBe('+2 st');
+    expect(q('sampler-slice-value').textContent).toBe('3/8');
+  });
+
+  it('reads the part that plays when the lock wraps, and off at 0', () => {
+    const { step, editor, q } = buildSampler(4);
+    step.slice = 6;
+    editor.refresh();
+    expect(q('sampler-slice-value').textContent).toBe('2/4');
+    step.slice = 0;
+    editor.refresh();
+    expect(q('sampler-slice-value').textContent).toBe('off');
+  });
+
+  it('double-click returns Pitch to 0 and arrows stay inside the control', () => {
+    const { step, q } = buildSampler();
+    const onWindow = vi.fn();
+    window.addEventListener('keydown', onWindow);
+    q('sampler-pitch-track').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(step.pitch).toBe(-1);
+    expect(onWindow).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', onWindow);
+    q('sampler-pitch-track').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(step.pitch).toBe(0);
+  });
+
+  it('dims an inert slice without hiding it', () => {
+    const { step, editor, q, setSlices } = buildSampler(1);
+    step.slice = 3;
+    editor.refresh();
+    const inert = q('sampler-slice').className;
+    setSlices(8);
+    editor.refresh();
+    expect(q('sampler-slice').className).not.toBe(inert);
+    expect(q('sampler-slice-value').textContent).toBe('3/8');
+    setSlices(1);
+    editor.refresh();
+    expect(q('sampler-slice').className).toBe(inert);
+    expect(q('sampler-slice-value').textContent).toBe('3'); // the lock is still shown
+  });
+
+  it('the drum and seq rows have no lock controls', () => {
+    const { editor } = build();
+    expect(editor.el.querySelector('[data-testid="drum-pitch"]')).toBeNull();
+    expect(editor.el.querySelector('[data-testid="drum-slice"]')).toBeNull();
+    const seq = new StepSettingsEditor({ testidPrefix: 'seq', get: () => undefined, set: () => {} });
+    expect(seq.el.querySelector('[data-testid="seq-pitch"]')).toBeNull();
+  });
+
+  it('labels a cell with what it plays', () => {
+    const cell = { pitch: 5, slice: 11 };
+    expect(samplerCellLabel(cell, 8)).toBe('3 +5');
+    expect(samplerCellLabel(cell, 1)).toBe('+5');     // SLICES off: the slice is not heard
+    expect(samplerCellLabel({ pitch: -7, slice: 0 }, 8)).toBe('-7');
+    expect(samplerCellLabel({ pitch: 0, slice: 2 }, 4)).toBe('2');
+    expect(samplerCellLabel({ pitch: 0, slice: 0 }, 16)).toBe('');
+  });
+
+  it('names both locks in the tooltip', () => {
+    expect(stepTitle({ ...SAMPLER_STEP_DEFAULTS, pitch: 5, slice: 3 } as SamplerStep))
+      .toMatch(/pitch \+5 st · slice 3$/);
+    expect(stepTitle({ ...SAMPLER_STEP_DEFAULTS })).not.toMatch(/pitch|slice/);
   });
 });

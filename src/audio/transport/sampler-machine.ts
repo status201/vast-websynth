@@ -24,6 +24,34 @@ export type SamplerStepListener = (step: number, when: number) => void;
  */
 const MIN_WINDOW = 0.001;
 
+/** What a pattern hit brings from its step (sampler-step-locks.md
+ *  REQ-a-sampler-step-carries-two-locks). A manual trigger brings none. */
+export interface StepLock {
+  /** Semitones added to the slot's PITCH. */
+  pitch: number;
+  /** 0 = no lock; else the part `(slice − 1) mod count`. */
+  slice: number;
+}
+
+/**
+ * The part of a window a slice lock plays (sampler-step-locks.md
+ * REQ-a-step-slice-picks-a-part): the window unchanged while the lock is inert
+ * (`count` ≤ 1 or `slice` < 1), else the equal part `(slice − 1) mod count` of
+ * it. It wraps rather than clamps, so lowering the count reshuffles the parts
+ * instead of piling every high lock onto the last one. Pure, and in seconds of
+ * the forward buffer, so a reversed hit maps it like any other window.
+ */
+export function slicePart(startSec: number, endSec: number, count: number, slice: number): [number, number] {
+  const n = Math.floor(count);
+  const k = Math.floor(slice);
+  if (!(n > 1) || !(k >= 1)) return [startSec, endSec];
+  const part = (k - 1) % n;
+  const w = (endSec - startSec) / n;
+  // The last part ends exactly on the window's end, not on a sum that rounding
+  // could land a hair short of it — the buffer-end fade keys on that equality.
+  return [startSec + part * w, part === n - 1 ? endSec : startSec + (part + 1) * w];
+}
+
 /** `res` 0 is a true Butterworth: flat, and so a no-op at the open tone (ADR-006,
  *  effects.md REQ-a-fixed-filter-is-a-true-butterworth). Q is read in dB here. */
 const RES_Q_MIN = BUTTERWORTH_Q_DB;
@@ -113,6 +141,8 @@ export class SamplerMachine {
   private readonly rev: boolean[] = Array(SAMPLER_SLOT_COUNT).fill(false);
   private readonly attackS: number[] = Array(SAMPLER_SLOT_COUNT).fill(0);
   private readonly decayS: number[] = Array(SAMPLER_SLOT_COUNT).fill(0);
+  /** Equal parts a step's slice lock picks from; 1 = off (sampler-step-locks.md REQ-slices-divide-the-window). */
+  private readonly slices: number[] = Array(SAMPLER_SLOT_COUNT).fill(1);
   /** Reversed copies, built on the first reversed hit and dropped by `setBuffer`.
    *  Kept when `rev` goes back off — re-reversing on a live toggle would stall the
    *  main thread mid-song (ADR-018). */
@@ -260,6 +290,12 @@ export class SamplerMachine {
     if (this.valid(slot)) this.decayS[slot] = seconds;
   }
 
+  /** How many equal parts of the window a step's slice lock picks from; 1 = off
+   *  (sampler-step-locks.md REQ-slices-divide-the-window). */
+  setSlotSlices(slot: number, count: number): void {
+    if (this.valid(slot)) this.slices[slot] = Math.max(1, Math.round(count));
+  }
+
   /** 0 = no group. Two slots sharing a group cut each other (REQ-a-slot-can-cut-another-slot). */
   setSlotChokeGroup(slot: number, group: number): void {
     if (this.valid(slot)) this.chokeGroup[slot] = Math.max(0, Math.round(group));
@@ -327,8 +363,12 @@ export class SamplerMachine {
     this.play(slot, liveStartTime(this.ctx), velocity, undefined, true);
   }
 
-  /** `manual`: a manual trigger, which enters the channel past the lane gate. */
-  private play(slot: number, when: number, velocity: number, chokeAt?: number, manual = false): void {
+  /** `manual`: a manual trigger, which enters the channel past the lane gate.
+   *  `lock`: a pattern hit's step locks; a manual trigger has none
+   *  (sampler-step-locks.md REQ-locks-belong-to-the-pattern). */
+  private play(
+    slot: number, when: number, velocity: number, chokeAt?: number, manual = false, lock?: StepLock,
+  ): void {
     const buf = this.buffers[slot];
     const out = manual ? this.slotIn[slot] : this.laneGates[slot];
     if (!buf || !out) return;
@@ -346,7 +386,10 @@ export class SamplerMachine {
     // takes the pre-v8 path: no rate write, no start offset. The one thing it now
     // always gets is the fade into its buffer's end (REQ-a-slot-ends-at-zero), the
     // last CHOKE_FADE of the clip, which is what stops a non-zero last frame clicking.
-    const pitch = this.pitch[slot] ?? 0;
+    // A step's pitch adds to the slot's; only their SUM decides whether a rate is
+    // written, so a +12 step on a −12 slot takes the plain path
+    // (sampler-step-locks.md REQ-a-step-pitch-adds-to-the-slot).
+    const pitch = (this.pitch[slot] ?? 0) + (lock?.pitch ?? 0);
     const rate = pitch === 0 ? 1 : Math.pow(2, pitch / 12);
     if (pitch !== 0) src.playbackRate.value = rate;
 
@@ -356,6 +399,14 @@ export class SamplerMachine {
     if (endSec < startSec + MIN_WINDOW) {
       endSec = Math.min(startSec + MIN_WINDOW, dur);
       startSec = Math.max(0, endSec - MIN_WINDOW);
+    }
+    // A slice lock narrows the clamped window to one equal part of it, BEFORE
+    // `trimmed` and `toBufferEnd` are read off it: everything below — the
+    // reversed mapping, the buffer-end fade, the window cut — then applies to the
+    // part exactly as to a window (sampler-step-locks.md REQ-a-step-slice-picks-a-part).
+    const sliced = lock !== undefined && lock.slice > 0 && (this.slices[slot] ?? 1) > 1;
+    if (sliced) {
+      [startSec, endSec] = slicePart(startSec, endSec, this.slices[slot] ?? 1, lock.slice);
     }
     const trimmed = startSec > 0 || endSec < dur;
     // The window is stated in FORWARD coordinates and mapped onto the reversed copy,
@@ -382,7 +433,10 @@ export class SamplerMachine {
     // runs out (REQ-a-slot-ends-at-zero). Reversed, the buffer's end is the
     // window's START, since the copy plays backwards from it.
     const toBufferEnd = reversed ? startSec <= 0 : endSec >= dur;
-    if (toBufferEnd) hard = windowEnd - CHOKE_FADE;
+    // A slice part fades out inside itself the same way: the audio past its end is
+    // the next part's onset, which a fade through it would sound (and, parts played
+    // in order, double) — sampler-step-locks.md REQ-a-step-slice-picks-a-part.
+    if (toBufferEnd || sliced) hard = windowEnd - CHOKE_FADE;
     else if (trimmed) hard = windowEnd;
     if (chokeAt !== undefined) {
       const gate = chokeAt + shift;
@@ -478,7 +532,10 @@ export class SamplerMachine {
       // Sampler plays through drum fills (no fill behaviour of its own).
       const bank = this.patterns.samplerBank(this.arrangement.samplerPlayBank);
       forEachActiveHit(bank, idx, at, cellDur, this.muted, (s, h, cell) => {
-        this.play(s, h.t, cell.velocity, chokeAt(cell, h));
+        // Every sub-hit of a ratchet carries its step's locks. `?? 0` because
+        // restore() fills them, but a cell is plain data and may predate them.
+        this.play(s, h.t, cell.velocity, chokeAt(cell, h), false,
+          { pitch: cell.pitch ?? 0, slice: cell.slice ?? 0 });
       });
     });
   }

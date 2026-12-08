@@ -1,4 +1,4 @@
-import { DRUM_TRACK_COUNT, DRUM_TRACKS, SEQ_TRACK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT } from './patterns';
+import { DRUM_TRACK_COUNT, DRUM_TRACKS, SEQ_TRACK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT, SLICE_COUNTS, SLICE_LABELS } from './patterns';
 import { MOTION_LANE_COUNT, motionLaneMuteId } from './motion-lanes';
 import {
   GRID_CELLS, LEN_FOLLOW, LANE_RATE_LABELS, DEFAULT_LANE_RATE,
@@ -985,6 +985,9 @@ function samplerTrackParams(): ParamDef[] {
     // no group, and hits that layer.
     out.push({ id: `sampler.t${i}.choke`, min: 0, max: 4, default: 0, step: 1, taper: 'discrete', labels: ['off', '1', '2', '3', '4'] });
     out.push({ id: `sampler.t${i}.poly`, min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['poly', 'mono'] });
+    // How many equal parts a step's slice lock picks from (sampler-step-locks.md
+    // REQ-slices-divide-the-window). Off by default: no step lock is heard until it is set.
+    out.push({ id: `sampler.t${i}.slices`, min: 0, max: SLICE_COUNTS.length - 1, default: 0, step: 1, taper: 'discrete', labels: SLICE_LABELS });
   }
   return out;
 }

@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Sampler steps play their own pitch and slice.** A sampler step now has a
+  **Pitch** (±24 semitones, on top of the slot's) and a **Slice**. Cut a slot into
+  2–16 equal parts with the new **SLICES** picker on the slot strip, and each step
+  picks the part it plays: one slot plays a melody or a re-sequenced break. The
+  grid cell shows what it plays (`3 +5`), and the mouse wheel on a cell steps its
+  pitch (Shift: an octave). Pads and auditions still play the whole slot. A song
+  that uses them saves as format v10; one that doesn't keeps its version (#170).
+
 - **Shortcuts and widgets.** The scope row now ends in a dock of one-tap
   shortcuts — the Transport, Mod and Live FX windows to start with. **+** adds
   more (the XY Pad, Record, Play, a lane mute, a song or a sound), and the pencil

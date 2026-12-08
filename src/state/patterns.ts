@@ -3,7 +3,7 @@ import { MAX_SAMPLE_NAME_CHARS } from './limits';
 import { ListenerSet } from '../utils/listeners';
 import { cleanName } from './names';
 import {
-  TRIGGER_CELL_DEFAULTS, SEQ_EXTRA_DEFAULTS, MOTION_STEP_DEFAULTS,
+  TRIGGER_CELL_DEFAULTS, SAMPLER_STEP_DEFAULTS, SEQ_EXTRA_DEFAULTS, MOTION_STEP_DEFAULTS,
   MOTION_TRACK_STEP_DEFAULTS, MOTION_TRACK_COUNT, cloneMotionTracks, makeMotionTracks,
   SEQ_LENGTH, SAMPLER_SLOT_COUNT, MIN_BANK_COUNT, MAX_BANK_COUNT, clampBankIn,
   clampBankCount, makeSeqTrack, makeSeqBank, makeDrumBank, makeSamplerBank, makeMotionBank,
@@ -986,7 +986,9 @@ export class PatternStore {
           const row = incoming?.[t];
           const rowDst = assertIndex(bank, t, 'samplerTracks');
           for (let s = 0; s < rowDst.length; s++) {
-            Object.assign(assertIndex(rowDst, s, 'samplerCells'), TRIGGER_CELL_DEFAULTS, row?.[s] ?? {});
+            // The sampler's own defaults, so a cell saved before its locks existed
+            // gets pitch 0 / slice 0 (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks).
+            Object.assign(assertIndex(rowDst, s, 'samplerCells'), SAMPLER_STEP_DEFAULTS, row?.[s] ?? {});
           }
         }
       }

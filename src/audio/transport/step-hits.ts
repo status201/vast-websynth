@@ -109,13 +109,13 @@ export function chokeAt(s: Pick<StepSettings, 'gate'>, hit: StepHit): number | u
  * SAMPLER_SLOT_COUNT), so a short bank contributes nothing and a bank with
  * extra rows is ignored — exactly the fixed-count loops this replaced.
  */
-export function forEachActiveHit(
-  bank: readonly (readonly TriggerCell[])[],
+export function forEachActiveHit<C extends TriggerCell>(
+  bank: readonly (readonly C[])[],
   idx: number,
   when: number,
   stepDur: number,
   muted: readonly boolean[],
-  fire: (lane: number, hit: StepHit, cell: TriggerCell) => void,
+  fire: (lane: number, hit: StepHit, cell: C) => void,
 ): void {
   for (let lane = 0; lane < muted.length; lane++) {
     if (muted[lane]) continue;

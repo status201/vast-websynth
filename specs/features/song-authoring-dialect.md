@@ -3,7 +3,7 @@
 ```yaml
 id: song-authoring-dialect
 status: implemented
-version: 8
+version: 9
 owner: state
 related:
   - song-mode
@@ -74,7 +74,9 @@ exported — see ADR-013.
   htom|hightom, clap` or a numeric `"0".."7"`; an unknown key is an error that
   lists the valid names. A hit is a step index (integer 0..15) or
   `{step, velocity?, gate?, prob?, ratchet?, tie?, micro?}`. `sampler` banks are the
-  same shape with slot keys `s1..s8` or `"0".."7"`.
+  same shape with slot keys `s1..s8` or `"0".."7"`, and a sampler hit object may also
+  carry `pitch?` and `slice?` ([sampler-step-locks](sampler-step-locks.md)), on the
+  hit only (no bank cascade, like `bend`). On a `drums` hit they are an error.
 
 - **REQ-a-chain-is-a-string-of-letters** — A chain
   (`seqChain`/`drumChain`/`samplerChain`) is a **string** of bank letters
@@ -127,7 +129,9 @@ exported — see ADR-013.
 
 - **REQ-the-emitted-version-is-the-lowest-that-fits** — **The emitted canonical
   version is the LOWEST that can hold what was authored**, never a bare
-  `SONG_VERSION`. The ladder, top rung first: **9** when any machine carries
+  `SONG_VERSION`. The ladder, top rung first: **10** when any sampler step carries
+  a `pitch` or `slice` lock (song-file.md REQ-song-file-v10-adds-sampler-step-locks),
+  else **9** when any machine carries
   more than eight banks or any chain names bank I or later (song-file.md
   REQ-song-file-v9-raises-the-bank-ceiling), else **8** when any machine carries
   more than four banks, any chain names bank E..H, or any motion bank uses a lane
@@ -271,6 +275,7 @@ AuthorSong:
 AuthorSeqBank: 'entry[] (≤16, rest-padded) | {notes: entry[], velocity?, gate?, prob?, ratchet?, tie?, micro?} | {tracks: AuthorSeqBank[] (≤4)}'
 entry: 'null | midi 0..127 | "A2"-style name | {note, velocity?, gate?, prob?, ratchet?, tie?, micro?, bend?, bendShape?}'
 AuthorHitBank: '{ <trackKey>: (step | {step, velocity?, gate?, prob?, ratchet?, tie?, micro?})[] }'
+  # a sampler hit object may add pitch?: int -24..24, slice?: int 0..16
 AuthorMotionBank: 'anchor[] | {assign?: {x?: paramId, y?: paramId}, steps: anchor[]}'
 anchor: '{step: 0..15, x: 0..1, y: 0..1}'   # normalized taper-space coordinates
 AuthorMotionTrackBank: '(AuthorMotionTrack | null)[] (≤MOTION_TRACK_COUNT, 4 since v17)'
@@ -280,6 +285,7 @@ AuthorMotionTrack: '{param: paramId, steps: [{step: 0..15, v: 0..1}, …]} | nul
 The emitted canonical version (REQ-the-emitted-version-is-the-lowest-that-fits):
 
 ```yaml
+sampler step locked      -> 10   # pitch/slice (song-file.md REQ-song-file-v10-adds-sampler-step-locks)
 > 8 banks / chain names I+ -> 9   # the raised ceiling (song-file.md REQ-song-file-v9-raises-the-bank-ceiling)
 > 4 banks / chain names E+ / motion lane 3-4 -> 8   # (song-file.md REQ-song-file-v8-widens-the-bank-count)
 chain slot transposed     -> 7   # seqTranspose   (arrangement.md REQ-a-seq-slot-carries-a-transpose)

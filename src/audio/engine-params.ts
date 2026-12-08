@@ -22,7 +22,7 @@ import type { DrumMachine } from './transport/drum-machine';
 import type { SamplerMachine } from './transport/sampler-machine';
 import type { MotionMachine } from './transport/motion-machine';
 import type { LaneMixer } from './lane-mixer';
-import { DRUM_TRACK_COUNT, SEQ_TRACK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT } from '../state/patterns';
+import { DRUM_TRACK_COUNT, SEQ_TRACK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT, sliceCountAt } from '../state/patterns';
 import { MOTION_LANE_COUNT, motionLaneMuteId } from '../state/motion-lanes';
 import { DRAW_OSCS, SHAPE_POINTS, drawPointId } from '../state/osc-waves';
 
@@ -222,6 +222,8 @@ export function bindMachineParams(bus: ParamBus, t: MachineParamTargets): void {
     bus.subscribe(`sampler.t${i}.rev`, (v) => sampler.setSlotRev(slot, v >= 0.5));
     bus.subscribe(`sampler.t${i}.attack`, (v) => sampler.setSlotAttack(slot, v));
     bus.subscribe(`sampler.t${i}.decay`, (v) => sampler.setSlotDecay(slot, v));
+    // The parts a step's slice lock picks from (sampler-step-locks.md REQ-slices-divide-the-window).
+    bus.subscribe(`sampler.t${i}.slices`, (v) => sampler.setSlotSlices(slot, sliceCountAt(v)));
     // Choke group + mono (REQ-a-slot-can-cut-another-slot).
     bus.subscribe(`sampler.t${i}.choke`, (v) => sampler.setSlotChokeGroup(slot, v));
     bus.subscribe(`sampler.t${i}.poly`, (v) => sampler.setSlotMono(slot, v >= 0.5));

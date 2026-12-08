@@ -3,7 +3,7 @@
 ```yaml
 id: testids
 status: implemented
-version: 36
+version: 37
 owner: core
 related:
   - architecture
@@ -198,6 +198,7 @@ per-step edit row (StepSettingsEditor):                    # features/step-setti
   <seq|drum|sampler>-micro · -micro-track · -micro-dec · -micro-inc · -micro-value
   seq-bend · -bend-track · -bend-dec · -bend-inc · -bend-value      # seq only (v31)
   seq-bend-shape · seq-bend-scoop · seq-bend-fall
+  sampler-pitch · sampler-slice (each + -track · -dec · -inc · -value)   # sampler only (sampler-step-locks.md)
   # micro is the one slider whose PARTS are addressable: it grew −/+ buttons, so a
   # positional selector into the row breaks (features/step-settings.md REQ-a-step-carries-a-micro-offset)
 
@@ -252,6 +253,8 @@ sampler slots:                                      # features/sampler.md
     # Reset (sampler.md REQ-each-slot-has-a-channel). The strip's own controls mint no ids of their own:
     # they are Knob/Switch, so they are knob-sampler.t<slot>.<param> and
     # switch-sampler.t<slot>.rev — and the <slot> moves with the grid cursor.
+  sampler-slices                                    # the strip's SLICES dropdown, for the
+    # selected slot (sampler-step-locks.md REQ-slices-sit-on-the-slot-strip)
   seq-import-slot · seq-import-render               # features/render-to-sampler.md
   drum-import-slot · drum-import-render             # features/render-to-sampler.md
 

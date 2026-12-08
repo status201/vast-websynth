@@ -48,14 +48,42 @@ export interface TriggerCell extends StepSettings {
 }
 
 export type DrumCell = TriggerCell;
-/** Sampler step — same shape as DrumCell; one-shot trigger of a loaded file. */
-export type SamplerStep = TriggerCell;
+
+/**
+ * Sampler step — a trigger cell plus its two locks (sampler-step-locks.md
+ * REQ-a-sampler-step-carries-two-locks). Both are integers and both default to 0,
+ * a no-op, so a step that predates them plays exactly as it did.
+ */
+export interface SamplerStep extends TriggerCell {
+  /** Signed semitones, `-STEP_PITCH_MAX..+STEP_PITCH_MAX`, added to the slot's PITCH. */
+  pitch: number;
+  /** `0..SLICE_MAX`; 0 = no lock (the whole window), else the part `(slice − 1) mod N`. */
+  slice: number;
+}
 
 /** Defaults for drum/sampler cells. gate 1 = natural decay (no choke), so
  *  legacy patterns/songs that predate per-step settings sound identical. */
 export const TRIGGER_CELL_DEFAULTS: TriggerCell = {
   on: false, velocity: 0.85, gate: 1, prob: 1, ratchet: 1, tie: false, micro: 0,
 };
+
+/** A sampler step's defaults: the trigger cell's, and neither lock set. */
+export const SAMPLER_STEP_DEFAULTS: SamplerStep = { ...TRIGGER_CELL_DEFAULTS, pitch: 0, slice: 0 };
+
+/**
+ * The counts `sampler.t{i}.slices` offers (sampler-step-locks.md
+ * REQ-slices-divide-the-window), index = the stored param value. **Append-only**:
+ * the index is in every song that set it. 1 is "off". 3, 6 and 12 are there for a
+ * bar in three. The last entry is `SLICE_MAX`.
+ */
+export const SLICE_COUNTS: readonly number[] = [1, 2, 3, 4, 6, 8, 12, 16];
+/** The SLICES control's labels, derived so they cannot drift from the counts. */
+export const SLICE_LABELS: string[] = SLICE_COUNTS.map((n) => (n === 1 ? 'off' : String(n)));
+
+/** The slice count a `sampler.t{i}.slices` value selects; anything unknown is off. */
+export function sliceCountAt(index: number): number {
+  return SLICE_COUNTS[Math.round(index)] ?? 1;
+}
 
 /** Seq fields that v1 song files may lack (on/note/velocity/gate were always present).
  *  `micro` joined them in v3 and is absent from every file written before it;
@@ -331,7 +359,7 @@ export function makeDrumBank(): DrumCell[][] {
 
 export function makeSamplerBank(): SamplerStep[][] {
   return Array.from({ length: SAMPLER_SLOT_COUNT }, () =>
-    Array.from({ length: SEQ_LENGTH }, () => ({ ...TRIGGER_CELL_DEFAULTS }))
+    Array.from({ length: SEQ_LENGTH }, () => ({ ...SAMPLER_STEP_DEFAULTS }))
   );
 }
 

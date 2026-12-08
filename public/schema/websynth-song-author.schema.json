@@ -52,9 +52,9 @@
     "sampler": {
       "type": "array",
       "maxItems": 16,
-      "description": "0..16 sampler banks (A-P). Slot keys: 's1'..'s8' or '0'..'7'. Slots play user-loaded audio; audio is never embedded.",
+      "description": "0..16 sampler banks (A-P). Slot keys: 's1'..'s8' or '0'..'7'. Slots play user-loaded audio; audio is never embedded. A sampler hit object may also lock its step's pitch and slice.",
       "items": {
-        "$ref": "#/$defs/hitBank"
+        "$ref": "#/$defs/samplerHitBank"
       }
     },
     "motion": {
@@ -224,6 +224,18 @@
       "minimum": -12,
       "maximum": 12,
       "description": "Seq steps only: per-note pitch bend in semitones, -12..12. 0 = no bend (default)."
+    },
+    "samplerPitch": {
+      "type": "integer",
+      "minimum": -24,
+      "maximum": 24,
+      "description": "Sampler hits only: semitones added to the slot's own pitch for this step, -24..24 (varispeed). 0 = none (default)."
+    },
+    "samplerSlice": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16,
+      "description": "Sampler hits only: which equal part of the slot's start..end window this step plays, 1-based, wrapping past the slot's 'sampler.t{i}.slices' count. 0 = the whole window (default)."
     },
     "bendShape": {
       "enum": [
@@ -401,6 +413,64 @@
           "additionalProperties": false
         }
       ]
+    },
+    "samplerHit": {
+      "description": "One sampler trigger: a step index 0..15 or a step object with per-step settings, which may also lock the step's pitch and slice.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        {
+          "type": "object",
+          "required": [
+            "step"
+          ],
+          "properties": {
+            "step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 15
+            },
+            "velocity": {
+              "$ref": "#/$defs/stepSettings/velocity"
+            },
+            "gate": {
+              "$ref": "#/$defs/stepSettings/gate"
+            },
+            "prob": {
+              "$ref": "#/$defs/stepSettings/prob"
+            },
+            "ratchet": {
+              "$ref": "#/$defs/stepSettings/ratchet"
+            },
+            "tie": {
+              "$ref": "#/$defs/stepSettings/tie"
+            },
+            "micro": {
+              "$ref": "#/$defs/stepSettings/micro"
+            },
+            "pitch": {
+              "$ref": "#/$defs/samplerPitch"
+            },
+            "slice": {
+              "$ref": "#/$defs/samplerSlice"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "samplerHitBank": {
+      "type": "object",
+      "description": "One bar of sampler triggers: slot key ('s1'..'s8' or '0'..'7') -> hit list.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/samplerHit"
+        }
+      }
     },
     "hitBank": {
       "type": "object",

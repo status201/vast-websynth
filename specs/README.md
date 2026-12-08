@@ -337,6 +337,7 @@ specs/
     drum-machine.md    ·  8-track synth drums
     drum-kits.md       ·  factory kit presets + randomize + per-track reset
     sampler.md         ·  8-slot one-shot sampler
+    sampler-step-locks.md ·  per-step sampler pitch + slice (equal slices of the slot's window)
     step-settings.md   ·  per-step vel/gate/prob/ratchet/tie/micro/bend + hit math
     step-grid-editing.md ·  the shared grid gesture model (tap/paint/hold, Clear ▾)
     banks.md           ·  A–P banks (4..16 per machine), edit-vs-play bank

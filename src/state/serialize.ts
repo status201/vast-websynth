@@ -22,9 +22,9 @@
  * compaction is idempotent, so re-exporting an already-compact file is a no-op.
  */
 import type { SongFile, ChainData } from './song';
-import type { SeqStep, TriggerCell, MotionStep, MotionTrackStep } from './patterns';
+import type { SeqStep, TriggerCell, SamplerStep, MotionStep, MotionTrackStep } from './patterns';
 import {
-  TRIGGER_CELL_DEFAULTS, SEQ_EXTRA_DEFAULTS, motionTrackDepth, motionTrackIsEmpty,
+  TRIGGER_CELL_DEFAULTS, SAMPLER_STEP_DEFAULTS, SEQ_EXTRA_DEFAULTS, motionTrackDepth, motionTrackIsEmpty,
 } from './patterns';
 
 /** Significant figures kept for every exported number. */
@@ -99,6 +99,21 @@ function compactTriggerCell(c: TriggerCell): Record<string, unknown> {
 }
 
 /**
+ * Sampler step → the trigger cell's sparse object plus its two locks, each
+ * dropped at 0 (sampler-step-locks.md REQ-a-sampler-step-carries-two-locks).
+ * Integers, so not rounded. A drum cell goes through {@link compactTriggerCell}
+ * and so never writes a lock it cannot play.
+ */
+function compactSamplerStep(c: SamplerStep): Record<string, unknown> {
+  const out = compactTriggerCell(c);
+  const pitch = c.pitch ?? SAMPLER_STEP_DEFAULTS.pitch;
+  if (pitch !== SAMPLER_STEP_DEFAULTS.pitch) out.pitch = pitch;
+  const slice = c.slice ?? SAMPLER_STEP_DEFAULTS.slice;
+  if (slice !== SAMPLER_STEP_DEFAULTS.slice) out.slice = slice;
+  return out;
+}
+
+/**
  * Motion step → sparse object. `restore` spreads `MOTION_STEP_DEFAULTS`, so a
  * dead step collapses to `{ on: false }` (its parked x/y are cosmetic and not
  * worth the bytes); a live anchor keeps on/x/y rounded.
@@ -136,7 +151,7 @@ export function compactSongForExport(file: SongFile): Record<string, unknown> {
       (bank ?? []).map((row) => (row ? row.map(compactSeqStep) : null)));
   }
   if (file.samplerBanks !== undefined) {
-    out.samplerBanks = file.samplerBanks.map((bank) => bank.map((row) => row.map(compactTriggerCell)));
+    out.samplerBanks = file.samplerBanks.map((bank) => bank.map((row) => row.map(compactSamplerStep)));
   }
   if (file.samplerChain !== undefined) out.samplerChain = cloneChain(file.samplerChain);
   if (file.sampleNames !== undefined) out.sampleNames = [...file.sampleNames];

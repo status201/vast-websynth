@@ -43,11 +43,12 @@ Two JSON formats are accepted on import:
   structure is a chain string like "AABA". Input-only: the app expands it to
   the canonical format on import.
   Schema: /schema/websynth-song-author.schema.json
-- `websynth-song` (v9) — the canonical full format the app exports. Requires
+- `websynth-song` (v10) — the canonical full format the app exports. Requires
   literal grids: seqBanks[4..16][16], drumBanks[4..16][8][16], optional
   samplerBanks[4..16][8][16], motionBanks[4..16][16] (XY param automation) and
   motionTracks[4..16][2..4][16] (single-parameter lanes — PREFER THESE, see below).
-  Older versions still load: every addition is optional. v9 raises the
+  Older versions still load: every addition is optional. v10 adds the
+  sampler step locks (a sampler step's pitch and slice); v9 raises the
   per-machine bank ceiling from 8 (A-H) to 16 (A-P); v8 widens the per-machine
   bank count from exactly 4 to 4..8 (the array length IS that machine's count)
   and the per-bank motion lane count from exactly 2 to 2..4 (same rule, one
@@ -65,7 +66,10 @@ optional seqTracks[bank][track], which is indexed by the real track number so
 index 0 is always null); 8 drum tracks (0=Kick 1=Snare 2=C.Hat 3=O.Hat 4=L.Tom
 5=M.Tom 6=H.Tom 7=Clap); 8 sampler slots. Per-step settings: velocity/gate/prob
 0..1, ratchet 1..4, tie boolean; seq steps also bend -12..12 semitones with
-bendShape "scoop" | "fall". `filter.cutoff` is a MIDI note number, not Hz.
+bendShape "scoop" | "fall"; sampler steps also pitch -24..24 semitones (added
+to the slot's own) and slice 0..16 (which equal part of the slot's sample plays,
+once the slot's "sampler.t{i}.slices" is set; 0 = the whole sample).
+`filter.cutoff` is a MIDI note number, not Hz.
 The motion sequencer automates parameters over the bar, and it has TWO surfaces.
 `motionTracks` gives each bank up to FOUR single-parameter lanes (A-D), each
 naming its own parameter id and carrying 16 levels. The XY lane (dialect key
@@ -165,13 +169,13 @@ server above (`get_params` for the JSON catalogue, `get_song_format` /
 
 | Format | Version | Schema | Written by |
 | --- | --- | --- | --- |
-| `websynth-song` | 9 | /schema/websynth-song.schema.json | the app (export) |
+| `websynth-song` | 10 | /schema/websynth-song.schema.json | the app (export) |
 | `websynth-song-author` | 1 | /schema/websynth-song-author.schema.json | agents (input only) |
 | `websynth-preset` | 1 | /schema/websynth-preset.schema.json | the app + agents |
 | `websynth-preset-bank` | 1 | /schema/websynth-preset-bank.schema.json | the app + agents |
 
 Song versioning is ADDITIVE: every bump only adds optional fields or widens a
-range, so all versions 1..9 still load and there is no migration step. Each version added:
+range, so all versions 1..10 still load and there is no migration step. Each version added:
 
 - v2 — the sampler fields
 - v3 — the XY Pad axis assignment
@@ -182,11 +186,13 @@ range, so all versions 1..9 still load and there is no migration step. Each vers
 - v8 — 4..8 banks per machine, and 2..4 motion lanes per bank
        (no new field: two existing dimensions widened)
 - v9 — up to 16 banks (A-P) per machine (no new field: v8's ceiling raised)
+- v10 — sampler step locks: a sampler step's `pitch` and `slice`
 
 So a v1 file lacks all of the above; a v7 file lacks only the extra banks
-and motion lanes; a v8 file holds at most 8 banks per machine. Versions beyond those a build knows are rejected. The
+and motion lanes; a v8 file holds at most 8 banks per machine; a v9 file has
+no sampler step locks. Versions beyond those a build knows are rejected. The
 authoring dialect expands to the LOWEST canonical version that holds its
-content, not always 9.
+content, not always 10.
 
 ## For developers
 

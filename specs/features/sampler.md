@@ -3,10 +3,11 @@
 ```yaml
 id: sampler
 status: implemented
-version: 19
+version: 20
 owner: core
 related:
   - architecture
+  - sampler-step-locks      # per-step pitch and slice, and the slot's SLICES
   - drum-machine
   - onboarding              # the strip's five info badges
   - sample-chop             # chopping a break across these slots
@@ -153,12 +154,17 @@ and a [project zip](project-export.md) carries them.
     the same near-no-op every drum track carries. `res` rises linearly from that
     Butterworth floor to `RES_Q_MAX` (12 dB). A true bypass would need
     eight more wrappers and a mid-hit rewire.
-- **REQ-a-hit-plays-a-window-of-the-buffer** — Six per-slot values are read by `play()`
-  at trigger time, since each shapes one hit: `pitch`, `start`, `end`, `rev`, `attack`,
-  `decay`.
+- **REQ-a-hit-plays-a-window-of-the-buffer** — Seven per-slot values are read by `play()`
+  at trigger time, since each shapes one hit: `pitch`, `start`, `end`, `slices`, `rev`,
+  `attack`, `decay`. A pattern hit also brings its step's locks
+  ([sampler-step-locks](sampler-step-locks.md)).
   - `pitch` (semitones) is `playbackRate = 2 ** (pitch/12)`: varispeed, so pitch also
-    changes length. It is per slot. Motion automation is no substitute for a step
-    field, since hits are scheduled ahead of the frame that wrote it.
+    changes length. A step's `pitch` adds to it
+    ([sampler-step-locks](sampler-step-locks.md) REQ-a-step-pitch-adds-to-the-slot).
+    Motion automation is no substitute for that step field, since hits are scheduled
+    ahead of the frame that wrote it.
+  - `slices` divides the window into equal parts for a step's `slice` to pick
+    ([sampler-step-locks](sampler-step-locks.md) REQ-slices-divide-the-window).
   - `start` / `end` are buffer fractions, clamped so `end ≥ start + MIN_WINDOW`. A
     crossed pair clamps, and the hit is never dropped.
   - `rev` plays a **cached reversed copy**, built on the first reversed hit and dropped
@@ -206,6 +212,7 @@ SamplerMachine:  # src/audio/transport/sampler-machine.ts
   setSlotVol(slot, v) / setSlotPan(slot, v) / setSlotTone(slot, v) / setSlotRes(slot, v)  # ramped
   setSlotPitch(slot, semitones) / setSlotStart(slot, f) / setSlotEnd(slot, f)              # read at trigger
   setSlotRev(slot, on) / setSlotAttack(slot, s) / setSlotDecay(slot, s)
+  setSlotSlices(slot, count)                                # read at trigger (sampler-step-locks.md)
   setSlotChokeGroup(slot, group) / setSlotMono(slot, on)   # 0 = no group
   triggerSlot(slot, velocity?)     # manual audition / MIDI pad — same play(), reproduces a voice bug stopped; one render burst ahead (live-trigger-timing.md)
                                    #   past the slot's lane gate, so it sounds on a muted lane (song-mode.md REQ-a-lane-mute-silences-the-pattern-not-the-hands)
@@ -247,8 +254,9 @@ sampler.t{i}.attack: { range: 0..0.5,  default: 0 }    # s, floored at SAMPLER_A
 sampler.t{i}.decay:  { range: 0..4,    default: 0 }    # s, 0 = off (natural length)
 sampler.t{i}.choke:  { discrete, labels: [off, 1, 2, 3, 4], default: 0 }
 sampler.t{i}.poly:   { discrete, labels: [poly, mono], default: 0 }
+sampler.t{i}.slices: { discrete, labels: [off, 2, 3, 4, 6, 8, 12, 16], default: 0 }  # sampler-step-locks.md
 store:
-  PatternStore.samplerBanks: SamplerStep[4..16][slot][16]
+  PatternStore.samplerBanks: SamplerStep[4..16][slot][16]    # TriggerCell + pitch/slice locks
   PatternStore.sampleNames:  (string | null)[8]              # in the song; buffers are NOT
   SamplerMachine.buffers:    (AudioBuffer | null)[8]         # device-local (sample-persistence.md)
 ```
@@ -266,7 +274,7 @@ ui: src/ui/panels/sampler-panel.ts
   the Del toast is sampler-del-toast
   a selected-slot strip below the grid (like the drum tuning strip), rebinding on a row
   change so it never widens the row controls: PITCH START END ATK DECAY TONE RES PAN VOL,
-  a REV switch and sampler-slot-reset. Knob/Switch testids derive from the paramId.
+  a REV switch, MONO, the CHOKE and SLICES dropdowns and sampler-slot-reset. Knob/Switch testids derive from the paramId.
   Explained controls sit in persistent `data-help` cells, so the five badges survive a
   slot change (info-badges.md REQ-the-sampler-strip-carries-five-badges).
   A Load decode failure reports via alertDialog (dialog.md), not alert()
@@ -541,9 +549,6 @@ Scenario: The last file picked into a slot wins (REQ-slots-are-filled-by-load-or
 
 ## Open questions / future
 
-- **Per-step pitch / slice (p-locks)** need a field on `SamplerStep`, which is exactly
-  `TriggerCell`; splitting them costs a sampler branch in `serialize.ts`,
-  `song-validate.ts` and `song-author.ts`. Any such field must be optional and a no-op. (issue #170)
 - **Loop mode / bar-synced varispeed**: `bindTempoLocked` + `TEMPO_LOCKS`
   ([tempo-lock](tempo-lock.md)) make the sync half nearly free. Offline time-stretch
   exists ([time-stretch](time-stretch.md)); a slot that re-fits itself on a BPM change

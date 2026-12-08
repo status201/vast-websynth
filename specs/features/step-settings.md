@@ -3,7 +3,7 @@
 ```yaml
 id: step-settings
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - architecture
@@ -141,6 +141,12 @@ pitch the step means: highlighted, quantized and transposed.
   sub-gate. A tied fall holds only until the next step attacks with its own bend; a
   next step at bend 0 returns to the written pitch. The step that sounds defines the
   pitch.
+- **REQ-the-sampler-row-carries-its-locks** — A sampler step carries `pitch` and
+  `slice` on top of `TriggerCell` (`SamplerStep`, `SAMPLER_STEP_DEFAULTS`). Their
+  meaning is [sampler-step-locks](sampler-step-locks.md)'s. The editor mounts their
+  Pitch and Slice sliders only when the panel passes the optional `sampler` get/set
+  pair, which only the sampler panel does, the way only the seq passes `bend`. Both
+  sliders use the Micro slider's factory.
 
 ## Technical design
 
@@ -174,9 +180,11 @@ drum-synths.ts:
 ```yaml
 StepSettings: { velocity, gate, prob, ratchet, tie, micro }
 SeqStep:      StepSettings + { on, note, bend, bendShape }
-TriggerCell:  StepSettings + { on }       # DrumCell / SamplerStep
+TriggerCell:  StepSettings + { on }       # DrumCell
+SamplerStep:  TriggerCell + { pitch, slice }   # sampler-step-locks.md
 TRIGGER_CELL_DEFAULTS: { on:false, velocity:.., gate:1, prob:1, ratchet:1,
                          tie:false, micro:0 }
+SAMPLER_STEP_DEFAULTS: TRIGGER_CELL_DEFAULTS + { pitch:0, slice:0 }
 micro: integer, -MICRO_MAX..+MICRO_MAX, units of 1/MICRO_UNITS of a CELL
 bend: integer, -BEND_MAX..+BEND_MAX semitones; 0 = no bend (default)
 bendShape: 'scoop' | 'fall'; default 'scoop'; inert while bend is 0
@@ -235,11 +243,14 @@ ui: src/ui/components/step-settings.ts (StepSettingsEditor) — shared edit row;
 bend: sequencer.ts computes stepBend(s, h) per sub-hit -> NoteOptions -> Polyphony
     -> Voice.noteOn -> scheduleBend on voice.noteBend.offset. The editor's optional
     `bend` get/set pair is passed by the seq panel only.
+sampler locks: the editor's optional `sampler` get/set pair (+ `sliceCount`) is passed
+    by the sampler panel only; paintSamplerCell labels a cell with its locks
 testids: seq-bend plus -track / -dec / -inc / -value; seq-bend-scoop, seq-bend-fall;
+    sampler-pitch, sampler-slice (same parts);
     <seq|drum|sampler>-micro plus -micro-track / -dec / -inc / -value
     (minted by makeSlider's `testid`, never positional)
-migration: PatternStore.restore spreads TRIGGER_CELL_DEFAULTS (and SEQ_EXTRA_DEFAULTS)
-    UNDER incoming cells (song-mode.md)
+migration: PatternStore.restore spreads TRIGGER_CELL_DEFAULTS (SAMPLER_STEP_DEFAULTS
+    for the sampler, SEQ_EXTRA_DEFAULTS for the seq) UNDER incoming cells (song-mode.md)
 validation: song-validate.ts REFUSES a bad micro/bend; song-author.ts COERCES it.
     They stay separate functions (ADR-013)
 ```
@@ -404,7 +415,8 @@ Scenario: The Bend controls edit the selected seq step (gesture inventory)
 ## Open questions / future
 
 - A new per-step field for every machine goes in `StepSettings` +
-  `TRIGGER_CELL_DEFAULTS`; a seq-only one in `SeqStep` + `SEQ_EXTRA_DEFAULTS`. The
+  `TRIGGER_CELL_DEFAULTS`; a seq-only one in `SeqStep` + `SEQ_EXTRA_DEFAULTS`; a
+  sampler-only one in `SamplerStep` + `SAMPLER_STEP_DEFAULTS`. The
   defaults-spread-under migration keeps old songs valid.
 - [render-to-sampler](render-to-sampler.md) crops on the unswung grid, so a
   micro-timed first or last cell can fall outside the crop. Left alone: the bar length
@@ -414,8 +426,9 @@ Scenario: The Bend controls edit the selected seq step (gesture inventory)
   `DROPOUT_LEAD_S` (0.1 s) ([transport](transport.md)). The choke moves with a
   clamped start ([drum-machine](drum-machine.md) REQ-a-clamped-hit-carries-its-choke,
   [sampler](sampler.md) REQ-a-slot-starts-from-zero), so the gate keeps its length.
-- Bend, not built yet: a per-step bend *time*, a drawn pitch curve, sampler bend
-  through `playbackRate`, bend as a bank-level dialect default. Scoop and fall over
+- Bend, not built yet: a per-step bend *time*, a drawn pitch curve, a sampler bend
+  inside a hit through `playbackRate` (a step's static pitch is
+  [sampler-step-locks](sampler-step-locks.md)), bend as a bank-level dialect default. Scoop and fall over
   half the gate cover the sung and played gesture; each of these is another song
   field (ADR-007) for a finer one.
 - A **per-lane** shift (a track delay) would reuse `microOffset`. Nudging the lane's
