@@ -131,6 +131,7 @@ click through it area by area.
 ### Sound
 
 - **8-voice polyphony** (5 on the Weak performance tier) with mono/poly switching and glide
+- **Mono note priority**: **LAST**, **LOW** or **HIGH** on the MIX / FEEL panel picks which held key a mono sound plays, and letting go of one falls back to a key still held instead of going silent
 - **Dual oscillator** (sine/triangle/saw/square) + noise, per-osc octave/detune/level, and alias-free **pulse width** on the square
 - **Custom waves**: eight richer shapes, plus one per oscillator you **draw** yourself: by hand, by harmonic bars or with a formula. **MORPH** fades any of them from a sine, by knob or by modulation
 - **Oscillator sync**: OSC 2 locked to OSC 1, **hard** or **soft**; the SYNC knob sweeps the tone for the classic tearing lead
@@ -158,8 +159,8 @@ click through it area by area.
   - **Flanger**: the jet sweep (RATE, DEPTH, FB, MIX)
   - **Chorus**: Juno-style, with fixed I / II / I+II modes; it shares the Phaser's panel with the flanger
   - **Delay** (synth, drums and sampler): DIGITAL, PING PONG, TAPE, BBD, SPACE ECHO or REVERSE, with a **CHAR** knob for each one's character; switching type lets the old echoes ring out
-- **Equalizer, one per machine** (Sequencer, Drum Machine, Sampler): eight bands you **draw straight onto the graph**, real HP/LP filters, a Q from broad tone shaping to a narrow notch, and presets from Low Pass and Telephone to **De-Mud**, **De-Box**, **De-Nasal** and **De-Harsh**. It sits on the Spectrum's frequency scale, so a bump you can see is under the band that fixes it
-- **Sidechain ducking**: the synth (and the sampler channel) pump with the drums. Pick the drum that keys it (**Kick**, or **Any**), how far, how fast and how long, and whether a softer hit pumps less; it follows the pattern, ratchets and fills included, and ducks the reverb tail too. No threshold to set
+- **Equalizer, one per machine** (Sequencer, Drum Machine, Sampler): eight bands you **draw straight onto the graph**, real HP/LP filters, a Q from broad tone shaping to a narrow notch, and presets from Low Pass and Telephone to **De-Mud**, **De-Box**, **De-Nasal** and **De-Harsh**. It sits on the Spectrum's frequency scale, so a bump you can see is under the band that fixes it, and a **VU meter** beside it shows the level of the whole mix, left and right, with a held peak
+- **Sidechain ducking**: the synth (and the sampler channel) pump with the drums. Pick the drum that keys it (the **Kick** or any other track, or **Any**), how far, how fast and how long, and whether a softer hit pumps less; it follows the pattern, ratchets and fills included, and ducks the reverb tail too. No threshold to set
 - **Tempo lock**: every rate and delay-time knob (wah, phaser, flanger, delay and both LFOs, wherever they appear; the chorus stays free) has a **note glyph**; tap it and the knob becomes a division (`1/8`, `1/8 D`, `1/4 T`) that follows the BPM, or an incoming MIDI clock. Locking picks the nearest division, so the sound never jumps
 - **Bus compressors** with gain-reduction meters: a 1176-style FET on the drum bus ("all buttons in" included) and an SSL-G-style VCA glue compressor on the master
 - **Master limiter**, the last stage and on from the start: a lookahead brickwall that turns what used to be a hard clip into a smooth dip, live and in every export, and leaves anything that fits untouched. **DRIVE** for loudness, **CEIL** for headroom
@@ -194,7 +195,7 @@ click through it area by area.
 - **Input**: on-screen keyboard (3 octaves, up to 6 on an ultrawide), computer keyboard (QWERTY, AZERTY, QWERTZ or Dvorak) and Web MIDI with velocity, pitch bend, mod wheel, aftertouch, **sustain pedal** (also an arp latch), **expression** (CC11) and volume/cutoff/resonance CCs. **Channel 10 plays the sampler** (pads from C1), and a **MIDI in** picker chooses the synth's channel
 - **Transport sync (MIDI + WiFi)**: one **Master**, one **Slave**, over MIDI clock (USB or any cable) or over **WiFi** with no cable and no server (pair by QR code or link). A slave joins mid-song at the right bar and rides out dropouts. With **Send notes** on, the master's keys play on the slave too. The **Ageispolis-1** and **-2** demos are a matched pair to try it with
 - **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs and sounds; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX and the Mod Matrix, laid out in its place (wider screens only)
-- **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, with **Zones** shading mud, boxy, nasal and harsh
+- **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, on a dB scale where a tone reads its true level, with **Zones** shading mud, boxy, nasal and harsh
 - **Pitch-bend and mod wheels**
 
 ### Songs, sounds & sharing
@@ -206,14 +207,14 @@ click through it area by area.
 - **Share links**: Export → **Copy Link** puts the whole song in the URL, which never reaches a server; `#songUrl=` loads a hosted file. A sound travels the same way: Presets → **Share link** gives a `#preset=` link and its QR code, which opens on the import review
 - **Generate songs with AI**: **✨ AI Prompt** gives you a ready-to-paste prompt (add your idea in *Describe your song*) for a finished track with sections and an ending. **Paste** takes the reply as-is, chat chatter and code fences included, and shows what it found before applying; dropping a file on the window works too. For a single sound or a set of them, the **Preset** manager has its own **AI Prompt**
 - **Formats for tools and agents**: a published [JSON Schema](public/schema/websynth-song.schema.json) for songs, a compact [authoring dialect](public/schema/websynth-song-author.schema.json) an LLM can write in ~40 lines (`"A2"`, `"kick": [0,4,8,12]`, `"AABA"`), and the full parameter list as [`/params.md`](public/params.md) and [`/params.json`](public/params.json). See **Formats & schemas** below
-- **MCP server**: AI tools can fetch the formats, validate, expand, save and share-link songs and presets, locally or hosted at `https://vast.status201.com/mcp`. See **MCP server** below
+- **MCP server**: AI tools can fetch the formats, validate, expand, save and share-link songs and presets, and read a MIDI file or draft it into a song, locally or hosted at `https://vast.status201.com/mcp`. See **MCP server** below
 
 ### App
 
 - **Performance mode**: Weak / Medium / Strong or Auto, trading latency, polyphony and effect cost to keep the audio glitch-free on slow devices
 - **UI themes**: Classic, Vibrant, Dark, Light, Pastel, Jungle, Race and High contrast (7:1 or better), or Auto to follow the system
 - **UI size**: 50% to 150%, phones and tablets included
-- **Install it as an app**: works **offline** (**Play offline** in Help & About saves everything on the device), launches fullscreen on Android, **keeps the screen awake while the audio runs**, opens song files directly (desktop) and plays with the iPhone mute switch on (iOS 17+)
+- **Install it as an app**: works **offline** (**Play offline** in Help & About saves everything on the device), launches fullscreen on Android, **keeps the screen awake while the audio runs**, opens song, project and MIDI files directly (desktop) and plays with the iPhone mute switch on (iOS 17+)
 - **Your work survives a reload**: each tab autosaves its session, its samples included, and a saved song keeps its samples too. A demo, Load or Import over changes you have not saved or exported asks first
 - **Restore to Factory Settings** in Help & About wipes everything VAST stored on the device and fetches a fresh offline copy
 - **Problem reports without a console**: Help & About ▸ Debug shows the last errors, and **Copy report** / **Share report** send them on
@@ -527,11 +528,13 @@ src/
   ui/                hand-built DOM, no framework
     app.ts           assembles the page from the regions in shell/ and panels/
     studio-api.ts    the UI's narrow view of the Engine (see specs ADR-009)
-    shell/           header, pattern row, play button, scope panel, bottom column
+    shell/           header, pattern row, play button, scope panel, bottom column, and windows.ts
+                     (one controller per shared floating window, whichever door opens it)
     panels/          synth, FX rack, EQ and one panel per machine. song-panel.ts keeps the
                      DOM (DJ FX, chain lanes) while song-session.ts holds the loaded song,
                      song-io.ts imports/exports it and demo-loader.ts is the one door for demos
-    components/      reusable controls (knob, dropdown, modal, floating window, …) and
+    components/      reusable controls (knob, dropdown, modal, floating window, …), the shortcut
+                     dock and the widget area (both loaded lazily, on one tile board), and
                      the sample studio: record-sound-modal.ts frames record-screen.ts,
                      studio-waveform.ts, studio-tools.ts (four of the tool tabs), studio-vocoder.ts
                      (the Vocoder tab and its voice take) and studio-transport.ts
@@ -544,7 +547,7 @@ src/
                      theme.css (custom properties), themes/*.css (one block per other theme),
                      layout.css (.app grid + responsive)
 public/              static files served as-is: sw.js (offline), theme-boot.js, the schemas,
-                     params.{json,md} and llms.txt (generated), icons
+                     params.{json,md} (generated), llms.txt (hand-written, the agent entry point), icons
 public/worklets/     ladder-filter.js, compressor.js, limiter.js, recorder.js, sync-osc.js, flanger.js, reverse-delay.js (audio thread)
 specs/               the architecture: architecture.md, features/, recipes/, decisions/ (ADRs)
 docs/                the signal-flow poster (light + dark SVG) and its zone manifest — generated

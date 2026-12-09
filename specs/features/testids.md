@@ -147,6 +147,8 @@ shell (ui/shell/*, panels/fx-rack.ts):
   dock-picker · dock-picker-close · dock-picker-done · dock-reset · dock-tab-<n> · dock-pick-<id>   # the Add dialog
   scope-widgets-toggle · widget-area · widget-add · widget-edit · widget-toast   # features/widget-area.md
   widget-<id> · widget-remove-<id>   # a card; its content's testids carry the widget's own prefix (widget-area.md REQ-the-widget-catalogue)
+  widget-grid · widget-play-toggle   # the cards' parent, and the Play card's button — NOT cards, though they
+    # share the `widget-` prefix: count cards as `[data-testid="widget-grid"] > [data-testid^="widget-"]`
   widget-picker · widget-picker-close · widget-picker-done · widget-reset · widget-pick-<id>
   eq-section                         # features/equalizer.md — the whole folded section
   tab-eq-<seq|drums|sampler>         # equalizer.md REQ-eq-tab-ids-are-namespaced — NOT tab-<lane>: those

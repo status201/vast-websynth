@@ -223,6 +223,25 @@ describe('the filter-model note', () => {
   }
 });
 
+// preset-authoring.md REQ-preset-guide-is-generated. Regression: neither guide
+// mentioned the duck, so an agent could not find the pump or its VEL knob.
+describe('the ducking note', () => {
+  const bus = new ParamBus();
+  registerDefaults(bus);
+  const guides = { song: buildAuthoringGuide(bus, ''), preset: buildPresetGuide(bus, '') };
+
+  for (const [name, text] of Object.entries(guides)) {
+    it(`explains the duck and its velocity knob in the ${name} guide`, () => {
+      expect(text).toMatch(/"fx\.duck\.\*" is sidechain ducking/);
+      expect(text).toMatch(/"vel" \(0-1\) makes a softer hit pump less/);
+    });
+  }
+  it('names the sampler channel\'s duck in the song guide only', () => {
+    expect(guides.song).toContain('"fx.sampler.duck.*" is the same on the sampler channel');
+    expect(guides.preset).not.toContain('fx.sampler.duck');
+  });
+});
+
 describe('the published preset schemas', () => {
   const preset = JSON.parse(read('schema/websynth-preset.schema.json')) as Record<string, any>;
   const bank = JSON.parse(read('schema/websynth-preset-bank.schema.json')) as Record<string, any>;

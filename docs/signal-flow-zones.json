@@ -122,11 +122,11 @@
       "id": "notes-clock",
       "parent": "notes",
       "title": "Clock, song & automation",
-      "blurb": "The CLOCK ticks in 16ths and drives every machine. SYNC follows or leads MIDI or a Wi-Fi peer; ARRANGEMENT chains banks into a song. The PARAMETER BUS is how anything that turns a knob reaches it.",
+      "blurb": "The CLOCK ticks in 16ths and drives every machine. SYNC follows or leads MIDI or a Wi-Fi peer, and a master can send it the notes it plays; ARRANGEMENT chains banks into a song. The PARAMETER BUS is how anything that turns a knob reaches it.",
       "x": 628,
       "y": 648,
       "w": 534,
-      "h": 948
+      "h": 966
     },
     {
       "id": "notes-studio",
@@ -192,7 +192,7 @@
       "id": "sampler-machine",
       "parent": "sampler",
       "title": "Sampler pads",
-      "blurb": "Eight slots, each playing a one-shot recording, triggered by the sampler steps or MIDI channel 10. Slots fill from a file, the studio, or by rendering the synth.",
+      "blurb": "Eight slots, each playing a one-shot recording, triggered by the sampler steps or MIDI channel 10. Slots fill from a file, the studio, or by rendering the synth or the drums, and each step can retune its slot or play one slice of it.",
       "x": 1258,
       "y": 2508,
       "w": 854,
@@ -459,14 +459,14 @@
       "x": 640,
       "y": 864,
       "w": 510,
-      "h": 154
+      "h": 172
     },
     {
       "id": "arrange",
       "title": "ARRANGEMENT",
       "zone": "notes-clock",
       "x": 640,
-      "y": 1040,
+      "y": 1058,
       "w": 510,
       "h": 154
     },
@@ -475,7 +475,7 @@
       "title": "METRONOME",
       "zone": "notes-clock",
       "x": 640,
-      "y": 1216,
+      "y": 1234,
       "w": 510,
       "h": 164
     },
@@ -484,7 +484,7 @@
       "title": "PARAMETER BUS",
       "zone": "notes-clock",
       "x": 640,
-      "y": 1402,
+      "y": 1420,
       "w": 510,
       "h": 182
     },
@@ -720,7 +720,7 @@
       "x": 1270,
       "y": 2540,
       "w": 466,
-      "h": 182
+      "h": 200
     },
     {
       "id": "sstrip0",

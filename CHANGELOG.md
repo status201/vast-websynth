@@ -78,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   dropped or approximated. The agent adds the sound and refines it (#171).
 - **Mono note priority.** In Mono, letting go of a key while others are still
   held now falls back to one of them instead of going silent, as mono hardware
-  does. LAST / LOW / HIGH on the MIXER panel picks which held key sounds;
+  does. LAST / LOW / HIGH on the MIX / FEEL panel picks which held key sounds;
   with the envelopes on SINGLE the fallback carries on without a new attack.
   Songs and the arpeggiator play exactly as before (#159).
 - **Share a sound as a link or a QR code.** Presets → **Share link** gives a link
@@ -127,6 +127,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   which knob left and which arrived instead of rereading every label.
 - The Duck knobs read **AMT · SRC · VEL · REL · ATK** on both the synth and the
   sampler, so the two match and the knob played least comes last.
+- The **AI Prompts** for songs and sounds now explain the Duck, its VEL knob
+  included, so an AI can write the sidechain pump.
+- The **signal flow** shows what this release added: a drum bank rendering into
+  the sampler, Send notes, mono note priority, the sampler's per-step pitch and
+  slice, and HOLD on the XY Pad.
 - **A load asks before it replaces unsaved work.** Loading a demo, a saved song,
   an imported or pasted file, a shared link or a MIDI file now asks first when
   the song you have open holds changes that are in no saved song or exported

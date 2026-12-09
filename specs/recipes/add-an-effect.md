@@ -138,6 +138,9 @@ Add controls in `panels/fx-rack.ts` (or the drum/sampler panel for a bus variant
   chunk under `check:bundle`'s ceiling.
 - A shared panel lists its effects in chain order
   ([fx-slot-picker](../features/fx-slot-picker.md) REQ-the-slot-lists-its-effects-in-chain-order).
+- A panel with more than four knobs keeps the width of four and pages the rest
+  ([knob-pager](../features/knob-pager.md) REQ-a-panel-shows-four-knobs-at-a-time), so
+  order the knobs by how often they are played: the last page holds the least-played.
 
 ## Scenarios (BDD)
 

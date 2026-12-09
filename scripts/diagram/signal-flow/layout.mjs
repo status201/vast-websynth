@@ -126,12 +126,12 @@ function drawPlay({ stack }) {
     ['wheels', { cat: 'input', title: 'BEND & MOD WHEELS', icon: 'wheels', iconW: 66, iconH: 46,
       lines: ['on-screen strips beside the keys', 'BEND springs back · MOD stays'] }],
     ['xy', { cat: 'input', title: 'XY PAD', icon: 'xy', iconW: 66, iconH: 48,
-      lines: ['X → CUTOFF · Y → RESONANCE', 'both axes assignable to any knob', 'springs back on release'] }],
+      lines: ['X → CUTOFF · Y → RESONANCE', 'both axes assignable to any knob', 'springs back on release, or HOLD'] }],
     ['livefx', { cat: 'input', title: 'LIVE FX', icon: 'livefx', iconW: 66, iconH: 46,
       lines: ['STUTTER 1 · 2 · 4 sixteenths', 'FILL (drums) · DROP · DJ FLT ±1', 'TAPE STOP: tempo → 20 BPM + bend'],
       pills: [['B', 'DJ FLT · DROP → DJ FILTER', 'auto']] }],
     ['wifi', { cat: 'input', title: 'WI-FI SYNC', icon: 'wifi', iconW: 66, iconH: 44, tag: 'WebRTC',
-      lines: ['peer-to-peer clock over the LAN', 'paired by QR code or copy-paste'] }],
+      lines: ['peer-to-peer clock + notes over the LAN', 'paired by QR code or copy-paste'] }],
   ]);
   stack(IX, 2600, IW, 24, [
     ['mic', { cat: 'input', title: 'MICROPHONE', icon: 'mic', iconW: 66, iconH: 46,
@@ -152,7 +152,7 @@ function drawNotes({ stack, mk }) {
       lines: ['BPM 40–240 · SWING', 'METER 2–12 beats of ¼ or ⅛', '~16th ticks, scheduled 100 ms ahead'],
       pills: [['C', '16ths → S&H RANDOM', 'clock']] }],
     ['sync', { cat: 'time', title: 'SYNC', icon: 'sync', iconH: 36,
-      lines: ['OFF · MASTER · SLAVE', 'MIDI clock in / out, 24 PPQN', 'Wi-Fi peer clock'] }],
+      lines: ['OFF · MASTER · SLAVE', 'MIDI clock in / out, 24 PPQN', 'Wi-Fi peer clock', '~SEND NOTES: master keys play the slave'] }],
     ['arrange', { cat: 'time', title: 'ARRANGEMENT', icon: 'arrange', iconH: 36, tag: 'song mode',
       lines: ['4 chain lanes: SEQ · DRUM · SAMPLER · MOTION', 'banks A–P · one slot per bar', 'REST slots · transpose on the SEQ lane'] }],
     ['metro', { cat: 'time', title: 'METRONOME', icon: 'metro', iconH: 36,
@@ -174,7 +174,7 @@ function drawSynth({ P, L, B, mk, st, note, frame }) {
   mk('motion', { x: MX, y: B.seq.y + B.seq.h + 34, w: MW, cat: 'machine', title: 'MOTION SEQUENCER', icon: 'motion', iconH: 44,
     lines: ['XY lane + 4 parameter tracks A–D', 'SLIDE between points, or STEP', 'automates any knob, per bank'] });
   mk('poly', { x: 1800, y: 300, w: 290, h: 360, cat: 'voice', title: 'POLYPHONY', icon: 'poly', iconH: 46, tag: 'voice allocator',
-    lines: ['8 VOICES · POLY or MONO', '~5 voices on the Weak performance tier', 'UNISON 1–4 · DETUNE 0–50¢', 'GLIDE off · always · legato', 'steals idle → releasing → oldest', 'ENV TRIGGER multi or single'],
+    lines: ['8 VOICES · POLY or MONO', '~5 voices on the Weak performance tier', 'UNISON 1–4 · DETUNE 0–50¢', 'GLIDE off · always · legato', 'MONO PRIORITY last · low · high', 'steals idle → releasing → oldest', 'ENV TRIGGER multi or single'],
     pills: [['G', 'GATE · VELOCITY → ENVs', 'note']] });
 
   // The voice frame.
@@ -264,7 +264,7 @@ function drawDrums(c) {
 // ── 3 · SAMPLER ───────────────────────────────────────────────────────────
 function drawSampler(c) {
   c.mk('sampler', { x: MX, y: 2540, w: MW, cat: 'sampler', title: 'SAMPLER', icon: 'pads', iconH: 46,
-    lines: ['8 SLOTS × 16 steps · banks A–P', 'MIDI channel 10 · notes 36–43', 'up to 16 voices per slot', 'CHOKE groups 1–4 · POLY or MONO'] });
+    lines: ['8 SLOTS × 16 steps · banks A–P', 'MIDI channel 10 · notes 36–43', 'up to 16 voices per slot', 'CHOKE groups 1–4 · POLY or MONO', 'per step: PITCH ±24 st · SLICE'] });
   tiles(c, 'st', 2520, Array.from({ length: 8 }, (_, i) => ['wavesm', `SLOT S${i + 1}`]), 'sampler', 'one-shot buffer');
   strip(c, 'sstrip', 2712 + 118, 'CHANNEL  ×8 — one per slot  ·  lane MUTE / SOLO gates the pattern here, never an audition or a pad', [
     { title: 'PLAY WINDOW', icon: 'wavesm', iconW: 56, iconH: 40, lines: ['PITCH ±24 st (speed)', 'START · END · REVERSE'] },
@@ -371,7 +371,7 @@ function wirePlay({ B, wire, pill, L }) {
   wire('buf', [Bt(B.studio), [Bt(B.studio)[0], bufY], [1950, bufY], [1950, B.st7.y + B.st7.h]], { label: 'WRITE A SLOT', at: [1500, bufY] });
   wire('buf', [Bt(B.file), [Bt(B.file)[0], bufY], [Bt(B.studio)[0] - 4, bufY]], { ...JOIN, label: 'LOAD', at: [440, bufY] });
   wire('buf', [[2010, bufY], [1950, bufY]], { arrow: false, dot1: true, h0: 0 });
-  L.over.push(pill(2010, bufY, 'R', 'RENDER: the synth after its FX', 'buf').svg);
+  L.over.push(pill(2010, bufY, 'R', 'RENDER: the synth or drums after their FX', 'buf').svg);
 }
 
 // ── NOTES & TIME → the machines; the clock bus ────────────────────────────
@@ -535,6 +535,9 @@ function wireRackAndMaster({ P, L, B, wire, note, sum, pill, st, useIcon }) {
   // render tap
   wire('buf', [[5718, VB.y], [5718, VB.y + 120]], { from: 'bus', h0: 10 });
   L.over.push(pill(5718, VB.y + 140, 'R', 'RENDER TO SAMPLER', 'buf', 'middle').svg);
+  // A drum bank renders from drumOut, the drum chain's end (render-to-sampler.md REQ-one-tap-follows-the-source).
+  wire('buf', [[5718, DB.y], [5718, DB.y + 120]], { from: 'bus', h0: 10 });
+  L.over.push(pill(5718, DB.y + 140, 'R', 'RENDER TO SAMPLER', 'buf', 'middle').svg);
   sum(PRE.x, PRE.y, PRE.r, 'Σ', P.wire.audio, []);
   note(PRE.x - 40, PRE.y + 4, 'PRE-MASTER', 'sn', 'end');
   // master chain
@@ -583,7 +586,7 @@ function drawCards({ card }) {
     '**TAPE STOP ramps the tempo to 20 BPM and bends the synth down — automation, not an effect.',
     'STUTTER re-maps which step every machine plays; FILL swaps in a drum fill.',
     'The MICROPHONE only reaches the sample studio — it is never monitored.',
-    'RENDER TO SAMPLER records the synth after its FX into a sampler slot.',
+    'RENDER TO SAMPLER records the synth or the drums after their FX into a sampler slot.',
     'RECORD / EXPORT taps after the LIMITER, so a take is what you heard.',
     'SCOPE reads the signal before MASTER VOL, so it does not shrink with the volume.',
   ], 'master');

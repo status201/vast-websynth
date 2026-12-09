@@ -318,7 +318,5 @@ Scenario: The fit's Undo does not overwrite a newer clip (REQ-the-quick-fit-is-r
 - **Tempo-following slots** need a persisted param, the pristine buffer kept beside
   the stretched one, and the re-stretch off the main thread (ADR-018: a main-thread
   rebuild stalls mid-song). Out of scope (REQ-a-clip-is-fitted-to-one-tempo).
-- **Chop at the grid**: fit to a bar, then chop into 16 equal slices, which may make
-  a dedicated control unnecessary ([sample-chop](sample-chop.md)).
 - **Transient-aware WSOLA** (splices pinned to `detectOnsets`), only if the by-ear
   pass finds large-ratio drum stretches unclean.

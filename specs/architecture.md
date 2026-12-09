@@ -457,7 +457,9 @@ store is empty); writes do. One name needs escaping: `index` would address the i
 key itself, so `/^_*index$/` gains a leading `_` at the single point where a name
 becomes a key ([untrusted-input](features/untrusted-input.md)
 REQ-a-slot-name-cannot-reach-the-index). Project **zips** are not slot-storable (localStorage is
-text-only), so save slots stay JSON-only.
+text-only), so a song slot stays JSON; its sampler audio is kept beside it in the IndexedDB
+clip store under the slot's key ([sample-persistence](features/sample-persistence.md)
+REQ-a-saved-song-owns-its-clips).
 
 Blank step grids likewise have one source: `emptyPatternBanks()`
 (`state/patterns.ts`) returns `MIN_BANK_COUNT` banks per machine from the same

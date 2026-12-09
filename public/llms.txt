@@ -1,9 +1,10 @@
 # VAST G1-J8 (websynth)
 
 > A browser-based virtual-analog synthesizer studio: 8-voice poly synth with
-> eight filter models, a 4-track 16-step note sequencer, an 8-track drum machine, an
-> 8-slot sampler, a parameter-automation (motion) sequencer, per-bar arrangement
-> chains, selectable time signatures with per-machine polyrhythm, live DJ FX,
+> eight filter models and custom (drawable) oscillator waves, a 4-track 16-step
+> note sequencer, an 8-track drum machine, an 8-slot sampler, a
+> parameter-automation (motion) sequencer, per-bar arrangement chains, selectable
+> time signatures with per-machine polyrhythm, live DJ FX, MIDI file import,
 > and WAV/MP3 audio export.
 > Runs entirely client-side (vanilla TypeScript + Web Audio, no backend).
 

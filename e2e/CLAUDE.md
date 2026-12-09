@@ -68,6 +68,12 @@ Assert engine state through the dev-only bridge `window.__synth =
   `context.grantPermissions(['microphone'])`, so `getUserMedia` resolves with a
   synthetic stream — and a secure context, which `localhost` satisfies.
 - Shared fixtures (WAV builders etc.) live in `e2e/helpers.ts`.
+- **A load over edited work asks first.** A demo, Load, Import, paste, link or
+  MIDI file opened after the spec changed a knob or a step raises the in-app
+  "Replace your unsaved changes?" dialog (`unsaved-changes.md`
+  REQ-a-load-over-unsaved-work-asks-first), not a native `confirm`. Answer it with
+  `loadAnyway(page)`, which also asserts it appeared. A load into an untouched
+  session never asks.
 - **Multi-touch is CDP `Input.dispatchTouchEvent`** under `test.use({ hasTouch: true })`
   — synthetic pointer events never reach Chromium's gesture detector, which is
   where a tap's click gets dropped (`multi-touch.spec.ts` is the model). Three

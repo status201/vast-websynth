@@ -79,6 +79,13 @@ const CUSTOM_WAVE_NOTE = `- "osc1.wave"/"osc2.wave" ${FIRST_CUSTOM_WAVE} and up 
   Wave ${DRAW_WAVE} (draw) plays one cycle you write as ${SHAPE_POINTS} points, "osc1.draw.0" to "osc1.draw.${SHAPE_POINTS - 1}" (-1..1), joined
   as "osc1.drawEdge" says; level and DC are corrected for you.`;
 
+/** Sidechain ducking, shared by both guides (sidechain-ducking.md). */
+const DUCK_NOTE = `- "fx.duck.*" is sidechain ducking, the house/EDM pump: the synth dips on each hit of one drum track and
+  swells back. "fx.duck.on": 1 arms it; "src" picks the drum that keys it (Kick by default, Any for every
+  hit — values in PARAMS), "amount" the depth, "attack" how fast it dips and "release" how long the swell
+  takes. "vel" (0-1) makes a softer hit pump less; at 0, the default, every hit pumps the full amount. It
+  follows the drum machine's pattern, so it pumps only while drums play.`;
+
 /**
  * The live PARAMS table: one line per registered param with its range, default
  * and discrete value map. Generated from the bus so it can never drift from
@@ -338,6 +345,7 @@ ${CUSTOM_WAVE_NOTE}
 - "fx.master.limit.*" is the last stage, after master.volume: a brickwall limiter, ON by default at a 0 dB
   ceiling, so it only touches what would clip. Leave it alone unless you want loudness: "drive" (0..12 dB)
   pushes the mix into it. Don't use fx.master.comp.makeup as a volume boost; that is what drive is for.
+${DUCK_NOTE} "fx.sampler.duck.*" is the same on the sampler channel.
 - Each drum track's VOICE is swappable via "drum.t{i}.model" (see its value map in PARAMS): models 8-12
   (Conga/Bongo/Cowbell/Clave/Shaker) turn tracks into a percussion section — great for latin/afro grooves.
   The track keys (kick/snare/chat/...) still address the same slots whatever voice is selected.
@@ -541,6 +549,7 @@ ${CUSTOM_WAVE_NOTE}
   bounce), 2 TAPE (wow/flutter, darker repeats), 3 BBD (murky analog), 4 SPACE ECHO (tape + spring),
   5 REVERSE (backwards swells). "fx.delay.char" (0-1) is that type's one character knob; DIGITAL ignores it.
   The drum and sampler delays take the same two params.
+${DUCK_NOTE}
 - EVERY synth insert effect is gated by its own ".on" flag — "fx.delay.time" does nothing while
   "fx.delay.on" is 0. Set the flag AND the parameters, and set unused effects' flags to 0 explicitly
   so the patch sounds the same wherever it is loaded.

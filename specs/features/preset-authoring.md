@@ -98,7 +98,8 @@ passes it.
   preset is a sound; `params` is sparse and gets completed on import), a
   QUICKSTART preset that is valid as written, both file shapes, SOUND DESIGN
   NOTES (cutoff is a MIDI note; the envelope shapes that make a pluck vs a pad;
-  mono/glide; unison/drift/sub; **every FX has an `.on` flag**;
+  mono/glide; unison/drift/sub; **every FX has an `.on` flag**; the sidechain
+  duck and its VEL, one note shared with the song guide;
   acid/reese/rhodes recipes; **every filter model**, with what it is for and
   what CUTOFF, RESO and SHAPE mean under it), and the live PARAMS table. The
   filter-model note is one table in `authoring-guide.ts`, keyed by

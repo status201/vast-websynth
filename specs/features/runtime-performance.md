@@ -120,6 +120,11 @@ so a reviewer has something concrete to hold a new feature against.
     ([lazy-load-failure](lazy-load-failure.md)). A *warm* swallows its error,
     because it is not a gesture; a deferred surface reachable offline is warmed on
     idle ([pwa-install](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
+  - **A warm names the deferred chunk itself**, never a module the boot set already
+    holds: an `import()` of an entry module fetches nothing and the build warns
+    `INEFFECTIVE_DYNAMIC_IMPORT`. When the entry holds the module and only part of
+    it is deferred, the warm calls that module's own loader (`warmKnobSlide`,
+    [knob-pager](knob-pager.md) REQ-a-page-turn-slides).
 
 - **REQ-immutable-artefacts-are-shared** — **Expensive immutable artefacts are
   shared, not rebuilt per instance.** An artefact that is a pure function of its
