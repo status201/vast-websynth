@@ -37,7 +37,7 @@
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
