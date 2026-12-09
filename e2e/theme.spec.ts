@@ -1,7 +1,7 @@
 // UI themes: the picker applies and stores a theme, and a reload puts it on the
 // page before any stylesheet — no flash of Dark (specs/features/ui-themes.md
 // REQ-the-theme-applies-before-first-paint, REQ-choosing-a-theme-previews-it).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { gotoAndStart } from './helpers';
 
 /**

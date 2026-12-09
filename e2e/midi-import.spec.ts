@@ -1,7 +1,7 @@
 // midi-import.md REQ-an-import-lands-like-any-import, REQ-a-midi-file-opens-the-review,
 // REQ-tempo-changes-ride-a-motion-track: a generated .mid through the Song panel's
 // Import and through a window drop.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { gotoAndStart, busGet } from './helpers';
 import { notesFile, tempo } from '../tests/fixtures/smf';
 

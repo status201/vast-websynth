@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { readFileSync } from 'node:fs';
 import {
   gotoAndStart, sessionDisplay, makeWavBuffer, busGet, busSet,
@@ -233,7 +233,7 @@ test.describe('song mode', () => {
     await expect(page.getByTestId('preset-select')).toContainText(demo.name);
 
     // The demo load arms the fast green "press play" cue while stopped
-    // (play-button-blink.md REQ-silent-actions-arm-a-green-cue); starting the transport consumes it (REQ-legacy-step-cells-still-sound-right).
+    // (play-button-blink.md REQ-silent-actions-arm-a-green-cue); starting the transport consumes it (play-button-blink.md REQ-one-blink-state-at-a-time).
     await expect(page.getByTestId('transport-play')).toHaveClass(/\bcue\b/);
     await page.getByTestId('transport-play').click();
     await expect(page.getByTestId('transport-play')).not.toHaveClass(/\bcue\b/);
@@ -491,8 +491,11 @@ test.describe('song mode', () => {
 
   test('Export Song renders and downloads a WAV', async ({ page }) => {
     await gotoAndStart(page);
-    // Shorten the render to a single bar (default fallback is 4) via the bridge.
+    // Shorten the render to a single bar (default fallback is 4) via the bridge,
+    // and make that bar 1 s: the render runs in real time, and nothing here
+    // depends on the tempo.
     await page.evaluate(() => (window as any).__synth.engine.arrangement.setSeqChain([0], true));
+    await busSet(page, 'transport.bpm', 240);
 
     await page.getByTestId('tab-song').click();
     // v7: the button opens the options modal but keeps naming the format —
@@ -502,13 +505,13 @@ test.describe('song mode', () => {
     await page.getByTestId('song-export-audio').click();
     await expect(page.getByTestId('export-audio-modal')).toBeVisible();
     await expect(page.getByTestId('export-audio-confirm')).toHaveText('Export as WAV');
-    // 1 bar + the default tail bar ≈ 4 s at 120 BPM.
+    // 1 bar + the default tail bar ≈ 2 s at 240 BPM.
     await expect(page.getByTestId('export-audio-length')).toContainText('1 tail bar');
 
     const wavDownload = page.waitForEvent('download', { timeout: 20000 });
     await page.getByTestId('export-audio-confirm').click();
 
-    // REQ-the-demo-row-overflows-into-a-menu: the modal STAYS and reports the render, rather than vanishing for
+    // audio-export.md REQ-the-modal-is-the-renders-own-surface: the modal STAYS and reports the render, rather than vanishing for
     // however long a real-time render takes.
     await expect(page.getByTestId('export-audio-progress')).toBeVisible();
     await expect(page.getByTestId('export-audio-status')).toContainText(/Rendering… bar \d+ of \d+/);
@@ -554,17 +557,20 @@ test.describe('song mode', () => {
   /**
    * audio-export.md REQ-export-song-renders-from-the-top/REQ-the-capture-keeps-a-tail (v7): nothing pinned the rendered *length* in a
    * real browser before. The WAV header's data-chunk size gives it exactly, so
-   * two runs of a one-bar song must be ~2× one run, and the tail bar must add
-   * roughly a bar on top.
+   * two runs of a one-bar song must add a bar, and the tail bar must replace
+   * the 350 ms tail with a whole one.
    */
   test('Runs and the tail bar change how much audio is rendered', async ({ page }) => {
     await gotoAndStart(page);
     await page.evaluate(() => (window as any).__synth.engine.arrangement.setSeqChain([0], true));
+    // Three real-time renders: at 240 BPM a bar is 1 s, which halves the wait
+    // and keeps every comparison below a whole bar wide.
+    await busSet(page, 'transport.bpm', 240);
     await page.getByTestId('tab-song').click();
 
     /** Seconds of stereo 16-bit audio in a downloaded WAV, from its header. */
     const renderSeconds = async (runs: string, tail: boolean): Promise<number> => {
-      // The modal now lingers on its "Done" state and then fades (REQ-the-demo-row-overflows-into-a-menu), so
+      // The modal now lingers on its "Done" state and then fades (audio-export.md REQ-the-modal-is-the-renders-own-surface), so
       // wait for the previous one to fully detach before opening the next —
       // otherwise its testids are still in the DOM. Same idiom the Save/New
       // dialogs above use.
@@ -584,17 +590,28 @@ test.describe('song mode', () => {
       return bytes.readUInt32LE(40) / (rate * 4); // dataSize / (rate × 2ch × 2B)
     };
 
-    // 120 BPM: one bar is 2 s. One run, no tail ≈ 2 s (plus the worklet's
-    // look-ahead grace), so compare shapes rather than exact values.
+    // The lengths REQ-the-capture-keeps-a-tail defines: after the last step the
+    // capture runs on for TAIL_MS (350 ms), or for one whole bar INSTEAD with the
+    // tail bar on — so the tail bar adds a bar minus 350 ms, not a bar. A
+    // real-time capture only ever runs late under load (its stop is a timer), so
+    // the window is wider above than below.
+    const BAR = 1;      // 240 BPM
+    const TAIL = 0.35;  // TAIL_MS
+    const near = (got: number, want: number, what: string): void => {
+      expect(got, `${what}: ${got.toFixed(3)} s, want ≈ ${want} s`).toBeGreaterThan(want - 0.2);
+      expect(got, `${what}: ${got.toFixed(3)} s, want ≈ ${want} s`).toBeLessThan(want + 0.5);
+    };
+
     const oneBare = await renderSeconds('1', false);
-    expect(oneBare).toBeGreaterThan(1.5);
-    expect(oneBare).toBeLessThan(3);
+    near(oneBare, BAR + TAIL, 'one run, no tail bar');
 
     const oneTailed = await renderSeconds('1', true);
-    expect(oneTailed).toBeGreaterThan(oneBare + 1.5); // a whole extra bar
+    near(oneTailed, 2 * BAR, 'one run + the tail bar');
+    expect(oneTailed).toBeGreaterThan(oneBare); // the tail bar outlasts TAIL_MS
 
     const twoBare = await renderSeconds('2', false);
-    expect(twoBare).toBeGreaterThan(oneBare + 1.5);   // the second pass
+    near(twoBare, 2 * BAR + TAIL, 'two runs, no tail bar');
+    expect(twoBare).toBeGreaterThan(oneBare + BAR * 0.75); // the second pass
   });
 
   // audio-export.md REQ-the-mp3-encoder-loads-lazily: the MP3 encoder (lamejs) is a lazily-imported chunk,
@@ -604,9 +621,10 @@ test.describe('song mode', () => {
   test('Export Song downloads an MP3 through the lazily-loaded encoder', async ({ page }) => {
     await gotoAndStart(page);
     await page.evaluate(() => (window as any).__synth.engine.arrangement.setSeqChain([0], true));
+    await busSet(page, 'transport.bpm', 240); // a 1 s bar: the render is real time
 
     await page.getByTestId('tab-song').click();
-    // The Song tab's Format is the global DEFAULT (REQ-serialization-is-optimised-at-the-boundary): the modal opens
+    // The Song tab's Format is the global DEFAULT (audio-export.md REQ-export-opens-an-options-modal): the modal opens
     // seeded from it rather than always on WAV.
     await page.getByTestId('song-export-fmt-mp3').click();
     await expect(page.getByTestId('song-export-audio')).toHaveText('Export Song as MP3…');

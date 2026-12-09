@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { gotoAndStart, busGet } from './helpers';
 // `song-version.ts` is deliberately import-free (see its header), so a spec can
 // read the constant without dragging the app in. Asserting the literal instead

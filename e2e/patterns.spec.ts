@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { gotoAndStart, busSet, busGet, dragKnobUp } from './helpers';
 // Import-free by design, so a spec can read it without pulling in the app —
 // see the header of src/state/song-version.ts.
@@ -159,7 +159,7 @@ test.describe('pattern grids', () => {
     const orangeSelected = await borderOf(0, 5);
     expect(redUnselected).not.toBe(orangeSelected);
 
-    // Right-click selects without toggling (REQ-a-cell-index-is-a-pure-function-of-step), so the red cell stays LIT —
+    // Right-click selects without toggling (step-grid-editing.md REQ-hold-to-edit-selects-without-toggling), so the red cell stays LIT —
     // the case that used to lose the ring. A plain click would switch it off and
     // pass regardless.
     await page.getByTestId('drum-step-0-4').click({ button: 'right' });

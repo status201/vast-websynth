@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 /**
  * The start gate (audio-lifecycle.md REQ-nothing-is-audible-before-the-first-start/REQ-the-gesture-is-required-only-when-required/REQ-post-gesture-work-is-deferred).

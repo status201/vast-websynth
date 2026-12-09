@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { gotoAndStart, busGet } from './helpers';
 
 // The Song tab's per-lane DJ mixer: mute / solo / volume for the sequencer,

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { gotoAndStart, busSet } from './helpers';
 
 // machine-status.md — the Song tab's clickable lane titles and the tab bar's

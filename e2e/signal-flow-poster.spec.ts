@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ARIAL, auditPoster } from '../scripts/diagram/signal-flow/audit.mjs';
 
 /**

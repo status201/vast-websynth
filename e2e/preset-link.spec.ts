@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { gotoAndStart, startAudio, busGet, busSet } from './helpers';
 

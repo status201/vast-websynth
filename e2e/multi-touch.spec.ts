@@ -1,4 +1,4 @@
-import { test, expect, type Page, type CDPSession } from '@playwright/test';
+import { test, expect, type Page, type CDPSession } from './fixtures';
 import { gotoAndStart } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

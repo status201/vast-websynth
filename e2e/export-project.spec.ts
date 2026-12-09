@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { gotoAndStart, makeWavBuffer, slotName, slotLoaded } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

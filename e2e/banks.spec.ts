@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart } from './helpers';
+import { test, expect, type Page } from './fixtures';
+import { gotoAndStart, busSet } from './helpers';
 import { MIN_BANK_COUNT, MAX_BANK_COUNT } from '../src/state/patterns';
 
 /**
@@ -51,6 +51,9 @@ test.describe('sequencer banks', () => {
     // (B holds for three bars so the manual-click step below can't race the
     // chain wrapping back to A).
     await page.evaluate(() => (window as any).__synth.engine.arrangement.setSeqChain([0, 1, 1, 1], true));
+    // A 1 s bar: the wait below is one bar of real time, and B's three bars
+    // still leave the manual click seconds of room.
+    await busSet(page, 'transport.bpm', 240);
     await page.getByTestId('transport-play').click();
 
     // After a bar the play bank advances to B — the edit bank follows.
