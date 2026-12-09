@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { citationsIn, staleNamesIn, hasReq, EXTERNAL_NAMES } from '../../scripts/lib/spec-xref.mjs';
+import { citationsIn, staleNamesIn, hasReq, listsName, EXTERNAL_NAMES } from '../../scripts/lib/spec-xref.mjs';
 
 /**
  * The cross-reference half of `spec-lint` (specs/README.md → "Enforcement &
@@ -202,5 +202,25 @@ describe('staleNamesIn', () => {
   it('accepts the short, reasoned list of platform names the code deliberately avoids', () => {
     expect(EXTERNAL_NAMES.has('shadowColor')).toBe(true);
     expect(stale('draws with no `shadowBlur`/`shadowColor`; `setPositionState` is unset')).toEqual([]);
+  });
+});
+
+describe('listsName', () => {
+  const map = [
+    'features/',
+    '    vu-meter.md        ·  the level meter',
+    '    motion-sequencer.md ·  motion lanes',
+    '| [005](adr-005-cutoff-in-semitones.md) | Cutoff in semitones | accepted |',
+  ].join('\n');
+
+  it('does not count a name as listed because a longer name ends with it (regression)', () => {
+    expect(listsName(map, 'meter.md')).toBe(false);
+    expect(listsName(map, 'sequencer.md')).toBe(false);
+  });
+
+  it('finds a name listed on its own, in a map row or a markdown link', () => {
+    expect(listsName(map, 'vu-meter.md')).toBe(true);
+    expect(listsName(map, 'motion-sequencer.md')).toBe(true);
+    expect(listsName(map, 'adr-005-cutoff-in-semitones.md')).toBe(true);
   });
 });

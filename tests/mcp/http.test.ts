@@ -180,6 +180,27 @@ describe('MCP over HTTP — malformed requests (REQ-the-http-transport-is-statel
     expect(await res.json()).toEqual({ ok: true, version: '9.9.9' });
   });
 
+  it('answers a request target that is no URL, and stays up (REQ-the-request-path-is-not-matched, regression)', async () => {
+    // `//` is what the production proxy makes of `POST /mcp/`; `new URL()`
+    // throws on it, and a throw inside the listener ended the process. Sent raw
+    // through node:http, because fetch would normalise the target first.
+    const { server } = await serve();
+    const { port } = server.address() as AddressInfo;
+    const body = JSON.stringify(rpc(12, 'tools/list'));
+    const rawPost = (path: string) => new Promise<number | string>((resolve) => {
+      const req = httpRequest(
+        { port, host: '127.0.0.1', method: 'POST', path, headers: { 'content-type': 'application/json' } },
+        (res) => { res.resume(); res.on('end', () => resolve(res.statusCode!)); },
+      );
+      req.on('error', (e: NodeJS.ErrnoException) => resolve(e.code ?? e.message));
+      req.end(body);
+    });
+
+    expect(await rawPost('//')).toBe(200);
+    expect(await rawPost('//[')).toBe(200);
+    expect(await rawPost('/mcp')).toBe(200);
+  });
+
   it('marks every response no-store, so nothing caches the API (REQ-no-sse-every-response-is-one-json-body)', async () => {
     const { base } = await serve();
     const res = await post(base, rpc(7, 'tools/list'));

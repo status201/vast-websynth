@@ -81,7 +81,9 @@ question of which tools a stranger may call.
   `stderr` — including anything Vite would print during the self-build, which
   cannot reach the protocol stream at all: the build child's `stdout` *and*
   `stderr` are both piped into the server's `stderr` (`logLevel: 'silent'` and
-  the process-wide `console` redirect remain as belt-and-braces). This is the
+  the process-wide `console` redirect remain as belt-and-braces). When stdin
+  closes, every request already read is still answered, and the server exits
+  only once `stdout` has drained. This is the
   profile `.mcp.json` registers (REQ-mcp-json-registers-the-server) and it keeps
   **all twelve** tools.
 
@@ -268,7 +270,10 @@ question of which tools a stranger may call.
   path accepts the `POST` (`/healthz` excepted), because the same process is
   reached at `/mcp` behind the production proxy, at `/` on the origin server,
   and at whatever a developer types locally. Hard-matching `/mcp` would make the
-  deployment topology a code constant.
+  deployment topology a code constant. Nor is the path parsed as a URL: it is
+  only compared, as text before any `?`, with `/healthz`, so a request target
+  that is no valid URL path (`//`, which the proxy makes of `/mcp/`) is
+  answered like any other and can never throw out of the listener.
 
 - **REQ-the-remote-profile-is-read-only** — (v8) **The remote profile is
   read-only, and named.** `makeTools(core, {allowWrites})` defaults
@@ -531,6 +536,12 @@ Scenario: GET offers no stream, so nothing can cache it (v8, REQ-no-sse-every-re
   Then it answers 405 with Allow: POST
   And the service worker's strategyFor classifies that path as passthrough
 # pinned by: tests/mcp/http.test.ts, tests/pwa/sw.test.ts
+
+Scenario: A request target that is no URL cannot take the server down (REQ-the-request-path-is-not-matched, regression)
+  When a POST arrives for the target "//" (or "//[")
+  Then it is answered like a POST to any other path
+  And the server still answers the next request
+# pinned by: tests/mcp/http.test.ts
 
 Scenario: Self-build keeps stdout protocol-pure
   Given a checkout with no scripts/mcp/dist bundle

@@ -138,7 +138,9 @@ export async function startServer(kind, port) {
     } catch { /* not up yet */ }
     await new Promise((r) => setTimeout(r, 500));
   }
-  child.kill();
+  // Not child.kill(): that reaches only the npx wrapper, and marks the child
+  // killed so the exit reaper skips the tree-kill and vite lives on.
+  stopServer(child);
   throw new Error(`vite ${kind} did not answer on ${url}:\n${log}`);
 }
 

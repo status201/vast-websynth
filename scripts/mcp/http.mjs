@@ -234,11 +234,13 @@ export function createRequestListener({
 
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
     const cors = corsHeaders(origin);
-    // Path is parsed but NOT matched for the MCP verb (REQ-the-request-path-is-not-matched): the same
+    // The path is NOT matched for the MCP verb (REQ-the-request-path-is-not-matched): the same
     // process answers at /mcp behind the production proxy, at / on the origin
     // server, and at whatever a developer types locally. Hard-matching /mcp
-    // would make the deployment topology a code constant.
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    // would make the deployment topology a code constant. Nor is it parsed:
+    // `new URL()` throws on a target like `//` (what the proxy makes of
+    // `/mcp/`), and a throw here escapes the listener and ends the process.
+    const pathname = String(req.url ?? '/').split('?')[0];
 
     if (!originAllowed(origin, origins)) {
       send(res, 403, { error: 'Origin not allowed' });
@@ -250,7 +252,7 @@ export function createRequestListener({
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/healthz') {
+    if (req.method === 'GET' && pathname === '/healthz') {
       send(res, 200, { ok: true, version }, cors);
       return;
     }

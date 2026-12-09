@@ -47,6 +47,8 @@ async function main() {
 
   const send = (obj) => process.stdout.write(JSON.stringify(obj) + '\n');
 
+  /** Replies still being worked on. */
+  const pending = new Set();
   const rl = createInterface({ input: process.stdin, terminal: false });
   rl.on('line', (line) => {
     const trimmed = line.trim();
@@ -58,11 +60,18 @@ async function main() {
       send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
       return;
     }
-    void dispatch(msg).then((res) => {
+    const reply = dispatch(msg).then((res) => {
       if (res) send(res);
     });
+    pending.add(reply);
+    void reply.finally(() => pending.delete(reply));
   });
-  rl.on('close', () => process.exit(0));
+  // A client may write its last request and close stdin at once: answer what
+  // is still in flight, and let stdout drain (pipe writes are asynchronous on
+  // Windows), before exiting.
+  rl.on('close', () => {
+    void Promise.allSettled([...pending]).then(() => process.stdout.write('', () => process.exit(0)));
+  });
 
   log(`ready (stdio, v${version})`);
 }

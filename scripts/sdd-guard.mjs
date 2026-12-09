@@ -19,7 +19,7 @@
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { git, readStdin, parseJson } from './lib/cli.mjs';
+import { git, porcelainPaths, readStdin, parseJson } from './lib/cli.mjs';
 
 const mode = process.argv[2] ?? '';
 
@@ -86,18 +86,10 @@ function markerPresent({ ci = false } = {}) {
 
 /** Production files changed in the working tree (staged + unstaged + untracked). */
 function changedProductionWorkingTree() {
-  const out = git(['status', '--porcelain'], ROOT);
-  if (!out) return [];
-  const files = [];
-  for (const line of out.split('\n')) {
-    if (!line.trim()) continue;
-    let p = line.slice(3); // strip the XY status + space
-    const arrow = p.indexOf(' -> '); // renames: "old -> new"
-    if (arrow >= 0) p = p.slice(arrow + 4);
-    p = p.replace(/^"|"$/g, '');
-    if (isProductionPath(p)) files.push(p);
-  }
-  return files;
+  // Untrimmed: a trim ate the first line's leading status space, which shifted
+  // its path by one character and let that file through unseen.
+  const out = git(['status', '--porcelain', '-z'], ROOT, { trim: false });
+  return porcelainPaths(out).filter(isProductionPath);
 }
 
 /** Production files changed on this branch vs base (for CI). */

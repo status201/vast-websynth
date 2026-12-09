@@ -20,6 +20,16 @@ export const EXTERNAL_NAMES = new Set([
 ]);
 
 /**
+ * Does an index (the folder map, the ADR table) list this file name as a name
+ * of its own? Not a substring: `meter.md` must not count as listed because
+ * `vu-meter.md` is.
+ */
+export function listsName(index, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\w.-])${escaped}(?![\\w.-])`).test(index);
+}
+
+/**
  * The id is declared in the spec — or it is a lettered part (`23a`) of a declared
  * legacy numeric id. That leniency is numeric-only: a slug ends in a letter too, so
  * applying it there would answer `REQ-reset-auto-start` by looking for a

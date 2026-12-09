@@ -234,6 +234,8 @@ SDD is enforced by `scripts/sdd-guard.mjs`, wired as Claude Code hooks
 
 - **PreToolUse** blocks an `Edit`/`Write` to production code when no spec changed.
 - **Stop** blocks finishing a turn whose diff changed production code without specs.
+  Every working-tree change counts: staged, unstaged, untracked, and both sides
+  of a rename (`tests/scripts/sdd-guard.test.ts`).
 - **CI** fails a PR with the same rule (also catches non-Claude agents + direct
   commits).
 

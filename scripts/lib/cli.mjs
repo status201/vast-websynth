@@ -15,13 +15,36 @@ export const flag = (name, def = null) => {
 /** Every value of a repeatable `--name`, in order. */
 export const flags = (name) => argv.reduce((acc, a, i) => (a === `--${name}` ? [...acc, argv[i + 1]] : acc), []);
 
-/** Run git and return its trimmed stdout — or '' on any failure, so a hook fails open. */
-export function git(args, cwd) {
+/**
+ * Run git and return its stdout — or '' on any failure, so a hook fails open.
+ * Trimmed unless `trim: false`: porcelain output must stay raw, because its
+ * first column can be a space (` M src/x.ts`) and trimming shifts the path.
+ */
+export function git(args, cwd, { trim = true } = {}) {
   try {
-    return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    const out = execFileSync('git', args, { cwd, encoding: 'utf8' });
+    return trim ? out.trim() : out;
   } catch {
     return '';
   }
+}
+
+/**
+ * Every path in `git status --porcelain -z` output: staged, unstaged and
+ * untracked, and both sides of a rename or copy (the old path is a record of
+ * its own after the new one). `-z` also means no quoting to undo.
+ */
+export function porcelainPaths(z) {
+  const recs = z.split('\0');
+  const paths = [];
+  for (let i = 0; i < recs.length; i++) {
+    const rec = recs[i];
+    if (rec.length < 4) continue;
+    const xy = rec.slice(0, 2);
+    paths.push(rec.slice(3));
+    if (/[RC]/.test(xy) && recs[i + 1]) paths.push(recs[++i]);
+  }
+  return paths;
 }
 
 /** All of stdin as one UTF-8 string. */

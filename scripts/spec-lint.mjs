@@ -38,7 +38,7 @@
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { citationsIn, hasReq, staleNamesIn } from './lib/spec-xref.mjs';
+import { citationsIn, hasReq, listsName, staleNamesIn } from './lib/spec-xref.mjs';
 import { globToRegExp } from './lib/glob.mjs';
 import { git, readStdin, parseJson } from './lib/cli.mjs';
 import { checkSpecReqs, declaredReqs, duplicateSlugs } from './lib/spec-reqs.mjs';
@@ -403,7 +403,7 @@ function lint(failExit) {
   } else {
     for (const f of allMd) {
       if (path.basename(f) === 'README.md') continue; // the index files themselves
-      if (!map.includes(path.basename(f))) errors.push(`${rel(f)}: not listed in the specs/README.md folder map`);
+      if (!listsName(map, path.basename(f))) errors.push(`${rel(f)}: not listed in the specs/README.md folder map`);
     }
   }
 
@@ -413,7 +413,7 @@ function lint(failExit) {
     errors.push('specs/decisions/README.md: ADR index is missing');
   } else {
     for (const f of allMd) {
-      if (ADR_FILE.test(path.basename(f)) && !adrIndex.includes(path.basename(f))) {
+      if (ADR_FILE.test(path.basename(f)) && !listsName(adrIndex, path.basename(f))) {
         errors.push(`${rel(f)}: not listed in the specs/decisions/README.md index`);
       }
     }

@@ -164,6 +164,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The public MCP server no longer crashes on a malformed path.** A request
+  whose path is no valid URL (`//`, which the proxy makes of `POST /mcp/`)
+  ended the server process; it is now answered like any other path. The local
+  stdio server also answers every request already sent when its input closes.
+  For maintainers: the SDD Stop hook now sees every changed file (it missed the
+  first one listed), spec-lint's index checks match whole file names, a release
+  can promote a prerelease (`2.25.0-rc.1` → `2.25.0`), and a failed bench or
+  `cascade:fingerprint` start no longer leaves a page or vite running.
+
 - **Format and mode switches answer a tap while you hold a chord.** The WAV / MP3
   switches (Song panel, Export, Record), MIDI clock Off / Master / Slave, the
   performance mode, the motion lane's X / Y view and the preset manager's Bank

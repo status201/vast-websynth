@@ -290,6 +290,9 @@ try {
   }
 
   const download = page.waitForEvent('download', { timeout: 180_000 });
+  // Awaited only at the end. If a step before that throws, closing the browser
+  // rejects this waiter, and unhandled, that rejection would hide the real error.
+  download.catch(() => {});
 
   if (opts.demo || opts.project) {
     // One full pass of the longest enabled chain, then auto-stop — deterministic

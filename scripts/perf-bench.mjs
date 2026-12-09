@@ -135,9 +135,11 @@ const SCENARIOS = [
   { name: '8 voices + every synth FX', notes: CHORD8, params: Object.fromEntries(ALL_SYNTH_FX.map((id) => [id, 1])) },
   { name: '8 voices POLY + sync + FM + ring', notes: CHORD8,
     params: { 'filter.model': 1, 'osc2.sync': 1, 'osc1.fm': 2, 'osc1.ring': 0.5, 'osc2.level': 0.5 } },
-  { name: 'zip demo playing', demo: firstDemo('.zip'), play: true },
-  { name: 'json demo playing', demo: firstDemo('.json'), play: true },
-  { name: 'motion demo playing', demo: firstMotionDemo(), play: true },
+  // Demos are looked up when the scenario runs, so a missing one fails only
+  // its own scenario, never an unrelated `--only idle`.
+  { name: 'zip demo playing', demo: () => firstDemo('.zip'), play: true },
+  { name: 'json demo playing', demo: () => firstDemo('.json'), play: true },
+  { name: 'motion demo playing', demo: firstMotionDemo, play: true },
   { name: 'weak tier idle', tier: 'weak', notes: [] },
   // Crosses the 1630/1320/1280/1140/1030 px breakpoints every 250 ms: the cost of re-matching them
   // (ui-scale.md REQ-breakpoints-follow-the-effective-width) shows here, if anywhere.
@@ -180,14 +182,26 @@ function printNodes(events, blockCount) {
 
 async function runOnce(browser, sc) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  // Closed on every path: a rep that throws must not leave its page playing
+  // into the reps after it, which would then measure two pages' load.
+  try {
+    return await measure(context, sc);
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+async function measure(context, sc) {
   const page = await context.newPage();
   await bootApp(page, url, { tier: sc.tier ?? 'medium', storage });
   if (sc.demo) {
+    const demo = sc.demo();
+    if (!demo) throw new Error(`no demo for "${sc.name}" in the demo index`);
     await page.getByTestId('tab-song').click();
-    const btn = page.getByTestId(`song-demo-${sc.demo}`);
+    const btn = page.getByTestId(`song-demo-${demo}`);
     if (!(await btn.isVisible())) await page.getByTestId('song-demo-more').click();
     await btn.click();
-    await page.locator(`[data-testid="demo-loaded-info"][aria-label="About ${sc.demo}"]`).waitFor({ state: 'attached', timeout: 30_000 });
+    await page.locator(`[data-testid="demo-loaded-info"][aria-label="About ${demo}"]`).waitFor({ state: 'attached', timeout: 30_000 });
     await page.waitForTimeout(2000); // a zip decodes its clips after the song applies
   }
   const sr = await page.evaluate(({ params, notes, play }) => {
@@ -222,7 +236,6 @@ async function runOnce(browser, sc) {
   await cdp.send('Tracing.end');
   await done;
   const m1 = await metrics();
-  await context.close();
 
   const wall = m1.Timestamp - m0.Timestamp;
   const req = events.filter((e) => e.name === 'AudioDestination::RequestRender' && e.ph === 'X').sort((a, b) => a.ts - b.ts);

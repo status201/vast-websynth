@@ -103,12 +103,13 @@ ${c.bold('VAST G1-J8 — release helper')}
 // ---------------------------------------------------------------------------
 // Semver helpers
 // ---------------------------------------------------------------------------
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/;
+const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
+/** [major, minor, patch, prerelease] — prerelease is null on a plain version. */
 function parseVersion(v) {
   const m = SEMVER_RE.exec(v);
   if (!m) return null;
-  return [Number(m[1]), Number(m[2]), Number(m[3])];
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] ?? null];
 }
 
 /** Escape a string for safe use inside a RegExp pattern. */
@@ -116,19 +117,27 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** -1 if a<b, 0 if equal core, 1 if a>b. */
+/**
+ * -1 if a<b, 0 if equal, 1 if a>b. On an equal core a prerelease sorts below
+ * the plain version (2.23.0-rc.1 < 2.23.0), so a prerelease can be promoted.
+ */
 function cmpVersion(a, b) {
   for (let i = 0; i < 3; i++) {
     if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
   }
-  return 0;
+  const [pa, pb] = [a[3], b[3]];
+  if (pa === pb) return 0;
+  if (pa === null) return 1;
+  if (pb === null) return -1;
+  return Math.sign(pa.localeCompare(pb, 'en', { numeric: true }));
 }
 
+/** The next version of `kind`. From a prerelease that is its own release first, as npm does. */
 function bumpVersion(core, kind) {
-  const [maj, min, pat] = core;
-  if (kind === 'major') return `${maj + 1}.0.0`;
-  if (kind === 'minor') return `${maj}.${min + 1}.0`;
-  if (kind === 'patch') return `${maj}.${min}.${pat + 1}`;
+  const [maj, min, pat, pre] = core;
+  if (kind === 'major') return pre && min === 0 && pat === 0 ? `${maj}.0.0` : `${maj + 1}.0.0`;
+  if (kind === 'minor') return pre && pat === 0 ? `${maj}.${min}.0` : `${maj}.${min + 1}.0`;
+  if (kind === 'patch') return pre ? `${maj}.${min}.${pat}` : `${maj}.${min}.${pat + 1}`;
   return null;
 }
 
@@ -278,18 +287,15 @@ function renderNotes(bodyLines) {
 // Build + zip the dist/ folder
 // ---------------------------------------------------------------------------
 
-/** Run the production build (`npm run build`), inheriting stdio. */
-function runBuild() {
+/** Run the production build (`npm run build`), inheriting stdio. `undo` says how to back out the files already written. */
+function runBuild(undo) {
   // shell:true so Windows resolves npm → npm.cmd (Node refuses to spawn .cmd
   // directly since 18.20/20.12); the shell also finds `npm` on POSIX. Args are
   // static, so there's no injection surface.
   const res = spawnSync('npm', ['run', 'build'], { stdio: 'inherit', cwd: ROOT_DIR, shell: true });
   if (res.error) die(`Failed to run "npm run build": ${res.error.message}`);
   if (res.status !== 0) {
-    die(
-      `Build failed (exit ${res.status}). package.json/CHANGELOG.md were already ` +
-        `bumped — run "git checkout -- package.json CHANGELOG.md" before retrying.`,
-    );
+    die(`Build failed (exit ${res.status}). ${undo}`);
   }
 }
 
@@ -451,8 +457,12 @@ async function main() {
 
   // The signal-flow posters print the version (signal-flow-map.md): redraw them
   // from the bumped package.json now, before the build bundles them into the map.
+  // Every file written so far, for the advice when a later step fails.
+  const undo = `The release files were already written — run ` +
+    `"git checkout -- package.json${lockBumped ? ' package-lock.json' : ''} CHANGELOG.md ` +
+    `docs/signal-flow-light.svg docs/signal-flow-dark.svg" and delete ${notesName} before retrying.`;
   const diagram = spawnSync(process.execPath, [fileURLToPath(new URL('scripts/diagram/signal-flow.mjs', root))], { cwd: ROOT_DIR, encoding: 'utf8' });
-  if (diagram.status !== 0) die(`Failed to redraw the signal-flow posters:\n${diagram.stderr || diagram.error?.message}`);
+  if (diagram.status !== 0) die(`Failed to redraw the signal-flow posters:\n${diagram.stderr || diagram.error?.message}\n${undo}`);
 
   heading('Files written');
   ok('package.json');
@@ -467,7 +477,7 @@ async function main() {
     note(`--skip-build: not building. ${zipName} and ${mcpZipName} must already exist for the gh command below.`);
   } else {
     heading('Building app (npm run build)');
-    runBuild();
+    runBuild(undo);
 
     const zip = zipDir(DIST_DIR, 'dist');
     writeFileSync(ZIP_PATH, zip);

@@ -208,3 +208,19 @@ describe('websynth MCP server over stdio', () => {
     expect((await parseErr).error.code).toBe(-32700);
   }, 30_000);
 });
+
+// Last, because it closes the server's stdin. A client may write its final
+// request and close stdin at once; the reply must still arrive. Every tool is
+// synchronous today, so this pins the contract rather than reproducing a race:
+// the exit waits for replies in flight and for stdout to drain, which matters
+// once a tool awaits real I/O or stdout is an asynchronous pipe (macOS).
+describe('closing stdin (REQ-stdio-is-newline-delimited-json-rpc)', () => {
+  it('answers a request that was in flight, then exits cleanly', async () => {
+    const exited = new Promise<number | null>((resolve) => child.once('exit', (code) => resolve(code)));
+    const reply = request('tools/call', { name: 'get_params', arguments: {} });
+    child.stdin.end();
+    const res = await reply;
+    expect(res.result.isError).toBeFalsy();
+    expect(await exited).toBe(0);
+  }, 30_000);
+});
