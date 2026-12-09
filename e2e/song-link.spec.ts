@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { gotoAndStart, startAudio, busGet, busSet, sessionDisplay } from './helpers';
 import { MIN_BANK_COUNT, MAX_BANK_COUNT } from '../src/state/patterns';
@@ -178,7 +178,7 @@ test.describe('song share links', () => {
     await page.getByRole('button', { name: 'Cancel' }).click();
 
     expect(requested).toBe(0);
-    // The hash survives so the user can inspect or retry it (REQ-legacy-step-cells-still-sound-right).
+    // The hash survives so the user can inspect or retry it (song-share-link.md REQ-hash-clears-only-on-success).
     expect(await page.evaluate(() => window.location.hash)).toBe(hash);
   });
 

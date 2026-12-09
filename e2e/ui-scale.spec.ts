@@ -1,7 +1,7 @@
 // UI scale: the Settings slider zooms the whole app, a reload restores it before
 // first paint, and positioned things still land where they belong
 // (specs/features/ui-scale.md).
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { gotoAndStart } from './helpers';
 
 const SHIPPED = 'width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no';

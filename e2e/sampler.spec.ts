@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, startAudio, makeWavBuffer, busGet, busSet, loadAnyway } from './helpers';
+import { test, expect, type Page } from './fixtures';
+import { gotoAndStart, startAudio, makeWavBuffer, busGet, busSet, loadAnyway, clipPersisted } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const slotLoaded = (page: Page, slot: number): Promise<boolean> =>
@@ -45,18 +45,11 @@ test.describe('sampler', () => {
     });
     await expect(page.getByTestId('sampler-name-0')).toHaveText('beep.wav');
 
-    // The session autosave (1.5 s) carries the NAME; the clip store (0.8 s)
-    // carries the audio. Both must have landed before the reload.
-    await expect
-      .poll(
-        () =>
-          // Per-tab key since v8 (session-autosave.md REQ-each-tab-autosaves-to-its-own-key) — scan, don't name.
-          page.evaluate(
-            () => Object.keys(localStorage).find((k) => k.startsWith('websynth.session.')) ?? null,
-          ),
-        { timeout: 5000 },
-      )
-      .not.toBeNull();
+    // The session autosave carries the NAME, the clip store the audio, and
+    // only the session is flushed on pagehide — so wait for the clip itself
+    // under this tab's session (session-autosave.md
+    // REQ-each-tab-autosaves-to-its-own-key), not merely for some session key.
+    await clipPersisted(page, 0);
 
     // Same context ⇒ localStorage and IndexedDB both survive.
     await page.reload();

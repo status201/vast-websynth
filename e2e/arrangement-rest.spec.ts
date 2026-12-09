@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { gotoAndStart } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

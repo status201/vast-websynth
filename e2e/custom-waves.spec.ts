@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { gotoAndStart } from './helpers';
 
 /** specs/features/custom-waves.md — picking a wave family from the OSC title. */

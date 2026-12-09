@@ -8,6 +8,15 @@ This file holds only what is specific to running them here.
 E2E lives in `e2e/` (outside `src/`, so `tsc` ignores it), config in
 `playwright.config.ts`. It drives the **dev server** in headless Chromium.
 
+**Import `test`/`expect` from `./fixtures`, not `@playwright/test`.** That `test`
+fails any test that leaves an uncaught page error behind; an expected one is
+allowed per spec with `test.use({ allowedPageErrors: [/…/] })`. The rule is the
+recipe's, and `tests/e2e-fixtures-import.test.ts` enforces it.
+
+**CI runs the suite in two shards** (`--shard=N/2`), so a spec must not assume
+another file ran before it in the same worker — which `fullyParallel` already
+rules out locally.
+
 **Getting past the start gate: always `await startAudio(page)`** (or
 `gotoAndStart`, which calls it). Never click "Tap to start" directly. The modal
 is shown only where the browser demands a gesture (`audio-lifecycle.md` REQ-the-gesture-is-required-only-when-required),

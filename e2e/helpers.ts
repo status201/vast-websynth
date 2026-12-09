@@ -115,6 +115,40 @@ export const slotLoaded = (page: Page, slot: number): Promise<boolean> =>
 export const slotDuration = (page: Page, slot: number): Promise<number | null> =>
   page.evaluate((s) => (window as any).__synth.engine.sampler.buffers[s]?.duration ?? null, slot);
 
+/** This tab's session key, as session-autosave.ts names it. */
+export const ownSession = (page: Page): Promise<string> =>
+  page.evaluate(() => `websynth.session.${sessionStorage.getItem('websynth.session.tab')}`);
+
+/** Every [session, slot] key in the clip store, read through a second connection. */
+export const clipKeys = (page: Page): Promise<[string, number][]> =>
+  page.evaluate(() => new Promise<[string, number][]>((resolve, reject) => {
+    const r = indexedDB.open('websynth');
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains('sessionClips')) { db.close(); resolve([]); return; }
+      const all = db.transaction('sessionClips').objectStore('sessionClips').getAllKeys();
+      all.onsuccess = () => { db.close(); resolve(all.result as unknown as [string, number][]); };
+      all.onerror = () => { db.close(); reject(all.error); };
+    };
+  }));
+
+/**
+ * Wait until a reload would bring a sampler slot back: this tab's session is
+ * stored AND the slot's clip is in IndexedDB under it. Both are needed — the
+ * session (debounced 1.5 s) carries the name, the clip store the audio — and
+ * only the session is flushed on `pagehide`, so a reload before the clip lands
+ * restores a name with no sound. Returns the session key.
+ */
+export async function clipPersisted(page: Page, slot = 0): Promise<string> {
+  const session = await ownSession(page);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) !== null, session), { timeout: 5000 })
+    .toBe(true);
+  await expect.poll(async () => (await clipKeys(page)).some(([s, sl]) => s === session && sl === slot), { timeout: 5000 })
+    .toBe(true);
+  return session;
+}
+
 /** Pick a Dropdown option by its `dropdown-option` bridge class, not by accessible
  *  name — the toggle and the option carry the same one (dropdown.md REQ-an-option-carries-the-bridge-class). */
 export async function pickOption(page: Page, testId: string, label: RegExp): Promise<void> {

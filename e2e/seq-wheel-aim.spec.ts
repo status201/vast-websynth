@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { gotoAndStart } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -25,11 +25,21 @@ const allNotes = (page: Page): Promise<number[][]> =>
 const scrollTop = (page: Page): Promise<number> =>
   page.evaluate(() => Math.max(document.body.scrollTop, document.documentElement.scrollTop, window.scrollY));
 
-/** The testid of the seq step under a viewport point, or null. */
-const stepAt = (page: Page, x: number, y: number): Promise<string | null> =>
+/**
+ * Where the grid is relative to a viewport point, in one round trip: the testid
+ * of the step cell under it (or null), and whether every cell is now above it —
+ * the grid has passed by entirely. Cells only: `seq-step-input` shares the
+ * testid prefix but is the Step Input button, not a step.
+ */
+const gridAt = (page: Page, x: number, y: number): Promise<{ over: string | null; passed: boolean }> =>
   page.evaluate(([px, py]) => {
-    const el = document.elementFromPoint(px!, py!)?.closest('[data-testid^="seq-step-"]');
-    return el ? (el as HTMLElement).dataset.testid ?? null : null;
+    const CELL = /^seq-step-(?:\d+-)?\d+$/;
+    const hit = document.elementFromPoint(px!, py!)?.closest<HTMLElement>('[data-testid^="seq-step-"]');
+    const over = hit && CELL.test(hit.dataset.testid ?? '') ? hit.dataset.testid! : null;
+    const cells = [...document.querySelectorAll<HTMLElement>('[data-testid^="seq-step-"]')]
+      .filter((el) => CELL.test(el.dataset.testid ?? '') && el.getClientRects().length > 0);
+    const passed = cells.length > 0 && cells.every((el) => el.getBoundingClientRect().bottom < py!);
+    return { over, passed };
   }, [x, y]);
 
 test('a page scroll passes over the step grid; aim, then wheel edits', async ({ page }) => {
@@ -48,12 +58,15 @@ test('a page scroll passes over the step grid; aim, then wheel edits', async ({ 
   // Scroll the page down under the resting pointer in small notches (a step is
   // 32 px tall, so none is skipped), counting the notches that arrive with a
   // step under the pointer and still scroll the page — the bug stopped those.
+  // Stop once the whole grid has gone by: the page below it has no steps left
+  // to catch a wheel, so scrolling on to the bottom proved nothing more.
   const max = await page.evaluate(() => document.body.scrollHeight - document.body.clientHeight);
   let crossed = 0;
   for (let i = 0; i < 120; i++) {
     const top = await scrollTop(page);
     if (top >= max - 1) break;
-    const over = await stepAt(page, x, y);
+    const { over, passed } = await gridAt(page, x, y);
+    if (passed) break;
     await page.mouse.wheel(0, 16);
     await expect.poll(() => scrollTop(page), {
       timeout: 2000,

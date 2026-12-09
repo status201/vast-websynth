@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { gotoAndStart, busSet } from './helpers';
 import { SYNC_LABELS } from '../src/utils/tempo';
 

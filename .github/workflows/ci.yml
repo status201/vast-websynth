@@ -59,8 +59,17 @@ jobs:
       - run: npm run build
       - run: npm run check:bundle
 
+  # Split across two runners: e2e is the slowest job by far (4.7–7.6 min in one
+  # piece against ~2 min for unit), and two halves finish in about the time the
+  # unit job does. Playwright balances the halves by test, not by file
+  # (fullyParallel). fail-fast is off so one red half never hides the other's
+  # results.
   e2e:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -69,10 +78,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7

@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, startAudio, playing, setSeqChain, recordTicks, ticks } from './helpers';
+import { test, expect, type Page } from './fixtures';
+import { gotoAndStart, startAudio, busSet, playing, setSeqChain, recordTicks, ticks } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const clockStep = (page: Page): Promise<number> =>
@@ -75,6 +75,7 @@ test.describe('TRANSPORT window', () => {
   test('Pause resumes where playback was; the header Stop still returns to the cue', async ({ page }) => {
     await gotoAndStart(page);
     await setSeqChain(page, [0, 0, 1, 0]); // four bars
+    await busSet(page, 'transport.bpm', 240); // a 16th every 62.5 ms: past bar 2 in ~1.3 s
     await page.getByTestId('tab-song').click();
     const toggle = page.getByTestId('transport-toggle');
 

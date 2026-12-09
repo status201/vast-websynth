@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { gotoAndStart, makeWavBuffer, slotDuration, slotName, barSeconds, pickOption } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

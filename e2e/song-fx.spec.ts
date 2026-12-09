@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { gotoAndStart, busGet, dragKnobUp } from './helpers';
 
 /**
@@ -11,7 +11,7 @@ import { gotoAndStart, busGet, dragKnobUp } from './helpers';
  * The DJ filter is a SERIES lowpass -> highpass pair whose types never change
  * (performance.md REQ-the-dj-filter-is-a-series-pair), so the observable is which side has moved off rest,
  * not a `.type` string. The sweep rides `detune` in cents and each side's
- * `frequency` is a fixed reference that is never written (REQ-the-strip-rebuilds-only-on-selection), so rest is
+ * `frequency` is a fixed reference that is never written (performance.md REQ-the-dj-sweep-rides-detune), so rest is
  * 0 cents on both — negative is the lowpass working, positive the highpass.
  */
 

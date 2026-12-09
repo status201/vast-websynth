@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { gotoAndStart, startAudio, makeWavBuffer } from './helpers';
+import { test, expect, type Page } from './fixtures';
+import { gotoAndStart, startAudio, makeWavBuffer, clipKeys, clipPersisted } from './helpers';
 
 /*
  * sample-persistence.md v3 — sampler clips belong to a session, in a real
@@ -13,24 +13,6 @@ import { gotoAndStart, startAudio, makeWavBuffer } from './helpers';
 const slotSeconds = (page: Page, slot: number): Promise<number | null> =>
   page.evaluate((s) => (window as any).__synth.engine.sampler.buffers[s]?.duration ?? null, slot);
 
-/** This tab's session key, as session-autosave.ts names it. */
-const ownSession = (page: Page): Promise<string> =>
-  page.evaluate(() => `websynth.session.${sessionStorage.getItem('websynth.session.tab')}`);
-
-/** Every [session, slot] key in the clip store, read through a second connection. */
-const clipKeys = (page: Page): Promise<[string, number][]> =>
-  page.evaluate(() => new Promise<[string, number][]>((resolve, reject) => {
-    const r = indexedDB.open('websynth');
-    r.onerror = () => reject(r.error);
-    r.onsuccess = () => {
-      const db = r.result;
-      if (!db.objectStoreNames.contains('sessionClips')) { db.close(); resolve([]); return; }
-      const all = db.transaction('sessionClips').objectStore('sessionClips').getAllKeys();
-      all.onsuccess = () => { db.close(); resolve(all.result as unknown as [string, number][]); };
-      all.onerror = () => { db.close(); reject(all.error); };
-    };
-  }));
-
 /** Fill slot 0 and wait until both the session and its clip are stored. */
 async function loadAndPersist(page: Page, name: string, seconds: number): Promise<string> {
   await page.getByTestId('tab-sampler').click();
@@ -38,12 +20,7 @@ async function loadAndPersist(page: Page, name: string, seconds: number): Promis
     name, mimeType: 'audio/wav', buffer: makeWavBuffer(seconds),
   });
   await expect(page.getByTestId('sampler-name-0')).toHaveText(name);
-  const session = await ownSession(page);
-  // The session (1.5 s) carries the name; its clip is written once the session exists.
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) !== null, session), { timeout: 5000 }).toBe(true);
-  await expect.poll(async () => (await clipKeys(page)).some(([s, slot]) => s === session && slot === 0), { timeout: 5000 })
-    .toBe(true);
-  return session;
+  return clipPersisted(page, 0);
 }
 
 test.describe('sampler clips per session', () => {
