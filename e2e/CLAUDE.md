@@ -77,6 +77,10 @@ Assert engine state through the dev-only bridge `window.__synth =
   `context.grantPermissions(['microphone'])`, so `getUserMedia` resolves with a
   synthetic stream — and a secure context, which `localhost` satisfies.
 - Shared fixtures (WAV builders etc.) live in `e2e/helpers.ts`.
+- **A worklet's module fetch cannot be routed.** Neither `page.route` nor
+  `context.route` intercepts `audioWorklet.addModule`'s request in Chromium, so a
+  missing worklet is simulated at `addModule` instead —
+  `worklet-sound.spec.ts`'s `recordWorklets(page, fail)`.
 - **A load over edited work asks first.** A demo, Load, Import, paste, link or
   MIDI file opened after the spec changed a knob or a step raises the in-app
   "Replace your unsaved changes?" dialog (`unsaved-changes.md`

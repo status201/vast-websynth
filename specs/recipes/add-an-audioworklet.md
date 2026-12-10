@@ -14,6 +14,7 @@ source:
   - public/worklets/compressor.js        # reference DSP
   - src/audio/compressor/node.ts          # reference wrapper
   - src/audio/engine.ts                   # init() ordering
+  - e2e/worklet-sound.spec.ts             # every DSP worklet heard, with negative controls
 ```
 
 How to add a custom DSP node that runs on the audio thread, following the
@@ -142,9 +143,24 @@ Scenario: The worklet processes audio after init
   When audio runs through the node
   Then it applies its DSP and (optionally) posts meter data on its port
 # pinned by: a worklet DSP unit test (stub globals + import the .js)
+
+Scenario: The worklet is heard in a real browser, and its absence is not
+  Given the app booted in Chromium with the worklet's module recorded
+  When a patch that routes sound through the node plays a held note
+  Then the pre-master output is finite, audible and below full scale, and no processorerror fired
+  And with the module made to fail, the same check fails the way the fallback predicts
+# pinned by: e2e/worklet-sound.spec.ts (filter models, oscillator sync, reverse delay)
 ```
 
 ## Tests & verification
 
 - Unit-test the DSP directly by stubbing the worklet globals and importing the JS
   file — see `tests/audio/compressor-worklet.test.ts`. `npm test`.
+- Hear it in a real browser: add a case to `e2e/worklet-sound.spec.ts`, which
+  records every module load, node built and `processorerror`, and reads the
+  pre-master analyser. The check must tell the worklet apart from whatever plays
+  when it is missing; if a failed load falls back quietly, add the negative
+  control that fails the module and asserts the same check then fails. A missing
+  worklet is simulated at `addModule` (that spec's `recordWorklets(page, fail)`):
+  neither `page.route` nor `context.route` intercepts a worklet's module fetch.
+  `npm run e2e`.
