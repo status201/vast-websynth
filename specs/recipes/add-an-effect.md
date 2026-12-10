@@ -3,7 +3,7 @@
 ```yaml
 id: add-an-effect
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - effects
@@ -99,11 +99,12 @@ has the method; a few dB is fine, a dozen is a defect.
 
 The three insert chains are built as units. Add your effect to the relevant
 factory's `fx` object **and** to its order array (the order array *is* the
-signal order), then bind it in that factory's `bindAll`:
+signal order), then bind it in that factory's `bindAll`. The synth chain today,
+with a new effect placed before the delay:
 
 ```ts
-const fx = { dist: …, wah: …, phaser: …, myFx: new MyFx(ctx), delay: …, reverb: … };
-return makeChain(fx, ['dist', 'wah', 'phaser', 'myFx', 'delay', 'reverb'], (bus) => {
+const fx = { eq: …, dirt: …, wah: …, phaser: …, flanger: …, chorus: …, myFx: new MyFx(ctx), delay: …, reverb: …, duck: … };
+return makeChain(fx, ['eq', 'dirt', 'wah', 'phaser', 'flanger', 'chorus', 'myFx', 'delay', 'reverb', 'duck'], (bus) => {
   …
   fx.myFx.bind(bus, 'fx.myfx');
 });
@@ -141,6 +142,21 @@ Add controls in `panels/fx-rack.ts` (or the drum/sampler panel for a bus variant
 - A panel with more than four knobs keeps the width of four and pages the rest
   ([knob-pager](../features/knob-pager.md) REQ-a-panel-shows-four-knobs-at-a-time), so
   order the knobs by how often they are played: the last page holds the least-played.
+- **Another character of an existing effect is a TYPE, not a new effect.** Dirt and
+  the delay each keep one `<id>.type` param over an append-only table (`DIRT_TYPES`,
+  `DELAY_TYPES`), and each type is one entry in a voicing or core table
+  (`VOICINGS`, `CORES`). A new type is a row appended to the first **and** an entry
+  in the second; the code for any type but the first loads on first use
+  ([dirt-types](../features/dirt-types.md) REQ-the-dirt-type-is-one-append-only-table,
+  [delay-types](../features/delay-types.md) REQ-the-delay-type-is-one-append-only-table).
+- **A shipped param id is never renamed.** Dirt still stores `fx.dist.*`, because
+  those ids are in every saved song, preset, share link and demo
+  ([dirt-types](../features/dirt-types.md) REQ-the-effect-is-called-dirt). Rename
+  the class, the label and the help, never the id.
+- **The master limiter is not an insert.** It sits after the master volume, on
+  every lane at once ([master-limiter](../features/master-limiter.md)
+  REQ-the-limiter-is-the-last-stage); an effect for one lane goes in that lane's
+  chain.
 
 ## Scenarios (BDD)
 

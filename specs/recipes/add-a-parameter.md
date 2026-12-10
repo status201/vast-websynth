@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-parameter
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture
@@ -98,6 +98,28 @@ The component writes on interaction (`bus.set`) and repaints on `bus.subscribe`.
 It auto-mints a `data-testid` (`knob-<paramId>` / `switch-<paramId>` /
 `seg-<paramId>` and `seg-<paramId>-<i>`; a `Switch` takes an override).
 
+The label describes what the control does, never a maker or a product
+([control-labels](../features/control-labels.md) REQ-a-label-describes-never-brands);
+`tests/state/control-labels.test.ts` refuses a brand. The same goes for a
+discrete param's `labels`.
+
+### 3b. (Optional) make it a mod-matrix destination
+
+`sync`, `fm` and `morph 1/2` were all added this way. A destination must be
+something modulation can sum into: an `AudioParam`, not a main-thread write
+([mod-matrix](../features/mod-matrix.md) REQ-destinations-are-summing-params).
+
+- **Append** its name to `MOD_DEST_LABELS` and its index to `MOD_DST`
+  (`src/state/mod-routing.ts`). A route stores the index, so never insert or
+  reorder (REQ-label-arrays-are-append-only). `mod.<n>.dst` keeps its `autoMax`,
+  so a song that automates the destination does not start reaching the new one.
+- Give it a full-scale depth in its own unit in `MOD_DEST_SCALE`
+  (REQ-depth-is-in-the-destinations-unit). If it is one param for the whole bus
+  rather than one per voice, add it to `BUS_WIDE_DESTS`
+  (REQ-per-voice-sources-cannot-drive-bus-destinations).
+- Name the `AudioParam` it drives on a voice in `voiceTargets`
+  (`src/audio/mod-matrix.ts`).
+
 ### 4. Regenerate the catalogue and verify
 
 ```bash
@@ -123,8 +145,22 @@ npm test            # add a registration/behaviour case (see tests/state/params.
 - Discrete params that index a real-value table (ratios, release times) are mapped
   in the Engine, not the registry — see
   [`compressor`](../features/compressor.md) → "Index → real-value mapping".
-- If the param drives an `AudioWorklet`, remember worklets must `loadModule()` before
-  use; wire the node in the async `init()` path, not the constructor.
+- If the param drives an `AudioWorklet`, the node exists only once its module has
+  loaded: build it in the async `init()` path if every patch uses it, or on first
+  use if most never do (oscillator sync, the flanger, the reverse delay). Both
+  shapes are in [add-an-audioworklet](add-an-audioworklet.md).
+- **A rate or a delay time that could follow the tempo** gets a `<prefix>.sync`
+  param defaulting to `0` (free) and a row in `TEMPO_LOCKS`
+  (`src/state/tempo-lock.ts`); the knob then offers the lock by itself
+  ([tempo-lock](../features/tempo-lock.md) REQ-one-table-declares-lockable-params,
+  REQ-sync-defaults-to-free).
+- **A param that switches a sound or modulation source on in a voice** connects
+  that source only while it is in use, through `ModFeed`/`Edges`
+  (`src/audio/edges.ts`). One idle edge into an oscillator's pitch makes Chrome
+  render it about 3x slower
+  ([voice-render-cost](../features/voice-render-cost.md)
+  REQ-an-unused-modulation-source-is-not-connected,
+  REQ-a-silent-source-is-not-rendered).
 
 ## Scenarios (BDD)
 

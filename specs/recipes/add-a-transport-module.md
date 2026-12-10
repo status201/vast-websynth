@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-transport-module
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - architecture
@@ -120,6 +120,13 @@ npm test            # tests/audio/transport/<name>.test.ts (mock ctx + test-cloc
   A module that only counts **bars** reads `barTicks` instead.
 - Read `arrangement.<lane>PlayBank`, not the edit bank (a disabled lane's play bank
   already tracks the edit bank).
+- **A throwing tick listener loses its own tick, not the transport.** The `Clock`
+  isolates each listener and keeps advancing, reporting a caught error once
+  ([untrusted-input](../features/untrusted-input.md)
+  REQ-no-subscriber-can-wedge-the-clock). That is a safety net, not a licence:
+  every value a pattern or a payload can put in front of the module is bounded
+  before the tick reads it
+  ([ADR-015](../decisions/adr-015-untrusted-input-is-bounded.md)).
 
 ## Scenarios (BDD)
 

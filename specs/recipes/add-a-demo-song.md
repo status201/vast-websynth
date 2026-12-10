@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-demo-song
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - song-mode
@@ -50,7 +50,7 @@ format: 'websynth-song'
 version: 1
 name: 'My Demo'              # MUST be unique — it is the registry key AND the label
 params: { ... }             # a ParamBus snapshot (or partial)
-seqBanks:  [ [ ...16 SeqStep ] × 4 ]
+seqBanks:  [ [ ...16 SeqStep ] × 4 ]                 # exactly 4 before v8; 4..16 per machine today
 drumBanks: [ [ [ ...16 DrumCell ] × 8 tracks ] × 4 ]
 seqChain:  { enabled: true, steps: [0,1,2,3] }
 drumChain: { enabled: true, steps: [0,0,0,1] }

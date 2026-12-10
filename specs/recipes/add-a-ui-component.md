@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-ui-component
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - architecture
@@ -114,6 +114,36 @@ REQ-every-colour-is-a-token); a canvas reads its colours from `ui/theme-colors.t
   browser drops the click of a tap made while another finger is down, so a
   click-wired button is dead while the player holds a chord
   ([touch-press](../features/touch-press.md) REQ-a-tap-lands-while-other-fingers-hold).
+- **A wheel that steps a value goes through `attachWheelSteps()`**
+  (`src/ui/wheel-steps.ts`), never a raw `wheel` listener. It takes the wheel only
+  once the pointer was aimed at the control, so a page scroll passing over changes
+  nothing, and it steps by distance, not per event
+  ([wheel-steps](../features/wheel-steps.md)
+  REQ-a-wheel-control-takes-only-an-aimed-gesture,
+  REQ-a-wheel-gesture-steps-by-distance).
+- **A row of choices is a `SegmentedGroup`** (`Segmented` when the choice is a
+  param), never buttons hand-rolled into `segmented.module.css`
+  ([segmented-group](../features/segmented-group.md)
+  REQ-one-primitive-builds-every-segmented-row); `tests/ui/segmented-group.test.ts`
+  fails on a new importer of that stylesheet.
+- **A glyph on a control is an inline SVG from `UI_ICONS`**
+  (`src/ui/components/ui-icons.ts`), never a typed arrow, caret, ✕ or emoji. The app
+  bundles no font, so on Android a typed glyph falls through to a symbol or
+  colour-emoji face ([iconography](../features/iconography.md)
+  REQ-a-control-glyph-is-inline-svg); `tests/ui/iconography.test.ts` fails on one.
+- **The label describes what the control does**, never a maker or a product
+  ([control-labels](../features/control-labels.md) REQ-a-label-describes-never-brands).
+- **A focused control consumes exactly the keys it handles** — `stopPropagation`
+  on those and nothing else — so every other key still reaches the global
+  shortcuts ([knob-keyboard-access](../features/knob-keyboard-access.md)
+  REQ-the-keys-a-focused-knob-owns).
+- **Convert pointer coordinates before mixing them with sizes.** Above or below a
+  100% UI scale the desktop zooms `<html>` with CSS `zoom`, so `clientX`, a rect
+  edge or `innerWidth` is not in the page's own pixels. Read them through
+  `toLocal()` / `localRect()` (`src/ui/ui-scale.ts`) before comparing them with an
+  element's size or sizing a canvas ([ui-scale](../features/ui-scale.md)
+  REQ-coordinates-are-converted-at-the-read). At 100% both are identities, so test
+  at another scale.
 - **Measure layout once per gesture, not once per move.** Read
   `getBoundingClientRect()` on `pointerdown` and reuse it for the stroke — the
   control cannot move mid-drag, and reading it per move forces a layout on every

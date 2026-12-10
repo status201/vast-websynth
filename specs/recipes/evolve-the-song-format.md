@@ -3,7 +3,7 @@
 ```yaml
 id: evolve-the-song-format
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - song-mode
@@ -12,7 +12,9 @@ related:
 source:
   - src/state/song-version.ts            # SONG_VERSION + KNOWN_SONG_VERSIONS (the one constant)
   - src/state/song.ts                    # SongFile, capture/apply/fromJSON
-  - src/state/patterns.ts                # PatternStore.restore, TRIGGER_CELL_DEFAULTS
+  - src/state/patterns.ts                # PatternStore.restore
+  - src/state/pattern-model.ts           # StepSettings, TRIGGER_CELL_DEFAULTS, the cell types
+  - src/state/limits.ts                  # the bound on every value a file can carry
   - src/state/song-author.ts             # the authoring dialect's version ladder
   - public/llms.txt                      # advertises the canonical version to crawling agents
 ```
@@ -23,7 +25,7 @@ saved songs or demos**. This is the load-bearing backward-compatibility playbook
 ## Background / Why
 
 Users save song files and demos ship as data, so the load path must keep parsing
-older files forever. The format has done this eight times; the ladder is
+older files forever. The format has done this nine times; the ladder is
 [song-file](../features/song-file.md) REQ-song-file-is-a-versioned-union.
 The contract: **additive, optional, defaulted** — never required, never repurposed.
 
@@ -48,12 +50,12 @@ The contract: **additive, optional, defaulted** — never required, never repurp
 > "grown, but within eight"). A *raised* ceiling still owes the bump: without it
 > an older build reads a twelve-bank file as corrupt rather than as newer.
 
-## Steps (an additive field bump, e.g. v9 → v10)
+## Steps (an additive field bump, e.g. v10 → v11)
 
 ### 1. Bump the one constant — `src/state/song-version.ts`
 
 ```ts
-export const SONG_VERSION = 10;
+export const SONG_VERSION = 11;
 ```
 
 `KNOWN_SONG_VERSIONS` derives from it (`1..SONG_VERSION`), so the validator, the
@@ -66,8 +68,8 @@ MCP bundle can read it without pulling in `song.ts`'s `import.meta.glob`.
 ```ts
 export interface SongFile {
   // …
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;   // hand-maintained: TS can't derive it from a number
-  myNewThing?: SomeShape;   // optional, so v1..v9 files still satisfy the type
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;   // hand-maintained: TS can't derive it from a number
+  myNewThing?: SomeShape;   // optional, so v1..v10 files still satisfy the type
 }
 ```
 
@@ -95,7 +97,7 @@ applyMyNewThing(file.myNewThing ?? DEFAULT_MY_NEW_THING);
 
 ### 4b. Let it survive the compaction boundary + validator + the published docs
 
-Five more places must learn the field or it is silently dropped / rejected / or the
+Six more places must learn the field or it is silently dropped / rejected / or the
 docs go stale (they fell a version behind **twice** — song-file.md REQ-song-file-is-a-versioned-union). The last
 two bullets each record a miss that really happened here, so read them as history
 rather than as caution:
@@ -105,6 +107,11 @@ rather than as caution:
 - `validateSongFile` (`src/state/song-validate.ts`) — validate the new field **only
   when present** (path-prefixed message), so older files still pass. The `version`
   set needs no edit: it reads `KNOWN_SONG_VERSIONS` from step 1.
+- `src/state/limits.ts` — a number a file can carry gets its bound here, once, and
+  the validator checks against it; nothing else writes the bound down
+  ([untrusted-input](../features/untrusted-input.md) REQ-the-limits-are-one-module,
+  REQ-payload-values-are-bounded). v10's sampler step locks added `STEP_PITCH_MAX`
+  and `SLICE_MAX`.
 - `public/schema/websynth-song.schema.json` — bump `version.enum`, extend the
   `version.description`'s "capture() always writes N" sentence, and add the optional
   property (docs/tooling mirror).
@@ -153,7 +160,7 @@ the latest (its REQ-the-emitted-version-is-the-lowest-that-fits) — so a format
 
 - `src/state/song-author.ts` — accept/expand the new field (or deliberately leave
   it canonical-only and reject it with a clear error). If you do accept it, add a
-  **new top rung** to the version ladder (`… ? 10 : <the old ladder>`); never
+  **new top rung** to the version ladder (`… ? 11 : <the old ladder>`); never
   replace an existing rung with `SONG_VERSION`, or every simple author song
   silently jumps version and old expectations break.
 - `public/schema/websynth-song-author.schema.json` — mirror the dialect change;
@@ -164,7 +171,10 @@ the latest (its REQ-the-emitted-version-is-the-lowest-that-fits) — so a format
 ### 5. New step-cell fields → defaults under
 
 If you add a field to a step cell, add it to `StepSettings` /
-`TRIGGER_CELL_DEFAULTS` (`patterns.ts`). `PatternStore.restore` spreads defaults
+`TRIGGER_CELL_DEFAULTS` (`src/state/pattern-model.ts`, which `patterns.ts`
+re-exports). A field only one machine's cells carry gets that machine's own
+defaults object, as v10's `pitch` and `slice` did with `SAMPLER_STEP_DEFAULTS`.
+`PatternStore.restore` spreads defaults
 **under** incoming cells (`Object.assign(dst, DEFAULTS, cell)`), so legacy cells
 gain the field and sound unchanged. The export side mirrors this: the
 default-sparse serializer (`compactSongForExport`, `src/state/serialize.ts`) drops

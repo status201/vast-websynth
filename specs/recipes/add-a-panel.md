@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-panel
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture
@@ -24,13 +24,16 @@ pattern row. The seven existing panels (`arp`, `key`, `seq`, `drums`, `sampler`,
 `TabContainer` tab in `shell/pattern-row.ts`. The concrete worked instance is
 [`seq-panel`](../features/sequencer.md) (`src/ui/panels/seq-panel.ts`).
 
-Five files in that directory are **not** pattern-row panels and are not what this
+Ten files in that directory are **not** pattern-row panels and are not what this
 recipe builds: `lfo-panel.ts` is a synth *faceplate* panel (it pages internally
 via `createPanelTabs` — [panel-tabs](../features/panel-tabs.md)); `synth-panels.ts`
 and `fx-rack.ts` build the rest of the synth faceplate and the FX rack;
-`eq-panel.ts` is the EQUALIZER section `shell/bottom.ts` mounts; and
+`eq-panel.ts` is the EQUALIZER section `shell/bottom.ts` mounts;
 `step-panel-scaffold.ts` is the shared skeleton the four step-grid panels (`seq`,
-`drums`, `sampler`, `motion`) are built from, not a tab of its own.
+`drums`, `sampler`, `motion`) are built from, not a tab of its own; and five are
+the Song panel's own modules — `song-session.ts` (the loaded song's state),
+`song-io.ts` (import and export), `demo-loader.ts` (every demo load), and
+`song-clips.ts` with its lazy body `song-clips-impl.ts` (a saved song's samples).
 
 ## Background / Why
 
@@ -46,8 +49,10 @@ else wires it.
 ### 1. The panel factory — `src/ui/panels/<name>-panel.ts`
 
 Model it on `buildSeqPanel`. Take `bus` plus, if it needs transport/pattern
-state, `engine: StudioApi` (arp-panel takes only `bus`; song-panel also takes a
-`PresetSession` + `XyPadStore`):
+state, `engine: StudioApi`. Take only what the panel uses: arp-panel takes only
+`bus`; the four step-grid panels add the `PatternUndo` and the `UiBridge`; and
+song-panel takes the most — a `PresetSession`, the `XyPadStore`, the `UiBridge`,
+the `AppWindows` and the `SessionBaseline`:
 
 ```ts
 import panelStyles from '../styles/panel.module.css';
@@ -80,9 +85,18 @@ Add an entry to the `TabContainer` in `buildPatternRow`. `id` mints the
 ```ts
 const tabs = new TabContainer([
   // …existing tabs…
-  { id: 'my', label: 'My Panel', content: buildMyPanel(bus, engine) },
-], 'arp', { collapsibleStoreKey: 'websynth.ui.collapsed.pattern', collapsedByDefault: isCompact });
+  { id: 'my', label: 'My Panel', content: buildMyPanel(bus, engine), indicator: true },
+], 'arp', {
+  title: { text: 'Machines', icon: 'padMachine', compact: true },
+  collapsibleStoreKey: 'websynth.ui.collapsed.pattern',
+  collapsedByDefault: isCompact,
+});
 ```
+
+`indicator: true` gives the tab a status LED, painted with `tabs.setIndicator(id,
+state)` from the machine's one state ([machine-status](../features/machine-status.md)
+REQ-machine-state-has-one-source-of-truth). Leave it out for a tab with no running
+state, as Song does.
 
 ### 3. Verify
 
@@ -109,6 +123,13 @@ npm run e2e         # e2e/controls.spec.ts sees the new tab/panel
   between machine controls and FX instead of mid-cluster
   ([responsive-machine-header](../features/responsive-machine-header.md)).
   Machine controls stay direct children of the header.
+- **Every control in it follows the control rules**: `onPress()` for a tap,
+  `attachWheelSteps()` for a wheel, `SegmentedGroup` for a row of choices,
+  inline-SVG glyphs and labels that describe
+  ([add-a-ui-component](add-a-ui-component.md) → Gotchas).
+- **A control that replaces the whole song asks first** over unsaved work, through
+  `SongSession.mayReplace` ([unsaved-changes](../features/unsaved-changes.md)
+  REQ-a-load-over-unsaved-work-asks-first).
 - The `TabContainer` wraps content in a `panel-<id>` shell and toggles a
   `visible` class — don't set `display` on your root in a way that fights it.
 - **Has a mode that must not act off-screen?** (a record arm, a capture of global

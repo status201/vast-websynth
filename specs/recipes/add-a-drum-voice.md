@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-drum-voice
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - drum-machine
@@ -57,6 +57,17 @@ clamped hit's choke with it (REQ-a-clamped-hit-carries-its-choke).
   `drum.t{i}.model`'s range follows `DRUM_MODEL_LABELS.length` by itself.
 - Run `npm run gen:params`: the labels reach `public/params.json`, which CI's
   `check:params` compares.
+- **Map it from General MIDI.** In `GM_DRUMS` (`src/state/gm-names.ts`), a GM note
+  that sounds like the new voice names it as `'model:<Label>'`, so a MIDI file's
+  drum part can reach it ([midi-import](../features/midi-import.md)
+  REQ-drum-notes-map-to-rows). Without an entry the import never plays it, and its
+  report lists those notes as having no equivalent.
+- A factory drum kit may choose the voice for a track (`DRUM_KITS` in
+  `src/audio/drums/drum-kits.ts`; [drum-kits](../features/drum-kits.md)
+  REQ-a-kit-may-choose-voice-models).
+
+The label names the sound (`Conga`, `Shaker`), never a maker's model
+([control-labels](../features/control-labels.md) REQ-a-label-describes-never-brands).
 
 ### 3. Listen
 
@@ -68,10 +79,11 @@ Constants are dialled by ear (ADR-010): render the new voice with
 
 A ninth row touches the pattern shape, so it is a song-format question first
 ([evolve-the-song-format](evolve-the-song-format.md)): `drumBanks` is validated as
-`[banks][8][16]`. If it is still wanted: bump `DRUM_TRACK_COUNT`
-(`src/state/patterns.ts`), add a slot name to `DRUM_TRACK_LABELS` and a classic
+`[banks][8][16]`. If it is still wanted: add a row to `DRUM_TRACKS`
+(`src/state/pattern-model.ts`), add a slot name to `DRUM_TRACK_LABELS` and a classic
 model for it to both lists. `drumTrackParams()`, the engine's per-track subscribe
-loop and the grid all iterate `DRUM_TRACK_COUNT`.
+loop and the grid all iterate `DRUM_TRACK_COUNT`, which is the length of
+`DRUM_TRACKS` in `src/state/pattern-model.ts` (`patterns.ts` re-exports it).
 
 ## Gotchas
 

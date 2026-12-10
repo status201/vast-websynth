@@ -3,13 +3,14 @@
 ```yaml
 id: add-a-factory-preset
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - presets
 source:
   - src/state/factory-presets.ts         # the FACTORY bank (loaded after boot)
   - src/state/preset.ts                  # FACTORY_NAMES (on the boot path)
+  - src/state/preset-basic.ts            # PLAIN_VOICE and the boot patch
 ```
 
 How to add a built-in sound preset. A two-line-plus-one-entry change.
@@ -56,7 +57,8 @@ It shows up in the preset dropdown after a reload (the boot seeder runs
 - **Set the full sound.** The loader resets every sound param a preset omits
   ([presets](../features/presets.md) REQ-loading-a-preset-starts-from-the-default-sound),
   but a bank file must still stand on its own, and a test pins it
-  (REQ-a-factory-preset-sets-the-full-sound). Spread `PLAIN_VOICE` first. It turns
+  (REQ-a-factory-preset-sets-the-full-sound). Spread `PLAIN_VOICE`
+  (`src/state/preset-basic.ts`) first. It turns
   off the oscillators' FM, ring, sync and pulse width, every mod-matrix row and
   every effect but the reverb, and it sets the values most banks share (no sub,
   one unison voice, both LFOs parked). List only what defines your sound, plus
@@ -71,6 +73,14 @@ It shows up in the preset dropdown after a reload (the boot seeder runs
   only an older seed is refreshed on boot (REQ-an-older-factory-seed-is-refreshed).
   A retuned *value* is not, because it looks like an edit.
 - Stick to registered param ids — unknown ids are stored but do nothing.
+- **A sound's name may name what it imitates** (`rhodes`, `solina`, `b3`): the
+  no-brands rule covers what the panels label, not what a patch is called
+  ([control-labels](../features/control-labels.md) REQ-sound-names-are-not-controls).
+- **The MIDI import may suggest it.** A MIDI file's General MIDI program suggests a
+  factory sound (`GM_FAMILY_SOUNDS` and `GM_PROGRAM_SOUNDS` in
+  `src/state/midi-draft.ts`; [midi-import](../features/midi-import.md)
+  REQ-a-gm-program-suggests-a-sound). If the new sound suits a GM program better
+  than today's pick, name it there; a test pins every name to `FACTORY_NAMES`.
 - A factory preset is a *sound only* — patterns/banks/chains belong in a
   [song](../features/song-mode.md), not a preset.
 

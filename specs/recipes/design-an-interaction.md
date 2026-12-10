@@ -3,7 +3,7 @@
 ```yaml
 id: design-an-interaction
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture
@@ -133,6 +133,25 @@ npm run e2e         # the gesture on the real panel
 - **Pointer capture routes all later events to the captured element**, so a drag
   that must cross siblings (grid painting) needs `document.elementFromPoint` to
   find the cell under the pointer rather than reading `e.target`.
+- **A wheel row goes through `attachWheelSteps()`**, which takes the wheel only once
+  the pointer was aimed at the control and steps by distance, never per event
+  ([wheel-steps](../features/wheel-steps.md)
+  REQ-a-wheel-control-takes-only-an-aimed-gesture). Keep one stepper per control,
+  and make it outlive any DOM rebuild the step itself triggers — hand the aim over
+  with `handOverWheelArm`.
+- **Fine adjustment is Shift, or a second finger resting on the control** — the
+  knob's convention ([knob-drag](../features/knob-drag.md)
+  REQ-a-second-finger-makes-the-drag-fine). Any change of sensitivity re-anchors
+  the drag, so the value never jumps (REQ-a-change-of-sensitivity-never-jumps).
+- **Keys are rows in the inventory too.** A focused control consumes only the keys
+  it handles ([knob-keyboard-access](../features/knob-keyboard-access.md)
+  REQ-the-keys-a-focused-knob-owns), the global shortcuts stand down while a modal
+  is open ([input-control](../features/input-control.md)
+  REQ-shortcuts-yield-to-an-open-modal), and the octave is `-`/`=` so the arrows
+  stay navigation (REQ-octave-shift-is-minus-and-equal).
+- **A gesture that reads positions converts them first** when the UI scale is not
+  100% ([ui-scale](../features/ui-scale.md)
+  REQ-coordinates-are-converted-at-the-read).
 - **jsdom has no `setPointerCapture`, no layout, and no `PointerEvent` in older
   versions.** Call it optionally (`?.`), and in tests stub
   `getBoundingClientRect` when geometry matters.

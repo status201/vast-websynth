@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-modal-dialog
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - architecture
@@ -32,6 +32,15 @@ panic handler in `shortcuts.ts` — the opposite stance from
 [`FloatingWindow`](add-a-floating-window.md), which leaves Escape alone.
 
 ## Steps
+
+### Before you build one — is it already a dialog?
+
+A yes/no, a pick of a few options, a name or a notice is already built:
+`confirmDialog`, `chooseDialog`, `promptDialog` and `alertDialog` in
+`src/ui/components/dialog.ts` each return a promise that settles once
+([dialog](../features/dialog.md) REQ-three-helpers-compose-modal,
+REQ-choose-dialog-offers-several-options). Build a `Modal` only for a body of your
+own.
 
 ### 0. Keep the body out of the boot bundle
 
@@ -139,6 +148,13 @@ npm test            # tests/ui/modal.test.ts
   is in. A `cardClass` variant that overrides `.card` therefore wins on
   specificity, not on load order — keep it at least as specific as what it
   overrides ([css-cascade-layers](../features/css-cascade-layers.md)).
+- **Type follows [typography](../features/typography.md)**, the rule's one home
+  (REQ-typography-rule-has-one-home): serif is display type only, sans is content,
+  mono is readouts and pasted text. A test pins it; cite the spec rather than
+  restating it.
+- **The body's controls follow the control rules**: `onPress()` for every button,
+  a `SegmentedGroup` for a row of choices, inline-SVG glyphs
+  ([add-a-ui-component](add-a-ui-component.md) → Gotchas).
 - **Single-use.** Build a new `Modal` per appearance; don't cache and re-`open()`
   a closed one. (Contrast `FloatingWindow`, which is a re-openable toggle.)
 - **Do teardown in `onClose`.** It fires exactly once per close (Escape,

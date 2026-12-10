@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-tour-step
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - onboarding
@@ -40,7 +40,7 @@ via an injected `TourCtx` — never DEV-only globals — so they work in product
 
 `TourStep` shape (`tour.ts`): `{ target?, title, body, placement?, precondition?,
 action?, advanceOn? }`. `TourCtx` hooks: `bus, engine, toggleTransport, applyDemo,
-resumeAudio, expandFx`.
+loadedDemo, resumeAudio, expandFx`.
 
 `action` may return a promise and the tour **awaits** it before advancing, which
 matters for `applyDemo`: all but the built-in demo are fetched on click
@@ -50,8 +50,24 @@ whatever was loaded before. `resumeAudio` is async for the same reason.
 
 ### 2. (Optional) add an info badge
 
-If the step introduces a new control, add a `HelpTopic` + `TopicId` in
-`help-content.ts` so an ⓘ info badge appears for it.
+If the step introduces a new control, give it a help topic. That is up to three
+places, and only the first is checked by the compiler:
+
+- a `HelpTopic` and its `TopicId` in `help-content.ts`;
+- an entry in `ANCHORS` (`src/ui/onboarding/info-badges.ts`) naming the element the
+  ⓘ badge sits on: a `data-testid`, or a `data-help` attribute for a section.
+  **Without it the topic exists but no badge ever shows**, and no test notices;
+- if that element sits in a container that shows and hides (a tab page, a pager
+  page, a fold), the container in the badges' reflow list in `enable()`, or the
+  badge does not come back with it
+  ([info-badges](../features/info-badges.md)
+  REQ-a-container-must-tell-badges-when-it-hides).
+
+If the control is on the signal path, link the topic to its block on the signal
+flow map in `SIGNAL_FLOW_LINKS` (`src/ui/signal-flow/help-links.ts`). That gives
+the topic its **Show in the signal flow** button
+([signal-flow-map](../features/signal-flow-map.md) REQ-a-help-topic-shows-its-place);
+`tests/signal-flow/help-links.test.ts` checks every id the link names.
 
 ## Gotchas
 
