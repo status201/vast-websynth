@@ -157,9 +157,9 @@ Scenario: The worklet is heard in a real browser, and its absence is not
 - Unit-test the DSP directly by stubbing the worklet globals and importing the JS
   file — see `tests/audio/compressor-worklet.test.ts`. `npm test`.
 - Hear it in a real browser: add a case to `e2e/worklet-sound.spec.ts`, which
-  records every module load, node built and `processorerror`, and reads the
-  pre-master analyser. The check must tell the worklet apart from whatever plays
-  when it is missing; if a failed load falls back quietly, add the negative
+  records every module load and node built, and reads the pre-master analyser
+  (a `processorerror` fails any e2e test: `e2e/fixtures.ts` reports it). The
+  check must tell the worklet apart from whatever plays when it is missing; if a failed load falls back quietly, add the negative
   control that fails the module and asserts the same check then fails. A missing
   worklet is simulated at `addModule` (that spec's `recordWorklets(page, fail)`):
   neither `page.route` nor `context.route` intercepts a worklet's module fetch.

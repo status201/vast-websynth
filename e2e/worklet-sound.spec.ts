@@ -13,8 +13,8 @@ import { gotoAndStart, busSet } from './helpers';
  * (oscillator-sync.md REQ-the-pair-is-built-on-first-use), and a reverse-delay
  * core that will not load leaves the delay's wet silent
  * (delay-types.md REQ-the-other-types-load-on-first-use). Either keeps every
- * other test green. And a worklet whose `process()` throws goes silent for good,
- * reported only by a `processorerror` event on its node.
+ * other test green. (A worklet whose `process()` throws is caught by every test:
+ * e2e/fixtures.ts turns its `processorerror` into a page error.)
  *
  * So each check is made to tell the worklet apart from its fallback, and each
  * fallback gets a negative control that blocks the worklet's file and asserts
@@ -26,8 +26,7 @@ import { gotoAndStart, busSet } from './helpers';
  */
 
 /**
- * Records every worklet module load, node built and processor error, from before
- * boot. `fail` names module files whose load is made to fail, for the negative
+ * Records every worklet module load and node built, from before boot. `fail` names module files whose load is made to fail, for the negative
  * controls. It fails at `addModule` itself — where the app catches a failed load —
  * because neither `page.route` nor `context.route` intercepts a worklet's module
  * fetch in Chromium (both were tried).
@@ -37,7 +36,6 @@ function recordWorklets(page: Page, fail: string[] = []): Promise<void> {
     const log = {
       modules: [] as { url: string; ok: boolean | null }[],
       nodes: {} as Record<string, number>,
-      errors: [] as string[],
     };
     (window as any).__worklets = log;
 
@@ -62,16 +60,13 @@ function recordWorklets(page: Page, fail: string[] = []): Promise<void> {
       constructor(ctx: BaseAudioContext, name: string, opts?: AudioWorkletNodeOptions) {
         super(ctx, name, opts); // throws if `name` was never registered
         log.nodes[name] = (log.nodes[name] ?? 0) + 1;
-        this.addEventListener('processorerror', (e) => {
-          log.errors.push(`${name}: ${(e as ErrorEvent).message || 'processorerror'}`);
-        });
       }
     }
     (window as any).AudioWorkletNode = Recorded;
   }, fail);
 }
 
-type WorkletLog = { modules: { url: string; ok: boolean | null }[]; nodes: Record<string, number>; errors: string[] };
+type WorkletLog = { modules: { url: string; ok: boolean | null }[]; nodes: Record<string, number> };
 const workletLog = (page: Page): Promise<WorkletLog> => page.evaluate(() => (window as any).__worklets);
 const nodesBuilt = async (page: Page, name: string): Promise<number> => (await workletLog(page)).nodes[name] ?? 0;
 
@@ -160,7 +155,6 @@ test.describe('the voice filter worklet', () => {
       if (f.length) bad.push(`${models[m]}: ${f.join(', ')} (${fmt(r)})`);
     }
     expect(bad, 'filter models that did not sound right').toEqual([]);
-    expect((await workletLog(page)).errors).toEqual([]);
   });
 });
 
@@ -205,7 +199,6 @@ test.describe('the oscillator-sync worklet', () => {
     expect(faults(soft), fmt(soft)).toEqual([]);
     expect(soft.centroid, `soft ${fmt(soft)} vs off ${fmt(off)}`).toBeGreaterThan(off.centroid * SYNC_BRIGHTER);
 
-    expect((await workletLog(page)).errors).toEqual([]);
   });
 
   test('negative control: without its worklet, sync plays native and is no brighter', async ({ page }) => {
@@ -251,7 +244,6 @@ test.describe('the reverse-delay worklet', () => {
     await page.waitForTimeout(1000); // a window of TIME (0.35 s) before the first reversed one
     const r = await listen(page);
     expect(faults(r), fmt(r)).toEqual([]);
-    expect((await workletLog(page)).errors).toEqual([]);
   });
 
   test('negative control: without its worklet, the same wet is silent', async ({ page }) => {

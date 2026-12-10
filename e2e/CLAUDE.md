@@ -9,9 +9,10 @@ E2E lives in `e2e/` (outside `src/`, so `tsc` ignores it), config in
 `playwright.config.ts`. It drives the **dev server** in headless Chromium.
 
 **Import `test`/`expect` from `./fixtures`, not `@playwright/test`.** That `test`
-fails any test that leaves an uncaught page error behind; an expected one is
-allowed per spec with `test.use({ allowedPageErrors: [/…/] })`. The rule is the
-recipe's, and `tests/e2e-fixtures-import.test.ts` enforces it.
+fails any test that leaves an uncaught page error behind, or a crashed
+AudioWorklet processor (its `processorerror` is rethrown as a page error, naming
+the processor); an expected one is allowed per spec with
+`test.use({ allowedPageErrors: [/…/] })`. The rule is the recipe's, and `tests/e2e-fixtures-import.test.ts` enforces it.
 
 **CI runs the suite in two shards** (`--shard=N/2`), so a spec must not assume
 another file ran before it in the same worker — which `fullyParallel` already

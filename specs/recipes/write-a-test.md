@@ -3,7 +3,7 @@
 ```yaml
 id: write-a-test
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - architecture
@@ -14,7 +14,7 @@ source:
   - tests/fixtures/song-fixture.ts        # the test-owned song, in place of a demo
   - tests/state/demo-files.ts             # the drop-in glob + dropInDeclaring
   - tests/no-shipped-demo-names.test.ts   # enforces the rule below
-  - e2e/fixtures.ts                       # the suite's test: fails on an uncaught page error
+  - e2e/fixtures.ts                       # the suite's test: fails on an uncaught page error or a crashed worklet
   - tests/e2e-fixtures-import.test.ts     # enforces importing it
   - e2e/helpers.ts
   - playwright.config.ts
@@ -84,8 +84,10 @@ Run: `npm test` (or `npm run test:watch`).
 
 - Import `test` and `expect` from **`./fixtures`**, never from `@playwright/test`
   (types may still come from there). The fixture's `test` fails any test that
-  leaves an uncaught exception or unhandled rejection in a page it opened. A spec
-  that provokes one on purpose names it narrowly with
+  leaves an uncaught exception or unhandled rejection in a page it opened, or an
+  AudioWorklet processor that crashed (its `processorerror` is rethrown in the
+  page, naming the processor: a crashed node goes silent for good and no page
+  error would say so). A spec that provokes one on purpose names it narrowly with
   `test.use({ allowedPageErrors: [/…/] })`.
 - Select by **`data-testid`** / text / role — CSS-Module class names are hashed.
   Prefer testids over capitalised button text (case-insensitive collisions).
@@ -176,6 +178,13 @@ Scenario: An e2e test fails on an uncaught page error
   Then the test fails at teardown, listing every such error
   Unless the spec allowed that message with allowedPageErrors
 # pinned by: tests/e2e-fixtures-import.test.ts (every spec imports the fixture)
+
+Scenario: An e2e test fails on a crashed AudioWorklet processor
+  Given a spec that imports test from e2e/fixtures.ts
+  When an AudioWorklet node in any page it opened fires processorerror
+  Then the test fails at teardown, with an error naming the processor
+  Unless the spec allowed that message with allowedPageErrors
+# pinned by: e2e/fixtures.ts (the context init script), checked by hand with a throwing processor
 
 Scenario: No shipped demo may claim the reserved test- prefix
   Given test-owned song and slot names all begin with "test-"
