@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-10
+
 ### Added
 
 - **Sampler steps play their own pitch and slice.** A sampler step now has a
@@ -4017,7 +4019,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   in-app sample recorder/editor. See the git history prior to this changelog
   for the detailed evolution.
 
-[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.24.0...HEAD
+[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.25.0...HEAD
+[2.25.0]: https://github.com/status201/vast-websynth/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/status201/vast-websynth/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/status201/vast-websynth/compare/v2.22.2...v2.23.0
 [2.22.2]: https://github.com/status201/vast-websynth/compare/v2.22.1...v2.22.2
