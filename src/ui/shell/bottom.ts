@@ -1,7 +1,7 @@
 import type { ShellDeps } from './deps';
 import type { Scope } from '../components/scope';
 import type { ResizeHandle } from '../components/resize-handle';
-import { Strip } from '../components/strip';
+import { buildWheels } from './wheels';
 import { Keyboard } from '../components/keyboard';
 import { keyboardRange, whiteKeyPx } from '../keyboard-range';
 import { onKeyChange, readKeyState } from '../key-roles';
@@ -18,7 +18,7 @@ import bottomStyles from '../styles/bottom.module.css';
 import { audibleTimeline } from '../audible';
 
 /**
- * The bottom column: the PITCH/OCT/MOD strips beside the scope, the EQUALIZER
+ * The bottom column: the wheels box (PITCH/OCT/MOD and note priority) beside the scope, the EQUALIZER
  * section, and the keyboard. Binds the bridge's `pressKey` / `releaseKey`, and
  * lights the keys for the key in play and for sequencer notes as they sound.
  * Returns the scope, whose fps and analyser size the header's performance
@@ -34,12 +34,7 @@ export function buildBottom(
   const top = document.createElement('div');
   top.className = bottomStyles.bottomTop!;
 
-  const wheels = document.createElement('div');
-  wheels.className = bottomStyles.wheels!;
-  wheels.appendChild(new Strip({ bus, paramId: 'master.pitchBend', label: 'PITCH', springBack: true }).el);
-  wheels.appendChild(new Strip({ bus, paramId: 'keyboard.transpose', label: 'OCT' }).el);
-  wheels.appendChild(new Strip({ bus, paramId: 'master.modWheel', label: 'MOD' }).el);
-  top.appendChild(wheels);
+  top.appendChild(buildWheels(bus));
 
   const scopePanel = buildScopePanel(engine, bottom, { row: top, bus, bridge });
   top.appendChild(scopePanel.el);

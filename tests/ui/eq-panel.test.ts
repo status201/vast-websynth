@@ -274,7 +274,7 @@ describe('the page mirrors the scope row (REQ-the-eq-page-mirrors-the-scope-row)
     // 120px values would be equal only by coincidence and would drift the first
     // time anyone retuned the wheels — which is exactly the kind of thing no
     // screenshot review catches.
-    expect(bottom).toContain('--wheel-col: 120px;');
+    expect(bottom).toContain('--wheel-col: 160px;');
     expect(decl(bottom, '.bottomTop', 'grid-template-columns'))
       .toMatch(/^var\(--wheel-col\) /); // the dock's column follows the scope's (shortcut-dock.md)
 

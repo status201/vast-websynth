@@ -81,9 +81,9 @@
     width: 100%;
   }
 
-  /* HP · LP · WIDTH side by side, where the three wheels are in the row above.
-     Three knobs at size 28 measure 3 x (28 + 8) + 2 x 2 = 112px — the column's
-     usable width, which is what fixes the knob size. */
+  /* HP · LP · WIDTH side by side, under the wheels box in the row above.
+     Three knobs at size 28 measure 3 x (28 + 8) + 2 x 2 = 112px; the column is
+     wider (--wheel-col), and space-between spreads them across it. */
   .knobs {
     display: flex;
     align-items: flex-start;

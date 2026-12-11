@@ -131,7 +131,7 @@ click through it area by area.
 ### Sound
 
 - **8-voice polyphony** (5 on the Weak performance tier) with mono/poly switching and glide
-- **Mono note priority**: **LAST**, **LOW** or **HIGH** on the MIX / FEEL panel picks which held key a mono sound plays, and letting go of one falls back to a key still held instead of going silent
+- **Mono note priority**: **LAST**, **LOW** or **HIGH** beside the MOD wheel picks which held key a mono sound plays, and letting go of one falls back to a key still held instead of going silent
 - **Dual oscillator** (sine/triangle/saw/square) + noise, per-osc octave/detune/level, and alias-free **pulse width** on the square
 - **Custom waves**: eight richer shapes, plus one per oscillator you **draw** yourself: by hand, by harmonic bars or with a formula. **MORPH** fades any of them from a sine, by knob or by modulation
 - **Oscillator sync**: OSC 2 locked to OSC 1, **hard** or **soft**; the SYNC knob sweeps the tone for the classic tearing lead

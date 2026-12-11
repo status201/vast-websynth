@@ -204,8 +204,10 @@ count changes.
 - **REQ-selectors-pin-to-the-panel-edges** — (v10) **A synth panel body is three
   zones, and the selectors sit on its edges.** The wave / model selector opens
   the body (OSC 1, OSC 2, SUB / UNI and LFO's wave pickers, FILTER's GROWL /
-  SCREAM); the mode control closes it (OSC 2's SYNC, MIX / FEEL's glide mode, the LFO
-  destination dropdown); and the knobs sit in a zone that takes all the height
+  SCREAM, and MIX / FEEL's glide mode, that panel's only switch since note
+  priority moved beside the wheels — voicing.md
+  REQ-priority-sits-beside-the-wheels); the mode control closes it
+  (OSC 2's SYNC, the LFO destination dropdown); and the knobs sit in a zone that takes all the height
   between them and centres its contents. A panel with no selector at an edge has
   nothing there, so its knobs centre in what is left — AMP ENV and FILTER ENV
   centre in the whole body, exactly as before.
@@ -537,12 +539,12 @@ Scenario: No knob's label ever reaches its neighbour (REQ-a-cell-is-never-narrow
 
 Scenario: Selectors line up on the panel edges (REQ-selectors-pin-to-the-panel-edges)
   Given the app is open at 1440px, 820px or 400px
-  Then the OSC 1, OSC 2, SUB / UNI and LFO wave pickers and FILTER's model switch
-    each sit flush with the top of their panel body
-  And OSC 2's SYNC, MIX / FEEL's glide mode and the LFO destination
+  Then the OSC 1, OSC 2, SUB / UNI and LFO wave pickers, FILTER's model switch
+    and MIX / FEEL's glide mode each sit flush with the top of their panel body
+  And OSC 2's SYNC and the LFO destination
     each sit flush with the bottom of their panel body
-  And at 1440px, where all eight panels share one row, the five top selectors
-    share one top edge and the three bottom controls share one bottom edge
+  And at 1440px, where all eight panels share one row, the six top selectors
+    share one top edge and the two bottom controls share one bottom edge
   When LFO 1's destination is set to pulse, so its rate hint shows
   Then the destination dropdown does not move
 # pinned by: e2e/responsive-panels.spec.ts (selectors line up on the panel edges)

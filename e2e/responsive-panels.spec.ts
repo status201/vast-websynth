@@ -353,8 +353,10 @@ test.describe('responsive synth panels', () => {
   // faceplate row. Measured against the selector's own parent — the panel body,
   // which `panelZones` fills — since panels carry no testid.
   test('selectors line up on the panel edges', async ({ page }) => {
-    const TOP = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-voicing.priority', 'seg-filter.model', 'seg-lfo.wave'];
-    const BOTTOM = ['seg-osc2.sync', 'seg-glide.mode', 'dropdown-lfo.dest'];
+    // MIX / FEEL's glide switch opens its body since note priority moved beside
+    // the wheels (voicing.md REQ-priority-sits-beside-the-wheels).
+    const TOP = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-glide.mode', 'seg-filter.model', 'seg-lfo.wave'];
+    const BOTTOM = ['seg-osc2.sync', 'dropdown-lfo.dest'];
     const edges = (ids: string[]) => page.evaluate((wanted) => wanted.map((id) => {
       const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement;
       const r = el.getBoundingClientRect();
@@ -390,12 +392,38 @@ test.describe('responsive synth panels', () => {
     expect(Math.abs(after - before), 'the destination holds its line with the hint shown').toBeLessThanOrEqual(1);
   });
 
+  // voicing.md REQ-priority-sits-beside-the-wheels: LAST / LOW / HIGH stands right
+  // of MOD in the wheels box, its segments stacked, inside the box at every width.
+  test('note priority stacks beside the wheels', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await gotoAndStart(page);
+    for (const width of [1920, 1281, 400]) {
+      await page.setViewportSize({ width, height: 900 });
+      const m = await page.evaluate(() => {
+        const r = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        const prio = r('seg-voicing.priority');
+        const box = document.querySelector('[data-testid="seg-voicing.priority"]')!.parentElement!.parentElement!.getBoundingClientRect();
+        return {
+          prio: { left: prio.left, right: prio.right, top: prio.top, bottom: prio.bottom },
+          box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+          mod: r('strip-master.modWheel').right,
+          seg: [0, 1, 2].map((i) => r(`seg-voicing.priority-${i}`)).map((q) => ({ top: q.top, bottom: q.bottom })),
+        };
+      });
+      expect(m.prio.left, `right of MOD at ${width}px`).toBeGreaterThan(m.mod);
+      expect(m.prio.right, `inside the box at ${width}px`).toBeLessThanOrEqual(m.box.right);
+      expect(m.prio.bottom, `inside the box at ${width}px`).toBeLessThanOrEqual(m.box.bottom);
+      expect(m.seg[1]!.top, 'LOW under LAST').toBeGreaterThanOrEqual(m.seg[0]!.bottom);
+      expect(m.seg[2]!.top, 'HIGH under LOW').toBeGreaterThanOrEqual(m.seg[1]!.bottom);
+    }
+  });
+
   // REQ-selectors-never-outgrow-their-panel: swept across both tightened ranges
   // and their edges. Width is the switch's border box against the body's content
   // box — the glide switch used to spill 14px a side past MIX / FEEL's border at 1281px.
   test('no switch outgrows its panel', async ({ page }) => {
     const SWITCHES = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-filter.model',
-      'seg-lfo.wave', 'seg-osc2.sync', 'seg-glide.mode', 'seg-voicing.priority'];
+      'seg-lfo.wave', 'seg-osc2.sync', 'seg-glide.mode'];
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoAndStart(page);
     await expect(page.getByTestId('seg-glide.mode')).toHaveText(/off\s*on\s*legato/i);

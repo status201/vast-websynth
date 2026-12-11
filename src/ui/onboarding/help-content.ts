@@ -454,6 +454,7 @@ export type TopicId =
   | 'pitchBend'
   | 'transpose'
   | 'modWheel'
+  | 'priority'
   | 'scope'
   | 'dock';
 
@@ -504,7 +505,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Mono</strong> plays one note at a time, like a classic bass or lead synth. ' +
       'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note. ' +
       'Let go of a key while others are held and Mono falls back to one of them; ' +
-      '<strong>LAST / LOW / HIGH</strong> on the MIX / FEEL panel picks which.</p>',
+      '<strong>LAST / LOW / HIGH</strong>, beside the MOD wheel above the keyboard, picks which.</p>',
   },
   panic: {
     title: 'Panic',
@@ -655,12 +656,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'hardware.</li>' +
       '</ul>' +
       '<p>The mode switch sets <em>when</em> glide applies: <strong>ON</strong> slides into every ' +
-      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>' +
-      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
-      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
-      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
-      'line. With the envelopes on SINGLE the fallback carries on without a new attack, and ' +
-      'with glide on LEGATO it slides back. Dimmed in Poly, where every key sounds.</p>',
+      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>',
   },
   filter: {
     title: 'Filter',
@@ -1680,6 +1676,18 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     body:
       '<p>Shifts the whole keyboard up or down in octaves, so you can reach low bass or high ' +
       'leads without running out of keys. It stays where you set it (no spring-back).</p>',
+  },
+  // voicing.md REQ-priority-sits-beside-the-wheels
+  priority: {
+    title: 'Note priority',
+    body:
+      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
+      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
+      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
+      'line. With the envelopes on SINGLE the fallback carries on without a new attack, and ' +
+      'with glide on LEGATO it slides back.</p>' +
+      '<p>Dimmed in Poly, where every key sounds. A sound keeps its own setting, so a preset ' +
+      'can bring LOW for a bass line.</p>',
   },
   modWheel: {
     title: 'Mod wheel',

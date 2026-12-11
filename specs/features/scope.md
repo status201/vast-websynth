@@ -351,7 +351,7 @@ Panel height (REQ-a-scope-resize-handle/REQ-the-scope-height-persists) — one n
 DOUBLE_TAP_MS: 350     # ms window for the hand-rolled double-tap
 
 # .bottom  flex column:
-#            .bottomTop (wheels 120px | scope 1fr)  flex 1 1 0, min-height var(--scope-h, 130px)
+#            .bottomTop (wheels 160px | scope 1fr)  flex 1 1 0, min-height var(--scope-h, 130px)
 #                                                    <- the resized row; a MINIMUM
 #            EQ section                              auto
 #            keyboard  flex 1000 1 0, floored at 160px, capped by key width

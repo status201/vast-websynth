@@ -49,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   others, around −16.5 LUFS; they used to spread over 12 dB. Six with a few hot
   notes (Bunk, Playing Ground, 1982, Titulaer, Blue Monday, Tosti) lean on the master
   limiter for those peaks; with the limiter off they clip by a dB or two there.
+- **Note priority moved beside the MOD wheel.** LAST / LOW / HIGH now stands
+  right of MOD above the keyboard, with the other controls you play with while
+  holding keys. MIX / FEEL keeps the OFF / ON / LEGATO glide switch on top of
+  LEVEL, NOISE, GLIDE and DRIFT, so it stays the height of its neighbours and the
+  keyboard still fits a 1080p screen.
 - **Smaller FX knobs on mid-size screens.** Dirt's fourth knob made the synth's
   FX rack wider, so to keep it on one row its knobs are 38 px from 1320 to 1409
   px wide (a 1366 px laptop, an iPad Pro 13" in landscape) and 42 px up to 1459
