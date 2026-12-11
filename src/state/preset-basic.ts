@@ -43,7 +43,7 @@ export const PLAIN_VOICE: Snapshot = {
   'osc1.octave': 0, 'osc1.detune': 0,
   'sub.wave': 0, 'sub.octave': -1, 'sub.level': 0,
   'unison.voices': 1, 'unison.detune': 12, 'analog.drift': 0,
-  'mixer.noise': 0, 'mixer.glide': 0, 'glide.mode': 1,
+  'mixer.noise': 0, 'mixer.glide': 0, 'mixer.level': 0, 'glide.mode': 1,
   'filter.model': 0, 'filter.shape': 0, 'filter.keytrack': 0,
   'env.fil.attack': 0.001,
   'lfo.rate': 4, 'lfo.amount': 0, 'lfo.wave': 0, 'lfo.dest': 0, 'lfo.sync': 0,
@@ -60,6 +60,4 @@ export const BASIC_PRESET: Snapshot = {
     'env.amp.attack': 0.005, 'env.amp.decay': 0.2, 'env.amp.sustain': 0.8, 'env.amp.release': 0.4,
     'env.fil.attack': 0.005, 'env.fil.decay': 0.5, 'env.fil.sustain': 0.2, 'env.fil.release': 0.4,
     'fx.reverb.on': 0,
-    'master.volume': 0.8,
-
 };

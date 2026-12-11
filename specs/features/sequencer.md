@@ -56,7 +56,7 @@ the shared grid gestures ([step-grid-editing](step-grid-editing.md)). It reads t
 **play bank** the [arrangement](arrangement.md) selects, so playback and editing can
 diverge. Live keyboard input passes through and layers on top. The Song-tab **mute**
 suppresses triggering while the playhead keeps advancing, distinct from
-`seq.master`, the voice-bus volume. Track 1 is the original single-track sequencer,
+`seq.master`, the synth channel's fader. Track 1 is the original single-track sequencer,
 byte for byte, so the extra tracks cost existing songs nothing. **Step Input** fills
 the grid from played notes. It listens on the *global* `bus.onNote`
 ([input-control](input-control.md) REQ-all-input-goes-through-the-bus), so it is
@@ -130,8 +130,9 @@ scoped to its own visible grid and pinned to one bank.
   a single-trigger mono synth do not re-strike that envelope.
 - **REQ-mute-keeps-the-playhead-advancing** — `setMuted` stops triggering but keeps
   the playhead advancing, and leaves live play and the voice bus untouched.
-- **REQ-seq-master-sets-the-voice-bus-volume** — `seq.master` is the voice-bus volume
-  (default 1, a no-op).
+- **REQ-seq-master-sets-the-voice-bus-volume** — `seq.master` is the synth channel's
+  MASTER fader, after the synth inserts (default 1, a no-op); the voice bus carries
+  the sound's LEVEL ([channel-strip](channel-strip.md) REQ-a-lane-has-a-level-and-a-master).
 - **REQ-seq-lane-length-comes-from-the-meter** — `seq.len` / `seq.rate` decide how
   many of the 16 cells play and how long each lasts ([meter](meter.md)
   REQ-each-machine-has-a-loop-length/REQ-each-machine-has-a-step-rate). `onTick`
@@ -323,7 +324,7 @@ forceStereo(node)      # src/audio/stereo.ts
 seq.on:     { discrete, labels: [off, on], default: 0 }
 seq.t<i>.mute: { discrete, labels: [on, mute], default: 0 }   # i = 0..3
 seq.t<i>.pan:  { range: -1..1, default: 0, format: fmtPan }   # i = 0..3
-seq.master: { range: 0..1, default: 1 }      # voice-bus volume (no-op default)
+seq.master: { range: 0..1, default: 1 }      # synth fader, post-FX (no-op default)
 seq.mute:   { discrete, labels: [on, mute], default: 0 }   # lane mixer (song-mode)
 seq.solo:   { discrete, labels: [off, solo], default: 0 }
 seq.tieMode: { discrete, labels: [legato, re-strike], default: 0 }   # ADR-028: the default is the fix
@@ -336,7 +337,7 @@ seq.len / seq.rate                           # meter.md
 ```yaml
 engine (subscribeParams → bindMachineParams, engine-params.ts):
   seq.on     -> this.seq.setEnabled(v >= 0.5)
-  seq.master -> rampTo(voiceBus.gain, v)      # independent of mute
+  seq.master -> rampTo(synthFader.gain, v)    # independent of mute (channel-strip.md)
   seq.t<i>.pan -> this.seq.setTrackPan(i, v)  # Engine holds the four values and drives
     # voice.setSpread(some non-zero)
   seq.mute/solo -> laneMixer.setMute/setSolo (-> seq.setMuted), see song-mode.md

@@ -129,8 +129,12 @@ exported — see ADR-013.
 
 - **REQ-the-emitted-version-is-the-lowest-that-fits** — **The emitted canonical
   version is the LOWEST that can hold what was authored**, never a bare
-  `SONG_VERSION`. The ladder, top rung first: **10** when any sampler step carries
-  a `pitch` or `slice` lock (song-file.md REQ-song-file-v10-adds-sampler-step-locks),
+  `SONG_VERSION`. The ladder, top rung first: **11** when `params` names a LEVEL
+  key (`mixer.level`, `drum.level`, `sampler.level`); a file that names only a
+  `<lane>.master` stays below and is upgraded on load, so one authored before the
+  split keeps its meaning ([channel-strip](channel-strip.md)
+  REQ-the-upgrade-runs-at-every-door), else **10**
+  when any sampler step carries a `pitch` or `slice` lock (song-file.md REQ-song-file-v10-adds-sampler-step-locks),
   else **9** when any machine carries
   more than eight banks or any chain names bank I or later (song-file.md
   REQ-song-file-v9-raises-the-bank-ceiling), else **8** when any machine carries

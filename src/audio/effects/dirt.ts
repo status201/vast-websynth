@@ -1,6 +1,7 @@
 import { WrappedEffect, bindBypassMix, butterworth } from './effect';
 import { memoizeDriveCurve } from '../drive-curve';
-import { RAMP_SMOOTH, rampTo } from '../param-utils';
+import { RAMP_BYPASS, RAMP_SMOOTH, rampTo } from '../param-utils';
+import { levelGain } from '../../state/channel-strip';
 import { glideTo } from '../frequency-line';
 import { dirtTypeOf } from '../../state/dirt';
 import type { ParamBus } from '../../state/params';
@@ -77,6 +78,11 @@ let switchModule: Promise<typeof import('./dirt-switch')> | null = null;
  * then on takes TYPE and DRIVE while this class forwards them.
  */
 export class Dirt extends WrappedEffect {
+  /** After the wrapper's wet/dry sum: LEVEL's node (REQ-dirt-has-an-output-level). */
+  declare readonly output: AudioNode;
+  private readonly level: GainNode;
+  private levelDb = 0;
+  private off = true;
   private readonly nodes: DirtNodes;
   private drive = 0.3;
   /** The last TYPE written: what the switch starts from once it is in. */
@@ -87,6 +93,13 @@ export class Dirt extends WrappedEffect {
 
   constructor(ctx: AudioContext, opts?: { oversample?: boolean }) {
     super(ctx, 1);
+
+    // LEVEL scales the whole output, wet and dry, so it moves how loud Dirt is
+    // and never how it sounds; at unity until LEVEL moves (REQ-dirt-has-an-output-level).
+    this.level = ctx.createGain();
+    this.level.gain.value = 1;
+    this.wrap.output.connect(this.level);
+    this.output = this.level;
 
     const preGain = ctx.createGain();
     preGain.gain.value = 1;
@@ -111,6 +124,19 @@ export class Dirt extends WrappedEffect {
   }
 
   setMix(m: number): void { this.wrap.setMix(m); }
+  override setBypass(b: boolean): void {
+    super.setBypass(b);
+    this.off = b;
+    this.applyLevel();
+  }
+  /** REQ-dirt-has-an-output-level: dB; unity while Dirt is off, so off stays a passthrough. */
+  setLevel(db: number): void {
+    this.levelDb = db;
+    this.applyLevel();
+  }
+  private applyLevel(): void {
+    rampTo(this.level.gain, this.off ? 1 : levelGain(this.levelDb), this.ctx, RAMP_BYPASS);
+  }
   setDrive(amount: number): void {
     this.drive = amount;
     if (this.sw) this.sw.setDrive(amount);
@@ -135,6 +161,7 @@ export class Dirt extends WrappedEffect {
     bindBypassMix(bus, prefix, this);
     bus.subscribe(`${prefix}.drive`, (x) => this.setDrive(x));
     bus.subscribe(`${prefix}.tone`, (x) => this.setTone(x));
+    bus.subscribe(`${prefix}.level`, (x) => this.setLevel(x));
     bus.subscribe(`${prefix}.type`, (x) => this.setType(x));
     // A failed load retries on switch-on too: the bus ignores a write of the
     // value it already holds, so re-picking the type could not.

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createRecordWindowLauncher, formatElapsed, meterFraction } from '../../src/ui/components/record-window';
+import { createRecordWindowLauncher } from '../../src/ui/components/record-window';
+import { formatElapsed, meterFraction } from '../../src/ui/components/record-window-body';
 import type { RecorderPhase } from '../../src/audio/recorder/recorder-controller';
 import type { StudioApi } from '../../src/ui/studio-api';
 
@@ -71,7 +72,7 @@ beforeEach(() => { document.body.replaceChildren(); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('formatElapsed', () => {
-  it('is m:ss, floored, never negative', () => {
+  it('is m:ss, floored, never negative', async () => {
     expect(formatElapsed(0)).toBe('0:00');
     expect(formatElapsed(7.9)).toBe('0:07');
     expect(formatElapsed(64)).toBe('1:04');
@@ -93,16 +94,18 @@ describe('the Record window launcher', () => {
     expect(l.el.querySelector('svg.ui-icon')).not.toBeNull();
 
     expect(byId('record-window')).toBeNull();
-    l.el.click();
-    expect(byId('record-window')).toBeTruthy();
+    // The button is the door; the window loads on that first press
+    // (record-window.ts keeps only the button in the boot bundle).
+    await l.toggle();
+    await vi.waitFor(() => expect(byId('record-window')).toBeTruthy());
     // Toggles closed. Idle raises no dialog, but the guard still resolves on a
     // microtask — imperceptible, and the same path every close takes.
-    l.el.click();
+    await l.toggle();
     await Promise.resolve();
     expect(byId('record-window').classList.contains('hidden')).toBe(true);
   });
 
-  it('shows a capture running behind a CLOSED window (REQ-the-launcher-shows-capture-state)', () => {
+  it('shows a capture running behind a CLOSED window (REQ-the-launcher-shows-capture-state)', async () => {
     const { api, setPhase } = harness();
     const l = createRecordWindowLauncher(api, () => 'wav');
     document.body.appendChild(l.el);
@@ -112,19 +115,37 @@ describe('the Record window launcher', () => {
     setPhase('idle');
     expect(l.el.classList.contains('on')).toBe(false);
   });
+
+  it('forgets a window that threw while mounting, so the next press tries again (REQ-record-window-is-a-floating-window)', async () => {
+    const { api } = harness();
+    const subscribe = api.recorder.onPhase.bind(api.recorder);
+    let calls = 0;
+    // The launcher subscribes first; the window's own subscription is the second.
+    api.recorder.onPhase = (fn) => {
+      calls++;
+      if (calls === 2) throw new Error('mount failed');
+      return subscribe(fn);
+    };
+    const l = createRecordWindowLauncher(api, () => 'wav');
+    await expect(l.toggle()).rejects.toThrow('mount failed');
+    expect(byId('record-window')).toBeNull();
+    await l.toggle();
+    await vi.waitFor(() => expect(byId('record-window')).toBeTruthy());
+    expect(byId('record-window').classList.contains('hidden')).toBe(false);
+  });
 });
 
 describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () => {
-  const open = (over?: { exporting?: boolean }) => {
+  const open = async (over?: { exporting?: boolean }) => {
     const h = harness(over);
     const l = createRecordWindowLauncher(h.api, () => 'wav');
     document.body.appendChild(l.el);
-    l.el.click();
+    await l.toggle();
     return { ...h, launcher: l };
   };
 
-  it('idle offers Record with Stop disabled', () => {
-    open();
+  it('idle offers Record with Stop disabled', async () => {
+    await open();
     expect(visible('record-toggle')).toBe(true);
     expect(btn('record-toggle').textContent).toBe('Record');
     expect(btn('record-stop').disabled).toBe(true);
@@ -133,8 +154,8 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
     expect(byId('record-timer').textContent).toBe('0:00');
   });
 
-  it('drives the recorder through record → pause → resume → stop', () => {
-    const { calls } = open();
+  it('drives the recorder through record → pause → resume → stop', async () => {
+    const { calls } = await open();
     btn('record-toggle').click();
     expect(btn('record-toggle').textContent).toBe('Pause');
     expect(btn('record-stop').disabled).toBe(false);
@@ -147,8 +168,8 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
     expect(calls).toEqual(['start', 'pause', 'resume', 'stop']);
   });
 
-  it('says the transport keeps playing while the RECORDER is paused (REQ-pause-pauses-the-recorder-not-the-transport)', () => {
-    const { setPhase } = open();
+  it('says the transport keeps playing while the RECORDER is paused (REQ-pause-pauses-the-recorder-not-the-transport)', async () => {
+    const { setPhase } = await open();
     setPhase('paused');
     expect(byId('record-status').textContent).toContain('PAUSED');
     expect(byId('record-status').textContent).toMatch(/transport is still playing/i);
@@ -156,8 +177,8 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
     expect(btn('record-toggle').title).toMatch(/transport keeps playing/i);
   });
 
-  it('swaps to Save / Discard in review, and Save names the format (REQ-the-window-renders-only-the-phase/REQ-the-record-format-is-seeded-not-owned)', () => {
-    const { setPhase, recorder } = open();
+  it('swaps to Save / Discard in review, and Save names the format (REQ-the-window-renders-only-the-phase/REQ-the-record-format-is-seeded-not-owned)', async () => {
+    const { setPhase, recorder } = await open();
     setPhase('review');
     expect(visible('record-toggle')).toBe(false);
     expect(visible('record-stop')).toBe(false);
@@ -169,8 +190,8 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
     expect(recorder.saveTake).toHaveBeenCalledWith('mp3');
   });
 
-  it('pulses the dot only while recording (REQ-the-red-dot-earns-its-animation)', () => {
-    const { setPhase } = open();
+  it('pulses the dot only while recording (REQ-the-red-dot-earns-its-animation)', async () => {
+    const { setPhase } = await open();
     const dot = byId('record-status').firstElementChild!;
     const lit = () => [...dot.classList].some((c) => c.includes('live'));
     expect(lit()).toBe(false);
@@ -180,8 +201,8 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
     expect(lit()).toBe(false); // the pulse must never outlive the capture
   });
 
-  it('reads the elapsed time off the recorder, not a stopwatch (REQ-the-timer-reports-the-take)', () => {
-    const { setSeconds, setPhase } = open();
+  it('reads the elapsed time off the recorder, not a stopwatch (REQ-the-timer-reports-the-take)', async () => {
+    const { setSeconds, setPhase } = await open();
     setSeconds(64);
     setPhase('recording'); // any phase change repaints
     expect(byId('record-timer').textContent).toBe('1:04');
@@ -189,8 +210,8 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
 
   // REQ-the-timer-reports-the-take regression: the window showed the PREVIOUS take's length once the
   // recorder went idle, which reads as a recording you still have.
-  it('clears the timer when the recorder reports no take', () => {
-    const { setSeconds, setPhase } = open();
+  it('clears the timer when the recorder reports no take', async () => {
+    const { setSeconds, setPhase } = await open();
     setSeconds(94);
     setPhase('review');
     expect(byId('record-timer').textContent).toBe('1:34');
@@ -202,8 +223,8 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
 
   // REQ-an-export-is-named-as-an-export: an export walks the SAME phases, so a phase-only render would show
   // "REC" and a climbing timer for a capture that isn't the user's.
-  it('names an export as an export rather than showing it as your take', () => {
-    const { setPhase, setSeconds } = open({ exporting: true });
+  it('names an export as an export rather than showing it as your take', async () => {
+    const { setPhase, setSeconds } = await open({ exporting: true });
     setSeconds(37);
     setPhase('recording'); // what an export pass does to the phase
 
@@ -222,7 +243,7 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
     expect(visible('record-discard')).toBe(false);
   });
 
-  it('does not light the launcher for an export either (REQ-the-launcher-shows-capture-state/REQ-an-export-is-named-as-an-export)', () => {
+  it('does not light the launcher for an export either (REQ-the-launcher-shows-capture-state/REQ-an-export-is-named-as-an-export)', async () => {
     const h = harness({ exporting: true });
     const l = createRecordWindowLauncher(h.api, () => 'wav');
     document.body.appendChild(l.el);
@@ -230,12 +251,12 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
     expect(l.el.classList.contains('on')).toBe(false);
   });
 
-  it('seeds the format from the Song tab default without writing back (REQ-the-record-format-is-seeded-not-owned)', () => {
+  it('seeds the format from the Song tab default without writing back (REQ-the-record-format-is-seeded-not-owned)', async () => {
     const h = harness();
     let songDefault: 'wav' | 'mp3' = 'mp3';
     const l = createRecordWindowLauncher(h.api, () => songDefault);
     document.body.appendChild(l.el);
-    l.el.click();
+    await l.toggle();
     expect(btn('record-fmt-mp3').classList.contains('active')).toBe(true);
 
     // Overriding here must not reach back out to the Song tab's setting.
@@ -245,18 +266,18 @@ describe('the Record window phases (REQ-the-window-renders-only-the-phase)', () 
 });
 
 describe('closing with a take in flight (REQ-closing-mid-take-asks-first)', () => {
-  const openWindow = (phase: RecorderPhase) => {
+  const openWindow = async (phase: RecorderPhase) => {
     const h = harness();
     const l = createRecordWindowLauncher(h.api, () => 'wav');
     document.body.appendChild(l.el);
-    l.el.click();
+    await l.toggle();
     h.setPhase(phase);
     const win = byId('record-window');
     return { ...h, win, close: () => (win.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click() };
   };
 
   it('closes an idle window with no dialog at all', async () => {
-    const { win, close } = openWindow('idle');
+    const { win, close } = await openWindow('idle');
     close();
     await Promise.resolve();
     expect(document.querySelector('[data-testid="dialog-confirm"]')).toBeNull();
@@ -265,7 +286,7 @@ describe('closing with a take in flight (REQ-closing-mid-take-asks-first)', () =
 
   for (const phase of ['recording', 'paused', 'review'] as const) {
     it(`asks before closing while ${phase}, and cancelling keeps the take`, async () => {
-      const { win, close, calls } = openWindow(phase);
+      const { win, close, calls } = await openWindow(phase);
       close();
       await Promise.resolve();
 
@@ -279,7 +300,7 @@ describe('closing with a take in flight (REQ-closing-mid-take-asks-first)', () =
   }
 
   it('confirming discards the take and closes', async () => {
-    const { win, close, calls } = openWindow('review');
+    const { win, close, calls } = await openWindow('review');
     close();
     await Promise.resolve();
     (document.querySelector('[data-testid="dialog-confirm"]') as HTMLButtonElement).click();
@@ -292,15 +313,15 @@ describe('closing with a take in flight (REQ-closing-mid-take-asks-first)', () =
 
 // audio-export.md v14 — the Record window's side of the two new recorder rules.
 describe('record window and the v14 recorder rules', () => {
-  const open = (h: ReturnType<typeof harness>) => {
+  const open = async (h: ReturnType<typeof harness>) => {
     const l = createRecordWindowLauncher(h.api, () => 'mp3');
     document.body.appendChild(l.el);
-    l.el.click();
+    await l.toggle();
   };
 
-  it('Record is disabled, with its reason, while a render to the sampler runs (REQ-a-capture-waits-for-a-bank-render)', () => {
+  it('Record is disabled, with its reason, while a render to the sampler runs (REQ-a-capture-waits-for-a-bank-render)', async () => {
     const h = harness();
-    open(h);
+    await open(h);
     h.setRendering(true);
     expect(btn('record-toggle').disabled).toBe(true);
     expect(btn('record-toggle').title).toMatch(/rendering to the sampler/i);
@@ -310,7 +331,7 @@ describe('record window and the v14 recorder rules', () => {
 
   it('a failed save keeps the take in review and says why (REQ-a-failed-encode-keeps-the-take)', async () => {
     const h = harness({ saveFails: true });
-    open(h);
+    await open(h);
     h.setPhase('review');
     btn('record-save').click();
     await Promise.resolve();
@@ -323,7 +344,7 @@ describe('record window and the v14 recorder rules', () => {
 
 // record-window.md REQ-the-meter-shows-what-reaches-the-recorder.
 describe('the Record window level meter', () => {
-  it('maps a peak onto a 60 dB scale', () => {
+  it('maps a peak onto a 60 dB scale', async () => {
     expect(meterFraction(0)).toBe(0);
     expect(meterFraction(1)).toBe(1);
     expect(meterFraction(2)).toBe(1);             // over full scale stays full
@@ -331,13 +352,13 @@ describe('the Record window level meter', () => {
     expect(meterFraction(0.0001)).toBe(0);        // -80 dBFS: below the floor
   });
 
-  it('fills on the timer tick while recording, flags a clip, and empties on pause', () => {
+  it('fills on the timer tick while recording, flags a clip, and empties on pause', async () => {
     vi.useFakeTimers();
     try {
       const h = harness();
       const l = createRecordWindowLauncher(h.api, () => 'wav');
       document.body.appendChild(l.el);
-      l.el.click();
+      await l.toggle();
       const meter = byId('record-meter');
       const fill = meter.firstElementChild as HTMLElement;
       expect(meter.getAttribute('role')).toBe('meter');

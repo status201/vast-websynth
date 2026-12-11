@@ -16,7 +16,8 @@ related:
   - input-control       # the Shift+R shortcut
   - runtime-performance # no work for an off-screen window
 source:
-  - src/ui/components/record-window.ts
+  - src/ui/components/record-window.ts        # the launcher: the button, its light, the door
+  - src/ui/components/record-window-body.ts   # the window, loaded on its first open
   - src/ui/styles/record-window.module.css
   - src/audio/recorder/recorder-controller.ts
   - src/ui/panels/song-panel.ts
@@ -42,7 +43,16 @@ REQ-capture-is-a-five-phase-machine.
 - **REQ-record-window-is-a-floating-window** — Built like its siblings
   ([transport-window](transport-window.md)
   REQ-transport-is-a-floating-window). One `FloatingWindow` is built lazily and
-  kept across closes. The launcher toggles it, drops its `.on` in `onClose`, and
+  kept across closes. Its code is lazy too: the boot bundle holds only the
+  launcher (`record-window.ts`), and the window (`mountRecordWindow` in
+  `record-window-body.ts`) is imported on the first toggle, which every later
+  toggle queues behind, so two quick presses still open and then close it
+  ([runtime-performance](runtime-performance.md)). A load that fails, or a window
+  that throws while mounting, is not kept, so the next press tries again; only
+  the attempt that failed is forgotten, never one a Retry has started since. The
+  launcher and the window's buttons act through `onPress`
+  ([touch-press](touch-press.md) REQ-a-tap-lands-while-other-fingers-hold). The launcher lights itself
+  from `onPhase`, so it needs none of the window to show a take. The launcher toggles it, drops its `.on` in `onClose`, and
   carries the `popOut` icon ([iconography](iconography.md)) and an `aria-label`.
   It opens at its **own** initial offset, because windows share one default
   position and z-index with no bring-to-front.

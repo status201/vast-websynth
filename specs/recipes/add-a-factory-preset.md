@@ -37,7 +37,7 @@ export const FACTORY: FactoryBank = {
     'filter.cutoff': 90, 'filter.resonance': 1.0,
     'env.amp.attack': 0.005, 'env.amp.release': 0.4,
     // … set every param that defines the sound …
-    'master.volume': 0.8, 'voicing.mode': 1,
+    'mixer.level': -1.5, 'voicing.mode': 1,  // the sound's level, set by the survey (below)
   },
 };
 ```
@@ -50,7 +50,17 @@ the two lists equal, order included.
 ### 3. Verify
 
 It shows up in the preset dropdown after a reload (the boot seeder runs
-`ensureFactoryPresets()`). `npm run typecheck` + `npm test`.
+`ensureFactoryPresets()`). `npm run typecheck` + `npm test`. Then measure it:
+`npm run survey:loudness -- --only presets --presets myPreset`, and set
+`mixer.level` until its chord sits in the bank's band
+([output-loudness](../features/output-loudness.md) REQ-factory-presets-sit-in-a-band).
+A sound through Dirt is the exception: Dirt evens out its own output, so
+`mixer.level` there mostly changes how dirty it is. Leave it at 0 and set
+`fx.dist.level` instead ([dirt-types](../features/dirt-types.md)
+REQ-dirt-has-an-output-level). `--set fx.dist.level=-8` tries a value without
+editing the bank.
+A preset never sets `master.volume`: that is the player's
+([presets](../features/presets.md) REQ-a-preset-is-only-a-sound).
 
 ## Gotchas
 

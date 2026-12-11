@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AudioLifecycle } from '../../src/audio/lifecycle';
 import { makeParam, type MockAudioParam } from './mock-audio-context';
+import { masterGain } from '../../src/state/master-level';
 
 /**
  * `AudioLifecycle.resume()` (Engine delegates to it) — the click-free start (audio-lifecycle.md
@@ -104,8 +105,8 @@ describe('AudioLifecycle.resume fade-in (click-free start)', () => {
 
     expect(gain.cancelScheduledValues).toHaveBeenCalledWith(12.5);
     expect(gain.setValueAtTime).toHaveBeenCalledWith(0, 12.5);
-    // Target is the master-volume law (v²), matching the bus subscription.
-    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.8 * 0.8, 12.5 + 0.15);
+    // Target is the master-volume law (v²) with the output trim, matching the bus subscription.
+    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(masterGain(0.8, 1), 12.5 + 0.15);
     expect(ctx.resume).toHaveBeenCalled();
   });
 
@@ -114,7 +115,7 @@ describe('AudioLifecycle.resume fade-in (click-free start)', () => {
     const { ctx, gain, resume } = engineLike({ volume: 0.8, expression: 0.5 });
     ctx.resume.mockImplementation(() => { ctx.state = 'running'; return Promise.resolve(); });
     await resume();
-    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.8 * 0.8 * 0.5 * 0.5, 12.5 + 0.15);
+    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(masterGain(0.8, 0.5), 12.5 + 0.15);
   });
 
   // REQ-a-start-is-click-free (regression): a linear ramp lands on its own value
@@ -133,10 +134,10 @@ describe('AudioLifecycle.resume fade-in (click-free start)', () => {
     expect(during).toBe(1);
     ctx.currentTime = 12.5 + 0.08;             // half way up
     engine.retargetMaster();
-    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0.25, 12.5 + 0.15, expect.any(Number));
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(masterGain(0.5, 1), 12.5 + 0.15, expect.any(Number));
     ctx.currentTime = 20;                      // and at once from then on
     engine.retargetMaster();
-    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0.25, 20, expect.any(Number));
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(masterGain(0.5, 1), 20, expect.any(Number));
   });
 
   it('schedules the ramp BEFORE the resume is awaited (REQ-the-ramp-is-scheduled-before-the-await)', async () => {
@@ -290,20 +291,20 @@ describe('AudioLifecycle.resume glitch-mute restore (REQ-the-glitch-fade-out-is-
     // Not a dip: the gain is at 0, so this ramps 0 → target exactly as a real
     // resume would. Without it the context is running and silent.
     expect(gain.setValueAtTime).toHaveBeenCalledWith(0, 12.5);
-    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.8 * 0.8, 12.5 + 0.15);
+    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(masterGain(0.8, 1), 12.5 + 0.15);
     expect((engine as unknown as { glitchMuted: boolean }).glitchMuted).toBe(false);
   });
 
   it('anchors the glitch fade at the level the schedule has reached, never at .value (ADR-027, regression)', async () => {
     const { ctx, gain, engine, resume } = engineLike({ volume: 0.8 });
     ctx.resume.mockImplementation(() => { ctx.state = 'running'; return Promise.resolve(); });
-    await resume();                     // fade-in 0 -> 0.64 starts at 12.5
+    await resume();                     // fade-in 0 -> masterGain(0.8) starts at 12.5
     gain.setValueAtTime.mockClear();
     ctx.currentTime = 12.5 + 0.075;     // half way up the 150 ms fade
     (engine as unknown as { suspendForGlitch: () => void }).suspendForGlitch();
     const [v, at] = gain.setValueAtTime.mock.calls[0] as [number, number];
     expect(at).toBe(12.575);
-    expect(v).toBeCloseTo(0.8 * 0.8 / 2, 6); // the mock's .value stays 0 — reading it would anchor at 0
+    expect(v).toBeCloseTo(masterGain(0.8, 1) / 2, 6); // the mock's .value stays 0 — reading it would anchor at 0
     expect(gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, 12.575 + 0.06);
   });
 
@@ -329,7 +330,7 @@ describe('a context created already running (REQ-nothing-is-audible-before-the-f
     // Not a dip: the master is seeded at 0, so this ramps 0 → target exactly as
     // a real resume would.
     expect(gain.setValueAtTime).toHaveBeenCalledWith(0, 12.5);
-    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.8 * 0.8, 12.5 + 0.15);
+    expect(gain.linearRampToValueAtTime).toHaveBeenCalledWith(masterGain(0.8, 1), 12.5 + 0.15);
     expect(ctx.resume).not.toHaveBeenCalled(); // already running — nothing to resume
   });
 

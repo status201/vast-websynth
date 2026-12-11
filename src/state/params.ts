@@ -7,6 +7,7 @@ import {
 import { clamp, midiToHz } from '../utils/math';
 import { signed } from '../utils/format';
 import { masterLevel } from './master-level';
+import { LEVEL_DB_MIN, LEVEL_DB_MAX } from './channel-strip';
 import { SYNC_LABELS } from '../utils/tempo';
 import { NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, CHORD_LABELS } from '../utils/music';
 import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_DST } from './mod-routing';
@@ -14,7 +15,7 @@ import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_DST } from './mod-rou
 import { CHORUS_MODE_LABELS } from './chorus';
 // One table for TYPE's labels (delay-types.md REQ-the-delay-type-is-one-append-only-table).
 import { DELAY_TYPE_LABELS } from './delay';
-import { DIRT_TYPE_LABELS } from './dirt';
+import { DIRT_TYPE_LABELS, DIRT_LEVEL_DB_MIN, DIRT_LEVEL_DB_MAX } from './dirt';
 import { OSC_WAVE_LABELS, DRAW_EDGE_LABELS, FIRST_CUSTOM_WAVE, SHAPE_POINTS, drawPointId, type DrawOsc } from './osc-waves';
 // `eq.ts` imports only the `ParamBus` *type* back from here, so this pair is a
 // type-only cycle and erases at compile time — no runtime import loop.
@@ -287,6 +288,11 @@ const fmtCent = (v: number) => `${signed(v)}c`;
  *  1e-6 floor is the old 0.001-of-travel floor in gain terms: 0 reads −120 dB. */
 const fmtVolumeDb = (v: number) => `${(20 * Math.log10(Math.max(masterLevel(v, 1), 1e-6))).toFixed(1)}dB`;
 const fmtDbRaw = (v: number) => `${v.toFixed(0)}dB`;
+/** Signed on the rounded value, so a level just off zero never reads "-0.0dB" or an unsigned "0.1dB". */
+const fmtLevelDb = (v: number) => {
+  const r = Math.round(v * 10) / 10 || 0;
+  return `${r > 0 ? '+' : ''}${r.toFixed(1)}dB`;
+};
 const fmtUs = (v: number) => (v < 0.001 ? `${(v * 1e6).toFixed(0)}µs` : fmtMs(v));
 const fmtNoteFromCutoff = (note: number) => fmtHz(midiToHz(note));
 /** Module-level, so both LFOs share one instance and their defs are identical
@@ -413,6 +419,9 @@ export function registerDefaults(bus: ParamBus): void {
     // ----- Mixer / extras -----
     { id: 'mixer.noise', min: 0, max: 1, default: 0, format: fmtPct },
     { id: 'mixer.glide', min: 0, max: 1, default: 0, format: fmtMs },
+    // The sound's LEVEL into its effects, in dB (channel-strip.md
+    // REQ-the-synth-level-belongs-to-the-sound). 0 dB is unity: a no-op (ADR-006).
+    { id: 'mixer.level', min: LEVEL_DB_MIN, max: LEVEL_DB_MAX, default: 0, format: fmtLevelDb },
     { id: 'glide.mode', min: 0, max: 2, default: 1, step: 1, taper: 'discrete', labels: GLIDE_MODE_LABELS },
 
     // ----- Filter -----
@@ -598,8 +607,8 @@ export function registerDefaults(bus: ParamBus): void {
 
     // ----- Sequencer -----
     { id: 'seq.on', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['off', 'on'] },
-    // Synth voice-bus volume. Defaults to 1 (no-op: the bus was always unity)
-    // so existing presets/songs sound unchanged. Drives engine.voiceBus.gain.
+    // The synth channel's MASTER fader, after its effects (channel-strip.md
+    // REQ-a-lane-has-a-level-and-a-master). Drives engine.synthFader.gain.
     { id: 'seq.master', min: 0, max: 1, default: 1, format: fmtPct },
     // Song-tab DJ controls. Seq mute stops the sequencer triggering (live keys
     // stay audible); solo silences the other lanes. Defaults are no-ops.
@@ -631,7 +640,10 @@ export function registerDefaults(bus: ParamBus): void {
     // changes how an existing song sounds, which is exactly what ADR-006 says a
     // new param's default must not do.
     { id: 'drum.choke', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['off', 'on'] },
-    { id: 'drum.master', min: 0, max: 1, default: 0.85, format: fmtPct },
+    // LEVEL before the drum chain, MASTER after it. Their product is the single
+    // volume's old 0.85 (channel-strip.md REQ-a-fresh-session-sounds-as-before).
+    { id: 'drum.level', min: 0, max: 1, default: 0.85, format: fmtPct },
+    { id: 'drum.master', min: 0, max: 1, default: 1, format: fmtPct },
     { id: 'drum.mute', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['on', 'mute'] },
     { id: 'drum.solo', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['off', 'solo'] },
     ...laneMeterParams('drum'),
@@ -641,7 +653,8 @@ export function registerDefaults(bus: ParamBus): void {
 
     // ----- Sampler -----
     { id: 'sampler.on', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['off', 'on'] },
-    { id: 'sampler.master', min: 0, max: 1, default: 0.85, format: fmtPct },
+    { id: 'sampler.level', min: 0, max: 1, default: 0.85, format: fmtPct },
+    { id: 'sampler.master', min: 0, max: 1, default: 1, format: fmtPct },
     { id: 'sampler.mute', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['on', 'mute'] },
     { id: 'sampler.solo', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['off', 'solo'] },
     ...laneMeterParams('sampler'),
@@ -780,6 +793,8 @@ function dirtParams(prefix: string): ParamDef[] {
     { id: `${prefix}.drive`, min: 0, max: 1, default: 0.3, format: fmtPct },
     { id: `${prefix}.tone`, min: 200, max: 8000, default: 3000, format: fmtHz },
     { id: `${prefix}.mix`, min: 0, max: 1, default: 1, format: fmtPct },
+    // Dirt's output level, after the wet/dry sum; 0 dB is the old Dirt (dirt-types.md REQ-dirt-has-an-output-level).
+    { id: `${prefix}.level`, min: DIRT_LEVEL_DB_MIN, max: DIRT_LEVEL_DB_MAX, default: 0, format: fmtLevelDb },
     // 0 = DISTORTION, Dirt as it always was (dirt-types.md REQ-distortion-is-the-unchanged-dirt).
     {
       id: `${prefix}.type`, min: 0, max: DIRT_TYPE_LABELS.length - 1, default: 0, step: 1,
@@ -956,8 +971,9 @@ function laneMeterParams(prefix: string): ParamDef[] {
  * note `vol` defaults to **1**, not the drum machine's 0.85. A default is the
  * compatibility surface (ADR-006): a sampler slot has always been unity gain, so
  * 0.85 would pull every existing song and demo down by ~1.4 dB in exchange for
- * looking tidy next to the drums. `sampler.master` (0.85) is where the bus-level
- * headroom lives.
+ * looking tidy next to the drums. `sampler.level` (0.85, before the sampler's
+ * effects) is where the bus-level headroom lives; `sampler.master` is the fader
+ * after them, at 1 (channel-strip.md).
  *
  * Every other default is picked the same way: open filter, centre, no pitch shift,
  * whole buffer, forwards, no envelope — i.e. exactly what `SamplerMachine.play()`

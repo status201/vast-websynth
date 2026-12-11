@@ -1,6 +1,6 @@
 {
   "format": "websynth-song",
-  "version": 8,
+  "version": 11,
   "name": "1982",
   "params": {
     "voicing.mode": 1,
@@ -166,7 +166,7 @@
     "fx.master.comp.attack": 0.00534,
     "fx.master.comp.release": 4,
     "fx.master.comp.makeup": 0,
-    "master.volume": 0.89,
+    "master.volume": 0.929,
     "master.pitchBend": 0,
     "master.modWheel": 0,
     "keyboard.transpose": -1,
@@ -282,7 +282,7 @@
     "drum.t7.mute": 0,
     "drum.t7.model": 7,
     "sampler.on": 0,
-    "sampler.master": 0.85,
+    "sampler.master": 1,
     "sampler.mute": 0,
     "sampler.solo": 0,
     "sampler.len": 0,
@@ -399,7 +399,9 @@
     "motion.t2.slide": 1,
     "motion.t3.slide": 1,
     "motion.len": 0,
-    "motion.rate": 2
+    "motion.rate": 2,
+    "drum.level": 1,
+    "sampler.level": 0.85
   },
   "seqBanks": [
     [

@@ -22,6 +22,7 @@ import type { DrumMachine } from './transport/drum-machine';
 import type { SamplerMachine } from './transport/sampler-machine';
 import type { MotionMachine } from './transport/motion-machine';
 import type { LaneMixer } from './lane-mixer';
+import { levelGain } from '../state/channel-strip';
 import { DRUM_TRACK_COUNT, SEQ_TRACK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT, sliceCountAt } from '../state/patterns';
 import { MOTION_LANE_COUNT, motionLaneMuteId } from '../state/motion-lanes';
 import { DRAW_OSCS, SHAPE_POINTS, drawPointId } from '../state/osc-waves';
@@ -141,8 +142,11 @@ export interface MachineParamTargets {
   setArpEnabled(on: boolean): void;
   /** A seq track's pan moved — the engine stores it and decides the spread stage. */
   onSeqPan(track: number, v: number): void;
-  /** `seq.master`: the synth voice bus level. */
-  setSynthBusLevel(v: number): void;
+  /** A lane's LEVEL, the gain at the head of its chain (channel-strip.md
+   *  REQ-a-lane-has-a-level-and-a-master): linear, already converted from dB. */
+  setLaneLevel(lane: 'synth' | 'drum' | 'sampler', gain: number): void;
+  /** `seq.master`: the synth channel's MASTER fader, after its effects. */
+  setSynthFader(v: number): void;
 }
 
 /** The arpeggiator and the four step machines, plus the Song tab's lane mixer. */
@@ -176,9 +180,14 @@ export function bindMachineParams(bus: ParamBus, t: MachineParamTargets): void {
       t.onSeqPan(track, v);
     });
   }
-  // Synth voice-bus volume (independent of mute: seq mute stops triggering,
-  // not the bus, so live keys keep playing at this level).
-  bus.subscribe('seq.master', (v) => t.setSynthBusLevel(v));
+  // The synth's MASTER fader (independent of mute: seq mute stops triggering,
+  // not the channel, so live keys keep playing at this level).
+  bus.subscribe('seq.master', (v) => t.setSynthFader(v));
+  // Each lane's LEVEL into its effects (channel-strip.md). The synth's is the
+  // sound's own, in dB; the drums' and sampler's are the machine's.
+  bus.subscribe('mixer.level', (db) => t.setLaneLevel('synth', levelGain(db)));
+  bus.subscribe('drum.level', (v) => t.setLaneLevel('drum', v));
+  bus.subscribe('sampler.level', (v) => t.setLaneLevel('sampler', v));
 
   // ----- Song-tab lane mixer (mute + solo across all three machines) -----
   bus.subscribe('seq.mute', (v) => laneMixer.setMute('seq', v >= 0.5));

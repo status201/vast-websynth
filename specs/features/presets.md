@@ -95,9 +95,11 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
     REQ-sync-defaults-to-free) are pinned only where the switch is engaged; a
     bypassed effect's settings are inert. The pinning test has the same scope.
 - **REQ-an-older-factory-seed-is-refreshed** — `ensureFactoryPresets()`
-  re-seeds a stored factory slot when **every entry it holds equals the current
-  factory definition** but it lacks some of the current keys. Such a slot is an
-  older seed, not an edit. A Save captures every sound param (hundreds of them),
+  re-seeds a stored factory slot when **every sound entry it holds equals the
+  current factory definition** but it lacks some of the current keys. Such a slot
+  is an older seed, not an edit. An entry that is no longer a sound param
+  (`isPatchParam` false, like the `master.volume` older seeds carry) is ignored,
+  since `apply` would drop it anyway. A Save captures every sound param (hundreds of them),
   so a user's own copy is never a subset of a ~50-key factory bank. A stale seed
   sounds wrong (a newer factory value is not the default the loader fills in),
   shows as modified and exports stale. So once the bank is in, `load()` serves
@@ -151,20 +153,32 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   its default.
 - **REQ-a-preset-is-only-a-sound** — **A preset holds a sound and nothing
   else.** One predicate, `isPatchParam` (`preset-session.ts`), decides what a
-  sound is: the synth voice, its FX and its arp ([arpeggiator](arpeggiator.md)
-  REQ-the-arp-is-part-of-the-sound), not the song's machines, the key or the
-  master compressor (REQ-loading-a-preset-starts-from-the-default-sound).
+  sound is: the synth voice, its FX, its arp ([arpeggiator](arpeggiator.md)
+  REQ-the-arp-is-part-of-the-sound) and its own LEVEL, `mixer.level`
+  ([channel-strip](channel-strip.md) REQ-the-synth-level-belongs-to-the-sound). It
+  is not the song's machines, the key, the master volume or the master compressor
+  (REQ-loading-a-preset-starts-from-the-default-sound).
   `Presets.capture` keeps only those (`patchSnapshot`), `Presets.apply` resets
-  and applies only those, dropping any other id from the snapshot it is given,
+  and applies only those, dropping any other id from the snapshot it is given
+  (after REQ-an-older-preset-keeps-its-level has read `master.volume`),
   and expansion fills in only those. The dirty marker, the song pin, the
   parameter catalogue and the preset guide use the same predicate, so they cannot
   disagree. So Save, Export and loading agree, and a preset picked mid-song never
-  moves the tempo or the key, switches the sequencers or motion lanes, or
-  changes the drum and sampler buses' FX. Re-selecting a song's own sound leaves
+  moves the tempo, the key or the player's volume, switches the sequencers or
+  motion lanes, or changes the drum and sampler buses' FX. Re-selecting a song's own sound leaves
   its key alone too, as it leaves its tempo. An older or hand-written file may still
   carry song-level keys: they stay in the file, are ignored on load, and the import
   wizard says so ([preset-authoring](preset-authoring.md)
   REQ-semantic-validation-needs-the-bus).
+- **REQ-an-older-preset-keeps-its-level** — A preset saved before
+  `master.volume` stopped being a sound param carries its own volume, which used
+  to set the player's when it was picked. `upgradePresetVolume` turns it into the
+  sound's level, relative to the volume's default (0.8), so the user's presets
+  keep their balance: an offset of 40·log10(`master.volume` / 0.8) dB goes to
+  `fx.dist.level` when the preset's Dirt is on (after Dirt, so its character is
+  kept) and to `mixer.level` otherwise, clamped to that param's range. A preset
+  that already names either level is left alone. `Presets.apply` runs it, so
+  every door (the selector, a `#preset=` link, an imported file or bank) gets it.
 - **REQ-the-active-preset-name-is-session-state** — The active preset name is
   tracked by the session (shared with songs).
 - **REQ-preset-save-rounds-to-four-figures** — `save()` rounds the snapshot to 4
@@ -520,6 +534,21 @@ Scenario: An older seed not yet rewritten loads as the current sound (regression
   Then load() gives the current "ember", not counted as modified
 # pinned by: tests/state/preset.test.ts
 
+Scenario: A seed from before the volume moved is refreshed (regression, REQ-an-older-factory-seed-is-refreshed)
+  Given a stored "pad" that is the previous release's seed: master.volume 0.75, no mixer.level
+  When the app boots
+  Then "pad" holds the current factory sound, with its mixer.level, and is not counted as modified
+# pinned by: tests/state/preset.test.ts
+
+Scenario: An older preset keeps its level (REQ-an-older-preset-keeps-its-level)
+  Given a user preset saved with master.volume 0.4 and Dirt off
+  And one saved with master.volume 0.4 and Dirt on
+  When each is applied
+  Then the first sets mixer.level to 40·log10(0.4/0.8) dB and the second fx.dist.level to the same
+  And neither moves master.volume
+  And a preset that names mixer.level is applied as stored
+# pinned by: tests/state/preset.test.ts
+
 Scenario: A factory pick waits for the bank and yields to another route (regression, REQ-the-factory-bank-loads-after-boot)
   Given "ember" is stored and picked while the bank is still loading
   Then nothing applies until the bank lands, then the corrected sound does
@@ -545,7 +574,8 @@ Scenario: Loading a preset leaves the song alone (regression, REQ-a-preset-is-on
   And the song now plays at 140 BPM with the drum machine on
   When the preset is loaded
   Then the tempo is still 140 BPM and the drum machine still on
-  And a preset saved now holds no transport, seq, drum, sampler or motion key
+  And the master volume the player set is unchanged
+  And a preset saved now holds no transport, seq, drum, sampler or motion key, and no master.volume
   # Found in the pre-release sweep: capture() took the whole bus and apply()
   # restored every key, so the song snapped back to its state at save time.
 # pinned by: tests/state/preset.test.ts

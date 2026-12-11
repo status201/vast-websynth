@@ -26,20 +26,25 @@ export interface LaneGate {
  * dim-when-silenced visual. Every lane silences its pattern and never the hands:
  * drums/sampler close the lane gates their pattern hits pass through (the
  * pattern keeps running, instant un-mute; auditions and pads play past them),
- * and the sequencer suppresses triggering (live keys stay audible). The buses
+ * and the sequencer suppresses triggering (live keys stay audible). The faders
  * carry only the lane volume.
  */
 export class LaneMixer {
   private readonly mute: LaneFlags = { seq: false, drum: false, sampler: false };
   private readonly solo: LaneFlags = { seq: false, drum: false, sampler: false };
-  private drumVol = 0.85;
-  private samplerVol = 0.85;
+  private drumVol = 1;
+  private samplerVol = 1;
 
+  /**
+   * `drumFader` / `samplerFader` are the lanes' MASTER faders, after their effects
+   * (channel-strip.md REQ-a-lane-has-a-level-and-a-master); each lane's LEVEL is
+   * the Engine's, at the head of the chain.
+   */
   constructor(
     private readonly ctx: AudioContext,
     private readonly seq: LaneMuter,
-    private readonly drumBus: GainNode,
-    private readonly samplerBus: GainNode,
+    private readonly drumFader: GainNode,
+    private readonly samplerFader: GainNode,
     private readonly drums: LaneGate,
     private readonly sampler: LaneGate,
   ) {}
@@ -52,11 +57,11 @@ export class LaneMixer {
   private apply(): void {
     const audible = audibleLanes(this.mute, this.solo);
     this.seq.setMuted(!audible.seq);
-    // The buses carry the lane volume only. Mute/solo closes the lanes' gates,
+    // The faders carry the lane volume only. Mute/solo closes the lanes' gates,
     // which only the pattern's hits pass through — an audition or a MIDI pad
     // plays past them (song-mode.md REQ-a-lane-mute-silences-the-pattern-not-the-hands).
-    rampTo(this.drumBus.gain, this.drumVol, this.ctx, RAMP_MEDIUM);
-    rampTo(this.samplerBus.gain, this.samplerVol, this.ctx, RAMP_MEDIUM);
+    rampTo(this.drumFader.gain, this.drumVol, this.ctx, RAMP_MEDIUM);
+    rampTo(this.samplerFader.gain, this.samplerVol, this.ctx, RAMP_MEDIUM);
     // Reported ⇔ audible: the drum gate and its hit reports read the same verdict,
     // so a solo elsewhere silences the reports exactly as an explicit mute does.
     this.drums.setLaneAudible(audible.drum);

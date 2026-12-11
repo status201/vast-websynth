@@ -17,3 +17,21 @@
 export function masterLevel(volume: number, expression: number): number {
   return volume * volume * expression * expression;
 }
+
+/**
+ * The fixed output calibration (output-loudness.md
+ * REQ-the-output-is-trimmed-for-streaming-loudness, ADR-034): +9 dB, which puts the
+ * median demo at -16.5 LUFS, the streaming target. It sits before the limiter,
+ * so on its defaults the limiter catches what the trim carries past 0 dBFS.
+ */
+export const OUTPUT_TRIM_DB = 9;
+const OUTPUT_TRIM = 10 ** (OUTPUT_TRIM_DB / 20);
+
+/**
+ * The gain the master stage applies: the knob's law with the calibration on top.
+ * Every fade and retarget of the master reads this. The VOL readout keeps reading
+ * {@link masterLevel}: 0 dB at full means "the calibrated level".
+ */
+export function masterGain(volume: number, expression: number): number {
+  return masterLevel(volume, expression) * OUTPUT_TRIM;
+}

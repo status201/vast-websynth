@@ -75,8 +75,9 @@ the tapped node, the forced preconditions and the slot name differ.
   and keep playing (monitoring).
 - **REQ-a-drum-render-taps-the-drum-chain** (v8) — The `'drum'` source taps
   `drumOut`, a unity `GainNode` the Engine places after the drum insert chain:
-  `drumFx` wires into it and it feeds `preMaster`. So the render is post lane
-  volume and post every drum insert, as heard. The synth and the sampler are never
+  `drumFx` wires into it and it feeds the lane's MASTER fader. So the render is
+  post the lane's LEVEL and every drum insert, and before the fader
+  ([channel-strip](channel-strip.md) REQ-a-render-taps-before-the-master). The synth and the sampler are never
   captured and keep playing (monitoring).
 - **REQ-one-tap-follows-the-source** (v8) — There is one render `RecorderNode`. The
   source's node connects to it in `prepare` and disconnects in the restore, so it

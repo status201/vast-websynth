@@ -141,6 +141,12 @@ export class Engine {
    *  taps (render-to-sampler.md REQ-a-drum-render-taps-the-drum-chain). */
   private readonly drumOut: GainNode;
   private readonly samplerBus: GainNode;
+  /** Each lane's MASTER fader, after its insert chain and after the render taps
+   *  (channel-strip.md REQ-a-lane-has-a-level-and-a-master,
+   *  REQ-a-render-taps-before-the-master). The buses above carry each lane's LEVEL. */
+  readonly synthFader: GainNode;
+  readonly drumFader: GainNode;
+  readonly samplerFader: GainNode;
 
   readonly patterns: PatternStore;
   readonly clock: Clock;
@@ -317,6 +323,13 @@ export class Engine {
     this.samplerBus = this.ctx.createGain();
     this.samplerBus.gain.value = 1;
 
+    this.synthFader = this.ctx.createGain();
+    this.synthFader.gain.value = 1;
+    this.drumFader = this.ctx.createGain();
+    this.drumFader.gain.value = 1;
+    this.samplerFader = this.ctx.createGain();
+    this.samplerFader.gain.value = 1;
+
     // Synth auto-pan (lfo.md REQ-pan-sweeps-a-stereo-panner): last stage of the synth channel, so one
     // node pans instead of one per voice and the inserts ahead of the reverb
     // stay 1-channel (ADR-010, cheap). The reverb, the last insert before the duck,
@@ -336,11 +349,14 @@ export class Engine {
     forceStereo(this.synthPan);
 
     // Each chain owns its own effect order + param prefixes (effects/fx-chain.ts).
+    // Each lane ends on its MASTER fader (channel-strip.md): the render taps
+    // (synthPan, drumOut) sit before it, so a bank render never hears a mix move.
     this.synthFx.wire(this.voiceBus, this.synthPan);
-    this.synthPan.connect(this.preMaster);
+    this.synthPan.connect(this.synthFader).connect(this.preMaster);
     this.drumFx.wire(this.drumBus, this.drumOut);
-    this.drumOut.connect(this.preMaster);
-    this.samplerFx.wire(this.samplerBus, this.preMaster);
+    this.drumOut.connect(this.drumFader).connect(this.preMaster);
+    this.samplerFx.wire(this.samplerBus, this.samplerFader);
+    this.samplerFader.connect(this.preMaster);
 
     // DJ performance filter — transparent by default, swept live via detune.
     // Frequencies are references only, never written again; Butterworth at rest.
@@ -509,7 +525,7 @@ export class Engine {
     // Lane mixer — needs the sequencer (mute = stop triggering), the drum/sampler
     // buses (the lane volume) and the two machines (mute = close their pattern
     // lane gates), so it is built after the machines.
-    this.laneMixer = new LaneMixer(this.ctx, this.seq, this.drumBus, this.samplerBus, this.drums, this.sampler);
+    this.laneMixer = new LaneMixer(this.ctx, this.seq, this.drumFader, this.samplerFader, this.drums, this.sampler);
 
     // Audio capture: tap the limiter, the last stage (post master-volume), so
     // an export is what was heard (master-limiter.md REQ-the-limiter-is-the-last-stage). The recorder node has
@@ -1009,7 +1025,11 @@ export class Engine {
       motion: this.motion, laneMixer: this.laneMixer, polyphony: this.polyphony,
       setArpEnabled: (on) => this.setArpEnabled(on),
       onSeqPan: (track, v) => { this.seqPans[track] = v; this.updateSpread(); },
-      setSynthBusLevel: (v) => rampTo(this.voiceBus.gain, v, this.ctx, RAMP_MEDIUM),
+      setSynthFader: (v) => rampTo(this.synthFader.gain, v, this.ctx, RAMP_MEDIUM),
+      setLaneLevel: (lane, gain) => {
+        const head = lane === 'synth' ? this.voiceBus : lane === 'drum' ? this.drumBus : this.samplerBus;
+        rampTo(head.gain, gain, this.ctx, RAMP_MEDIUM);
+      },
     });
   }
 

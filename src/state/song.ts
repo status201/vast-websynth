@@ -15,6 +15,7 @@ import { isAuthorSong } from './song-author-format';
 import { compactSongForExport } from './serialize';
 import { SlotStore } from './slot-store';
 import { SONG_VERSION } from './song-version';
+import { upgradeChannelStrips } from './channel-strip';
 import { cleanName } from './names';
 import { demoMetaOf, type DemoMeta } from './demo-meta';
 import { triggerDownload, safeFilename } from '../utils/download';
@@ -69,7 +70,7 @@ export interface SongFile {
   format: 'websynth-song';
   /** Hand-maintained alongside `SONG_VERSION` — TS cannot derive `1|…|N` from a
    *  number without recursive-type machinery this codebase doesn't use. */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   name: string;
   params: Record<string, number>;
   /** v1-v5: one track per bank. Since v6 this is still **track 1** only —
@@ -181,8 +182,11 @@ function parseJsonText(text: string): { ok: true; value: unknown } | { ok: false
 function validateUntrusted(value: unknown, validate: (v: unknown) => SongValidation = validateSongFile): SongValidation {
   try {
     const res = validate(value);
-    if (res.ok) res.file.name = cleanName(res.file.name);
-    return res;
+    if (!res.ok) return res;
+    res.file.name = cleanName(res.file.name);
+    // An older song's lane volumes mean "before the effects"; move them there
+    // (channel-strip.md REQ-the-upgrade-runs-at-every-door).
+    return { ...res, file: upgradeChannelStrips(res.file) };
   } catch (e) {
     return { ok: false, errors: ['This file could not be read: ' + (e as Error).message] };
   }
@@ -232,7 +236,10 @@ export const Song = {
     sampler?: SamplerSlots,
   ): void {
     bus.resetDefaults();      // authoritative: clear stale params before applying
-    bus.restore(file.params);
+    // Again here, for the built-in demos that never pass the validator; a file
+    // that did is already v11 and comes back untouched (channel-strip.md
+    // REQ-the-upgrade-runs-at-every-door).
+    bus.restore(upgradeChannelStrips(file).params);
     // A slot's decoded buffer belongs to the NAME beside it, so evict the audio
     // of every slot this file renames (song-mode.md REQ-stale-sampler-audio-is-evicted) — otherwise the
     // previous song's sample keeps playing under the new song's label, with no
@@ -483,7 +490,7 @@ function baseParams(): Record<string, number> {
     'fx.djfilter': 0,
     'master.volume': 0.8, 'master.pitchBend': 0, 'master.modWheel': 0,
     'transport.bpm': 120,
-    'arp.on': 0, 'seq.on': 1, 'drum.on': 1, 'drum.master': 0.9,
+    'arp.on': 0, 'seq.on': 1, 'drum.on': 1, 'drum.level': 0.9,
   };
   for (let i = 0; i < DRUM_TRACK_COUNT; i++) {
     p[`drum.t${i}.vol`] = 0.85;
@@ -623,7 +630,7 @@ const BUILTIN_DEMOS: Record<string, SongFile> = {
       'fx.reverb.mix': 0.14,
       'analog.drift': 0.08,
       'transport.bpm': 125,
-      'drum.master': 0.9,
+      'drum.level': 0.9,
     },
     seqBanks: padBlankSeq(MOR_A, MOR_B),
     drumBanks: padBlankDrum(MOR_DRUM_A, MOR_DRUM_B),

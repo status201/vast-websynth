@@ -107,8 +107,9 @@ export class PresetSession {
  * Whether a param is part of a *sound* (presets.md REQ-a-preset-is-only-a-sound):
  * what a preset Save keeps and a load applies, what marks the selector dirty,
  * what the song pin holds and what the catalogue and guide call a sound. Patch =
- * the synth voice + synth FX + arpeggiator + master volume; the song-level
- * machines, the key, the master compressor and transient performance params are
+ * the synth voice + synth FX + arpeggiator, with the sound's own LEVEL
+ * (`mixer.level`); the song-level machines, the key, the master volume, the
+ * master compressor and transient performance params are
  * excluded so that starting the sequencer, nudging the BPM, or a tape-stop pitch
  * sweep don't masquerade as a sound edit. New osc/filter/FX params count
  * automatically. The arp is a sound's own (arpeggiator.md REQ-the-arp-is-part-of-the-sound),
@@ -129,6 +130,9 @@ const NON_PATCH_PREFIXES = [
 ];
 const NON_PATCH_IDS = new Set<ParamId>([
   'master.pitchBend', 'master.modWheel', 'master.expression', 'fx.djfilter', 'keyboard.transpose',
+  // The player's volume, not the sound's: a preset picked mid-song must not move
+  // it (presets.md REQ-a-preset-is-only-a-sound). A sound's level is mixer.level.
+  'master.volume',
 ]);
 
 export function isPatchParam(id: ParamId): boolean {

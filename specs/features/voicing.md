@@ -206,9 +206,11 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   and no level glide: it keeps the first strike's level), **Multi** re-strikes it,
   and glide **LEGATO** glides to it (REQ-single-trigger-legatos-a-mono-line). The
   old note is never released first, which would make every fallback a fresh strike.
-- **REQ-the-panel-reads-mix-feel** — The panel holding NOISE, GLIDE, DRIFT, the
-  glide mode and note priority is titled **MIX / FEEL**, after the pattern of
-  SUB / UNI: a sound source, then a behaviour. MIX is the noise mixed into the voice;
+- **REQ-the-panel-reads-mix-feel** — The panel holding LEVEL, NOISE, GLIDE, DRIFT,
+  the glide mode and note priority is titled **MIX / FEEL**, after the pattern of
+  SUB / UNI: a sound source, then a behaviour. MIX is the sound's level into its
+  effects ([channel-strip](channel-strip.md) REQ-the-synth-level-belongs-to-the-sound)
+  and the noise mixed into the voice;
   FEEL is how notes play into each other (glide, LEGATO, priority, drift). It is not
   MIXER, because the oscillators' levels sit on their own panels, and not VOICE,
   the header's MONO | POLY switch. Only the title changed: the panel's id, tint and

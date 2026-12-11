@@ -15,6 +15,10 @@ export type DirtType = (typeof DIRT_TYPES)[number][0];
 
 export const DIRT_TYPE_LABELS: string[] = DIRT_TYPES.map((t) => t[1]);
 
+/** The range of Dirt's output LEVEL, in dB (dirt-types.md REQ-dirt-has-an-output-level). */
+export const DIRT_LEVEL_DB_MIN = -24;
+export const DIRT_LEVEL_DB_MAX = 6;
+
 /** What a stored `type` value selects; a non-finite or unknown index is DISTORTION (ADR-015). */
 export function dirtTypeOf(v: number): DirtType {
   return DIRT_TYPES[Math.round(v)]?.[0] ?? 'distortion';

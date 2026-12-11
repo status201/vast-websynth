@@ -7,7 +7,7 @@
  * verbs here. It owns no node: it is handed the context, the master gain and the two platform shims.
  */
 import type { ParamBus } from '../state/params';
-import { masterLevel } from '../state/master-level';
+import { masterGain } from '../state/master-level';
 import { delay, withTimeout } from '../utils/async';
 import { RAMP_MEDIUM, moveLag } from './param-utils';
 import { type IosAudioSession, shouldResumeContext } from './ios-audio-session';
@@ -120,7 +120,7 @@ export class AudioLifecycle {
    */
   retargetMaster(): void {
     if (this.fadeInFrom === -Infinity) return;
-    const level = masterLevel(this.bus.get('master.volume'), this.bus.get('master.expression'));
+    const level = masterGain(this.bus.get('master.volume'), this.bus.get('master.expression'));
     const at = Math.max(this.ctx.currentTime + moveLag(this.ctx), this.fadeInFrom + RESUME_FADE_S);
     this.master.gain.setTargetAtTime(level, at, RAMP_MEDIUM);
   }
@@ -313,7 +313,7 @@ export class AudioLifecycle {
     // Same law as the master.volume subscription, so the fade lands exactly
     // where the knob says — and its setTargetAtTime (scheduled while suspended
     // by the boot patch) is superseded by the events below.
-    const level = masterLevel(this.bus.get('master.volume'), this.bus.get('master.expression'));
+    const level = masterGain(this.bus.get('master.volume'), this.bus.get('master.expression'));
     this.master.gain.cancelScheduledValues(t);
     this.master.gain.setValueAtTime(0, t);
     this.master.gain.linearRampToValueAtTime(level, t + RESUME_FADE_S);
@@ -329,7 +329,7 @@ export class AudioLifecycle {
    */
   private masterLevelAt(t: number): number {
     if (!this.everRan || this.glitchMuted) return 0;
-    const level = masterLevel(this.bus.get('master.volume'), this.bus.get('master.expression'));
+    const level = masterGain(this.bus.get('master.volume'), this.bus.get('master.expression'));
     const since = t - this.fadeInFrom;
     return since >= 0 && since < RESUME_FADE_S ? level * (since / RESUME_FADE_S) : level;
   }

@@ -43,6 +43,8 @@ export function buildDrumPanel(
   // controls the Song tab's lane card carries (machine-status.md REQ-lane-controls-live-on-both-surfaces).
   header.appendChild(laneControlsFor(bus, engine, 'drum', bridge).el);
   header.appendChild(laneMeterControlsFor(bus, 'drum').el);
+  // LEVEL into the drum chain, MASTER after it (channel-strip.md REQ-the-strip-is-on-the-lane-surfaces).
+  header.appendChild(new Knob({ bus, paramId: 'drum.level', label: 'LEVEL' }).el);
   header.appendChild(new Knob({ bus, paramId: 'drum.master', label: 'MASTER' }).el);
   const bankBar = bankBarFor(engine, 'drum');
   header.appendChild(bankBar.el);

@@ -37,7 +37,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
 ## Requirements
 
 - **REQ-song-file-is-a-versioned-union** — `SongFile` is a **versioned union**
-  (`version: 1 | … | 10`), and this spec owns the ladder:
+  (`version: 1 | … | 11`), and this spec owns the ladder:
 
   | v | adds (all optional, so every older file still loads) |
   | --- | --- |
@@ -50,6 +50,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   | 8 | no field: 4..8 banks per machine, and motion lanes widened from 2 to 2..4 (REQ-song-file-v8-widens-the-bank-count) |
   | 9 | no field: the bank ceiling raised to 16 (REQ-song-file-v9-raises-the-bank-ceiling) |
   | 10 | sampler step `pitch` / `slice` locks (REQ-song-file-v10-adds-sampler-step-locks) |
+| 11 | no field: each lane's volume moves after its effects, and an older file is upgraded on load (REQ-song-file-v11-moves-the-lane-faders) |
 
   `capture()` writes the exported **`SONG_VERSION`**, not a literal; the published
   schema and `llms.txt` are pinned to it by `tests/state/authoring-docs.test.ts`.
@@ -145,6 +146,13 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   a `slice` plays the whole break on every step: the "silently drops what it cannot
   hold" case of v8, not the "plays it plainer" case of `bend`, which needed none. The
   dialect stamps 10 only when a sampler step carries a lock.
+- **REQ-song-file-v11-moves-the-lane-faders** — v11 changes what three stored keys
+  mean: `seq.master`, `drum.master` and `sampler.master` become faders after their
+  lane's effects, and each lane gains a LEVEL before them. A v10 or older file is
+  rewritten on load by `upgradeChannelStrips` so it plays exactly as before
+  ([channel-strip](channel-strip.md) REQ-an-older-song-keeps-its-sound,
+  [ADR-033](../decisions/adr-033-a-lane-fader-sits-after-its-effects.md)). An older
+  build refuses a v11 file as newer instead of playing it with moved faders.
 
 ## Technical design
 

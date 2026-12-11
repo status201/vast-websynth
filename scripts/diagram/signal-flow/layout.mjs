@@ -316,7 +316,7 @@ function drawMaster({ mk }) {
   mk('mcomp', { x: 6097, y: MY - 110, w: 210, h: 220, cat: 'master', title: 'MASTER COMP', icon: 'comp', iconH: 40, tag: 'VCA',
     lines: ['SSL-style bus compressor', 'THRESHOLD −40 – 0 dB', 'RATIO 2 · 4 · 10', 'ATTACK 0.1–30 ms', 'RELEASE / AUTO · MAKEUP'] });
   mk('vol', { x: 6342, y: MY - 110, w: 180, h: 220, cat: 'master', title: 'MASTER VOL', icon: 'fader', iconH: 40,
-    lines: ['VOLUME²', '× EXPRESSION²', 'MIDI CC7 · CC11', '~fades in at start-up'] });
+    lines: ['VOLUME²', '× EXPRESSION²', '× +9 dB OUTPUT TRIM', 'MIDI CC7 · CC11', '~fades in at start-up'] });
   mk('mlimit', { x: 6557, y: MY - 110, w: 180, h: 220, cat: 'master', title: 'LIMITER', icon: 'limit', iconH: 40, tag: 'ON',
     lines: ['lookahead brickwall', 'DRIVE 0 – +12 dB', 'CEILING −6 – 0 dB', '~holds the output under it'] });
   mk('scope', { x: 6195, y: 1270, w: 260, cat: 'master', title: 'SCOPE', icon: 'scope', iconH: 40,
@@ -458,7 +458,7 @@ function wireVoice({ P, L, B, wire, label, note, sum, st }) {
   // Voice → voice bus
   wire('audio', [R(B.spread, 75), [VB.x - VB.r, 620]]);
   label(VB.x, VB.y - VB.r - 18, '×8 voices', 'audio'); // the bus sums the eight; the run in crosses the voice frame
-  sum(VB.x, VB.y, VB.r, 'Σ', P.wire.audio, ['VOICE BUS', 'SEQ MASTER']);
+  sum(VB.x, VB.y, VB.r, 'Σ', P.wire.audio, ['VOICE BUS', 'LEVEL (dB)']);
 }
 
 // ── drum machine and sampler: trigger fan-out, channel strips, buses ──────
@@ -499,13 +499,13 @@ function wireDrumsAndSampler({ P, B, wire, sum }) {
   fan(B.drums, 'dt', 1768, 'TRIG');
   merge('dt', B.dstrip, 2136, 'audio');
   chain('dstrip', 4, DB);
-  sum(DB.x, DB.y, DB.r, 'Σ', P.wire.audio, ['DRUM BUS', 'MASTER volume']);
+  sum(DB.x, DB.y, DB.r, 'Σ', P.wire.audio, ['DRUM BUS', 'LEVEL']);
 
   // Sampler
   fan(B.sampler, 'st', 1768, 'TRIG');
   merge('st', B.sstrip, 2136, 'audio');
   chain('sstrip', 5, SB);
-  sum(SB.x, SB.y, SB.r, 'Σ', P.wire.audio, ['SAMPLER BUS', 'MASTER volume']);
+  sum(SB.x, SB.y, SB.r, 'Σ', P.wire.audio, ['SAMPLER BUS', 'LEVEL']);
 }
 
 // ── the rack rows, the master chain, the speakers ─────────────────────────
@@ -527,11 +527,12 @@ function wireRackAndMaster({ P, L, B, wire, note, sum, pill, st, useIcon }) {
   const smpOut = rowWire(ROWS[2], SB.x + SB.r, SB.y, () => 'stereo');
   // to pre-master
   // The bus names bridge the gap between the rack and the master (5700–5740),
-  // centred on it, so each plate covers both edges alike.
+  // centred on it, so each plate covers both edges alike. Each lane's MASTER
+  // fader sits here, after its effects and the render tap (channel-strip.md).
   const GAP45 = 5720;
-  wire('stereo', [[synOut, VB.y], [PRE.x, VB.y], [PRE.x, PRE.y - PRE.r]], { label: 'SYNTH', at: [GAP45, VB.y - 26] });
-  wire('stereo', [[drmOut, DB.y], [PRE.x, DB.y], [PRE.x, PRE.y + PRE.r]], { label: 'DRUMS', at: [GAP45, DB.y - 26] });
-  wire('stereo', [[smpOut, SB.y], [PRE.x, SB.y], [PRE.x, DB.y + 6]], { arrow: false, dot1: true, label: 'SAMPLER', at: [GAP45, SB.y - 26] });
+  wire('stereo', [[synOut, VB.y], [PRE.x, VB.y], [PRE.x, PRE.y - PRE.r]], { label: 'SYNTH MASTER', at: [GAP45, VB.y - 26] });
+  wire('stereo', [[drmOut, DB.y], [PRE.x, DB.y], [PRE.x, PRE.y + PRE.r]], { label: 'DRUM MASTER', at: [GAP45, DB.y - 26] });
+  wire('stereo', [[smpOut, SB.y], [PRE.x, SB.y], [PRE.x, DB.y + 6]], { arrow: false, dot1: true, label: 'SAMPLER MASTER', at: [GAP45, SB.y - 26] });
   // render tap
   wire('buf', [[5718, VB.y], [5718, VB.y + 120]], { from: 'bus', h0: 10 });
   L.over.push(pill(5718, VB.y + 140, 'R', 'RENDER TO SAMPLER', 'buf', 'middle').svg);
@@ -586,7 +587,7 @@ function drawCards({ card }) {
     '**TAPE STOP ramps the tempo to 20 BPM and bends the synth down — automation, not an effect.',
     'STUTTER re-maps which step every machine plays; FILL swaps in a drum fill.',
     'The MICROPHONE only reaches the sample studio — it is never monitored.',
-    'RENDER TO SAMPLER records the synth or the drums after their FX into a sampler slot.',
+    'RENDER TO SAMPLER records the synth or the drums after their FX, before their MASTER, into a sampler slot.',
     'RECORD / EXPORT taps after the LIMITER, so a take is what you heard.',
     'SCOPE reads the signal before MASTER VOL, so it does not shrink with the volume.',
   ], 'master');

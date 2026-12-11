@@ -43,6 +43,18 @@ The contract: **additive, optional, defaulted** — never required, never repurp
 > one-line change. "Additive" still holds, read as: **a v(N) reader accepts every
 > v(<N) file**. A widened range satisfies that; a narrowed one never could.
 >
+> **The exception: an exact move.** v11 is the one bump that changed what stored
+> values mean, because a param moved in the graph: each lane's `*.master` now sits
+> after its effects ([channel-strip](../features/channel-strip.md),
+> [ADR-033](../decisions/adr-033-a-lane-fader-sits-after-its-effects.md)). It is
+> allowed only because an older file can be rewritten so it sounds **exactly** as
+> before (`upgradeChannelStrips` moves the old value into the new LEVEL). Such a
+> move is one pure function, idempotent, run at every door into the app — the
+> validator *and* `Song.apply`, since built-in demos never pass the validator — and
+> it returns a file it has nothing to move as it was, so the authoring dialect's
+> lowest-version rule still holds. A change that no rewrite can make exact is not a
+> format bump; it is a new param.
+>
 > v9 proved it: raising the ceiling from 8 to 16 banks was `MAX_BANK_COUNT`, the
 > `SONG_VERSION` bump, the literals in both schemas and `llms.txt` that the
 > backstop named, and one new dialect rung (`V8_BANK_CEILING` in
@@ -187,7 +199,8 @@ After changing the format, re-run `npm run clean:demos`.
 ## Gotchas
 
 - **Never** make a new field required, and **never** remove or repurpose an existing
-  field's meaning — that breaks old files.
+  field's meaning — that breaks old files. The one way round it is an exact move on
+  load (above), with an ADR saying why.
 - Add a regression test that applies a `v2` (and `v1`) fixture under the new code.
 - **Never hardcode the canonical version** anywhere but `song-version.ts` and the
   `SongFile` union. Both drift sites this recipe has actually suffered were literals:

@@ -144,10 +144,13 @@
      does not fit spills past the bar.
 
      So the steps sit above where the six minimums fit, with 68px outside the
-     rack (.app's 2x12 padding + 2x22 --side-margin):
-       >= 1410px  44px knobs: 3x242 + 3x186 + 5x2 = 1294px, fits from 1362px.
-       1320-1409  40px knobs, the faceplate's own <=1280px size:
-                  3x226 + 3x174 + 10 = 1210px, fits from 1278px (iPad Pro 13").
+     rack (.app's 2x12 padding + 2x22 --side-margin). At knob size k a four-knob
+     panel is 66 + 4k, a three-knob one 54 + 3k; four of each kind since Dirt's
+     LEVEL (DIRT, PHASER, DELAY, DUCK), two three-knob (WAH, REVERB):
+       >= 1460px  44px knobs: 4x242 + 2x186 + 5x2 = 1350px, fits from 1418px.
+       1410-1459  42px knobs: 4x234 + 2x180 + 10 = 1306px, fits from 1374px.
+       1320-1409  38px knobs: 4x218 + 2x168 + 10 = 1218px, fits from 1286px
+                  (iPad Pro 13" at 1376px, a 1366px laptop).
        < 1320px   the equal-column fallback above; knob rows wrap.
      The ~40px of headroom at each step is deliberate: a panel at its floor
      reads cramped. A new knob in any panel moves these numbers — re-measure. */
@@ -157,7 +160,10 @@
     .fxKnobs { flex-wrap: nowrap; }
   }
   @container viewport (min-width: 1320px) and (max-width: 1409px) {
-    .fxRow { --knob-size: 40px; }
+    .fxRow { --knob-size: 38px; }
+  }
+  @container viewport (min-width: 1410px) and (max-width: 1459px) {
+    .fxRow { --knob-size: 42px; }
   }
 
   @container viewport (max-width: 992px) {

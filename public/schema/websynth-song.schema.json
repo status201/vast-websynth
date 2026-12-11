@@ -12,8 +12,8 @@
     },
     "version": {
       "type": "integer",
-      "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-      "description": "Format version. capture() always writes 10 (the highest in this enum); every earlier version still loads because each addition is optional — v1 files (incl. some built-in demos) lack the sampler fields, v2 files lack the XY Pad assignment, v3 files lack the motion-sequencer fields, v4 files lack 'motionTracks', v5 files lack 'seqTracks', v6 files lack 'seqTranspose', and v1-v7 files always carry exactly 4 banks per machine and exactly 2 motion lanes per bank. v8 widened both of those dimensions (at most 8 banks per machine) and v9 raised the bank ceiling to 16 — neither adds a field of its own. v10 adds the optional sampler step locks (pitch, slice); v1-v9 sampler steps lack them. Versions beyond those this build knows are rejected."
+      "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      "description": "Format version. capture() always writes 11 (the highest in this enum); every earlier version still loads — v1 files (incl. some built-in demos) lack the sampler fields, v2 files lack the XY Pad assignment, v3 files lack the motion-sequencer fields, v4 files lack 'motionTracks', v5 files lack 'seqTracks', v6 files lack 'seqTranspose', and v1-v7 files always carry exactly 4 banks per machine and exactly 2 motion lanes per bank. v8 widened both of those dimensions (at most 8 banks per machine) and v9 raised the bank ceiling to 16 — neither adds a field of its own. v10 adds the optional sampler step locks (pitch, slice); v1-v9 sampler steps lack them. v11 moves each lane's volume (seq.master, drum.master, sampler.master) after its effects and adds a LEVEL before them (mixer.level in dB, drum.level, sampler.level); a v1-v10 file's volume is moved into the LEVEL on load, so it plays as before. Versions beyond those this build knows are rejected."
     },
     "name": {
       "type": "string",

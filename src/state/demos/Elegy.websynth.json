@@ -1,6 +1,6 @@
 {
   "format": "websynth-song",
-  "version": 9,
+  "version": 11,
   "name": "Elegy",
   "params": {
     "voicing.mode": 1,
@@ -205,7 +205,7 @@
     "fx.master.limit.on": 1,
     "fx.master.limit.drive": 0,
     "fx.master.limit.ceiling": 0,
-    "master.volume": 1,
+    "master.volume": 0.916,
     "master.modWheel": 0,
     "keyboard.transpose": 0,
     "transport.bpm": 74,
@@ -256,7 +256,7 @@
     "seq.rate": 2,
     "drum.on": 1,
     "drum.choke": 0,
-    "drum.master": 0.795,
+    "drum.master": 1,
     "drum.mute": 0,
     "drum.solo": 0,
     "drum.len": 0,
@@ -326,7 +326,7 @@
     "drum.t7.mute": 0,
     "drum.t7.model": 7,
     "sampler.on": 0,
-    "sampler.master": 0.85,
+    "sampler.master": 1,
     "sampler.mute": 0,
     "sampler.solo": 0,
     "sampler.len": 0,
@@ -448,7 +448,10 @@
     "motion.t0.mute": 0,
     "motion.t1.mute": 0,
     "motion.t2.mute": 0,
-    "motion.t3.mute": 0
+    "motion.t3.mute": 0,
+    "drum.level": 0.795,
+    "sampler.level": 0.85,
+    "mixer.level": 0
   },
   "seqBanks": [
     [

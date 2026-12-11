@@ -91,16 +91,20 @@ export function buildSynthPanels(bus: ParamBus): HTMLElement {
     });
   }, 'subuni', 'osc'));
 
-  // MIX / FEEL: the noise mixed in, then how notes play into each other — glide,
-  // priority, drift (voicing.md REQ-the-panel-reads-mix-feel). Its id stays `mixer`.
+  // MIX / FEEL: the sound's LEVEL into its effects (channel-strip.md
+  // REQ-the-strip-is-on-the-lane-surfaces) and the noise mixed in, then how notes
+  // play into each other — glide, priority, drift (voicing.md
+  // REQ-the-panel-reads-mix-feel). Its id stays `mixer`. Four knobs, so the
+  // .quad grid the other four-knob panels use.
   main.appendChild(panel('MIX / FEEL', (b) => {
     panelZones(b, {
       top: priority.el,
       knobs: [knobRow([
+        knob('mixer.level', 'LEVEL'),
         knob('mixer.noise', 'NOISE'),
         knob('mixer.glide', 'GLIDE'),
         knob('analog.drift', 'DRIFT'),
-      ], panelStyles.spread!)],
+      ], panelStyles.quad!)],
       bottom: new Segmented(bus, 'glide.mode', GLIDE_MODE_SHOWN).el,
     });
   }, 'mixer', 'mixer'));

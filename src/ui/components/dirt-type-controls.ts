@@ -8,8 +8,9 @@ import { typeDropdown } from './param-dropdown';
  * REQ-dirt-type-is-the-panel-title).
  */
 
-/** Dirt's knobs, left to right: param suffix and label. */
-export const DIRT_KNOBS = [['drive', 'DRIVE'], ['tone', 'TONE'], ['mix', 'MIX']] as const;
+/** Dirt's knobs, left to right: param suffix and label. LEVEL last, after the
+ *  wet/dry sum it scales (dirt-types.md REQ-dirt-has-an-output-level). */
+export const DIRT_KNOBS = [['drive', 'DRIVE'], ['tone', 'TONE'], ['mix', 'MIX'], ['level', 'LEVEL']] as const;
 
 /**
  * The TYPE dropdown (REQ-dirt-type-testids): after the title in a header group,

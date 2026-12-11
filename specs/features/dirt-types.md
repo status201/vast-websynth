@@ -3,7 +3,7 @@
 ```yaml
 id: dirt-types
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - effects            # the insert-effect contract (WrappedEffect, bypass, drain, chain order)
@@ -15,7 +15,7 @@ related:
   - untrusted-input
 source:
   - src/state/dirt.ts                   # DIRT_TYPES: TYPE's one table (keys + labels)
-  - src/state/params.ts                 # dirtParams: on/drive/tone/mix + type, at the fx.dist prefixes
+  - src/state/params.ts                 # dirtParams: on/drive/tone/mix/level + type, at the fx.dist prefixes
   - src/audio/effects/dirt.ts           # Dirt: DISTORTION_VOICING, applyDrive, the lazy trigger
   - src/audio/effects/dirt-switch.ts    # lazy: DirtSwitch — the dip-and-swap, TYPE and DRIVE once it is in
   - src/audio/effects/dirt-voicings.ts  # lazy, with the switch: VOICINGS (overdrive, fuzz), VoicingRouter's biquad pool
@@ -89,9 +89,24 @@ of its three types.
   - `tanh` with k = 1 + 50a, over 2048 taps;
   - post-gain 1 / (1 + 1.5a).
 
-  There are no extra nodes: the biquad pool (REQ-every-type-is-one-voicing) is
-  created the first time a type other than DISTORTION is wired. A song that
-  never leaves DISTORTION constructs, connects and imports nothing new.
+  There are no extra nodes on that path: the biquad pool
+  (REQ-every-type-is-one-voicing) is created the first time a type other than
+  DISTORTION is wired. A song that never leaves DISTORTION constructs, connects
+  and imports nothing new there. The one node after it, outside the path, is
+  LEVEL's (REQ-dirt-has-an-output-level), at unity until LEVEL moves.
+- **REQ-dirt-has-an-output-level** — Dirt has a **LEVEL** (`${prefix}.level`,
+  −24..+6 dB, default 0 dB), the output level a drive pedal has beside DRIVE and
+  TONE. It scales Dirt's **whole** output, wet and dry together, after the
+  wrapper sums them, so it changes how loud Dirt is and never how it sounds:
+  the shaper's input, the curve and the wet/dry balance are untouched. It acts
+  only while Dirt is on: switched off, the node ramps to unity with the bypass,
+  so an off Dirt stays a passthrough whatever LEVEL says. Dirt normalizes its
+  curve, so its output barely follows its input, and LEVEL is the one way to set
+  a dirty sound's loudness without cleaning it up
+  ([output-loudness](output-loudness.md) REQ-factory-presets-sit-in-a-band). At
+  0 dB it is an identity, so every song and preset from before it sounds the same
+  (ADR-006). It is the fourth knob on both Dirt faces, after MIX
+  (`DIRT_KNOBS`).
 - **REQ-every-type-is-one-voicing** — `VOICINGS` in `dirt-voicings.ts` is a
   `Record<DirtType, Voicing>`, so the compiler requires one entry per table row.
   Its `distortion` entry is `DISTORTION_VOICING`, which lives in `dirt.ts`
@@ -215,6 +230,7 @@ Dirt:                       # src/audio/effects/dirt.ts (entry)
   setDrive(a): void         # DISTORTION here; forwarded to the switch once it is in
   setTone(hz): void
   setMix(m): void
+  setLevel(db): void        # REQ-dirt-has-an-output-level; unity while bypassed
   setType(v): void          # imports the switch on the first non-DISTORTION type, then forwards
   bind(bus, prefix): void   # prefix is fx.dist / fx.sampler.dist; + `${prefix}.type`
 applyDrive(ctx, nodes, voicing, a, post?): void   # one drive law for both classes
@@ -222,7 +238,7 @@ DirtSwitch:                 # src/audio/effects/dirt-switch.ts (lazy)
   setType(v): void          # REQ-a-dirt-type-switch-is-click-free
   setDrive(a): void         # leaves postGain down during a dip
   quiesce(on): void
-DIRT_KNOBS: [suffix, label][]                         # src/ui/components/dirt-type-controls.ts — DRIVE · TONE · MIX
+DIRT_KNOBS: [suffix, label][]                         # src/ui/components/dirt-type-controls.ts — DRIVE · TONE · MIX · LEVEL
 dirtTypeDropdown(bus, prefix, legend?): HTMLElement   # = typeDropdown(bus, prefix, DIRT_TYPE_LABELS, legend)
 dirtFxGroup(bus, prefix): HTMLElement                 # src/ui/components/fx-group.ts
 ```
@@ -254,7 +270,9 @@ BiquadSpec:
 
 `fx.dist.type` and `fx.sampler.dist.type` are ordinary patch params. They are
 saved in songs, presets and share links, and are absent from older files, which
-then load at 0 (DISTORTION).
+then load at 0 (DISTORTION). `fx.dist.level` and `fx.sampler.dist.level` are the
+same: absent from an older file, they load at 0 dB, which is the old sound. No
+song-format bump: a param is not a field.
 
 ## Scenarios (BDD)
 
@@ -320,6 +338,16 @@ Scenario: The Dirt header fits its panel at every width (regression, REQ-dirt-ty
   When the viewport is any of 360 · 393 · 480 · 600 · 660 · 768 · 900 · 1024 · 1200 · 1440 px wide
   Then the ON switch is inside the panel and the title ends before the switch
 # pinned by: e2e/dirt-type-header.spec.ts (fails at 360 px with a "Distortion" legend)
+```
+
+```gherkin
+Scenario: LEVEL sets how loud Dirt is, not how it sounds (REQ-dirt-has-an-output-level)
+  Given Dirt is on with LEVEL at -12 dB
+  Then Dirt's output node ramps to 10^(-12/20)
+  And its pre-gain, curve and wet/dry gains are what they were at 0 dB
+  When Dirt is switched off
+  Then the output node ramps to 1, so the bypass is still a passthrough
+# pinned by: tests/audio/effects/dirt-level.test.ts
 ```
 
 ## Tests & verification

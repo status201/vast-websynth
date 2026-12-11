@@ -66,9 +66,11 @@ test.describe('song-tab lane mixer', () => {
     const cy = box.y + box.height / 2;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
-    await page.mouse.move(cx, cy - 60, { steps: 6 }); // drag up = increase
+    // The fader starts fully open (channel-strip.md REQ-a-fresh-session-sounds-as-before),
+    // so the drag goes down.
+    await page.mouse.move(cx, cy + 60, { steps: 6 }); // drag down = decrease
     await page.mouse.up();
 
-    await expect.poll(() => busGet(page, 'sampler.master')).toBeGreaterThan(before);
+    await expect.poll(() => busGet(page, 'sampler.master')).toBeLessThan(before);
   });
 });

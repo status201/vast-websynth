@@ -44,11 +44,14 @@ Two JSON formats are accepted on import:
   structure is a chain string like "AABA". Input-only: the app expands it to
   the canonical format on import.
   Schema: /schema/websynth-song-author.schema.json
-- `websynth-song` (v10) — the canonical full format the app exports. Requires
+- `websynth-song` (v11) — the canonical full format the app exports. Requires
   literal grids: seqBanks[4..16][16], drumBanks[4..16][8][16], optional
   samplerBanks[4..16][8][16], motionBanks[4..16][16] (XY param automation) and
   motionTracks[4..16][2..4][16] (single-parameter lanes — PREFER THESE, see below).
-  Older versions still load: every addition is optional. v10 adds the
+  Older versions still load. v11 moves each lane's volume (seq.master,
+  drum.master, sampler.master) AFTER its effects and adds a LEVEL before them
+  (mixer.level in dB, which a sound carries; drum.level, sampler.level); an
+  older file is upgraded on load so it sounds as it did. v10 adds the
   sampler step locks (a sampler step's pitch and slice); v9 raises the
   per-machine bank ceiling from 8 (A-H) to 16 (A-P); v8 widens the per-machine
   bank count from exactly 4 to 4..8 (the array length IS that machine's count)
@@ -170,13 +173,14 @@ server above (`get_params` for the JSON catalogue, `get_song_format` /
 
 | Format | Version | Schema | Written by |
 | --- | --- | --- | --- |
-| `websynth-song` | 10 | /schema/websynth-song.schema.json | the app (export) |
+| `websynth-song` | 11 | /schema/websynth-song.schema.json | the app (export) |
 | `websynth-song-author` | 1 | /schema/websynth-song-author.schema.json | agents (input only) |
 | `websynth-preset` | 1 | /schema/websynth-preset.schema.json | the app + agents |
 | `websynth-preset-bank` | 1 | /schema/websynth-preset-bank.schema.json | the app + agents |
 
-Song versioning is ADDITIVE: every bump only adds optional fields or widens a
-range, so all versions 1..10 still load and there is no migration step. Each version added:
+Song versioning is ADDITIVE except for one exact step: every bump adds optional
+fields or widens a range, and v11 is the one that moved stored values (a lossless
+gain move, applied on load). All versions 1..11 still load. Each version added:
 
 - v2 — the sampler fields
 - v3 — the XY Pad axis assignment
@@ -188,12 +192,22 @@ range, so all versions 1..10 still load and there is no migration step. Each ver
        (no new field: two existing dimensions widened)
 - v9 — up to 16 banks (A-P) per machine (no new field: v8's ceiling raised)
 - v10 — sampler step locks: a sampler step's `pitch` and `slice`
+- v11 — channel strips: each lane's volume is a fader after its effects, with
+        a LEVEL before them (`mixer.level` dB, `drum.level`, `sampler.level`).
+        A v10-or-older file is upgraded on load so it plays exactly as before:
+        a drum or sampler volume (and any motion on it) moves into the LEVEL;
+        the synth's stays on its fader where its effects are linear (no Dirt,
+        no saturating delay) and moves into mixer.level otherwise. The
+        authoring dialect writes v11 when its params name a LEVEL key
+        (mixer.level, drum.level, sampler.level); then every *.master means
+        the post-effects fader. A song naming only *.master keeps the older
+        meaning (the lane's whole volume, before its effects).
 
 So a v1 file lacks all of the above; a v7 file lacks only the extra banks
 and motion lanes; a v8 file holds at most 8 banks per machine; a v9 file has
-no sampler step locks. Versions beyond those a build knows are rejected. The
-authoring dialect expands to the LOWEST canonical version that holds its
-content, not always 10.
+no sampler step locks; a v10 file's lane volumes sit before the effects.
+Versions beyond those a build knows are rejected. The authoring dialect expands
+to the LOWEST canonical version that holds its content, not always 11.
 
 ## For developers
 

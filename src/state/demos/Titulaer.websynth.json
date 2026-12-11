@@ -1,6 +1,6 @@
 {
   "format": "websynth-song",
-  "version": 7,
+  "version": 11,
   "name": "Titulaer",
   "params": {
     "voicing.mode": 1,
@@ -166,7 +166,7 @@
     "fx.master.comp.attack": 0.01,
     "fx.master.comp.release": 4,
     "fx.master.comp.makeup": 0,
-    "master.volume": 0.92,
+    "master.volume": 0.837,
     "master.pitchBend": 0,
     "master.modWheel": 0,
     "keyboard.transpose": -1,
@@ -212,7 +212,7 @@
     "seq.rate": 2,
     "drum.on": 1,
     "drum.choke": 0,
-    "drum.master": 0.85,
+    "drum.master": 1,
     "drum.mute": 0,
     "drum.solo": 0,
     "drum.len": 0,
@@ -282,7 +282,7 @@
     "drum.t7.mute": 0,
     "drum.t7.model": 7,
     "sampler.on": 0,
-    "sampler.master": 0.85,
+    "sampler.master": 1,
     "sampler.mute": 0,
     "sampler.solo": 0,
     "sampler.len": 0,
@@ -397,7 +397,9 @@
     "motion.t0.slide": 1,
     "motion.t1.slide": 1,
     "motion.len": 0,
-    "motion.rate": 2
+    "motion.rate": 2,
+    "drum.level": 0.85,
+    "sampler.level": 0.85
   },
   "seqBanks": [
     [

@@ -1,8 +1,8 @@
 {
   "format": "websynth-params",
   "version": 1,
-  "songVersion": 10,
-  "count": 527,
+  "songVersion": 11,
+  "count": 532,
   "params": [
     {
       "id": "voicing.mode",
@@ -745,6 +745,13 @@
       "patch": true
     },
     {
+      "id": "mixer.level",
+      "min": -36,
+      "max": 24,
+      "default": 0,
+      "patch": true
+    },
+    {
       "id": "glide.mode",
       "min": 0,
       "max": 2,
@@ -1192,6 +1199,13 @@
       "min": 0,
       "max": 1,
       "default": 1,
+      "patch": true
+    },
+    {
+      "id": "fx.dist.level",
+      "min": -24,
+      "max": 6,
+      "default": 0,
       "patch": true
     },
     {
@@ -2117,6 +2131,13 @@
       "patch": false
     },
     {
+      "id": "fx.sampler.dist.level",
+      "min": -24,
+      "max": 6,
+      "default": 0,
+      "patch": false
+    },
+    {
       "id": "fx.sampler.dist.type",
       "min": 0,
       "max": 2,
@@ -2608,7 +2629,7 @@
       "min": 0,
       "max": 1,
       "default": 0.8,
-      "patch": true
+      "patch": false
     },
     {
       "id": "master.pitchBend",
@@ -3311,10 +3332,17 @@
       ]
     },
     {
-      "id": "drum.master",
+      "id": "drum.level",
       "min": 0,
       "max": 1,
       "default": 0.85,
+      "patch": false
+    },
+    {
+      "id": "drum.master",
+      "min": 0,
+      "max": 1,
+      "default": 1,
       "patch": false
     },
     {
@@ -4033,10 +4061,17 @@
       ]
     },
     {
-      "id": "sampler.master",
+      "id": "sampler.level",
       "min": 0,
       "max": 1,
       "default": 0.85,
+      "patch": false
+    },
+    {
+      "id": "sampler.master",
+      "min": 0,
+      "max": 1,
+      "default": 1,
       "patch": false
     },
     {

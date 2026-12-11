@@ -48,6 +48,8 @@ the old one rather than rewriting it. An ADR's `status` is its own lifecycle —
 | [030](adr-030-filter-models-own-their-state.md) | Filter models own their state, and categories exist only in the UI | accepted |
 | [031](adr-031-a-custom-wave-is-native-until-it-must-move.md) | A custom wave plays on the native oscillator until it must move | accepted |
 | [032](adr-032-the-spec-budget-measures-normative-text.md) | The spec budget measures normative text, and over budget is a split | accepted |
+| [033](adr-033-a-lane-fader-sits-after-its-effects.md) | A lane's fader sits after its effects, and older songs are upgraded to keep their sound | accepted |
+| [034](adr-034-output-is-calibrated-to-streaming-loudness.md) | The output is calibrated to streaming loudness, with a fixed trim before the limiter | accepted |
 
 New ADRs copy [`_adr-template.md`](_adr-template.md) to `adr-NNN-<slug>.md`, numbered
 contiguously. Keep this index and the folder map in [`../README.md`](../README.md) in
