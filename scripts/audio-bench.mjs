@@ -36,6 +36,8 @@
 //   --hits <n>         how many times --sample triggers the slot        [default 4]
 //   --gap <s>          seconds between those hits                       [default 1]
 //   --demo <name>      load a demo song and render one full pass instead
+//   --preset <name>    apply a factory preset before a note-mode take (the
+//                      header selector's own Presets.apply)
 //   --runs <n>         passes to render in --demo mode (1..10)        [default 1]
 //   --tail-bar         hold the capture open a whole bar after the last step,
 //                      so reverb/delay tails decay instead of being cut at
@@ -82,7 +84,7 @@
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox } from 'playwright';
-import { startDevServer, bootApp } from './lib/bench-app.mjs';
+import { startDevServer, bootApp, waitForClips, loadDemo, applyPreset } from './lib/bench-app.mjs';
 import { flag, flags } from './lib/cli.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -101,6 +103,7 @@ const opts = {
   // renders the same file. Clamped, since it goes straight to bus.noteOn.
   velocity: Math.max(0, Math.min(1, Number(flag('velocity', 0.9)))),
   demo: flag('demo'),
+  preset: flag('preset'),
   project: flag('project'),
   sample: flag('sample'),
   slot: Math.max(0, Math.min(7, Number(flag('slot', 0)))),
@@ -150,33 +153,6 @@ const ENGINES = { chromium, firefox };
 if (!ENGINES[opts.browser]) {
   console.error(`audio-bench: --browser must be one of ${Object.keys(ENGINES).join(' | ')}`);
   process.exit(1);
-}
-
-/**
- * Wait for a project's clips to finish landing in their slots.
- *
- * `applyProjectBundle` applies the song first and then decodes the clips
- * **sequentially** (8 x multi-MB WAVs, project-export.md REQ-clip-codec-is-memory-aware), so the song is
- * live well before the sampler is. A fixed timeout either races the decodes or
- * pads every take; polling the slots settles as soon as they do and gives the
- * caller the count to report.
- */
-async function waitForClips(page, deadlineMs = 30_000) {
-  const filled = () => page.evaluate(
-    () => window.__synth.engine.sampler.buffers.filter(Boolean).length,
-  );
-  const until = Date.now() + deadlineMs;
-  let last = await filled();
-  let stableSince = Date.now();
-  while (Date.now() < until) {
-    await page.waitForTimeout(250);
-    const now = await filled();
-    if (now !== last) { last = now; stableSince = Date.now(); continue; }
-    // Settled: the count stopped moving. 1 s of quiet is many decodes' worth of
-    // margin, and a song with no clips at all falls straight through it.
-    if (Date.now() - stableSince > 1000) break;
-  }
-  return last;
 }
 
 /** "A2" / "C#3" / "45" → MIDI number. C4 = 60, matching the repo convention. */
@@ -233,30 +209,16 @@ try {
   }
 
   if (opts.demo) {
-    // The demo buttons live on the Song tab, and only the first few are inline —
-    // the rest sit behind "All Demos" (song-mode.md REQ-the-demo-row-overflows-into-a-menu).
-    await page.getByTestId('tab-song').click();
-    const btn = page.getByTestId(`song-demo-${opts.demo}`);
-    if (await btn.count() === 0) {
-      throw new Error(`no demo named "${opts.demo}" (check the Song panel's Demos row)`);
-    }
-    if (!(await btn.isVisible())) await page.getByTestId('song-demo-more').click();
-    await btn.click();
-    // A demo is fetched on demand, so wait for it to have APPLIED: the loaded
-    // demo's ⓘ moves beside it, labelled with its name, only after the song is
-    // in (demo-library.md REQ-the-loaded-demo-carries-an-info-button). This was a flat 800 ms, and a slow
-    // fetch (Firefox, often) then exported the default session's 4-bar fallback —
-    // with the --set writes below already wiped by the late load.
-    await page.locator(`[data-testid="demo-loaded-info"][aria-label="About ${opts.demo}"]`)
-      .waitFor({ state: 'attached', timeout: 30_000 });
-    // A ZIP demo (project-export.md) carries sampler clips and decodes them
-    // sequentially after the song applies, exactly as --project does — so the
-    // flat wait above is not enough for one. Settling on the slots costs a JSON
-    // demo nothing: with no clips the count never moves.
-    const demoClips = await waitForClips(page, 20_000);
+    const demoClips = await loadDemo(page, opts.demo);
     if (demoClips > 0) {
       console.log(`audio-bench: demo carries ${demoClips} sampler clip${demoClips === 1 ? '' : 's'}`);
     }
+  }
+
+  if (opts.preset) {
+    // Before the --set writes, so a take can be "this preset, with one change".
+    await applyPreset(page, opts.preset);
+    console.log(`audio-bench: preset ${opts.preset}`);
   }
 
   if (opts.sample) {
@@ -389,10 +351,11 @@ if (failure) {
 
 // Print the metrics straight away so a take is never just an opaque file.
 if (opts.format === 'wav' && existsSync(outPath)) {
-  const { load, analyze } = await import('./audio-metrics.mjs');
-  const { x, sampleRate } = load(outPath);
-  const a = analyze(x, sampleRate, {});
+  const { load, analyze, loudness, formatLoudness } = await import('./audio-metrics.mjs');
+  const take = load(outPath);
+  const a = analyze(take.x, take.sampleRate, {});
   console.log(`  ${a.seconds.toFixed(2)}s  peak ${a.peak.toFixed(4)}  rms ${a.rms.toFixed(4)}` +
     `  bursts ${a.bursts.runs} (${a.bursts.perSecond.toFixed(0)}/s)  maxStep ${a.bursts.maxStep.toFixed(4)}`);
+  console.log(`  ${formatLoudness(loudness(take))}`);
   console.log(`\n  listen:  ${outPath}`);
 }

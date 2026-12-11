@@ -1,6 +1,6 @@
 {
   "format": "websynth-song",
-  "version": 7,
+  "version": 11,
   "name": "Gankogui",
   "params": {
     "voicing.mode": 1,
@@ -166,7 +166,7 @@
     "fx.master.comp.attack": 0.00404,
     "fx.master.comp.release": 4,
     "fx.master.comp.makeup": 2.5,
-    "master.volume": 0.86,
+    "master.volume": 0.952,
     "master.pitchBend": 0,
     "master.modWheel": 0,
     "keyboard.transpose": 0,
@@ -201,7 +201,7 @@
     "scale.type": 0,
     "chord.voicing": 0,
     "seq.on": 1,
-    "seq.master": 0.9,
+    "seq.master": 1,
     "seq.mute": 0,
     "seq.t0.mute": 0,
     "seq.t1.mute": 0,
@@ -212,7 +212,7 @@
     "seq.rate": 2,
     "drum.on": 1,
     "drum.choke": 1,
-    "drum.master": 0.9,
+    "drum.master": 1,
     "drum.mute": 0,
     "drum.solo": 0,
     "drum.len": 0,
@@ -282,7 +282,7 @@
     "drum.t7.mute": 0,
     "drum.t7.model": 12,
     "sampler.on": 0,
-    "sampler.master": 0.85,
+    "sampler.master": 1,
     "sampler.mute": 0,
     "sampler.solo": 0,
     "sampler.len": 0,
@@ -397,7 +397,10 @@
     "motion.t0.slide": 1,
     "motion.t1.slide": 1,
     "motion.len": 9,
-    "motion.rate": 5
+    "motion.rate": 5,
+    "drum.level": 0.9,
+    "sampler.level": 0.85,
+    "mixer.level": -0.9151
   },
   "seqBanks": [
     [

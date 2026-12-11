@@ -3,7 +3,7 @@
  * (midi-input.md REQ-cc11-is-expression, REQ-the-volume-knob-reads-the-gain-it-applies).
  */
 import { describe, it, expect } from 'vitest';
-import { masterLevel } from '../../src/state/master-level';
+import { masterLevel, masterGain, OUTPUT_TRIM_DB } from '../../src/state/master-level';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 
 describe('masterLevel', () => {
@@ -15,6 +15,20 @@ describe('masterLevel', () => {
 
   it('multiplies in expression on the same squared law', () => {
     expect(masterLevel(0.8, 0.5)).toBeCloseTo(0.16, 12);
+  });
+});
+
+// output-loudness.md REQ-the-output-is-trimmed-for-streaming-loudness, ADR-034.
+describe('masterGain', () => {
+  it('is the knob law with the +9 dB calibration on top', () => {
+    expect(OUTPUT_TRIM_DB).toBe(9);
+    expect(masterGain(0.8, 1)).toBeCloseTo(0.64 * 10 ** (9 / 20), 12);
+    expect(20 * Math.log10(masterGain(1, 1))).toBeCloseTo(9, 10);
+    expect(masterGain(0, 1)).toBe(0);
+  });
+
+  it('rides the expression pedal like the knob law does', () => {
+    expect(masterGain(0.8, 0.5) / masterGain(0.8, 1)).toBeCloseTo(0.25, 12);
   });
 });
 
@@ -33,6 +47,7 @@ describe('master.volume readout', () => {
     expect(fmt(0.5)).toBe('-12.0dB');
     expect(20 * Math.log10(masterLevel(0.5, 1))).toBeCloseTo(-12.04, 2);
     expect(fmt(0.8)).toBe('-3.9dB');
+    // Relative to the calibrated level: the +9 dB trim never shows on the knob.
     expect(fmt(1)).toBe('0.0dB');
   });
 

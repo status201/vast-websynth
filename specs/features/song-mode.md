@@ -96,7 +96,7 @@ never embedded) are [song-file](song-file.md)'s.
   triggering (live keys still sound), and drums and sampler close one *lane gate*
   per track/slot, ahead of its channel, through `setLaneAudible`. Only pattern
   hits pass a gate; an audition (a track's or slot's name) or a MIDI pad enters
-  the channel past it. The lane volume stays on the bus, so it applies to both,
+  the channel past it. The lane's LEVEL and MASTER sit after the gates, so they apply to both,
   and a ringing pattern hit is gated too, so un-mute stays instant.
 - **REQ-play-banks-settle-before-the-machines-read** — Play banks must be
   settled **before** the machines read them on a given tick (construction

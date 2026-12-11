@@ -1,6 +1,6 @@
 {
   "format": "websynth-song",
-  "version": 8,
+  "version": 11,
   "name": "1979",
   "params": {
     "voicing.mode": 1,
@@ -202,7 +202,7 @@
     "scale.extra": 1,
     "chord.voicing": 0,
     "seq.on": 1,
-    "seq.master": 0.5,
+    "seq.master": 1,
     "seq.mute": 0,
     "seq.t0.mute": 0,
     "seq.t1.mute": 0,
@@ -283,7 +283,7 @@
     "drum.t7.mute": 0,
     "drum.t7.model": 7,
     "sampler.on": 0,
-    "sampler.master": 0.85,
+    "sampler.master": 1,
     "sampler.mute": 0,
     "sampler.solo": 0,
     "sampler.len": 0,
@@ -400,7 +400,10 @@
     "motion.t2.slide": 1,
     "motion.t3.slide": 1,
     "motion.len": 0,
-    "motion.rate": 2
+    "motion.rate": 2,
+    "drum.level": 1,
+    "sampler.level": 0.85,
+    "mixer.level": -6.021
   },
   "seqBanks": [
     [

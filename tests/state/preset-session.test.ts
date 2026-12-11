@@ -109,8 +109,9 @@ describe('patchSnapshot', () => {
       'transport.bpm': 138, 'drum.t0.pan': -0.3, 'seq.on': 1, 'fx.drum.delay.on': 1,
       'master.modWheel': 0.5,
     };
+    // The master volume is the player's, not the sound's (presets.md REQ-a-preset-is-only-a-sound).
     expect(patchSnapshot(snap)).toEqual({
-      'filter.cutoff': 61, 'osc1.wave': 2, 'fx.reverb.mix': 0.3, 'master.volume': 0.8,
+      'filter.cutoff': 61, 'osc1.wave': 2, 'fx.reverb.mix': 0.3,
     });
   });
 
@@ -131,11 +132,11 @@ describe('patchSnapshot', () => {
 });
 
 describe('isPatchParam', () => {
-  it('treats synth voice + synth FX + arp + master volume as patch edits', () => {
+  it('treats synth voice + synth FX + arp + the sound level as patch edits', () => {
     for (const id of [
       'osc1.wave', 'sub.level', 'unison.voices', 'analog.drift', 'mixer.glide',
       'voicing.mode', 'filter.cutoff', 'env.amp.attack', 'lfo.rate',
-      'fx.dist.on', 'fx.reverb.mix', 'master.volume',
+      'fx.dist.on', 'fx.reverb.mix', 'mixer.level',
       // The arp is part of a sound (arpeggiator.md REQ-the-arp-is-part-of-the-sound).
       'arp.on', 'arp.pattern', 'arp.rate', 'arp.octaves', 'arp.gate',
     ]) {
@@ -147,7 +148,7 @@ describe('isPatchParam', () => {
     for (const id of [
       'transport.bpm', 'seq.on', 'drum.t0.vol', 'sampler.master',
       'fx.drum.delay.on', 'fx.sampler.reverb.mix',
-      'master.pitchBend', 'master.modWheel', 'fx.djfilter', 'keyboard.transpose',
+      'master.pitchBend', 'master.modWheel', 'fx.djfilter', 'keyboard.transpose', 'master.volume',
     ]) {
       expect(isPatchParam(id), id).toBe(false);
     }
@@ -184,6 +185,6 @@ describe('isPatchParam', () => {
 describe('master.expression is not a patch param', () => {
   it('is excluded from presets like the mod wheel', () => {
     expect(isPatchParam('master.expression')).toBe(false);
-    expect(patchSnapshot({ 'master.expression': 0.3, 'master.volume': 0.8 })).toEqual({ 'master.volume': 0.8 });
+    expect(patchSnapshot({ 'master.expression': 0.3, 'mixer.level': -2 })).toEqual({ 'mixer.level': -2 });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
-import { Presets } from '../../src/state/preset';
+import { Presets, upgradePresetVolume } from '../../src/state/preset';
 import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
 import { installLocalStorageMock } from '../storage-mock';
 import { FIRST_CUSTOM_WAVE } from '../../src/state/osc-waves';
@@ -30,7 +30,8 @@ describe('Presets', () => {
     it('each bank carries the core synth params', () => {
       for (const snap of Object.values(Presets.factory())) {
         expect(snap['filter.cutoff']).toBeTypeOf('number');
-        expect(snap['master.volume']).toBeTypeOf('number');
+        // The player's volume is not a sound's (REQ-a-preset-is-only-a-sound).
+        expect(snap['master.volume']).toBeUndefined();
       }
     });
 
@@ -54,7 +55,9 @@ describe('Presets', () => {
     // one and it kept the wrong filter.
     it('sets the filter model, shape and keytrack in every bank', () => {
       for (const [name, snap] of Object.entries(Presets.factory())) {
-        for (const id of ['filter.model', 'filter.shape', 'filter.keytrack']) {
+        // mixer.level too: the bank's loudness lives there (output-loudness.md
+        // REQ-factory-presets-sit-in-a-band), and PLAIN_VOICE states its 0 dB.
+        for (const id of ['filter.model', 'filter.shape', 'filter.keytrack', 'mixer.level']) {
           expect(snap[id], `${name}: '${id}' missing`).toBeTypeOf('number');
         }
       }
@@ -319,6 +322,20 @@ describe('Presets', () => {
       expect(Presets.modified()).not.toContain('ember');
     });
 
+    // Regression: the release that moved the volume out of the sound swapped every
+    // seed's master.volume for mixer.level, so no stored seed was a subset any more
+    // and every returning player kept the old, unlevelled bank.
+    it('refreshes a seed from before the volume left the sound', async () => {
+      const pad = Presets.factory()['pad']!;
+      const older: Record<string, number> = { ...pad, 'master.volume': 0.75 };
+      delete older['mixer.level'];
+      localStorage.setItem(PREFIX + 'pad', JSON.stringify(older));
+      expect(Presets.load('pad')).toEqual(pad);
+      await Presets.ensureFactoryPresets();
+      expect(Presets.load('pad')).toEqual(pad);
+      expect(Presets.modified()).not.toContain('pad');
+    });
+
     it('is idempotent — a second call adds nothing new', async () => {
       await Presets.ensureFactoryPresets();
       const after1 = localStorage.getItem(INDEX_KEY);
@@ -368,9 +385,9 @@ describe('Presets', () => {
     it('apply restores a snapshot onto the bus', () => {
       const bus = new ParamBus();
       registerDefaults(bus);
-      Presets.apply(bus, { 'filter.cutoff': 60, 'master.volume': 0.3 });
+      Presets.apply(bus, { 'filter.cutoff': 60, 'mixer.level': -3 });
       expect(bus.get('filter.cutoff')).toBe(60);
-      expect(bus.get('master.volume')).toBe(0.3);
+      expect(bus.get('mixer.level')).toBe(-3);
     });
 
     it('after apply, reset() returns a param to the preset value', () => {
@@ -400,18 +417,22 @@ describe('Presets', () => {
       registerDefaults(bus);
       bus.set('transport.bpm', 120);
       bus.set('drum.on', 0);
+      bus.set('master.volume', 0.5);
       bus.set('filter.cutoff', 70);
       const snap = Presets.capture(bus);
       expect(snap['filter.cutoff']).toBe(70);
+      expect(snap['master.volume']).toBeUndefined();
       for (const id of Object.keys(snap)) {
         expect(/^(transport|seq|drum|sampler|motion|fx\.drum|fx\.sampler)\./.test(id), id).toBe(false);
       }
       // A file saved before the fix still carries them: they are ignored.
       bus.set('transport.bpm', 140);
       bus.set('drum.on', 1);
-      Presets.apply(bus, { ...snap, 'transport.bpm': 120, 'drum.on': 0, 'motion.on': 0 });
+      bus.set('master.volume', 0.9);
+      Presets.apply(bus, { ...snap, 'transport.bpm': 120, 'drum.on': 0, 'motion.on': 0, 'master.volume': 0.5 });
       expect(bus.get('transport.bpm')).toBe(140);
       expect(bus.get('drum.on')).toBe(1);
+      expect(bus.get('master.volume')).toBe(0.9);
       expect(bus.get('filter.cutoff')).toBe(70);
     });
 
@@ -551,5 +572,44 @@ describe('Presets.ensureFactoryPresets with storage that refuses', () => {
     expect(Presets.load(first)).toEqual(Presets.factory()[first]);
     expect(Presets.list()).toEqual(expect.arrayContaining(Object.keys(Presets.factory())));
     vi.unstubAllGlobals();
+  });
+});
+
+describe('an older preset keeps its level (presets.md REQ-an-older-preset-keeps-its-level)', () => {
+  const offset = 40 * Math.log10(0.4 / 0.8);
+
+  function applied(snap: Record<string, number>): ParamBus {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    bus.set('master.volume', 0.7);
+    Presets.apply(bus, snap);
+    return bus;
+  }
+
+  it('turns the volume into mixer.level when Dirt is off, and never moves the player\'s volume', () => {
+    const bus = applied({ 'filter.cutoff': 70, 'master.volume': 0.4 });
+    expect(bus.get('mixer.level')).toBeCloseTo(offset, 1);
+    expect(bus.get('fx.dist.level')).toBe(0);
+    expect(bus.get('master.volume')).toBe(0.7);
+  });
+
+  it('turns it into Dirt\'s output LEVEL when Dirt is on, so the drive is kept', () => {
+    const bus = applied({ 'fx.dist.on': 1, 'master.volume': 0.4 });
+    expect(bus.get('fx.dist.level')).toBeCloseTo(offset, 1);
+    expect(bus.get('mixer.level')).toBe(0);
+  });
+
+  it('leaves a preset that names a level, one at the default volume and one without a volume as they are', () => {
+    const named = { 'master.volume': 0.4, 'mixer.level': 2 };
+    expect(upgradePresetVolume(named)).toBe(named);
+    const atDefault = { 'master.volume': 0.8 };
+    expect(upgradePresetVolume(atDefault)).toBe(atDefault);
+    const none = { 'filter.cutoff': 70 };
+    expect(upgradePresetVolume(none)).toBe(none);
+  });
+
+  it('clamps a silent volume to the level\'s floor', () => {
+    expect(upgradePresetVolume({ 'master.volume': 0 })['mixer.level']).toBe(-36);
+    expect(upgradePresetVolume({ 'master.volume': 0, 'fx.dist.on': 1 })['fx.dist.level']).toBe(-24);
   });
 });

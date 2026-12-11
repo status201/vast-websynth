@@ -218,6 +218,160 @@ export function load(path) {
   return { ...wav, x: mono(wav) };
 }
 
+// ----------------------------------------------------------------- loudness
+//
+// ITU-R BS.1770-4 / EBU R128: what a streaming service measures before it turns
+// a track up or down. Computed on the planar channels, NOT the mono down-mix —
+// loudness sums the channels' powers, so a mono take played on two speakers
+// reads 3 dB louder than its down-mix would.
+
+const toDb = (p) => (p > 0 ? 10 * Math.log10(p) : -Infinity);
+const linToDb = (a) => (a > 0 ? 20 * Math.log10(a) : -Infinity);
+
+/**
+ * The two K-weighting biquads, recomputed for `sampleRate` (libebur128's
+ * derivation, so 44.1 and 48 kHz takes measure alike): a +4 dB high shelf
+ * (the head) and a 38 Hz high-pass (RLB).
+ */
+function kWeightCoeffs(sampleRate) {
+  let K = Math.tan((Math.PI * 1681.974450955533) / sampleRate);
+  const Vh = 10 ** (3.999843853973347 / 20);
+  const Vb = Vh ** 0.4996667741545416;
+  let Q = 0.7071752369554196;
+  let a0 = 1 + K / Q + K * K;
+  const shelf = {
+    b0: (Vh + (Vb * K) / Q + K * K) / a0,
+    b1: (2 * (K * K - Vh)) / a0,
+    b2: (Vh - (Vb * K) / Q + K * K) / a0,
+    a1: (2 * (K * K - 1)) / a0,
+    a2: (1 - K / Q + K * K) / a0,
+  };
+  K = Math.tan((Math.PI * 38.13547087602444) / sampleRate);
+  Q = 0.5003270373238773;
+  a0 = 1 + K / Q + K * K;
+  const hp = { b0: 1, b1: -2, b2: 1, a1: (2 * (K * K - 1)) / a0, a2: (1 - K / Q + K * K) / a0 };
+  return [shelf, hp];
+}
+
+function biquad(x, { b0, b1, b2, a1, a2 }) {
+  const y = new Float64Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i];
+    const o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = v; y2 = y1; y1 = o;
+    y[i] = o;
+  }
+  return y;
+}
+
+/** Mean square of each `win`-sample block, `hop` apart, summed over channels. */
+function blockPowers(weighted, win, hop) {
+  const n = weighted[0].length;
+  if (n < win) return [];
+  // A running sum of squares makes every block O(1) after one O(n) pass.
+  const cum = new Float64Array(n + 1);
+  for (const ch of weighted) {
+    for (let i = 0; i < n; i++) cum[i + 1] += ch[i] * ch[i];
+  }
+  for (let i = 1; i <= n; i++) cum[i] += cum[i - 1];
+  const out = [];
+  for (let s = 0; s + win <= n; s += hop) out.push((cum[s + win] - cum[s]) / win);
+  return out;
+}
+
+/** Integrated loudness from 400 ms block powers: -70 LUFS absolute gate, then -10 LU relative. */
+function gatedLoudness(powers) {
+  const abs = powers.filter((p) => -0.691 + toDb(p) > -70);
+  if (abs.length === 0) return -Infinity;
+  const relGate = -0.691 + toDb(abs.reduce((s, p) => s + p, 0) / abs.length) - 10;
+  const rel = abs.filter((p) => -0.691 + toDb(p) > relGate);
+  if (rel.length === 0) return -Infinity;
+  return -0.691 + toDb(rel.reduce((s, p) => s + p, 0) / rel.length);
+}
+
+/**
+ * True peak (BS.1770-4 Annex 2): the sample peak of a 4x oversampled signal, so
+ * an inter-sample overshoot a DAC or an MP3 decoder would reconstruct is seen.
+ * A Blackman-windowed sinc, 12 taps a phase — the Annex's 48-tap order.
+ */
+const TP_PHASES = 4;
+const TP_HALF = 6;
+const TP_TAPS = (() => {
+  const taps = [];
+  for (let k = 1; k < TP_PHASES; k++) {
+    const frac = k / TP_PHASES;
+    const row = [];
+    for (let j = -TP_HALF + 1; j <= TP_HALF; j++) {
+      const t = frac - j; // distance from input sample i+j to the output point
+      const sinc = t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+      const u = (t + TP_HALF) / (2 * TP_HALF); // 0..1 across the window
+      const w = 0.42 - 0.5 * Math.cos(2 * Math.PI * u) + 0.08 * Math.cos(4 * Math.PI * u);
+      row.push(sinc * w);
+    }
+    taps.push(row);
+  }
+  return taps;
+})();
+
+export function truePeak(channels) {
+  let peak = 0;
+  for (const x of channels) {
+    const n = x.length;
+    for (let i = 0; i < n; i++) {
+      const a = Math.abs(x[i]);
+      if (a > peak) peak = a;
+      for (const row of TP_TAPS) {
+        let acc = 0;
+        for (let j = 0; j < row.length; j++) {
+          const idx = i + j - TP_HALF + 1;
+          if (idx >= 0 && idx < n) acc += x[idx] * row[j];
+        }
+        const b = Math.abs(acc);
+        if (b > peak) peak = b;
+      }
+    }
+  }
+  return peak;
+}
+
+/**
+ * Loudness of a take: integrated (LUFS-I), the loudest momentary (400 ms) and
+ * short-term (3 s) windows, true and sample peak (dBTP / dBFS), RMS of the mono
+ * down-mix, and PLR (true peak minus integrated — how much the take's peaks
+ * stand above its body, i.e. what limiting would eat into).
+ */
+export function loudness({ channels, sampleRate }) {
+  const [shelf, hp] = kWeightCoeffs(sampleRate);
+  const weighted = channels.map((x) => biquad(biquad(x, shelf), hp));
+  const ms = (s) => Math.round(s * sampleRate);
+  const momentary = blockPowers(weighted, ms(0.4), ms(0.1));
+  const shortTerm = blockPowers(weighted, ms(3), ms(0.1));
+  const maxL = (ps) => (ps.length ? -0.691 + toDb(Math.max(...ps)) : -Infinity);
+  const integrated = gatedLoudness(momentary);
+  let samplePeak = 0;
+  for (const x of channels) samplePeak = Math.max(samplePeak, levels(x).peak);
+  const tp = linToDb(truePeak(channels));
+  const m = channels.length === 1 ? channels[0] : mono({ channels });
+  return {
+    integrated,
+    momentaryMax: maxL(momentary),
+    shortTermMax: maxL(shortTerm),
+    truePeak: tp,
+    samplePeak: linToDb(samplePeak),
+    rms: linToDb(levels(m).rms),
+    plr: tp - integrated,
+  };
+}
+
+/** One line of {@link loudness}, for the CLI and the bench. */
+export function formatLoudness(l) {
+  const f = (v, u) => `${Number.isFinite(v) ? v.toFixed(1) : '-inf'} ${u}`;
+  return `LUFS-I ${f(l.integrated, 'LUFS')}   M max ${f(l.momentaryMax, 'LUFS')}` +
+    `   S max ${f(l.shortTermMax, 'LUFS')}   TP ${f(l.truePeak, 'dBTP')}` +
+    `   RMS ${f(l.rms, 'dBFS')}   PLR ${f(l.plr, 'dB')}`;
+}
+
 // ---------------------------------------------------------------------- CLI
 
 function fmt(n, w = 8, p = 4) {
@@ -256,7 +410,9 @@ function main(argv) {
     const a = analyze(A.x, A.sampleRate, { f0, above });
     const b = analyze(B.x, B.sampleRate, { f0, above });
     report(pa, a);
+    console.log(`  ${formatLoudness(loudness(A))}`);
     report(pb, b);
+    console.log(`  ${formatLoudness(loudness(B))}`);
     console.log('\ndelta (B - A)');
     console.log(`  peak ${fmt(b.peak - a.peak)}   rms ${fmt(b.rms - a.rms)}`);
     console.log(`  bursts/s ${fmt(b.bursts.perSecond - a.bursts.perSecond, 8, 0)}` +
@@ -273,8 +429,10 @@ function main(argv) {
     process.exitCode = 1;
     return;
   }
-  const { x, sampleRate } = load(path);
+  const take = load(path);
+  const { x, sampleRate } = take;
   report(path, analyze(x, sampleRate, { f0, above }));
+  console.log(`  ${formatLoudness(loudness(take))}`);
   if (showSpectrum) {
     console.log('\n  spectrum (dB rel. peak bin)');
     for (const [f, db] of spectrum(x, sampleRate)) {

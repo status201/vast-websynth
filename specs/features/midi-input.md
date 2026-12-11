@@ -146,8 +146,11 @@ performer's hands, not to a sound, which is why they are never saved.
   reads the gain it applies.** The `master.volume` readout is the dB of the gain
   the engine applies at expression 1: `20·log10(masterLevel(volume, 1))`, which
   is `40·log10(volume)`. Expression is left out on purpose — the pedal is a
-  gesture riding inside the level, and the knob shows the level. The engine's
-  gain and the knob's text both call `masterLevel` in `src/state/master-level.ts`,
+  gesture riding inside the level, and the knob shows the level. So is the fixed
+  output calibration ([output-loudness](output-loudness.md)
+  REQ-the-output-is-trimmed-for-streaming-loudness): the readout is relative to the
+  calibrated level, so full volume reads 0 dB. The engine's gain (`masterGain`) and
+  the knob's text both build on `masterLevel` in `src/state/master-level.ts`,
   so the number and the sound cannot disagree (the role `src/state/eq.ts` plays
   for the EQ's filters and its drawn curve).
 - **REQ-aftertouch-joins-the-mod-wheel** — **Channel aftertouch joins the

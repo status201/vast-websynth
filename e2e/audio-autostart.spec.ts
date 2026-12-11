@@ -67,13 +67,14 @@ test.describe('autoplay permitted — no modal (REQ-the-gesture-is-required-only
     await page.goto('/');
     await expect.poll(() => ctxState(page)).toBe('running');
 
-    // The fade is 0 → master.volume² over RESUME_FADE_S, and it is the ONLY
-    // thing that raises this gain — so once it has landed, the bus sits at the
-    // volume law rather than at some intermediate value it was seeded with.
+    // The fade is 0 → master.volume² × the +9 dB output trim over RESUME_FADE_S
+    // (output-loudness.md REQ-the-output-is-trimmed-for-streaming-loudness), and it
+    // is the ONLY thing that raises this gain — so once it has landed, the bus sits
+    // at that law rather than at some intermediate value it was seeded with.
     const volume = await page.evaluate(() => (window as any).__synth.bus.get('master.volume') as number);
     const masterGain = (): Promise<number> =>
       page.evaluate(() => ((window as any).__synth?.engine.master.gain.value as number) ?? -1);
-    await expect.poll(masterGain).toBeCloseTo(volume * volume, 2);
+    await expect.poll(masterGain).toBeCloseTo(volume * volume * 10 ** (9 / 20), 2);
   });
 });
 

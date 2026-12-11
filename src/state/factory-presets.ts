@@ -30,9 +30,9 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.002, 'env.amp.decay': 0.3, 'env.amp.sustain': 0.6, 'env.amp.release': 0.2,
     'env.fil.attack': 0.002, 'env.fil.decay': 0.18, 'env.fil.sustain': 0.0, 'env.fil.release': 0.2,
     'lfo.rate': 2, 'lfo.dest': 1,
-    'fx.dist.on': 1, 'fx.dist.drive': 0.45, 'fx.dist.tone': 2500, 'fx.dist.mix': 0.5,
+    'fx.dist.on': 1, 'fx.dist.drive': 0.45, 'fx.dist.tone': 2500, 'fx.dist.mix': 0.5, 'fx.dist.level': -11,
     'fx.reverb.on': 0,
-    'master.volume': 0.8, 'voicing.mode': 0,
+    'voicing.mode': 0,
   },
   lead: {
     ...PLAIN_VOICE,
@@ -45,7 +45,7 @@ export const FACTORY: FactoryBank = {
     'lfo.rate': 5.5, 'lfo.amount': 0.2, 'lfo.dest': 2,
     'fx.delay.on': 1, 'fx.delay.time': 0.28, 'fx.delay.feedback': 0.35, 'fx.delay.mix': 0.25, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.2,
-    'master.volume': 0.75,
+    'mixer.level': 3,
   },
   pad: {
     ...PLAIN_VOICE,
@@ -58,7 +58,7 @@ export const FACTORY: FactoryBank = {
     'lfo.rate': 0.3, 'lfo.amount': 0.3, 'lfo.dest': 1,
     'fx.phaser.on': 1, 'fx.phaser.rate': 0.2, 'fx.phaser.depth': 0.6, 'fx.phaser.feedback': 0.3, 'fx.phaser.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.9, 'fx.reverb.damp': 0.3, 'fx.reverb.mix': 0.5,
-    'master.volume': 0.7,
+    'mixer.level': 6,
   },
   pluck: {
     ...PLAIN_VOICE,
@@ -70,7 +70,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.decay': 0.12, 'env.fil.sustain': 0.0, 'env.fil.release': 0.2,
     'fx.delay.on': 1, 'fx.delay.time': 0.22, 'fx.delay.feedback': 0.45, 'fx.delay.mix': 0.3, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.4, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.25,
-    'master.volume': 0.8,
+    'mixer.level': 13.5,
   },
   wobble: {
     ...PLAIN_VOICE,
@@ -80,9 +80,9 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.005, 'env.amp.decay': 0.4, 'env.amp.sustain': 1.0, 'env.amp.release': 0.3,
     'env.fil.attack': 0.005, 'env.fil.decay': 0.4, 'env.fil.sustain': 0, 'env.fil.release': 0.2,
     'lfo.rate': 3.0, 'lfo.amount': 0.9, 'lfo.dest': 1,
-    'fx.dist.on': 1, 'fx.dist.drive': 0.5, 'fx.dist.tone': 2200, 'fx.dist.mix': 0.6,
+    'fx.dist.on': 1, 'fx.dist.drive': 0.5, 'fx.dist.tone': 2200, 'fx.dist.mix': 0.6, 'fx.dist.level': -13,
     'fx.reverb.on': 0,
-    'master.volume': 0.75, 'voicing.mode': 0,
+    'voicing.mode': 0,
   },
   // Basses — acoustic, electric, DnB reese, 303 acid.
   upright: {
@@ -95,7 +95,8 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.003, 'env.amp.decay': 1.2, 'env.amp.sustain': 0.3, 'env.amp.release': 0.25,
     'env.fil.decay': 0.25, 'env.fil.sustain': 0, 'env.fil.release': 0.3,
     'fx.reverb.on': 0,
-    'master.volume': 0.8, 'voicing.mode': 0,
+    'voicing.mode': 0,
+    'mixer.level': 5,
   },
   pbass: {
     ...PLAIN_VOICE,
@@ -106,7 +107,8 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.002, 'env.amp.decay': 0.7, 'env.amp.sustain': 0.5, 'env.amp.release': 0.12,
     'env.fil.decay': 0.15, 'env.fil.sustain': 0.1, 'env.fil.release': 0.2,
     'fx.reverb.on': 0,
-    'master.volume': 0.8, 'voicing.mode': 0,
+    'voicing.mode': 0,
+    'mixer.level': 2,
   },
   reese: {
     ...PLAIN_VOICE,
@@ -118,9 +120,9 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.004, 'env.amp.decay': 0.3, 'env.amp.sustain': 1.0, 'env.amp.release': 0.15,
     'env.fil.attack': 0.005, 'env.fil.decay': 0.3, 'env.fil.sustain': 1.0, 'env.fil.release': 0.3,
     'lfo.rate': 2, 'lfo.dest': 1,
-    'fx.dist.on': 1, 'fx.dist.drive': 0.4, 'fx.dist.tone': 1800, 'fx.dist.mix': 0.45,
+    'fx.dist.on': 1, 'fx.dist.drive': 0.4, 'fx.dist.tone': 1800, 'fx.dist.mix': 0.45, 'fx.dist.level': -10.5,
     'fx.reverb.on': 0,
-    'master.volume': 0.75, 'voicing.mode': 0,
+    'voicing.mode': 0,
   },
   // The acid line, on the ACID diode ladder (acid-filter.md): one saw an octave
   // down, mono with a legato slide, so a tied step glides. The cutoff sits low
@@ -139,12 +141,12 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.001, 'env.amp.decay': 0.4, 'env.amp.sustain': 0.7, 'env.amp.release': 0.04,
     'env.fil.attack': 0.001, 'env.fil.decay': 0.19, 'env.fil.sustain': 0, 'env.fil.release': 0.1,
     'mod.0.src': MOD_SRC.velocity, 'mod.0.dst': MOD_DST.drive, 'mod.0.amt': 0.4,
-    'fx.dist.on': 1, 'fx.dist.type': 1, 'fx.dist.drive': 0.6, 'fx.dist.tone': 3600, 'fx.dist.mix': 0.55,
+    'fx.dist.on': 1, 'fx.dist.type': 1, 'fx.dist.drive': 0.6, 'fx.dist.tone': 3600, 'fx.dist.mix': 0.55, 'fx.dist.level': -6,
     // 1/8 D (SYNC_LABELS)
     'fx.delay.on': 1, 'fx.delay.type': 1, 'fx.delay.sync': 11, 'fx.delay.time': 0.35,
     'fx.delay.feedback': 0.32, 'fx.delay.mix': 0.16,
     'fx.reverb.on': 0,
-    'master.volume': 0.85, 'voicing.mode': 0,
+    'voicing.mode': 0,
   },
 
   // Keys — acoustic piano, electric piano, tonewheel organ, bells.
@@ -157,7 +159,7 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.001, 'env.amp.decay': 3.0, 'env.amp.sustain': 0, 'env.amp.release': 0.3,
     'env.fil.decay': 0.9, 'env.fil.sustain': 0.1, 'env.fil.release': 0.4,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.35, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
-    'master.volume': 0.8,
+    'mixer.level': 4.5,
   },
   rhodes: {
     ...PLAIN_VOICE,
@@ -175,7 +177,7 @@ export const FACTORY: FactoryBank = {
     'filter.velAmount': 0.6,
     'mod.0.src': MOD_SRC.velocity, 'mod.0.dst': MOD_DST.drive, 'mod.0.amt': 0.35,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.4, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.15,
-    'master.volume': 0.8,
+    'mixer.level': -6.5,
   },
   b3: {
     ...PLAIN_VOICE,
@@ -189,7 +191,7 @@ export const FACTORY: FactoryBank = {
     'lfo.rate': 6.8, 'lfo.amount': 0.02, 'lfo.dest': 2,
     'fx.wah.on': 1, 'fx.wah.rate': 6.8, 'fx.wah.depth': 0.01, 'fx.wah.q': 4, 'fx.wah.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.3, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
-    'master.volume': 0.75,
+    'mixer.level': -11.5,
   },
   bells: {
     ...PLAIN_VOICE,
@@ -200,7 +202,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.decay': 1.5, 'env.fil.sustain': 0, 'env.fil.release': 1.0,
     'fx.delay.on': 1, 'fx.delay.time': 0.42, 'fx.delay.feedback': 0.45, 'fx.delay.mix': 0.28, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.25, 'fx.reverb.mix': 0.4,
-    'master.volume': 0.75,
+    'mixer.level': 7.5,
   },
   // Ensemble/poly — string machine, synth brass.
   solina: {
@@ -214,7 +216,7 @@ export const FACTORY: FactoryBank = {
     'lfo.rate': 5.5, 'lfo.amount': 0.03, 'lfo.dest': 2,
     'fx.phaser.on': 1, 'fx.phaser.rate': 0.3, 'fx.phaser.depth': 0.5, 'fx.phaser.feedback': 0.3, 'fx.phaser.mix': 0.35, 'fx.phaser.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.7, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
-    'master.volume': 0.7,
+    'mixer.level': 3.5,
   },
   brass: {
     ...PLAIN_VOICE,
@@ -226,7 +228,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.attack': 0.06, 'env.fil.decay': 0.25, 'env.fil.sustain': 0.55, 'env.fil.release': 0.25,
     'lfo.rate': 5, 'lfo.amount': 0.01, 'lfo.dest': 2,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.15,
-    'master.volume': 0.75,
+    'mixer.level': -5.5,
   },
 
   // ---- SCREAM filter showcases (filter-models.md) ----
@@ -247,7 +249,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.decay': 0.24, 'env.fil.sustain': 0, 'env.fil.release': 0.2,
     'fx.delay.on': 1, 'fx.delay.time': 0.375, 'fx.delay.feedback': 0.35, 'fx.delay.mix': 0.18, 'fx.delay.sync': 0,
     'fx.reverb.on': 0,
-    'master.volume': 0.7, 'voicing.mode': 0,
+    'mixer.level': -1.5, 'voicing.mode': 0,
   },
 
   // A band-pass pad with the LFO sweeping SHAPE, so the filter *type* breathes
@@ -266,7 +268,7 @@ export const FACTORY: FactoryBank = {
     'lfo.rate': 0.18, 'lfo.amount': 0.5, 'lfo.dest': 6,
     'fx.delay.on': 1, 'fx.delay.time': 0.5, 'fx.delay.feedback': 0.3, 'fx.delay.mix': 0.2, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.9, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.45,
-    'master.volume': 0.7,
+    'mixer.level': 6,
   },
 
   // The SVF showcase (svf-filter.md): a 2-pole pad whose MODE the LFO walks back
@@ -284,7 +286,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.attack': 0.3, 'env.fil.decay': 1.0, 'env.fil.sustain': 0.6, 'env.fil.release': 1.2,
     'lfo.rate': 0.22, 'lfo.amount': 0.35, 'lfo.dest': 6,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.7, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
-    'master.volume': 0.75,
+    'mixer.level': -1.5,
   },
 
   // The RASP showcase (rasp-filter.md): a mono lead with the HPF raised towards
@@ -303,7 +305,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.attack': 0.005, 'env.fil.decay': 0.35, 'env.fil.sustain': 0.3, 'env.fil.release': 0.25,
     'fx.delay.on': 1, 'fx.delay.time': 0.3, 'fx.delay.feedback': 0.25, 'fx.delay.mix': 0.15, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.4, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
-    'master.volume': 0.7, 'voicing.mode': 0,
+    'mixer.level': -1, 'voicing.mode': 0,
   },
 
   // The ACID showcase (acid-filter.md): one saw, mono with a legato slide, RESO
@@ -322,7 +324,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.attack': 0.002, 'env.fil.decay': 0.22, 'env.fil.sustain': 0, 'env.fil.release': 0.15,
     'fx.delay.on': 1, 'fx.delay.time': 0.375, 'fx.delay.feedback': 0.3, 'fx.delay.mix': 0.15, 'fx.delay.sync': 0,
     'fx.reverb.on': 0,
-    'master.volume': 0.75, 'voicing.mode': 0,
+    'mixer.level': 8, 'voicing.mode': 0,
   },
 
   // The FORMANT showcase (formant-filter.md): two saws through the vowel bank at
@@ -339,7 +341,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.attack': 0.01, 'env.fil.decay': 0.5, 'env.fil.sustain': 0.5, 'env.fil.release': 0.8,
     'lfo.rate': 0.35, 'lfo.amount': 0.5, 'lfo.dest': 6,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.75, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
-    'master.volume': 0.75,
+    'mixer.level': -6,
   },
 
   // The COMB showcase (comb-filter.md): mostly noise, tuned by the comb. CUTOFF at
@@ -356,7 +358,7 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.08, 'env.amp.decay': 0.3, 'env.amp.sustain': 0.85, 'env.amp.release': 0.5,
     'env.fil.attack': 0.01, 'env.fil.decay': 0.4, 'env.fil.sustain': 0.5, 'env.fil.release': 0.5,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.25,
-    'master.volume': 0.75,
+    'mixer.level': -9.5,
   },
 
   // The DUAL showcase (svf-filter.md): a mono bass between the two band-pass
@@ -375,7 +377,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.attack': 0.003, 'env.fil.decay': 0.3, 'env.fil.sustain': 0.25, 'env.fil.release': 0.2,
     'lfo.rate': 0.5, 'lfo.amount': 0.25, 'lfo.dest': 6,
     'fx.reverb.on': 0,
-    'master.volume': 0.7, 'voicing.mode': 0,
+    'mixer.level': -1, 'voicing.mode': 0,
   },
 
   // High-pass: the bass is gone, so what is left is all attack and glass. Full
@@ -392,7 +394,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.decay': 0.28, 'env.fil.sustain': 0, 'env.fil.release': 0.3,
     'fx.delay.on': 1, 'fx.delay.time': 0.28, 'fx.delay.feedback': 0.32, 'fx.delay.mix': 0.28, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
-    'master.volume': 0.72,
+    'mixer.level': 12,
   },
   // Cross-modulation and sync showcases (presets.md REQ-factory-presets-span-the-instrument-families, v14).
   // Each leans on something the plain oscillators cannot do, and its A/B is one
@@ -416,7 +418,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.decay': 0.9, 'env.fil.sustain': 0.08, 'env.fil.release': 0.4,
     'lfo.rate': 4.5, 'lfo.amount': 0.25, 'lfo.dest': 3,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.45, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.18,
-    'master.volume': 0.8,
+    'mixer.level': 2.5,
   },
   // An FM bell. OSC 2 sits off the octave, so the sidebands are inharmonic,
   // and they fade slower than the strike.
@@ -433,7 +435,7 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.001, 'env.amp.decay': 4.0, 'env.amp.sustain': 0, 'env.amp.release': 2.5,
     'env.fil.decay': 1.2, 'env.fil.sustain': 0, 'env.fil.release': 1.2,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.3, 'fx.reverb.mix': 0.35,
-    'master.volume': 0.75,
+    'mixer.level': 3.5,
   },
   // An FM bass with a fast index decay and a mono glide.
   growl: {
@@ -448,9 +450,9 @@ export const FACTORY: FactoryBank = {
     'filter.cutoff': 96, 'filter.resonance': 0.8, 'filter.drive': 2.0, 'filter.envAmount': 12,
     'env.amp.attack': 0.002, 'env.amp.decay': 0.4, 'env.amp.sustain': 0.7, 'env.amp.release': 0.12,
     'env.fil.decay': 0.25, 'env.fil.sustain': 0.15, 'env.fil.release': 0.15,
-    'fx.dist.on': 1, 'fx.dist.drive': 0.3, 'fx.dist.tone': 3000, 'fx.dist.mix': 0.35,
+    'fx.dist.on': 1, 'fx.dist.drive': 0.3, 'fx.dist.tone': 3000, 'fx.dist.mix': 0.35, 'fx.dist.level': -8,
     'fx.reverb.on': 0,
-    'master.volume': 0.8, 'voicing.mode': 0,
+    'voicing.mode': 0,
   },
   // Ring mod of a sine and a detuned triangle: metal, with the sub carrying the pitch.
   clang: {
@@ -466,7 +468,7 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.001, 'env.amp.decay': 1.4, 'env.amp.sustain': 0.15, 'env.amp.release': 0.6,
     'env.fil.decay': 0.6, 'env.fil.sustain': 0.2, 'env.fil.release': 0.5,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.25,
-    'master.volume': 0.8,
+    'mixer.level': 4,
   },
   // The hard-sync lead: the filter envelope sweeps `sync`, and a touch of FM
   // inside the pair adds bite.
@@ -487,7 +489,7 @@ export const FACTORY: FactoryBank = {
     'lfo2.rate': 0.3, 'lfo2.amount': 0.15, 'lfo2.dest': 7,
     'fx.delay.on': 1, 'fx.delay.time': 0.32, 'fx.delay.feedback': 0.3, 'fx.delay.mix': 0.2, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.15,
-    'master.volume': 0.75, 'voicing.mode': 0,
+    'mixer.level': 6.5, 'voicing.mode': 0,
   },
   summer: {
     ...PLAIN_VOICE,
@@ -507,7 +509,8 @@ export const FACTORY: FactoryBank = {
     'fx.delay.on': 1, 'fx.delay.type': 4, 'fx.delay.char': 1, 'fx.delay.time': 0.08,
     'fx.delay.feedback': 0.1, 'fx.delay.mix': 0.25, 'fx.delay.sync': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.55, 'fx.reverb.mix': 0.32,
-    'master.volume': 0.8, 'voicing.mode': 0,
+    'voicing.mode': 0,
+    'mixer.level': 11,
   },
   // The arp showcase (arpeggiator.md REQ-the-arp-is-part-of-the-sound): it loads armed, so
   // holding a chord scatters its notes at random over two octaves in short 16ths.
@@ -526,7 +529,7 @@ export const FACTORY: FactoryBank = {
     'fx.delay.time': 0.375, 'fx.delay.sync': 11, 'fx.delay.feedback': 0.35, 'fx.delay.mix': 0.25,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.45, 'fx.reverb.mix': 0.2,
     'arp.on': 1, 'arp.pattern': 3, 'arp.rate': 2, 'arp.octaves': 2, 'arp.gate': 0.1,
-    'master.volume': 0.8,
+    'mixer.level': 16,
   },
   // The custom waves' showcases (custom-waves.md): each is played on its MORPH knobs.
   // A struck bell shape whose partials melt into a sine as it rings.
@@ -541,7 +544,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.decay': 0.9, 'env.fil.sustain': 0, 'env.fil.release': 0.9,
     'fx.delay.on': 1, 'fx.delay.time': 0.375, 'fx.delay.sync': 11, 'fx.delay.feedback': 0.3, 'fx.delay.mix': 0.18,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.32,
-    'master.volume': 0.8,
+    'mixer.level': 5.5,
   },
   // A choir pad: two vowel shapes opening from a hum, breathing on LFO 2.
   aria: {
@@ -558,7 +561,7 @@ export const FACTORY: FactoryBank = {
     'lfo.rate': 5, 'lfo.amount': 0.06, 'lfo.dest': 2,
     'lfo2.rate': 0.2, 'lfo2.amount': 0,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.85, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.38,
-    'master.volume': 0.8,
+    'mixer.level': 5,
   },
   // A church organ: a drawn drawbar cycle and a drawn reed, with no envelope to speak
   // of, in a big room. Both are drawings, so the wave editor opens on them.
@@ -573,6 +576,6 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.03, 'env.amp.decay': 0.1, 'env.amp.sustain': 1, 'env.amp.release': 0.18,
     'env.fil.decay': 0.1, 'env.fil.sustain': 1, 'env.fil.release': 0.2,
     'fx.reverb.on': 1, 'fx.reverb.size': 0.9, 'fx.reverb.damp': 0.45, 'fx.reverb.mix': 0.35,
-    'master.volume': 0.75,
+    
   },
 };

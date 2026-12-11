@@ -115,6 +115,7 @@ ui/panels/fx-rack.ts       the insert-effect rack (bus only)
 ui/shell/pattern-row.ts    the MACHINES tabs + their tab-scoped routing
                            (binds undoActiveMachine, clearSelectedStep, showTab)
 ui/shell/bottom.ts         wheels, the EQ row, the keyboard (binds pressKey, releaseKey)
+ui/shell/wheels.ts         the wheels box: PITCH, OCT, MOD and note priority (bus only)
 ui/shell/scope-panel.ts    the scope, its three toggles and its resize grip
 ui/shell/deps.ts           ShellDeps — what main.ts hands mountApp; each region's
                            signature takes the Pick<ShellDeps, …> it reads

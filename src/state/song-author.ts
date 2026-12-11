@@ -45,6 +45,7 @@ import {
 } from './validate-utils';
 
 import { AUTHOR_FORMAT, AUTHOR_VERSION } from './song-author-format';
+import { LEVEL_KEYS } from './channel-strip';
 // The routing test lives on the boot path; this module is the lazy expander
 // (song-authoring-dialect.md REQ-the-expander-loads-with-the-first-author-file).
 export { AUTHOR_FORMAT, AUTHOR_VERSION, isAuthorSong } from './song-author-format';
@@ -936,7 +937,13 @@ export function expandAuthorSong(value: unknown): SongValidation {
     // still expands to the same v3 file it always did (ADR-007). Each bump adds a
     // NEW TOP rung; replacing an existing one with SONG_VERSION would make every
     // simple song jump version (recipes/evolve-the-song-format.md).
-    version: anySamplerLock
+    // v11: a song that names a LEVEL key speaks the channel strip's current
+    // meaning and must not be upgraded; one naming only a <lane>.master stays
+    // below, so a file authored before the split keeps its meaning (channel-strip.md
+    // REQ-the-upgrade-runs-at-every-door).
+    version: LEVEL_KEYS.some((k) => Object.prototype.hasOwnProperty.call(params, k))
+      ? 11
+      : anySamplerLock
       ? 10
       : anyMachinePastV8
       ? 9

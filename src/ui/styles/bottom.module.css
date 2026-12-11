@@ -22,11 +22,13 @@
        up to its cap. A growing scope OR an unfolded EQ eats the keyboard's slack,
        stops at its floor, and only then does the page scroll. */
   .bottom {
-    /* The left gutter both rows share: the PITCH/OCT/MOD wheels, and the
+    /* The left gutter both rows share: the PITCH/OCT/MOD wheels with the note
+       priority switch beside them (voicing.md REQ-priority-sits-beside-the-wheels:
+       160px, where the strips alone took 120), and the
        EQUALIZER section's control column, which must be EXACTLY as wide so the
        graph lines up with the scope (equalizer.md REQ-the-eq-page-mirrors-the-scope-row). Named here rather than
        written twice — two literals would be equal only by coincidence. */
-    --wheel-col: 120px;
+    --wheel-col: 160px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -91,6 +93,25 @@
     border: 1px solid var(--panel-border);
     border-radius: 6px;
     box-shadow: var(--panel-shadow);
+  }
+
+  /* LAST / LOW / HIGH, stacked right of MOD, with a PRIO label under it the way
+     the strips carry theirs (strip.module.css .label, positioned against this box).
+     The segments share the box's height; the column is as wide as HIGH needs. */
+  .priority {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+  }
+  .priority > :first-child {
+    flex-direction: column;
+    flex: 1;
+  }
+  .priority > :first-child button {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    padding: 0 4px;
   }
 
   .scopeWrap {

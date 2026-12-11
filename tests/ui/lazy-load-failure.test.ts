@@ -317,6 +317,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/components/perf-settings.ts',
       'src/ui/components/draw-wave-button.ts',
       'src/ui/components/mod-matrix-window.ts',
+      'src/ui/components/record-window.ts',   // record-window.md REQ-record-window-is-a-floating-window
       'src/ui/components/xy-pad-window.ts', // xy-pad.md REQ-the-pad-loads-on-first-open
       // The signal-flow map (signal-flow-map.md REQ-the-map-costs-nothing-until-opened):
       // its one opener (About and the help topics), then the dialog's one poster.

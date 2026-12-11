@@ -323,12 +323,18 @@ Illustrated, with the voice, modulation and inputs drawn in: `docs/signal-flow-l
 [signal-flow-map](features/signal-flow-map.md)). This text diagram stays the source of truth.
 
 ```
-voices ─(spread)→ voiceBus ─→ eq → dirt → wah → phaser → flanger → chorus → delay → reverb → duck → synthPan ─┐
-            drumBus ─→ eq → drumComp → drumPhaser → drumDelay → drumReverb → drumOut ─────────────┤
-            samplerBus ─→ eq (+ sampler dist/phaser/flanger/chorus/delay/reverb/duck) ────────────┤
-                                                                                                  ▼
+voices ─(spread)→ voiceBus ─→ eq → dirt → wah → phaser → flanger → chorus → delay → reverb → duck → synthPan → synthFader ─┐
+            drumBus ─→ eq → drumComp → drumPhaser → drumDelay → drumReverb → drumOut → drumFader ──────────────────┤
+            samplerBus ─→ eq (+ sampler dist/phaser/flanger/chorus/delay/reverb/duck) → samplerFader ──────────────┤
+                                                                                                                  ▼
         preMaster ─→ djLow ─→ djHigh ─→ masterComp ─→ analyser ─→ master ─→ masterLimit ─→ destination
 ```
+
+- **Each lane is a channel strip**: its LEVEL is the bus at the head of its chain
+  (`voiceBus`, `drumBus`, `samplerBus`) and its MASTER is the fader after it
+  ([channel-strip](features/channel-strip.md) REQ-a-lane-has-a-level-and-a-master).
+  `master` carries the volume law with a fixed output trim
+  ([output-loudness](features/output-loudness.md) REQ-the-output-is-trimmed-for-streaming-loudness).
 
 - The **drum bus and the sampler bus join at `preMaster`**, bypassing the synth FX
   chain. `drumOut` is a unity gain: the named node a drum bank render taps, as

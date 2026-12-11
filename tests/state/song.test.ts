@@ -813,8 +813,8 @@ describe('SongFile v8/v9 — MIN..MAX_BANK_COUNT banks per machine (song-file.md
     registerDefaults(bus);
     const file = Song.capture(bus, new PatternStore(), fakeArr(), 'x', new XyPadStore());
     expect(file.version).toBe(SONG_VERSION);
-    // v10 added the sampler step locks (song-file.md REQ-song-file-v10-adds-sampler-step-locks).
-    expect(SONG_VERSION).toBe(10);
+    // v11 moved the lane faders after their effects (song-file.md REQ-song-file-v11-moves-the-lane-faders).
+    expect(SONG_VERSION).toBe(11);
     // v9's ceiling: sixteen banks, A..P (banks.md REQ-a-machine-owns-its-bank-count).
     expect(MAX_BANK_COUNT).toBe(16);
   });

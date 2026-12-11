@@ -454,6 +454,7 @@ export type TopicId =
   | 'pitchBend'
   | 'transpose'
   | 'modWheel'
+  | 'priority'
   | 'scope'
   | 'dock';
 
@@ -504,7 +505,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Mono</strong> plays one note at a time, like a classic bass or lead synth. ' +
       'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note. ' +
       'Let go of a key while others are held and Mono falls back to one of them; ' +
-      '<strong>LAST / LOW / HIGH</strong> on the MIX / FEEL panel picks which.</p>',
+      '<strong>LAST / LOW / HIGH</strong>, beside the MOD wheel above the keyboard, picks which.</p>',
   },
   panic: {
     title: 'Panic',
@@ -640,9 +641,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
   mixer: {
     title: 'Mix & Feel',
     body:
-      '<p><strong>MIX</strong> adds noise to the sound; <strong>FEEL</strong> shapes how ' +
-      'notes play into each other.</p>' +
+      '<p><strong>MIX</strong> sets how loud the sound is and adds noise; <strong>FEEL</strong> ' +
+      'shapes how notes play into each other.</p>' +
       '<ul>' +
+      // channel-strip.md REQ-the-synth-level-belongs-to-the-sound
+      '<li><strong>LEVEL</strong> — how hot this sound feeds the synth effects, in dB. It is ' +
+      'part of the sound, so a preset brings its own; Dirt bites harder as you turn it up. ' +
+      'For the synth lane’s volume in the mix, use its <strong>Vol</strong> on the Song tab.</li>' +
       '<li><strong>NOISE</strong> — blends in white noise. A touch adds breath; a lot makes wind ' +
       'and percussion.</li>' +
       '<li><strong>GLIDE</strong> — slides pitch from one note to the next (portamento). Most ' +
@@ -651,12 +656,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'hardware.</li>' +
       '</ul>' +
       '<p>The mode switch sets <em>when</em> glide applies: <strong>ON</strong> slides into every ' +
-      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>' +
-      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
-      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
-      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
-      'line. With the envelopes on SINGLE the fallback carries on without a new attack, and ' +
-      'with glide on LEGATO it slides back. Dimmed in Poly, where every key sounds.</p>',
+      'note, <strong>LEGATO</strong> only when notes overlap, and <strong>OFF</strong> never.</p>',
   },
   filter: {
     title: 'Filter',
@@ -822,7 +822,11 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>FUZZ</strong> (a thick, buzzy wall with scooped mids that sputters as notes fade).</p>' +
       '<ul><li><strong>DRIVE</strong> — how hard it is pushed.</li>' +
       '<li><strong>TONE</strong> — brightness of the distorted sound.</li>' +
-      '<li><strong>MIX</strong> — blend of dry vs distorted.</li></ul>',
+      '<li><strong>MIX</strong> — blend of dry vs distorted.</li>' +
+      // dirt-types.md REQ-dirt-has-an-output-level
+      '<li><strong>LEVEL</strong> — how loud Dirt comes out, like a pedal’s level knob. ' +
+      'Dirt evens out its own output, so turn this down rather than DRIVE or MIX when a dirty ' +
+      'sound is too loud.</li></ul>',
   },
   'fx.wah': {
     title: 'Wah',
@@ -1195,7 +1199,10 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'by clicking its name, even while the drum lane is muted or another lane is soloed. Runs ' +
       'while the transport plays.</p>' +
       GRID_GESTURES +
-      '<p><strong>MASTER</strong> sets the kit volume, and there are dedicated drum effects. It ' +
+      // channel-strip.md REQ-a-lane-has-a-level-and-a-master
+      '<p><strong>LEVEL</strong> sets how hot the kit feeds its effects (so how hard the ' +
+      'compressor works); <strong>MASTER</strong> is the kit’s volume in the mix, after them. ' +
+      'There are dedicated drum effects. It ' +
       `starts with ${BANK_GROWTH} — which chain together in Song mode.</p>`,
   },
   sampler: {
@@ -1211,6 +1218,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'offers <strong>Undo</strong>.</p>' +
       '<p>With a MIDI pad controller, <strong>channel 10</strong> plays the slots: C1 (note 36) ' +
       'is slot 1, up to slot 8, and how hard you hit is how loud it plays.</p>' +
+      // channel-strip.md REQ-a-lane-has-a-level-and-a-master
+      '<p>In the header, <strong>LEVEL</strong> sets how hot the slots feed the sampler’s ' +
+      'effects and <strong>MASTER</strong> is its volume in the mix, after them.</p>' +
       GRID_GESTURES +
       '<p>Select a slot and the strip below the grid becomes <em>that slot\'s</em> voice: ' +
       'tune it, trim it, reverse it, filter it, place it in the stereo field. The controls ' +
@@ -1666,6 +1676,18 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     body:
       '<p>Shifts the whole keyboard up or down in octaves, so you can reach low bass or high ' +
       'leads without running out of keys. It stays where you set it (no spring-back).</p>',
+  },
+  // voicing.md REQ-priority-sits-beside-the-wheels
+  priority: {
+    title: 'Note priority',
+    body:
+      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
+      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
+      'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
+      'line. With the envelopes on SINGLE the fallback carries on without a new attack, and ' +
+      'with glide on LEGATO it slides back.</p>' +
+      '<p>Dimmed in Poly, where every key sounds. A sound keeps its own setting, so a preset ' +
+      'can bring LOW for a bass line.</p>',
   },
   modWheel: {
     title: 'Mod wheel',

@@ -190,7 +190,8 @@ DrumSynth:    # src/audio/drums/drum-synths.ts
 
 ```yaml
 drum.on:     { discrete, labels: [off, on], default: 0 }
-drum.master: { range: 0..1, default: 0.85 }     # drum bus volume
+drum.level: { range: 0..1, default: 0.85 }      # drumBus, before the drum chain (channel-strip.md)
+drum.master: { range: 0..1, default: 1 }        # drumFader, after the drum chain
 drum.choke:  { discrete, labels: [off, on], default: 0 }
 drum.mute / drum.solo:  # lane mixer (song-mode)
 # per track i in 0..DRUM_TRACK_COUNT-1:
@@ -209,12 +210,12 @@ drum.t{i}.model: { range: 0..12, default: i, step: 1, taper: discrete, labels: D
 
 ```yaml
 engine (subscribeParams → bindMachineParams, engine-params.ts):
-  drum.on -> setEnabled; drum.master -> laneMixer.setDrumVol
+  drum.on -> setEnabled; drum.level -> drumBus; drum.master -> laneMixer.setDrumVol (drumFader)
   drum.t{i}.* -> setTrackVolume/ Tune/ Decay/ Tone/ Drive/ Pan/ Mute/ Model
     (loop runs DRUM_TRACK_COUNT, not a literal 8)
 hit math: stepHits + chokeAt + rollProb (step-hits.ts); choke via chokeRoute (drum-synths.ts)
 graph: voice.output -> drive(preGain->waveShaper->postGain) -> tone(Butterworth lowpass, effects.md REQ-a-fixed-filter-is-a-true-butterworth)
-         -> trackGain -> pan(StereoPanner) -> drumBus -> the drum chain (effects.md) -> preMaster
+         -> trackGain -> pan(StereoPanner) -> drumBus -> the drum chain (effects.md) -> drumOut -> drumFader -> preMaster
 ui: src/ui/panels/drum-panel.ts (drum-step-<t>-<s> grid + per-track mute + the sound-design
     row: KIT dropdown + randomize, then the tuning strip knob-drum.t<i>.{tune,decay,tone,drive,pan,vol}
     + drum-reset — see drum-kits.md)

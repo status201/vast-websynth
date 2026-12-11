@@ -206,26 +206,36 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   and no level glide: it keeps the first strike's level), **Multi** re-strikes it,
   and glide **LEGATO** glides to it (REQ-single-trigger-legatos-a-mono-line). The
   old note is never released first, which would make every fallback a fresh strike.
-- **REQ-the-panel-reads-mix-feel** — The panel holding NOISE, GLIDE, DRIFT, the
-  glide mode and note priority is titled **MIX / FEEL**, after the pattern of
-  SUB / UNI: a sound source, then a behaviour. MIX is the noise mixed into the voice;
-  FEEL is how notes play into each other (glide, LEGATO, priority, drift). It is not
+- **REQ-the-panel-reads-mix-feel** — The panel holding LEVEL, NOISE, GLIDE, DRIFT
+  and the glide mode is titled **MIX / FEEL**, after the pattern of
+  SUB / UNI: a sound source, then a behaviour. MIX is the sound's level into its
+  effects ([channel-strip](channel-strip.md) REQ-the-synth-level-belongs-to-the-sound)
+  and the noise mixed into the voice;
+  FEEL is how notes play into each other (glide, LEGATO, drift). It is not
   MIXER, because the oscillators' levels sit on their own panels, and not VOICE,
   the header's MONO | POLY switch. Only the title changed: the panel's id, tint and
   help topic stay `mixer`, so no testid, info badge or help link moves.
-- **REQ-the-priority-switch-costs-the-desktop-no-height** — The LAST | LOW | HIGH
-  switch sits in **MIX / FEEL's top zone**, above GLIDE and its OFF / ON / LEGATO switch:
-  the mono playing controls in one place, and MIX / FEEL's top zone is the one free zone
-  that adds no height to the faceplate from 993 px up, where every panel already
-  runs a selector, a two-row knob block or a bottom switch
-  ([responsive-synth-panels](responsive-synth-panels.md)). SUB / UNI's bottom zone would
-  grow the one-row faceplate by 40 px at 1920 px and wider, and push the keyboard
-  off a 1080p screen ([keyboard-range](keyboard-range.md)). Below
-  993 px, where MIX / FEEL shares a row with SUB / UNI, either zone costs that row the
-  switch's 40 px; there the page scrolls anyway.
+- **REQ-priority-sits-beside-the-wheels** — The LAST | LOW | HIGH switch
+  (`seg-voicing.priority`) stands in the **wheels box above the keyboard, right
+  of MOD**, its three segments stacked top to bottom over a PRIO label, the way
+  the strips carry theirs. Priority decides which held key sounds, so it belongs
+  with the controls a player reaches for while holding keys (PITCH, OCT, MOD),
+  not on the faceplate among the sound's knobs. It stays a sound param — a preset
+  carries it, as it carries MONO | POLY in the header; only its place moved.
+  - **The box grows sideways, never taller.** `--wheel-col` goes from 120 px to
+    160 px: the strips keep about their width, the switch takes a 40 px column,
+    and the scope gives the 40 px up. The EQ's control column follows the same
+    property ([equalizer](equalizer.md) REQ-the-eq-page-mirrors-the-scope-row).
+  - **Why not in MIX / FEEL.** That panel holds the glide switch in its top zone
+    over a 2×2 block (LEVEL, NOISE, GLIDE, DRIFT), the height of SUB / UNI and
+    AMP ENV. A second switch below or above that block is a third zone: it grows
+    the one-row faceplate by 40 px at 1920 px and wider and pushes the keyboard
+    off a 1080p screen ([keyboard-range](keyboard-range.md)). A dropdown in the
+    panel's title was tried and read wrong: OSC's and FILTER's titles switch what
+    the panel *is*, and priority does not.
 - **REQ-the-trigger-switches-dim-in-poly** — While `voicing.mode` is POLY both
-  MULTI | SINGLE switches, and the LAST | LOW | HIGH priority switch in MIX / FEEL's
-  top zone, are **dimmed** (opacity 0.45, the `Knob` disabled look) and
+  MULTI | SINGLE switches, and the LAST | LOW | HIGH priority switch beside the
+  wheels, are **dimmed** (opacity 0.45, the `Knob` disabled look) and
   take no clicks, with a tooltip saying they are Mono only. They keep their place
   rather than hiding, as SHAPE does under GROWL (filter-models.md
   REQ-shape-is-scream-only, ADR-014): the switch reads as "not in play in this mode",
@@ -268,8 +278,8 @@ engine (subscribeParams → bindVoiceParams, engine-params.ts) -> Polyphony sett
   master.pitchBend -> rampTo(this.pitchBend.offset, x * PITCH_BEND_RANGE_CENTS, FAST)
 note flow: bus.onNote -> Engine.handleNote -> Engine.pressKey / releaseKeys -> Polyphony (unless passthroughSuppressed)
   sequencer / arp -> Engine.playNote / releaseNote -> Polyphony (never the key stack)
-ui: src/ui/shell/header.ts (VOICE), src/ui/panels/synth-panels.ts (UNI, a LAST | LOW | HIGH
-  Segmented in MIX / FEEL's top zone (seg-voicing.priority), GLIDE, and a
+ui: src/ui/shell/header.ts (VOICE), src/ui/shell/wheels.ts (a LAST | LOW | HIGH
+  Segmented right of MOD, seg-voicing.priority), src/ui/panels/synth-panels.ts (UNI, GLIDE, and a
   MULTI | SINGLE Segmented in the top zone of AMP ENV (seg-env.amp.trigger) and of
   FILTER ENV (seg-env.fil.trigger)), src/ui/shell/bottom.ts (pitch-bend + transpose)
   gestures (ADR-014) for the trigger and priority switches: click a segment; no drag, wheel
@@ -490,11 +500,14 @@ Scenario: Handing the held keys to the arp releases them without a fallback (REQ
   Then both keys are released in one batch and nothing is struck
 # pinned by: tests/audio/polyphony.test.ts, tests/audio/engine-scale.test.ts
 
-Scenario: The priority switch costs the desktop faceplate no height (REQ-the-priority-switch-costs-the-desktop-no-height)
-  Given the default layout at 1920x1080 and at 2560x1440
-  Then the keyboard still ends inside the viewport and keeps its key proportions
-  And at every swept width the switch fits inside MIX / FEEL's body
-# pinned by: e2e/keyboard-height.spec.ts, e2e/responsive-panels.spec.ts
+Scenario: Priority sits beside the wheels (REQ-priority-sits-beside-the-wheels)
+  Given the default layout
+  Then the priority switch is in the wheels box, right of MOD, its segments stacked
+  And MIX / FEEL's body holds the glide switch over its four knobs and nothing more
+  And at 1920x1080 and at 2560x1440 the keyboard still ends inside the viewport
+    and keeps its key proportions
+# pinned by: tests/ui/wheels.test.ts, tests/ui/synth-panels-trigger.test.ts,
+#   e2e/keyboard-height.spec.ts, e2e/responsive-panels.spec.ts
 
 Scenario: A fallback follows the trigger switches (REQ-a-fallback-obeys-the-trigger-switches)
   Given voicing.mode is mono and C3 then E3 are held

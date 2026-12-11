@@ -6,6 +6,8 @@ import { RESERVED_KEYS } from './limits';
 import { cleanName } from './names';
 import { isPatchParam, patchSnapshot } from './preset-session';
 import { BASIC_PRESET } from './preset-basic';
+import { LEVEL_DB_MIN, LEVEL_DB_MAX } from './channel-strip';
+import { DIRT_LEVEL_DB_MIN, DIRT_LEVEL_DB_MAX } from './dirt';
 
 const store = new SlotStore('websynth.preset.');
 
@@ -76,12 +78,41 @@ function isOlderSeed(raw: string, current: Snapshot): boolean {
   return isOlderSeedValue(stored, current);
 }
 
-/** {@link isOlderSeed} on an already-parsed slot. */
+/**
+ * {@link isOlderSeed} on an already-parsed slot. An entry that is no longer a sound
+ * param (the `master.volume` seeds carried before it left the sound) is ignored:
+ * `apply` would drop it anyway.
+ */
 function isOlderSeedValue(stored: unknown, current: Snapshot): boolean {
   if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return false;
-  const entries = Object.entries(stored as Record<string, unknown>);
+  const entries = Object.entries(stored as Record<string, unknown>).filter(([k]) => isPatchParam(k));
   if (entries.length >= Object.keys(current).length) return false;
   return entries.every(([k, v]) => Object.prototype.hasOwnProperty.call(current, k) && current[k] === v);
+}
+
+/** The volume a preset's own `master.volume` was relative to: the knob's default. */
+const PRESET_VOLUME_REF = 0.8;
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+/**
+ * A preset saved while `master.volume` was part of the sound (presets.md
+ * REQ-an-older-preset-keeps-its-level): its volume becomes the sound's level,
+ * relative to the volume's default, so the user's presets keep their balance.
+ * Through Dirt's output LEVEL when its Dirt is on, so the drive is untouched; into
+ * `mixer.level` otherwise. A preset that already names either level is returned
+ * as-is, and so is one without a volume.
+ */
+export function upgradePresetVolume(snap: Snapshot): Snapshot {
+  const vol = snap['master.volume'];
+  if (vol === undefined || !Number.isFinite(vol)) return snap;
+  if ('mixer.level' in snap || 'fx.dist.level' in snap) return snap;
+  // The knob's law is volume², so a volume ratio r is 40·log10(r) dB.
+  const db = Math.round(40 * Math.log10(Math.max(vol, 1e-6) / PRESET_VOLUME_REF) * 10) / 10;
+  if (db === 0) return snap;
+  return (snap['fx.dist.on'] ?? 0) >= 0.5
+    ? { ...snap, 'fx.dist.level': clamp(db, DIRT_LEVEL_DB_MIN, DIRT_LEVEL_DB_MAX) }
+    : { ...snap, 'mixer.level': clamp(db, LEVEL_DB_MIN, LEVEL_DB_MAX) };
 }
 
 export const Presets = {
@@ -222,7 +253,7 @@ export const Presets = {
     }
     // A file saved before REQ-a-preset-is-only-a-sound, or written by hand, may
     // carry the tempo, a machine's state or the key: they stay in the file, unapplied.
-    bus.restore({ ...start, ...patchSnapshot(snap) });
+    bus.restore({ ...start, ...patchSnapshot(upgradePresetVolume(snap)) });
   },
 
   /**

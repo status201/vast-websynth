@@ -16,6 +16,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Every lane is a channel strip.** The synth, the drums and the sampler each
+  have a **LEVEL** before their effects and a **MASTER** after them. LEVEL sets
+  how hot a lane feeds its Dirt and compressor; MASTER (the Song tab's **Vol**)
+  now only changes how loud the lane is, never how it sounds. The synth's LEVEL
+  is the new first knob of **MIX / FEEL**, in dB, and is part of the sound; the
+  drum and sampler LEVELs sit beside MASTER in their headers. Songs save as
+  format v11; an older song is converted on load and plays exactly as before.
+- **Dirt has a LEVEL.** A fourth knob after MIX sets how loud Dirt comes out,
+  like a drive pedal's level. Dirt evens out its own output, so this is the way
+  to tame a dirty sound that is too loud without cleaning it up.
+
+### Changed
+
+- **Louder output.** The app now plays at streaming loudness: a fixed +9 dB at
+  the master, before the limiter, puts the demos around −16.5 LUFS (where Apple
+  Music and most podcasts sit). The VOL knob reads as before; full volume is
+  the calibrated level. With the limiter switched off, a hot song can now clip.
+- **A preset no longer moves your volume.** `master.volume` is the player's (and
+  the song's), not the sound's: picking a preset while playing keeps the level you
+  set. Factory presets carry their level in the synth's LEVEL instead, and a
+  preset you saved before keeps its place among yours: its old volume becomes
+  its LEVEL (Dirt's LEVEL when its Dirt is on, so the grit is unchanged).
+  Factory presets stored by an earlier version are refreshed to the new levels.
+- **The factory presets are level-matched.** They used to span more than 30 dB,
+  from pluck to wobble; they now sit within a few dB of each other and of the
+  demos. The dirty ones (bass, wobble, reese, acid, growl) are turned down with
+  Dirt's new LEVEL, so they sound exactly as before, only quieter.
+- **The demos are level-matched.** Every demo now plays within about 2 dB of the
+  others, around −16.5 LUFS; they used to spread over 12 dB. Six with a few hot
+  notes (Bunk, Playing Ground, 1982, Titulaer, Blue Monday, Tosti) lean on the master
+  limiter for those peaks; with the limiter off they clip by a dB or two there.
+- **Note priority moved beside the MOD wheel.** LAST / LOW / HIGH now stands
+  right of MOD above the keyboard, with the other controls you play with while
+  holding keys. MIX / FEEL keeps the OFF / ON / LEGATO glide switch on top of
+  LEVEL, NOISE, GLIDE and DRIFT, so it stays the height of its neighbours and the
+  keyboard still fits a 1080p screen.
+- **Smaller FX knobs on mid-size screens.** Dirt's fourth knob made the synth's
+  FX rack wider, so to keep it on one row its knobs are 38 px from 1320 to 1409
+  px wide (a 1366 px laptop, an iPad Pro 13" in landscape) and 42 px up to 1459
+  px.
+
 ## [2.25.0] - 2026-12-10
 
 ### Added

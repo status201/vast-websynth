@@ -32,6 +32,7 @@
     "bench:audio": "node scripts/audio-bench.mjs",
     "bench:metrics": "node scripts/audio-metrics.mjs",
     "bench:perf": "node scripts/perf-bench.mjs",
+    "survey:loudness": "node scripts/loudness-survey.mjs",
     "docs:diagram": "node scripts/diagram/signal-flow.mjs",
     "check:diagram": "node scripts/diagram/check-signal-flow.mjs",
     "release": "node scripts/release.mjs"

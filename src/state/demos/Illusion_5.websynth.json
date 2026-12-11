@@ -22,7 +22,7 @@
     "transport.bpm": 100,
     "seq.rate": 5,
     "seq.len": 16,
-    "master.volume": 0.65,
+    "master.volume": 0.725,
     "fx.master.comp.on": 1,
     "fx.master.comp.threshold": 0,
     "fx.master.comp.makeup": 12,

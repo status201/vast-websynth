@@ -49,6 +49,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "analog.drift": number  // range 0..1, default 0
 - "mixer.noise": number  // range 0..1, default 0
 - "mixer.glide": number  // range 0..1, default 0
+- "mixer.level": number  // range -36..24, default 0
 - "glide.mode": number  // range 0..2, default 1, step 1, values 0=off 1=always 2=legato
 - "filter.cutoff": number  // range 30..130, default 90
 - "filter.resonance": number  // range 0..4.2, default 0.5
@@ -94,6 +95,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.dist.drive": number  // range 0..1, default 0.3
 - "fx.dist.tone": number  // range 200..8000, default 3000
 - "fx.dist.mix": number  // range 0..1, default 1
+- "fx.dist.level": number  // range -24..6, default 0
 - "fx.dist.type": number  // range 0..2, default 0, step 1, values 0=DISTORTION 1=OVERDRIVE 2=FUZZ
 - "fx.wah.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "fx.wah.rate": number  // range 0.05..10, default 2
@@ -134,7 +136,6 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.duck.release": number  // range 0.02..1, default 0.18
 - "fx.duck.src": number  // range 0..8, default 0, step 1, values 0=Kick 1=Snare 2=C.Hat 3=O.Hat 4=L.Tom 5=M.Tom 6=H.Tom 7=Clap 8=Any
 - "fx.duck.vel": number  // range 0..1, default 0
-- "master.volume": number  // range 0..1, default 0.8
 - "arp.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "arp.pattern": number  // range 0..4, default 0, step 1, values 0=up 1=down 2=updn 3=rand 4=play
 - "arp.rate": number  // range 0..3, default 2, step 1, values 0=1/4 1=1/8 2=1/16 3=1/32
@@ -212,6 +213,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.sampler.dist.drive": number  // range 0..1, default 0.3
 - "fx.sampler.dist.tone": number  // range 200..8000, default 3000
 - "fx.sampler.dist.mix": number  // range 0..1, default 1
+- "fx.sampler.dist.level": number  // range -24..6, default 0
 - "fx.sampler.dist.type": number  // range 0..2, default 0, step 1, values 0=DISTORTION 1=OVERDRIVE 2=FUZZ
 - "fx.sampler.phaser.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "fx.sampler.phaser.rate": number  // range 0.05..5, default 0.5
@@ -257,6 +259,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.master.limit.on": number  // range 0..1, default 1, step 1, values 0=off 1=on
 - "fx.master.limit.drive": number  // range 0..12, default 0
 - "fx.master.limit.ceiling": number  // range -6..0, default 0
+- "master.volume": number  // range 0..1, default 0.8
 - "master.pitchBend": number  // range -1..1, default 0
 - "master.modWheel": number  // range 0..1, default 0
 - "master.expression": number  // range 0..1, default 1
@@ -286,7 +289,8 @@ Schemas: [`llms.txt`](llms.txt).
 - "seq.rate": number  // range 0..8, default 2, step 1, values 0=1/32 1=1/16 T 2=1/16 3=1/8 T 4=1/16 D 5=1/8 6=1/4 T 7=1/8 D 8=1/4
 - "drum.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "drum.choke": number  // range 0..1, default 0, step 1, values 0=off 1=on
-- "drum.master": number  // range 0..1, default 0.85
+- "drum.level": number  // range 0..1, default 0.85
+- "drum.master": number  // range 0..1, default 1
 - "drum.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "drum.solo": number  // range 0..1, default 0, step 1, values 0=off 1=solo
 - "drum.len": number  // range 0..16, default 0, step 1
@@ -356,7 +360,8 @@ Schemas: [`llms.txt`](llms.txt).
 - "drum.t7.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "drum.t7.model": number  // range 0..12, default 7, step 1, values 0=Kick 1=Snare 2=C.Hat 3=O.Hat 4=L.Tom 5=M.Tom 6=H.Tom 7=Clap 8=Conga 9=Bongo 10=Cowbell 11=Clave 12=Shaker
 - "sampler.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
-- "sampler.master": number  // range 0..1, default 0.85
+- "sampler.level": number  // range 0..1, default 0.85
+- "sampler.master": number  // range 0..1, default 1
 - "sampler.mute": number  // range 0..1, default 0, step 1, values 0=on 1=mute
 - "sampler.solo": number  // range 0..1, default 0, step 1, values 0=off 1=solo
 - "sampler.len": number  // range 0..16, default 0, step 1

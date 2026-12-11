@@ -131,7 +131,7 @@ click through it area by area.
 ### Sound
 
 - **8-voice polyphony** (5 on the Weak performance tier) with mono/poly switching and glide
-- **Mono note priority**: **LAST**, **LOW** or **HIGH** on the MIX / FEEL panel picks which held key a mono sound plays, and letting go of one falls back to a key still held instead of going silent
+- **Mono note priority**: **LAST**, **LOW** or **HIGH** beside the MOD wheel picks which held key a mono sound plays, and letting go of one falls back to a key still held instead of going silent
 - **Dual oscillator** (sine/triangle/saw/square) + noise, per-osc octave/detune/level, and alias-free **pulse width** on the square
 - **Custom waves**: eight richer shapes, plus one per oscillator you **draw** yourself: by hand, by harmonic bars or with a formula. **MORPH** fades any of them from a sine, by knob or by modulation
 - **Oscillator sync**: OSC 2 locked to OSC 1, **hard** or **soft**; the SYNC knob sweeps the tone for the classic tearing lead
@@ -164,6 +164,8 @@ click through it area by area.
 - **Tempo lock**: every rate and delay-time knob (wah, phaser, flanger, delay and both LFOs, wherever they appear; the chorus stays free) has a **note glyph**; tap it and the knob becomes a division (`1/8`, `1/8 D`, `1/4 T`) that follows the BPM, or an incoming MIDI clock. Locking picks the nearest division, so the sound never jumps
 - **Bus compressors** with gain-reduction meters: a 1176-style FET on the drum bus ("all buttons in" included) and an SSL-G-style VCA glue compressor on the master
 - **Master limiter**, the last stage and on from the start: a lookahead brickwall that turns what used to be a hard clip into a smooth dip, live and in every export, and leaves anything that fits untouched. **DRIVE** for loudness, **CEIL** for headroom
+- **Channel strips**: the synth, drums and sampler each have a **LEVEL** before their effects (how hard they drive Dirt and the compressors; the synth's is part of the sound, on MIX / FEEL) and a **MASTER** after them, the channel fader, so a mix move never changes an effect's character
+- **Streaming loudness**: the demos play at about −16.5 LUFS, where Apple Music and most podcasts sit, and the factory presets are level-matched to within a few dB of each other and of the demos. `npm run survey:loudness` measures every demo and preset (BS.1770 LUFS and true peak)
 
 ### Sampler
 
@@ -332,14 +334,18 @@ from the running site (`/schema/…`) as well as from this repo.
 
 | Format | Ver | Schema | Spec | What it is |
 | --- | --- | --- | --- | --- |
-| `websynth-song` | 10 | [song](public/schema/websynth-song.schema.json) | [song-mode](specs/features/song-mode.md) | The canonical song the app exports |
+| `websynth-song` | 11 | [song](public/schema/websynth-song.schema.json) | [song-mode](specs/features/song-mode.md) | The canonical song the app exports |
 | `websynth-song-author` | 1 | [song-author](public/schema/websynth-song-author.schema.json) | [song-authoring-dialect](specs/features/song-authoring-dialect.md) | The compact dialect an AI writes — input only |
 | `websynth-preset` | 1 | [preset](public/schema/websynth-preset.schema.json) | [preset-authoring](specs/features/preset-authoring.md) | One sound |
 | `websynth-preset-bank` | 1 | [bank](public/schema/websynth-preset-bank.schema.json) | [presets](specs/features/presets.md) | Many sounds in one file |
 
-Song versioning is **additive** — a bump only ever adds optional fields or widens a
-range (v8 and v9 raised the bank count, v10 added the sampler's step locks), so every version from v1 up still loads and there is no migration step (see
-[ADR-007](specs/decisions/adr-007-songfile-additive-versioning.md)).
+Song versioning is **additive** — a bump adds optional fields or widens a
+range (v8 and v9 raised the bank count, v10 added the sampler's step locks), so every version from v1 up still loads (see
+[ADR-007](specs/decisions/adr-007-songfile-additive-versioning.md)). The one
+exception is v11, which moved each lane's volume after its effects: an older file's
+lane volumes are rewritten once on load, into the new LEVEL before the effects, so
+it sounds as it did ([ADR-033](specs/decisions/adr-033-a-lane-fader-sits-after-its-effects.md),
+[channel-strip](specs/features/channel-strip.md)).
 
 The **parameter list** is deliberately not written into any of those schemas —
 it grows with the synth, so a hand-copied list would go stale. It is generated

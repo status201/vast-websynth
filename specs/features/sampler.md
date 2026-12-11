@@ -145,7 +145,8 @@ and a [project zip](project-export.md) carries them.
   - `slotIn` (unity) is what a group choke cuts, **upstream of the tone filter**, so a
     cut tail does not ring through a resonant filter.
   - **`vol` defaults to 1, not the drum machine's 0.85**, because a slot was always
-    unity (ADR-006). `sampler.master` (0.85) supplies the headroom.
+    unity (ADR-006). `sampler.level` (0.85) supplies the headroom
+    ([channel-strip](channel-strip.md) REQ-a-fresh-session-sounds-as-before).
   - **The panner's input is forced stereo** (`slotGains` declares `channelCount = 2,
     'explicit'`), or a mono clip would arrive 3 dB down at centre. The up-mix is unity,
     and the filter still runs mono for a mono clip.
@@ -238,7 +239,8 @@ samplerSlotClearRow(engine, undo, slot): ClearRow   # src/ui/panels/step-panel-s
 
 ```yaml
 sampler.on:     { discrete, labels: [off, on], default: 0 }
-sampler.master: { range: 0..1, default: 0.85 }
+sampler.level: { range: 0..1, default: 0.85 }   # samplerBus, before the sampler chain
+sampler.master: { range: 0..1, default: 1 }     # samplerFader, after the sampler chain
 sampler.mute / sampler.solo:  # lane mixer (song-mode)
 sampler.len / sampler.rate:   # meter.md
 sampler.t{i}.mute:   { discrete, labels: [on, mute], default: 0 }   # per slot 0..7
@@ -265,7 +267,7 @@ store:
 
 ```yaml
 engine (subscribeParams → bindMachineParams, engine-params.ts):
-  sampler.on -> setEnabled; sampler.master -> laneMixer.setSamplerVol
+  sampler.on -> setEnabled; sampler.level -> samplerBus; sampler.master -> laneMixer.setSamplerVol (samplerFader)
   sampler.t{i}.* -> the matching setters
 graph: perHitGain -> slotIn -> slotTone -> slotGain -> slotPan -> samplerBus
        -> the sampler FX chain (effects.md REQ-the-drum-bus-chain-order) -> preMaster

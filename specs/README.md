@@ -320,6 +320,8 @@ specs/
     equalizer.md       ·  per-lane drawable 8-band EQ + HP/LP, first in each chain
     compressor.md      ·  the FET/VCA worklet compressors (message contract)
     master-limiter.md  ·  lookahead brickwall limiter after the master volume, on by default (ADR-029)
+    channel-strip.md   ·  each lane is LEVEL (before its effects) + MASTER (after); v11 upgrades older songs (ADR-033)
+    output-loudness.md ·  the +9 dB output trim, BS.1770 measurement, the demo target and the preset band (ADR-034)
     sidechain-ducking.md · trigger-keyed ducker on synth/sampler, keyed by drum hits
     fx-group.md        ·  shared header FX-group UI (knobs hide while bypassed)
     fx-slot-picker.md  ·  effects sharing one panel (Phaser · Flanger · Chorus), chosen from a caret by the title
@@ -508,6 +510,8 @@ specs/
     adr-030-filter-models-own-their-state.md  ·  N filter models, disjoint state per model; a category is UI-only
     adr-031-a-custom-wave-is-native-until-it-must-move.md  ·  a still custom wave is a PeriodicWave; sync, morph and FM move it into the pair
     adr-032-the-spec-budget-measures-normative-text.md  ·  the size budget counts rules, not scenarios; over budget is a split, never a squeeze
+    adr-033-a-lane-fader-sits-after-its-effects.md  ·  LEVEL in, MASTER out; the first value-transforming upgrade, allowed because it is exact
+    adr-034-output-is-calibrated-to-streaming-loudness.md  ·  +9 dB before the limiter puts the median demo at -16.5 LUFS; an ADR-006 exception on purpose
 ```
 
 > Coverage note: the feature set above documents the current system. New features

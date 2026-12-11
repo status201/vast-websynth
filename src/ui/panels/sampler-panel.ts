@@ -92,6 +92,8 @@ export function buildSamplerPanel(
   // controls the Song tab's lane card carries (machine-status.md REQ-lane-controls-live-on-both-surfaces).
   header.appendChild(laneControlsFor(bus, engine, 'sampler', bridge).el);
   header.appendChild(laneMeterControlsFor(bus, 'sampler').el);
+  // LEVEL into the sampler chain, MASTER after it (channel-strip.md REQ-the-strip-is-on-the-lane-surfaces).
+  header.appendChild(new Knob({ bus, paramId: 'sampler.level', label: 'LEVEL' }).el);
   header.appendChild(new Knob({ bus, paramId: 'sampler.master', label: 'MASTER' }).el);
   const bankBar = bankBarFor(engine, 'sampler');
   header.appendChild(bankBar.el);

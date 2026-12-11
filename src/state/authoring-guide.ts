@@ -544,7 +544,8 @@ ${CUSTOM_WAVE_NOTE}
   "mode" 0 = FREE uses "rate"/"depth"; 1-3 (I, II, I+II) are fixed settings that override both.
 - "fx.dist.*" is Dirt, the drive effect (the ids keep their old name). "fx.dist.type" picks its character: 0 DISTORTION (hard, compressed, the default),
   1 OVERDRIVE (soft, warm, touch-sensitive, tight bass), 2 FUZZ (thick, buzzy, scooped mids). It shares
-  "drive"/"tone"/"mix"; the sampler's "fx.sampler.dist.type" is the same.
+  "drive"/"tone"/"mix"; the sampler's "fx.sampler.dist.type" is the same. "fx.dist.level" (dB, default 0) is
+  Dirt's output level: Dirt evens out its own output, so a dirty sound's loudness is set here, not with drive or mix.
 - "fx.delay.type" picks the delay's character: 0 DIGITAL (clean, the default), 1 PING PONG (stereo
   bounce), 2 TAPE (wow/flutter, darker repeats), 3 BBD (murky analog), 4 SPACE ECHO (tape + spring),
   5 REVERSE (backwards swells). "fx.delay.char" (0-1) is that type's one character knob; DIGITAL ignores it.

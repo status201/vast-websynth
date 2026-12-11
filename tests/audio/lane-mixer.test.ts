@@ -7,32 +7,33 @@ function build() {
   const seq = { setMuted: vi.fn() };
   const drums = { setLaneAudible: vi.fn() };
   const sampler = { setLaneAudible: vi.fn() };
-  const drumBus = ctx.createGain() as unknown as GainNode;
-  const samplerBus = ctx.createGain() as unknown as GainNode;
-  const mix = new LaneMixer(ctx as unknown as AudioContext, seq, drumBus, samplerBus, drums, sampler);
-  return { ctx, seq, drums, sampler, drumBus, samplerBus, mix };
+  const drumFader = ctx.createGain() as unknown as GainNode;
+  const samplerFader = ctx.createGain() as unknown as GainNode;
+  const mix = new LaneMixer(ctx as unknown as AudioContext, seq, drumFader, samplerFader, drums, sampler);
+  return { ctx, seq, drums, sampler, drumFader, samplerFader, mix };
 }
 
 const gainOf = (bus: GainNode) => bus.gain as unknown as { setTargetAtTime: ReturnType<typeof vi.fn> };
 
 describe('LaneMixer', () => {
   // song-mode.md REQ-a-lane-mute-silences-the-pattern-not-the-hands: a mute closes
-  // the lane's gate (pattern hits only); the bus keeps the volume, so an audition
-  // still sounds at the lane's level.
+  // the lane's gate (pattern hits only); the fader keeps the volume, so an audition
+  // still sounds at the lane's level. The faders start at 1 (channel-strip.md
+  // REQ-a-fresh-session-sounds-as-before): the 0.85 headroom is the LEVEL's now.
   it('muting drums closes the drum gate; both buses keep their volume', () => {
-    const { drums, sampler, drumBus, samplerBus, mix } = build();
+    const { drums, sampler, drumFader, samplerFader, mix } = build();
     mix.setMute('drum', true);
     expect(drums.setLaneAudible).toHaveBeenLastCalledWith(false);
     expect(sampler.setLaneAudible).toHaveBeenLastCalledWith(true);
-    expect(gainOf(drumBus).setTargetAtTime).toHaveBeenLastCalledWith(0.85, 0, expect.any(Number));
-    expect(gainOf(samplerBus).setTargetAtTime).toHaveBeenLastCalledWith(0.85, 0, expect.any(Number));
+    expect(gainOf(drumFader).setTargetAtTime).toHaveBeenLastCalledWith(1, 0, expect.any(Number));
+    expect(gainOf(samplerFader).setTargetAtTime).toHaveBeenLastCalledWith(1, 0, expect.any(Number));
   });
 
   it('a solo elsewhere closes the sampler gate but never cuts its bus (regression)', () => {
-    const { sampler, samplerBus, mix } = build();
+    const { sampler, samplerFader, mix } = build();
     mix.setSolo('seq', true);
     expect(sampler.setLaneAudible).toHaveBeenLastCalledWith(false);
-    expect(gainOf(samplerBus).setTargetAtTime).toHaveBeenLastCalledWith(0.85, 0, expect.any(Number));
+    expect(gainOf(samplerFader).setTargetAtTime).toHaveBeenLastCalledWith(1, 0, expect.any(Number));
     mix.setSolo('seq', false);
     expect(sampler.setLaneAudible).toHaveBeenLastCalledWith(true);
   });
@@ -57,9 +58,9 @@ describe('LaneMixer', () => {
   });
 
   it('the drum volume knob drives the audible bus gain', () => {
-    const { drumBus, mix } = build();
+    const { drumFader, mix } = build();
     mix.setDrumVol(0.5);
-    expect(gainOf(drumBus).setTargetAtTime).toHaveBeenLastCalledWith(0.5, 0, expect.any(Number));
+    expect(gainOf(drumFader).setTargetAtTime).toHaveBeenLastCalledWith(0.5, 0, expect.any(Number));
   });
 
   /**

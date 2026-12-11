@@ -22,7 +22,9 @@ import { LFO_DEST_LABELS } from '../src/state/params';
  *  only one of its pages is ever laid out. */
 const PANELS = {
   osc1: ['osc1.octave', 'osc1.detune', 'osc1.level'],
-  mixer: ['mixer.noise', 'mixer.glide', 'analog.drift'],
+  osc2: ['osc2.octave', 'osc2.detune', 'osc2.level'],
+  // Four knobs since LEVEL joined (channel-strip.md REQ-the-strip-is-on-the-lane-surfaces): a .quad panel.
+  mixer: ['mixer.level', 'mixer.noise', 'mixer.glide', 'analog.drift'],
   subuni: ['sub.octave', 'sub.level', 'unison.voices', 'unison.detune'],
   filter: ['filter.cutoff', 'filter.resonance', 'filter.shape', 'filter.drive', 'filter.envAmount', 'filter.keytrack'],
   ampenv: ['env.amp.attack', 'env.amp.decay', 'env.amp.sustain', 'env.amp.release'],
@@ -106,6 +108,7 @@ test.describe('responsive synth panels', () => {
 
     expect(shape(boxes, PANELS.subuni)).toEqual([4]);
     expect(shape(boxes, PANELS.ampenv)).toEqual([4]);
+    expect(shape(boxes, PANELS.mixer)).toEqual([4]);
     // .quint's last-child span is undone here — five fit one row (REQ-quad-panels-use-a-fixed-grid).
     expect(shape(boxes, PANELS.filterenv)).toEqual([5]);
     // Six knobs go 3x2, never 4+2 or 5+1 (REQ-filter-hex-has-three-even-shapes).
@@ -118,7 +121,7 @@ test.describe('responsive synth panels', () => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await gotoAndStart(page);
 
-    const spread = rowsOf(await readKnobs(page, PANELS.mixer), PANELS.mixer)[0]!;
+    const spread = rowsOf(await readKnobs(page, PANELS.osc2), PANELS.osc2)[0]!;
     expect(spread).toHaveLength(3);
     const lead = spread[0]!.left - spread[0]!.rowLeft;
     const between = spread[1]!.left - (spread[0]!.left + spread[0]!.width);
@@ -137,7 +140,7 @@ test.describe('responsive synth panels', () => {
     // single centred row of three the spec describes.
     for (const width of [1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const panel of [PANELS.mixer, PANELS.osc1]) {
+      for (const panel of [PANELS.osc2, PANELS.osc1]) {
         for (const row of rowsOf(await readKnobs(page, panel), panel)) {
           for (let i = 1; i < row.length; i++) {
             const gap = row[i]!.left - (row[i - 1]!.left + row[i - 1]!.width);
@@ -259,6 +262,7 @@ test.describe('responsive synth panels', () => {
 
     // 2560 is untouched: the 1630px shapes.
     expect(await shapeAt(page, 2560, PANELS.subuni)).toEqual([2, 2]);
+    expect(await shapeAt(page, 2560, PANELS.mixer)).toEqual([2, 2]);
     expect(await shapeAt(page, 2560, PANELS.filterenv)).toEqual([2, 1, 2]);
     expect(await shapeAt(page, 2560, PANELS.filter)).toEqual([3, 3]);
 
@@ -268,9 +272,10 @@ test.describe('responsive synth panels', () => {
       const boxes = await readKnobs(page, ALL_IDS);
       expect(shape(boxes, PANELS.subuni), `SUB/UNI at ${width}px`).toEqual([4]);
       expect(shape(boxes, PANELS.ampenv), `AMP ENV at ${width}px`).toEqual([4]);
+      expect(shape(boxes, PANELS.mixer), `MIX / FEEL at ${width}px`).toEqual([4]);
       expect(shape(boxes, PANELS.filterenv), `FILTER ENV at ${width}px`).toEqual([5]);
       expect(shape(boxes, PANELS.filter), `FILTER at ${width}px`).toEqual([3, 3]);
-      for (const panel of [PANELS.osc1, PANELS.mixer]) {
+      for (const panel of [PANELS.osc1, PANELS.osc2]) {
         expectSpread(rowsOf(boxes, panel)[0]!, `${panel[0]} at ${width}px`);
       }
     }
@@ -281,7 +286,7 @@ test.describe('responsive synth panels', () => {
       for (const panel of Object.values(PANELS)) {
         expect(shape(boxes, panel), `${panel[0]}'s panel at ${width}px`).toEqual([panel.length]);
       }
-      for (const panel of [PANELS.osc1, PANELS.mixer]) {
+      for (const panel of [PANELS.osc1, PANELS.osc2]) {
         expectSpread(rowsOf(boxes, panel)[0]!, `${panel[0]} at ${width}px`);
       }
     }
@@ -317,10 +322,10 @@ test.describe('responsive synth panels', () => {
       (document.querySelector(`[data-testid="knob-${i}"]`) as HTMLElement).parentElement!.offsetHeight, id);
     for (const w of [2560, 2800]) {
       expect(await shapeAt(page, w, osc2), `OSC 2 on saw at ${w}px`).toEqual([3]);
-      // MIX / FEEL's row is one line of three: a stranded break would make OSC 2's taller.
+      // The LFO's row is one line: a stranded break would make OSC 2's taller.
       // (Not OSC 1 any more — FM and RING give it a second line at every width
       // below 3200px, cross-modulation.md REQ-the-modulator-controls-live-on-osc-1.)
-      expect(await rowHeight('osc2.octave'), `no empty line at ${w}px`).toBe(await rowHeight('mixer.noise'));
+      expect(await rowHeight('osc2.octave'), `no empty line at ${w}px`).toBe(await rowHeight('lfo.rate'));
     }
     await expect(page.getByTestId('knob-osc2.pulseWidth')).toBeHidden();
   });
@@ -348,8 +353,10 @@ test.describe('responsive synth panels', () => {
   // faceplate row. Measured against the selector's own parent — the panel body,
   // which `panelZones` fills — since panels carry no testid.
   test('selectors line up on the panel edges', async ({ page }) => {
-    const TOP = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-voicing.priority', 'seg-filter.model', 'seg-lfo.wave'];
-    const BOTTOM = ['seg-osc2.sync', 'seg-glide.mode', 'dropdown-lfo.dest'];
+    // MIX / FEEL's glide switch opens its body since note priority moved beside
+    // the wheels (voicing.md REQ-priority-sits-beside-the-wheels).
+    const TOP = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-glide.mode', 'seg-filter.model', 'seg-lfo.wave'];
+    const BOTTOM = ['seg-osc2.sync', 'dropdown-lfo.dest'];
     const edges = (ids: string[]) => page.evaluate((wanted) => wanted.map((id) => {
       const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement;
       const r = el.getBoundingClientRect();
@@ -385,12 +392,38 @@ test.describe('responsive synth panels', () => {
     expect(Math.abs(after - before), 'the destination holds its line with the hint shown').toBeLessThanOrEqual(1);
   });
 
+  // voicing.md REQ-priority-sits-beside-the-wheels: LAST / LOW / HIGH stands right
+  // of MOD in the wheels box, its segments stacked, inside the box at every width.
+  test('note priority stacks beside the wheels', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await gotoAndStart(page);
+    for (const width of [1920, 1281, 400]) {
+      await page.setViewportSize({ width, height: 900 });
+      const m = await page.evaluate(() => {
+        const r = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        const prio = r('seg-voicing.priority');
+        const box = document.querySelector('[data-testid="seg-voicing.priority"]')!.parentElement!.parentElement!.getBoundingClientRect();
+        return {
+          prio: { left: prio.left, right: prio.right, top: prio.top, bottom: prio.bottom },
+          box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+          mod: r('strip-master.modWheel').right,
+          seg: [0, 1, 2].map((i) => r(`seg-voicing.priority-${i}`)).map((q) => ({ top: q.top, bottom: q.bottom })),
+        };
+      });
+      expect(m.prio.left, `right of MOD at ${width}px`).toBeGreaterThan(m.mod);
+      expect(m.prio.right, `inside the box at ${width}px`).toBeLessThanOrEqual(m.box.right);
+      expect(m.prio.bottom, `inside the box at ${width}px`).toBeLessThanOrEqual(m.box.bottom);
+      expect(m.seg[1]!.top, 'LOW under LAST').toBeGreaterThanOrEqual(m.seg[0]!.bottom);
+      expect(m.seg[2]!.top, 'HIGH under LOW').toBeGreaterThanOrEqual(m.seg[1]!.bottom);
+    }
+  });
+
   // REQ-selectors-never-outgrow-their-panel: swept across both tightened ranges
   // and their edges. Width is the switch's border box against the body's content
   // box — the glide switch used to spill 14px a side past MIX / FEEL's border at 1281px.
   test('no switch outgrows its panel', async ({ page }) => {
     const SWITCHES = ['seg-osc1.wave', 'seg-osc2.wave', 'seg-sub.wave', 'seg-filter.model',
-      'seg-lfo.wave', 'seg-osc2.sync', 'seg-glide.mode', 'seg-voicing.priority'];
+      'seg-lfo.wave', 'seg-osc2.sync', 'seg-glide.mode'];
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoAndStart(page);
     await expect(page.getByTestId('seg-glide.mode')).toHaveText(/off\s*on\s*legato/i);
@@ -494,7 +527,7 @@ test('no knob label ever reaches its neighbour', async ({ page }) => {
  * (fx-slot-picker.md).
  */
 const RACK = {
-  dist: ['fx.dist.drive', 'fx.dist.tone', 'fx.dist.mix'],
+  dist: ['fx.dist.drive', 'fx.dist.tone', 'fx.dist.mix', 'fx.dist.level'],
   wah: ['fx.wah.rate', 'fx.wah.depth', 'fx.wah.q'],
   phaser: ['fx.phaser.rate', 'fx.phaser.depth', 'fx.phaser.feedback', 'fx.phaser.mix'],
   delay: ['fx.delay.time', 'fx.delay.feedback', 'fx.delay.char', 'fx.delay.mix'],
@@ -510,12 +543,14 @@ test('no FX rack panel wraps its knob run', async ({ page }) => {
   for (const name of Object.keys(RACK)) await busSet(page, `fx.${name}.on`, 1);
 
   // Both of REQ-fx-panels-fit-their-knob-run's steps from each side: 1320px is
-  // the 40px-knob tier's tightest width, 1376px an iPad Pro 13" in landscape
+  // the 38px-knob tier's tightest width, 1376px an iPad Pro 13" in landscape
   // (where the rack spilled 26px past its bar once DELAY had four knobs), and
-  // 1409/1410px the edge of the 44px tier. 1920px is where six equal columns
+  // 1409/1410px the edge of the 42px tier. 1920px is where six equal columns
   // would also have fitted, so a regression that only restores the wide case
   // still fails here.
-  for (const width of [1320, 1376, 1409, 1410, 1440, 1600, 1920]) {
+  // 1459/1460px is the edge of the 44px tier since Dirt's LEVEL made a fourth
+  // four-knob panel (1410px starts the 42px one).
+  for (const width of [1320, 1376, 1409, 1410, 1440, 1459, 1460, 1600, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const rack = await page.evaluate((panels) => {
       const out: Record<string, { rows: number; top: number; width: number; right: number }> = {};
@@ -551,13 +586,14 @@ test('no FX rack panel wraps its knob run', async ({ page }) => {
       `the rack is a single row of panels at ${width}px`).toBe(1);
     // The rule itself, not just its symptom: a four-knob panel is never the
     // narrower one. `1fr` is an equal share with a `min-content` floor, so the
-    // floor only bites while the share is too small — above ~1570px the share
-    // clears 242px unaided and the rack is equal-width again, which is why this
-    // is `>=` everywhere and `>` only where the floor is doing the work.
-    for (const [wide, narrow] of [['phaser', 'dist'], ['delay', 'wah'], ['duck', 'reverb']] as const) {
+    // floor only bites while the share is too small: at the top of the 38px tier
+    // (1409px) and from ~1570px the share clears a four-knob run unaided and the
+    // rack is equal-width, which is why this is `>=` everywhere and `>` only
+    // where the floor is doing the work.
+    for (const [wide, narrow] of [['dist', 'wah'], ['phaser', 'wah'], ['delay', 'reverb'], ['duck', 'reverb']] as const) {
       const cmp = expect(rack[wide]!.width,
         `${wide.toUpperCase()} vs ${narrow.toUpperCase()} at ${width}px`);
-      if (width < 1570) cmp.toBeGreaterThan(rack[narrow]!.width);
+      if (width < 1570 && width !== 1409) cmp.toBeGreaterThan(rack[narrow]!.width);
       else cmp.toBeGreaterThanOrEqual(rack[narrow]!.width);
     }
   }
