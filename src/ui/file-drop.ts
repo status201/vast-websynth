@@ -8,7 +8,7 @@ import { classifyPayload } from '../state/paste-payload';
 import { parsePresetPayload } from '../state/preset-file';
 import type { PresetParse } from '../state/preset-validate';
 import type { ParamBus } from '../state/params';
-import { fileKindOf, oversizedFileMessage } from '../state/import-cap';
+import { fileKindOf, oversizedFileMessage, type FileKind } from '../state/import-cap';
 import { anyModalOpen } from './modal-stack';
 import { showToast } from './components/toast';
 import styles from './styles/file-drop.module.css';
@@ -36,7 +36,8 @@ export async function importDroppedFile(file: File, routes: DropRoutes): Promise
     return;
   }
   if (kind === 'audio') {
-    toast('To use a sound, load it into a sampler slot from the Sampler tab.');
+    // sampler-slot-drop.md REQ-the-window-drop-points-at-the-slots: name the door that takes it.
+    toast('To use a sound, drop it on a sampler slot, or load it from the Sampler tab.');
     return;
   }
   if (kind === 'other') {
@@ -66,6 +67,89 @@ export async function importDroppedFile(file: File, routes: DropRoutes): Promise
 const hasFiles = (e: DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');
 
 /**
+ * Events a drop target took (sampler-slot-drop.md). A target runs before the
+ * window as the event bubbles, so the window reads this instead of being stopped:
+ * it still counts drag depth and still resets its overlay on the drop.
+ */
+const claimed = new WeakSet<Event>();
+
+export interface FileDropTargetOptions {
+  /** The one kind of file this target takes. */
+  kind: FileKind;
+  /** Put on the element while a file it will take is over it. */
+  activeClass: string;
+  /** The first dropped file, once it is known to be `kind`. */
+  onFile: (file: File) => void;
+}
+
+/**
+ * Whether a drag may carry `kind`. Mid-drag a browser exposes the item's MIME
+ * type but not its name, so an empty type is a "maybe" — the drop decides by
+ * name (sampler-slot-drop.md REQ-a-row-lights-for-a-sound-it-will-take).
+ */
+function mayCarry(e: DragEvent, kind: FileKind): boolean {
+  const item = [...(e.dataTransfer?.items ?? [])].find((i) => i.kind === 'file');
+  if (!item) return true; // a browser that hides the items: the drop decides
+  return item.type === '' || fileKindOf({ name: '', type: item.type }) === kind;
+}
+
+/**
+ * Make one element a drop target for one kind of file
+ * (sampler-slot-drop.md REQ-a-slot-row-takes-a-dropped-sound). A file of any other kind is left
+ * unclaimed, so the window drop routes it as from anywhere else
+ * (REQ-a-non-sound-falls-through-to-the-window); while a dialog is open nothing is claimed.
+ * Returns an uninstaller.
+ */
+export function attachFileDropTarget(el: HTMLElement, opts: FileDropTargetOptions): () => void {
+  // dragenter/dragleave fire for every child crossed — count, as the window does.
+  let depth = 0;
+  const light = (on: boolean): void => { el.classList.toggle(opts.activeClass, on); };
+  const takes = (e: DragEvent): boolean => hasFiles(e) && !anyModalOpen() && mayCarry(e, opts.kind);
+
+  const onEnter = (e: DragEvent): void => {
+    if (!hasFiles(e)) return;
+    depth++;
+    if (!takes(e)) return;
+    claimed.add(e);
+    light(true);
+  };
+  const onOver = (e: DragEvent): void => {
+    if (!takes(e)) return;
+    e.preventDefault();
+    claimed.add(e);
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  };
+  const onLeave = (e: DragEvent): void => {
+    if (!hasFiles(e)) return;
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) light(false);
+  };
+  const onDrop = (e: DragEvent): void => {
+    if (!hasFiles(e)) return;
+    depth = 0;
+    light(false);
+    if (anyModalOpen()) return;
+    const file = e.dataTransfer?.files[0];
+    if (!file || fileKindOf(file) !== opts.kind) return; // the window's to route
+    e.preventDefault();
+    claimed.add(e);
+    opts.onFile(file);
+  };
+
+  el.addEventListener('dragenter', onEnter);
+  el.addEventListener('dragover', onOver);
+  el.addEventListener('dragleave', onLeave);
+  el.addEventListener('drop', onDrop);
+  return () => {
+    el.removeEventListener('dragenter', onEnter);
+    el.removeEventListener('dragover', onOver);
+    el.removeEventListener('dragleave', onLeave);
+    el.removeEventListener('drop', onDrop);
+    light(false);
+  };
+}
+
+/**
  * Listen for files dragged over the window. Every file drop is claimed —
  * `preventDefault` — even one that is refused: left to the browser, a dropped
  * file *navigates the tab to it*, which throws away the session. While a dialog
@@ -76,7 +160,7 @@ export function installFileDrop(routes: DropRoutes, target: Window = window): ()
   const overlay = document.createElement('div');
   overlay.className = styles.overlay!;
   overlay.dataset.testid = 'file-drop-overlay';
-  overlay.textContent = 'Drop a song, project, preset or MIDI file to import it';
+  overlay.textContent = 'Drop a song, project, preset or MIDI file to import it, or a sound on a sampler slot';
   overlay.hidden = true;
   document.body.appendChild(overlay);
 
@@ -89,11 +173,15 @@ export function installFileDrop(routes: DropRoutes, target: Window = window): ()
     if (!hasFiles(e)) return;
     e.preventDefault();
     depth++;
-    if (!anyModalOpen()) show(true);
+    // Over a target that takes the file, the target is what is on screen
+    // (sampler-slot-drop.md REQ-a-row-lights-for-a-sound-it-will-take).
+    show(!anyModalOpen() && !claimed.has(e));
   };
   const onOver = (e: DragEvent): void => {
     if (!hasFiles(e)) return;
     e.preventDefault();
+    if (claimed.has(e)) { show(false); return; } // the target set its own dropEffect
+    if (!anyModalOpen()) show(true);
     if (e.dataTransfer) e.dataTransfer.dropEffect = anyModalOpen() ? 'none' : 'copy';
   };
   const onLeave = (e: DragEvent): void => {
@@ -106,7 +194,7 @@ export function installFileDrop(routes: DropRoutes, target: Window = window): ()
     e.preventDefault();
     depth = 0;
     show(false);
-    if (anyModalOpen()) return;
+    if (anyModalOpen() || claimed.has(e)) return;
     const file = e.dataTransfer?.files[0];
     if (file) void importDroppedFile(file, routes);
   };

@@ -21,6 +21,14 @@ describe('fileKindOf', () => {
     expect(fileKindOf({ name: 'download', type: 'audio/x-midi' })).toBe('midi');
   });
 
+  // sampler-slot-drop.md REQ-an-audio-file-is-known-by-its-extension-too.
+  it('knows a sound by its extension when the OS gave no type', () => {
+    expect(fileKindOf({ name: 'pad.flac', type: '' })).toBe('audio');
+    expect(fileKindOf({ name: 'Loop.AIFF', type: 'application/octet-stream' })).toBe('audio');
+    expect(fileKindOf({ name: 'song.mid', type: '' })).toBe('midi');
+    expect(fileKindOf({ name: 'readme', type: '' })).toBe('other');
+  });
+
   it('knows the zip type Chromium on Windows reports', () => {
     expect(fileKindOf({ name: 'download', type: 'application/x-zip-compressed' })).toBe('zip');
   });

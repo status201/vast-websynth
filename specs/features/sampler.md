@@ -3,7 +3,7 @@
 ```yaml
 id: sampler
 status: implemented
-version: 20
+version: 21
 owner: core
 related:
   - architecture
@@ -11,6 +11,7 @@ related:
   - drum-machine
   - onboarding              # the strip's five info badges
   - sample-chop             # chopping a break across these slots
+  - sampler-slot-drop       # a sound dropped on a slot row; shares Load's path
   - time-stretch            # the FIT button on each slot row
   - scratch                 # the other offline rewrite of a slot, in the editor
   - step-settings
@@ -52,7 +53,8 @@ and a [project zip](project-export.md) carries them.
 
 - **REQ-eight-sampler-slots** — 8 slots (`SAMPLER_SLOT_COUNT`), each playing a loaded
   `AudioBuffer` one-shot with the shared [per-step settings](step-settings.md).
-- **REQ-slots-are-filled-by-load-or-record** — Slots are filled by **Load** (WAV/MP3)
+- **REQ-slots-are-filled-by-load-or-record** — Slots are filled by **Load** (WAV/MP3),
+  a file dropped on the row ([sampler-slot-drop](sampler-slot-drop.md), the same path)
   or the [record-sound modal](sample-recorder.md). **The last file picked wins**: each
   Load takes a ticket for its slot, and a decode whose ticket is no longer newest is
   discarded, audio and name both.
@@ -294,6 +296,7 @@ A slot row's file controls (ADR-014). Grid gestures are
 | click / tap | the name, audio loaded | auditions the slot (`triggerSlot`) |
 | click / tap | the name, no audio (empty or `.needs-reload`) | opens the file picker |
 | click / tap | the toast's **Undo** | restores the ejected name + buffer, if the slot is still empty |
+| drop a sound file | the row | loads into the slot ([sampler-slot-drop](sampler-slot-drop.md)'s inventory) |
 
 All are native buttons, so Enter / Space do the same from the keyboard.
 

@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Drop a sound on a sampler slot.** Drag a WAV, MP3 or other audio file from
+  the desktop onto a slot's row in the Sampler tab and it loads into that slot,
+  exactly as Load would. The row lights up while the file is over it. Dropping
+  on a slot that already has a sound replaces it, and the toast can undo that.
+  A song, preset or MIDI file dropped on a row still imports as before.
 - **Every lane is a channel strip.** The synth, the drums and the sampler each
   have a **LEVEL** before their effects and a **MASTER** after them. LEVEL sets
   how hot a lane feeds its Dirt and compressor; MASTER (the Song tab's **Vol**)

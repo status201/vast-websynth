@@ -13,13 +13,15 @@ import { CHORUS_MODE_OVERRIDES } from '../../state/chorus';
 import { StepButton } from '../components/step-button';
 import {
   bankBarFor, wrapGridWithRestOverlay, wirePlayhead, playheadRulerFor, laneControlsFor, laneMeterControlsFor, GridCursor, clearMenuFor,
-  samplerSlotClearRow, ejectSamplerFile, samplerSlotFilled, VisibilityGate, type MachinePanel,
+  samplerSlotClearRow, ejectSamplerFile, samplerSlotFilled, snapshotSamplerSlot, writeSamplerSlot,
+  VisibilityGate, type MachinePanel,
 } from './step-panel-scaffold';
 import { attachGridGestures } from '../components/grid-gestures';
 import type { RecordSoundOptions } from '../components/record-sound-modal';
 import { alertDialog } from '../components/dialog';
 import { buildFailureReportFor } from '../failure-report';
 import { oversizedFileMessage } from '../../state/import-cap';
+import { attachFileDropTarget } from '../file-drop';
 import { loadSurface } from '../components/lazy-load-toast';
 import { StepSettingsEditor, paintSamplerCell } from '../components/step-settings';
 import { attachWheelSteps } from '../wheel-steps';
@@ -318,7 +320,7 @@ export function buildSamplerPanel(
     lbl.classList.toggle('needs-reload', name != null && !loaded);
     lbl.title = name
       ? (loaded ? 'Click to audition' : 'Reload this audio file (not saved in songs)')
-      : 'Load a WAV/MP3 file';
+      : 'Load a WAV/MP3 file, or drop one on this row';
     // Load while empty, Del once the slot holds anything — a missing file's name
     // included (sampler.md REQ-a-filled-slot-offers-del-not-load).
     const filled = name != null || loaded;
@@ -349,6 +351,71 @@ export function buildSamplerPanel(
   /** Per slot, the newest Load's ticket (sampler.md REQ-slots-are-filled-by-load-or-record). */
   const loadTickets: number[] = Array(SAMPLER_SLOT_COUNT).fill(0);
 
+  /**
+   * The one Load path (sampler-slot-drop.md REQ-a-dropped-sound-takes-the-load-path): the
+   * row's file picker and a file dropped on the row both come through here, so
+   * they size, race and refuse alike. Resolves to the written buffer and the
+   * slot as it was, or `null` when the file was refused or a newer action won.
+   */
+  const loadSlotFile = async (
+    slot: number, f: File,
+  ): Promise<{ buf: AudioBuffer; restore: () => void; replaced: boolean } | null> => {
+    // Sized before it is read (untrusted-input.md REQ-a-file-is-sized-before-it-is-read):
+    // `arrayBuffer()` would buffer a 2 GB pick whole before decode could refuse it.
+    const oversized = oversizedFileMessage(f);
+    if (oversized) {
+      await alertDialog({
+        title: 'Load failed',
+        message: oversized,
+        copyable: buildFailureReportFor('Load failed', oversized, f.name),
+        copyLabel: 'Copy error',
+      });
+      return null;
+    }
+    // The last file picked wins, not the last decode to finish
+    // (sampler.md REQ-slots-are-filled-by-load-or-record): a second Load before the first decoded
+    // used to be overwritten by it if the first happened to finish later.
+    const ticket = ++loadTickets[slot]!;
+    try {
+      const buf = await engine.ctx.decodeAudioData(await f.arrayBuffer());
+      if (loadTickets[slot] !== ticket) return null;
+      // Snapshotted at the write, not the drop: what a drop's Undo gives back is
+      // what this write replaced (sampler-slot-drop.md REQ-a-drop-on-a-filled-slot-can-be-undone).
+      const replaced = samplerSlotFilled(engine, slot);
+      const restore = snapshotSamplerSlot(engine, slot);
+      writeSamplerSlot(engine, slot, buf, f.name);
+      return { buf, restore, replaced };
+    } catch {
+      if (loadTickets[slot] !== ticket) return null; // a newer pick owns the slot and its error
+      await alertDialog({
+        title: 'Load failed',
+        message: 'Unsupported or corrupt audio file.',
+        copyable: buildFailureReportFor('Load failed', 'Unsupported or corrupt audio file.', f.name),
+        copyLabel: 'Copy error',
+      });
+      return null;
+    }
+  };
+
+  /** A sound dropped on a slot's row (sampler-slot-drop.md REQ-a-slot-row-takes-a-dropped-sound). */
+  const dropIntoSlot = async (slot: number, f: File): Promise<void> => {
+    const done = await loadSlotFile(slot, f);
+    if (!done?.replaced) return; // an empty slot's label changing is the feedback, as for Load
+    showToast({
+      message: `Loaded ${f.name} into ${slotTag(slot)}`,
+      actionLabel: 'Undo',
+      testId: 'sampler-drop-toast',
+      onAction: () => {
+        // Only while the slot still holds the dropped sound: a later Load, drop
+        // or recording stays (REQ-a-drop-on-a-filled-slot-can-be-undone).
+        if (engine.sampler.buffers[slot] !== done.buf) return;
+        ++loadTickets[slot]!;
+        done.restore();
+        refreshLabel(slot);
+      },
+    });
+  };
+
   for (let t = 0; t < SAMPLER_SLOT_COUNT; t++) {
     const slot = t;
     const row = document.createElement('div');
@@ -363,40 +430,10 @@ export function buildSamplerPanel(
     fileInput.accept = 'audio/*,.wav,.mp3';
     fileInput.style.display = 'none';
     fileInput.dataset.testid = `sampler-file-${slot}`;
-    fileInput.addEventListener('change', async () => {
+    fileInput.addEventListener('change', () => {
       const f = fileInput.files?.[0];
-      if (!f) return;
-      // Sized before it is read (untrusted-input.md REQ-a-file-is-sized-before-it-is-read):
-      // `arrayBuffer()` would buffer a 2 GB pick whole before decode could refuse it.
-      const oversized = oversizedFileMessage(f);
-      if (oversized) {
-        await alertDialog({
-          title: 'Load failed',
-          message: oversized,
-          copyable: buildFailureReportFor('Load failed', oversized, f.name),
-          copyLabel: 'Copy error',
-        });
-        return;
-      }
-      // The last file picked wins, not the last decode to finish
-      // (sampler.md REQ-slots-are-filled-by-load-or-record): a second Load before the first decoded
-      // used to be overwritten by it if the first happened to finish later.
-      const ticket = ++loadTickets[slot]!;
-      try {
-        const buf = await engine.ctx.decodeAudioData(await f.arrayBuffer());
-        if (loadTickets[slot] !== ticket) return;
-        engine.sampler.setBuffer(slot, buf);
-        engine.patterns.setSampleName(slot, f.name);
-      } catch {
-        if (loadTickets[slot] !== ticket) return; // a newer pick owns the slot and its error
-        await alertDialog({
-          title: 'Load failed',
-          message: 'Unsupported or corrupt audio file.',
-          copyable: buildFailureReportFor('Load failed', 'Unsupported or corrupt audio file.', f.name),
-          copyLabel: 'Copy error',
-        });
-      }
       fileInput.value = '';
+      if (f) void loadSlotFile(slot, f);
     });
 
     const loadBtn = document.createElement('button');
@@ -480,6 +517,13 @@ export function buildSamplerPanel(
 
     ctrls.appendChild(fileInput);
     row.appendChild(ctrls);
+    // The whole lane takes a dropped sound — controls and cells
+    // (sampler-slot-drop.md REQ-a-slot-row-takes-a-dropped-sound).
+    attachFileDropTarget(row, {
+      kind: 'audio',
+      activeClass: samplerStyles.dropping!,
+      onFile: (f) => void dropIntoSlot(slot, f),
+    });
 
     const cells = document.createElement('div');
     cells.className = drumStyles.cells!;
