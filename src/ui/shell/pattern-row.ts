@@ -69,19 +69,15 @@ export function buildPatternRow(
   const TAB_MACHINE: Record<string, UndoMachine> = {
     seq: 'seq', drums: 'drum', sampler: 'sampler', motion: 'motion',
   };
-  bridge.undoActiveMachine = () => {
+  // Ctrl/Cmd+Shift+Z and Ctrl+Y take the same route to redo (REQ-ctrl-shift-z-redoes-the-active-machine).
+  const route = (redo: boolean) => (): boolean => {
     const m = TAB_MACHINE[tabs.activeId];
-    if (!m || !patternUndo.canUndo(m)) return false;
-    patternUndo.undo(m);
+    if (!m || !patternUndo.can(m, redo)) return false;
+    patternUndo.step(m, redo);
     return true;
   };
-  // Its mirror for Ctrl/Cmd+Shift+Z and Ctrl+Y (REQ-ctrl-shift-z-redoes-the-active-machine).
-  bridge.redoActiveMachine = () => {
-    const m = TAB_MACHINE[tabs.activeId];
-    if (!m || !patternUndo.canRedo(m)) return false;
-    patternUndo.redo(m);
-    return true;
-  };
+  bridge.undoActiveMachine = route(false);
+  bridge.redoActiveMachine = route(true);
 
   // Delete/Backspace clears the selected step of the machine behind the active
   // tab (step-grid-editing.md REQ-delete-clears-the-selected-step) — the same routing shape as Ctrl+Z above.

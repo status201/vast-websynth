@@ -75,10 +75,8 @@ function harness() {
 
   // The lane's Undo and Redo buttons read their enablement and follow its change signal.
   const undo = {
-    undo: () => {},
-    canUndo: () => false,
-    redo: () => {},
-    canRedo: () => false,
+    step: () => {},
+    can: () => false,
     onChange: () => () => {},
   } as unknown as PatternUndo;
 

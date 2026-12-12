@@ -152,13 +152,14 @@ export class PatternUndo {
   undo(m: UndoMachine): void;   // no-op when empty
   canRedo(m: UndoMachine): boolean;
   redo(m: UndoMachine): void;   // no-op when empty
+  can(m: UndoMachine, redo?: boolean): boolean;   // canUndo / canRedo by flag
+  step(m: UndoMachine, redo?: boolean): void;     // undo / redo by flag
   clearAll(): void;
   onChange(fn: () => void): () => void;   // either stack of any machine
 }
 
 // ui/components/undo-button.ts
-export function createUndoButton(undo: PatternUndo, machine: UndoMachine): HTMLButtonElement;
-export function createRedoButton(undo: PatternUndo, machine: UndoMachine): HTMLButtonElement;
+export function createUndoButtons(undo: PatternUndo, machine: UndoMachine): HTMLButtonElement[];  // [Undo, Redo]
 
 // ui/ui-bridge.ts — each returns whether it ran
 undoActiveMachine = (): boolean => false;

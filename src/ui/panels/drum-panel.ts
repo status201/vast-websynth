@@ -2,7 +2,7 @@ import type { ParamBus } from '../../state/params';
 import type { StudioApi } from '../studio-api';
 import type { PatternUndo } from '../../state/pattern-undo';
 import type { UiBridge } from '../ui-bridge';
-import { createRedoButton, createUndoButton } from '../components/undo-button';
+import { createUndoButtons } from '../components/undo-button';
 import { Switch } from '../components/switch';
 import { Knob } from '../components/knob';
 import { Dropdown } from '../components/dropdown';
@@ -48,8 +48,7 @@ export function buildDrumPanel(
   header.appendChild(new Knob({ bus, paramId: 'drum.master', label: 'MASTER' }).el);
   const bankBar = bankBarFor(engine, 'drum');
   header.appendChild(bankBar.el);
-  header.appendChild(createUndoButton(undo, 'drum'));
-  header.appendChild(createRedoButton(undo, 'drum'));
+  header.append(...createUndoButtons(undo, 'drum'));
   header.appendChild(clearMenuFor(engine, 'drum', undo, () => [{
     label: modelName(cursor.selRow),
     hasContent: engine.patterns.drum[cursor.selRow]?.some((c) => c.on) ?? false,
