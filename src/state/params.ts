@@ -792,7 +792,8 @@ function dirtParams(prefix: string): ParamDef[] {
     fxOnParam(prefix),
     { id: `${prefix}.drive`, min: 0, max: 1, default: 0.3, format: fmtPct },
     { id: `${prefix}.tone`, min: 200, max: 8000, default: 3000, format: fmtHz },
-    { id: `${prefix}.mix`, min: 0, max: 1, default: 1, format: fmtPct },
+    // A blend, not fully wet (dirt-types.md REQ-dirt-mix-defaults-to-a-blend).
+    { id: `${prefix}.mix`, min: 0, max: 1, default: 0.4, format: fmtPct },
     // Dirt's output level, after the wet/dry sum; 0 dB is the old Dirt (dirt-types.md REQ-dirt-has-an-output-level).
     { id: `${prefix}.level`, min: DIRT_LEVEL_DB_MIN, max: DIRT_LEVEL_DB_MAX, default: 0, format: fmtLevelDb },
     // 0 = DISTORTION, Dirt as it always was (dirt-types.md REQ-distortion-is-the-unchanged-dirt).

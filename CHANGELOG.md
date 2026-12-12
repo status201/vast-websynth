@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Dirt starts as a blend.** Switching Dirt on in a fresh sound now mixes 40 %
+  grit under the dry signal instead of going fully wet. Saved songs and presets
+  keep their own MIX. A sound link made earlier with Dirt on at MIX 100 % now
+  opens at 40 %. (#208)
 - **Louder output.** The app now plays at streaming loudness: a fixed +9 dB at
   the master, before the limiter, puts the demos around −16.5 LUFS (where Apple
   Music and most podcasts sit). The VOL knob reads as before; full volume is

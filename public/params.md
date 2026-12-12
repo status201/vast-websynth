@@ -94,7 +94,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.dist.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "fx.dist.drive": number  // range 0..1, default 0.3
 - "fx.dist.tone": number  // range 200..8000, default 3000
-- "fx.dist.mix": number  // range 0..1, default 1
+- "fx.dist.mix": number  // range 0..1, default 0.4
 - "fx.dist.level": number  // range -24..6, default 0
 - "fx.dist.type": number  // range 0..2, default 0, step 1, values 0=DISTORTION 1=OVERDRIVE 2=FUZZ
 - "fx.wah.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
@@ -212,7 +212,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.sampler.dist.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
 - "fx.sampler.dist.drive": number  // range 0..1, default 0.3
 - "fx.sampler.dist.tone": number  // range 200..8000, default 3000
-- "fx.sampler.dist.mix": number  // range 0..1, default 1
+- "fx.sampler.dist.mix": number  // range 0..1, default 0.4
 - "fx.sampler.dist.level": number  // range -24..6, default 0
 - "fx.sampler.dist.type": number  // range 0..2, default 0, step 1, values 0=DISTORTION 1=OVERDRIVE 2=FUZZ
 - "fx.sampler.phaser.on": number  // range 0..1, default 0, step 1, values 0=off 1=on

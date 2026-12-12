@@ -17,6 +17,15 @@ describe('ParamBus', () => {
     expect(heard).toEqual([]);
   });
 
+  it('defaults Dirt MIX to a 40 % blend on both lanes, Dirt still off (dirt-types.md REQ-dirt-mix-defaults-to-a-blend)', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    for (const prefix of ['fx.dist', 'fx.sampler.dist']) {
+      expect(bus.get(`${prefix}.mix`)).toBe(0.4);
+      expect(bus.get(`${prefix}.on`)).toBe(0);
+    }
+  });
+
   it('returns the default for a registered param', () => {
     const bus = new ParamBus();
     bus.register({ id: 'a', min: 0, max: 10, default: 5 });

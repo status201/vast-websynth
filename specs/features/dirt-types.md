@@ -94,6 +94,16 @@ of its three types.
   DISTORTION is wired. A song that never leaves DISTORTION constructs, connects
   and imports nothing new there. The one node after it, outside the path, is
   LEVEL's (REQ-dirt-has-an-output-level), at unity until LEVEL moves.
+- **REQ-dirt-mix-defaults-to-a-blend** — `${prefix}.mix` defaults to **0.4**
+  (40 % wet) on both `fx.dist` and `fx.sampler.dist`, so switching Dirt on in a
+  fresh sound blends grit under the dry signal instead of replacing it. A 100 %
+  wet default was harsh. DRIVE (0.3), TONE and LEVEL keep their defaults. Dirt
+  is off by default, and a saved song or preset stores its MIX, so neither
+  changes. Only a sparse sound that turns Dirt on and leaves MIX out now gets
+  0.4: a preset link made before this change at MIX 100 %
+  ([preset-share-link](preset-share-link.md) REQ-a-preset-link-carries-a-sparse-preset),
+  or an authored preset without the key. That is the accepted cost, not a
+  migration.
 - **REQ-dirt-has-an-output-level** — Dirt has a **LEVEL** (`${prefix}.level`,
   −24..+6 dB, default 0 dB), the output level a drive pedal has beside DRIVE and
   TONE. It scales Dirt's **whole** output, wet and dry together, after the
@@ -348,6 +358,14 @@ Scenario: LEVEL sets how loud Dirt is, not how it sounds (REQ-dirt-has-an-output
   When Dirt is switched off
   Then the output node ramps to 1, so the bypass is still a passthrough
 # pinned by: tests/audio/effects/dirt-level.test.ts
+```
+
+```gherkin
+Scenario: A fresh Dirt blends instead of replacing the dry signal (regression, REQ-dirt-mix-defaults-to-a-blend)
+  Given the default params are registered
+  Then fx.dist.mix and fx.sampler.dist.mix are 0.4
+  And fx.dist.on and fx.sampler.dist.on are 0
+# pinned by: tests/state/params.test.ts
 ```
 
 ## Tests & verification
