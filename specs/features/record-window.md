@@ -3,7 +3,7 @@
 ```yaml
 id: record-window
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - audio-export        # the phase machine this window drives
@@ -55,7 +55,9 @@ REQ-capture-is-a-five-phase-machine.
   from `onPhase`, so it needs none of the window to show a take. The launcher toggles it, drops its `.on` in `onClose`, and
   carries the `popOut` icon ([iconography](iconography.md)) and an `aria-label`.
   It opens at its **own** initial offset, because windows share one default
-  position and z-index with no bring-to-front.
+  position and z-index with no bring-to-front. Its doors are the launcher, Shift+R
+  and the dock's Record shortcut ([floating-window](floating-window.md)
+  REQ-one-controller-many-doors lists them with the other windows').
 - **REQ-the-window-renders-only-the-phase** — It owns no recorder state. Every
   control and glyph comes from `RecorderController.phase` through a single
   `render()`:
@@ -259,9 +261,3 @@ Scenario: An export is not shown as your recording (REQ-an-export-is-named-as-an
   recorder end to end, a downloaded WAV, the meter rising on a note),
   `tests/audio/recorder/recorder-controller.test.ts`, `tests/audio/recorder/node.test.ts`
   — `npm test` / `npm run e2e`.
-
-## Open questions / future
-
-- A **header entry point** for floating windows is deferred for all of them at once
-  ([live-fx-window](live-fx-window.md), [transport-window](transport-window.md)). If
-  one lands, this window's shortcut and launcher fold into it. (issue #160)
