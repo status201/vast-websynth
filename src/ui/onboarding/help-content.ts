@@ -239,7 +239,8 @@ const GRID_GESTURES =
   '<strong>Delete</strong> clears the selected step. ' + CLEAR_BTN + ' wipes the whole bank ' +
   'or just the row you have selected, or <strong>shifts</strong> the bank one step left or right ' +
   '(it wraps around within the bar). <strong>Ctrl+Z</strong> undoes the last edit on the tab ' +
-  'you are looking at — even a bulk clear comes back in one press.</p>';
+  'you are looking at — even a bulk clear comes back in one press — and <strong>Ctrl+Shift+Z</strong> ' +
+  '(or the header\'s Redo) brings back what you undid.</p>';
 
 /**
  * The playhead ruler above every machine grid (transport-position.md). One
@@ -1355,7 +1356,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'live (using the XY lane is what costs you the pad).</p>' +
       '<p>There is no on/off tap here — a cell either holds a value or it does not — so ' +
       CLEAR_BTN + ' lists whichever lanes currently hold steps (XY, A-D) rather than ' +
-      'a selected row. <strong>Ctrl+Z</strong> undoes the last edit, a bulk clear included.</p>' +
+      'a selected row. <strong>Ctrl+Z</strong> undoes the last edit, a bulk clear included, and ' +
+      '<strong>Ctrl+Shift+Z</strong> redoes it.</p>' +
       '<p><strong>Reading the graph:</strong> every dot stores <em>two</em> values (X and Y), but ' +
       'the overlay line can only trace one at a time. The <strong>Y / X</strong> toggle picks ' +
       'which one it shows — <strong>Y</strong> (the default) draws each anchor’s vertical ' +

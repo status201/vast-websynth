@@ -141,12 +141,21 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
       return;
     }
 
-    // Ctrl/Cmd+Z — undo on the active machine tab (pattern-undo.md REQ-ctrl-z-undoes-the-active-machine).
-    // Must run before the generic modifier bail-out; Shift/Alt variants
-    // (redo conventions) fall through untouched.
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
-      if (bridge.undoActiveMachine()) e.preventDefault();
-      return;
+    // Ctrl/Cmd+Z — undo on the active machine tab (pattern-undo.md REQ-ctrl-z-undoes-the-active-machine);
+    // with Shift, or Ctrl+Y, redo (REQ-ctrl-shift-z-redoes-the-active-machine). Must run
+    // before the generic modifier bail-out; Alt variants fall through untouched.
+    // Cmd+Y is left alone: macOS browsers open History on it.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const key = e.key.toLowerCase();
+      if (key === 'z') {
+        const ran = e.shiftKey ? bridge.redoActiveMachine() : bridge.undoActiveMachine();
+        if (ran) e.preventDefault();
+        return;
+      }
+      if (key === 'y' && e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (bridge.redoActiveMachine()) e.preventDefault();
+        return;
+      }
     }
 
     if (e.ctrlKey || e.metaKey || e.altKey) return;

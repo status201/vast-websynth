@@ -4,7 +4,7 @@ import type { StudioApi } from '../studio-api';
 import type { XyPadWindowController } from '../components/xy-pad-window';
 import type { PatternUndo } from '../../state/pattern-undo';
 import type { UiBridge } from '../ui-bridge';
-import { createUndoButton } from '../components/undo-button';
+import { createUndoButtons } from '../components/undo-button';
 import { Switch } from '../components/switch';
 import { Segmented } from '../components/segmented';
 import { SegmentedGroup } from '../components/segmented-group';
@@ -183,7 +183,7 @@ export function buildMotionPanel(
 
   const bankBar = bankBarFor(engine, 'motion');
   header.appendChild(bankBar.el);
-  header.appendChild(createUndoButton(undo, 'motion'));
+  header.append(...createUndoButtons(undo, 'motion'));
   // Motion keeps its own per-pad gestures (step-grid-editing.md REQ-motion-keeps-its-own-gesture) — this is
   // the bulk escape hatch, since clearing 16 anchors by double-tapping each is
   // exactly the tedium step-grid-editing.md REQ-clear-menu-clears-in-bulk exists to remove. The bank's axis override survives.

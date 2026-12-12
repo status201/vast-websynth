@@ -31,6 +31,9 @@ export class UiBridge {
    * shortcut only preventDefaults when it did. Assigned in buildPatternRow;
    * the default no-op leaves the key to the browser. */
   undoActiveMachine = (): boolean => false;
+  /** Redo on the active machine tab (Ctrl/Cmd+Shift+Z, Ctrl+Y — pattern-undo.md
+   * REQ-ctrl-shift-z-redoes-the-active-machine). Same contract as undoActiveMachine. */
+  redoActiveMachine = (): boolean => false;
   /** Clear the selected step on the active machine tab (Delete/Backspace —
    * step-grid-editing.md REQ-delete-clears-the-selected-step). Same late-bound seam as undoActiveMachine:
    * returns whether it acted, so the key falls through on the Arp/Song/Motion

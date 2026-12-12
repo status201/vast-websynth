@@ -3,7 +3,7 @@
 ```yaml
 id: pattern-undo
 status: implemented
-version: 1
+version: 2
 owner: websynth
 related:
   - architecture
@@ -14,13 +14,14 @@ source:
   - src/state/patterns.ts        # onMutate / onBulkRestore hooks
   - src/state/undo.ts            # generic UndoHistory<T>
   - src/state/pattern-undo.ts    # PatternUndo controller
-  - src/ui/components/undo-button.ts
+  - src/ui/components/undo-button.ts   # Undo + Redo buttons
   - src/ui/panels/seq-panel.ts
   - src/ui/panels/drum-panel.ts
   - src/ui/panels/sampler-panel.ts
   - src/ui/panels/motion-panel.ts
-  - src/ui/shortcuts.ts          # Ctrl/Cmd+Z routing
-  - src/ui/ui-bridge.ts          # undoActiveMachine
+  - src/ui/shortcuts.ts          # Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y routing
+  - src/ui/ui-bridge.ts          # undoActiveMachine / redoActiveMachine
+  - src/ui/shell/pattern-row.ts  # tab → machine routing
   - src/ui/components/tabs.ts    # activeId getter
 ```
 
@@ -29,16 +30,18 @@ source:
 Editing a step grid was irreversible: a mis-click, a fat-fingered paint over a
 per-step setting, or a bank Copy over the wrong slot silently destroyed work.
 Each machine (seq / drum / sampler / motion) now carries an undo stack for its
-grid edits — a panel Undo button plus Ctrl/Cmd+Z scoped to the active machine
-tab. Song-level destruction (loads) is covered separately by the
+grid edits, and a redo stack beside it — panel Undo and Redo buttons plus
+Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z scoped to the active machine tab. Anyone who
+has undo expects redo: without it an undo pressed once too often costs the
+edit it was meant to keep. Song-level destruction (loads) is covered separately by the
 `session-autosave` toast; the two layers never overlap: a load *clears* the
 machine stacks.
 
 ## Requirements
 
 - **REQ-four-independent-undo-stacks** — Four independent undo stacks
-  (seq/drum/sampler/motion), depth 50, undo-only (no redo — predictability over
-  power).
+  (seq/drum/sampler/motion), depth 50, each paired with its own redo stack
+  (REQ-each-machine-has-a-redo-stack).
 - **REQ-capture-happens-at-the-mutation-entry** — Capture happens at the
   `PatternStore` mutation entry points via a new `onMutate` hook, so every
   caller (panel clicks, `StepSettingsEditor`, the seq note dial, motion pads,
@@ -76,6 +79,38 @@ machine stacks.
   captured: undoing a slot name without its decoded buffer would lie about what
   plays. Sample identity rides the session-level undo (session-autosave.md
   REQ-undo-restores-the-stashed-file).
+- **REQ-each-machine-has-a-redo-stack** — Undo first captures what the entry's
+  address holds **now** — the same mutation kind over the same cells, as a
+  clone — then applies the entry and pushes the capture onto the machine's redo
+  stack (depth 50). Redo is the mirror: capture, apply, push the capture back
+  onto the undo stack. Redo applies into its own bank exactly as undo does
+  (REQ-undo-applies-into-its-own-bank), and a redone bank copy restores the
+  whole bank, axis override and tracks included. Neither direction records
+  through `onMutate` (REQ-undo-ignores-its-own-mutations).
+- **REQ-a-new-edit-forgets-redo** — Any mutation `PatternUndo` records clears
+  that machine's redo stack, and only that machine's: an undone drum edit
+  stays redoable while the sequencer is edited. Whatever clears or prunes the
+  undo stacks does the same to the redo stacks — a bulk restore
+  (REQ-restore-fires-a-bulk-hook) and a removed bank (banks.md
+  REQ-a-bank-is-removed-only-when-unused).
+- **REQ-a-redone-step-never-coalesces** — The entry a redo pushes back onto the
+  undo stack carries no coalesce key, so an edit to the same cell right after a
+  redo is a step of its own (REQ-same-target-edits-coalesce never merges a new
+  edit into a redone one).
+- **REQ-each-panel-header-has-a-redo-button** — A Redo button sits right after
+  each machine's Undo button (testids `redo-seq` / `redo-drum` /
+  `redo-sampler` / `redo-motion`), disabled while that machine's redo stack is
+  empty. It is the only route on touch, where there is no keyboard.
+- **REQ-ctrl-shift-z-redoes-the-active-machine** — Ctrl/Cmd+Shift+Z, and
+  Ctrl+Y, redo for the active machine tab, scoped and gated exactly as Ctrl+Z
+  (REQ-ctrl-z-undoes-the-active-machine): inert on Arp/Song, inside editable
+  fields and with Alt held, `preventDefault` only when a redo ran. Cmd+Y is not
+  bound — macOS browsers open History on it.
+- **REQ-redo-carries-steps-only** — Like undo, redo carries steps and never a
+  sample. The sampler's slot Clear row ejects the file too and owns its own
+  reversal (step-grid-editing.md REQ-one-bulk-action-one-undo-entry); redoing
+  after that row's Undo clears the slot's steps again but leaves the file
+  loaded.
 
 ## Technical design
 
@@ -115,15 +150,20 @@ export class PatternUndo {
   constructor(patterns: PatternStore, opts?: { depth?: number; coalesceMs?: number });
   canUndo(m: UndoMachine): boolean;
   undo(m: UndoMachine): void;   // no-op when empty
+  canRedo(m: UndoMachine): boolean;
+  redo(m: UndoMachine): void;   // no-op when empty
+  can(m: UndoMachine, redo?: boolean): boolean;   // canUndo / canRedo by flag
+  step(m: UndoMachine, redo?: boolean): void;     // undo / redo by flag
   clearAll(): void;
-  onChange(fn: () => void): () => void;
+  onChange(fn: () => void): () => void;   // either stack of any machine
 }
 
 // ui/components/undo-button.ts
-export function createUndoButton(undo: PatternUndo, machine: UndoMachine): HTMLButtonElement;
+export function createUndoButtons(undo: PatternUndo, machine: UndoMachine): HTMLButtonElement[];  // [Undo, Redo]
 
-// ui/ui-bridge.ts (addition) — returns whether an undo ran
+// ui/ui-bridge.ts — each returns whether it ran
 undoActiveMachine = (): boolean => false;
+redoActiveMachine = (): boolean => false;
 ```
 
 ### Layer touchpoints & ordering
@@ -132,9 +172,14 @@ undoActiveMachine = (): boolean => false;
   state (session/xy) — it is NOT part of `StudioApi` — and threads it through
   `mountApp` → `buildPatternRow` → the four machine panels; it also joins the
   dev-only `__synth` bridge for E2E.
-- `shell/pattern-row.ts` (`buildPatternRow`) assigns `bridge.undoActiveMachine` mapping
-  `TabContainer.activeId` (new getter) → machine; `shortcuts.ts` handles
-  Ctrl/Cmd+Z **before** its generic modifier bail-out.
+- `shell/pattern-row.ts` (`buildPatternRow`) assigns `bridge.undoActiveMachine`
+  and `bridge.redoActiveMachine`, both mapping `TabContainer.activeId` →
+  machine; `shortcuts.ts` handles Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y
+  **before** its generic modifier bail-out.
+- The redo capture reads the live banks through the store's by-bank readers
+  (`seqBank(i)`, `drumBank(i)`, `samplerBank(i)`, `motionBank(i)`,
+  `motionAssign(i)`, `motionTracks(i)`), so it needs no new `PatternStore`
+  surface and leaves the edit bank where it is until the apply moves it.
 - Coalesce keys: `seq:<bank>:<track>:<index>`, `drum:<bank>:<track>:<step>`,
   `sampler:<bank>:<slot>:<step>`, `motion:<bank>:<index>`,
   `motion-assign:<bank>`, `motion-track:<bank>:<track>:<index>`,
@@ -148,7 +193,7 @@ undoActiveMachine = (): boolean => false;
 
 ### Persistence
 
-None. Undo stacks are session-only, in-memory, and cleared by any bulk
+None. Undo and redo stacks are session-only, in-memory, and cleared by any bulk
 restore. Deliberately not persisted.
 
 ## Scenarios (BDD)
@@ -189,6 +234,48 @@ Scenario: Ctrl+Z in a text field keeps native undo
   When the user presses Ctrl+Z
   Then the field's native undo runs and no pattern undo fires
 # pinned by: tests/ui/shortcuts.test.ts
+
+Scenario: an undo pressed once too often is one Redo away
+  Given a drum cell toggled on and then undone
+  When the user clicks the drum panel's Redo (or Ctrl+Shift+Z / Ctrl+Y on the drum tab)
+  Then the cell is on again and the edit is undoable once more
+# pinned by: tests/state/pattern-undo.test.ts, e2e/pattern-undo.spec.ts
+
+Scenario: redo follows the change to its bank
+  Given an edit made in bank A, undone, and the edit bank now on B
+  When the user redoes
+  Then the edit bank switches back to A and the edit is back there
+# pinned by: tests/state/pattern-undo.test.ts
+
+Scenario: a redone bank copy restores the whole bank
+  Given Copy A→B performed and undone
+  When the user redoes
+  Then bank B holds A's pattern again (for motion: its anchors, axis override and tracks)
+# pinned by: tests/state/pattern-undo.test.ts
+
+Scenario: a new edit forgets redo on its own machine only
+  Given an undone drum edit and an undone seq edit
+  When the user edits a drum cell
+  Then drum Redo disables and seq Redo still redoes
+# pinned by: tests/state/pattern-undo.test.ts
+
+Scenario: an edit right after a redo is its own undo step
+  Given a cell edited, undone and redone
+  When the same cell is edited again within the coalesce window
+  Then one undo reverts only the new edit, and a second reverts the redone one
+# pinned by: tests/state/pattern-undo.test.ts
+
+Scenario: a song load or a removed bank clears redo too
+  Given undone edits waiting on the redo stacks
+  When a song apply runs PatternStore.restore() (or the bank they name is removed)
+  Then the redo stacks are empty (or lose just that bank's entries)
+# pinned by: tests/state/pattern-undo.test.ts
+
+Scenario: Ctrl+Shift+Z is scoped like Ctrl+Z
+  Given the Arp tab active, or focus in a text field, or Alt held
+  When the user presses Ctrl+Shift+Z or Ctrl+Y
+  Then no pattern redo fires and the key is left to the browser
+# pinned by: tests/ui/shortcuts.test.ts
 ```
 
 ## Tests & verification
@@ -198,10 +285,10 @@ Scenario: Ctrl+Z in a text field keeps native undo
   `tests/ui/shortcuts.test.ts` — `npm test`
 - E2E: `e2e/pattern-undo.spec.ts` — `npm run e2e`
 - Typecheck: `npm run typecheck`
-- Dev-bridge assertions: `window.__synth.patternUndo.canUndo('drum')` (DEV only)
+- Dev-bridge assertions: `window.__synth.patternUndo.canUndo('drum')` /
+  `canRedo('drum')` (DEV only)
 
 ## Open questions / future
 
-- Redo (Ctrl+Shift+Z) — deliberately out; revisit only on real demand. (issue #168)
 - Undo for arrangement-chain edits (per-lane) — separate surface, separate
   spec if wanted.

@@ -93,6 +93,7 @@ describe('installShortcuts Ctrl/Cmd+Z routing (pattern-undo.md REQ-ctrl-z-undoes
   afterEach(() => {
     document.body.innerHTML = '';
     bridge.undoActiveMachine = () => false;
+    bridge.redoActiveMachine = () => false;
   });
 
   it('routes Ctrl+Z to the bridge and prevents default when an undo ran', () => {
@@ -123,9 +124,40 @@ describe('installShortcuts Ctrl/Cmd+Z routing (pattern-undo.md REQ-ctrl-z-undoes
   it('ignores the Shift (redo) and Alt variants', () => {
     const undo = vi.fn(() => true);
     bridge.undoActiveMachine = undo;
-    modKeydown(document.body, 'z', { ctrlKey: true, shiftKey: true });
+    modKeydown(document.body, 'Z', { ctrlKey: true, shiftKey: true });
     modKeydown(document.body, 'z', { ctrlKey: true, altKey: true });
     expect(undo).not.toHaveBeenCalled();
+  });
+
+  // pattern-undo.md REQ-ctrl-shift-z-redoes-the-active-machine
+  it('routes Ctrl/Cmd+Shift+Z and Ctrl+Y to redo, preventing default only when one ran', () => {
+    const redo = vi.fn(() => true);
+    const undo = vi.fn(() => true);
+    bridge.redoActiveMachine = redo;
+    bridge.undoActiveMachine = undo;
+    // A browser reports the shifted letter upper-case.
+    expect(modKeydown(document.body, 'Z', { ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(modKeydown(document.body, 'Z', { metaKey: true, shiftKey: true })).toBe(false);
+    expect(modKeydown(document.body, 'y', { ctrlKey: true })).toBe(false);
+    expect(redo).toHaveBeenCalledTimes(3);
+    expect(undo).not.toHaveBeenCalled();
+
+    bridge.redoActiveMachine = vi.fn(() => false);
+    expect(modKeydown(document.body, 'Z', { ctrlKey: true, shiftKey: true })).toBe(true);
+  });
+
+  it('leaves Cmd+Y, Alt variants and text fields alone for redo', () => {
+    const redo = vi.fn(() => true);
+    bridge.redoActiveMachine = redo;
+    // Cmd+Y is History in macOS browsers.
+    expect(modKeydown(document.body, 'y', { metaKey: true })).toBe(true);
+    modKeydown(document.body, 'Z', { ctrlKey: true, shiftKey: true, altKey: true });
+    modKeydown(document.body, 'y', { ctrlKey: true, altKey: true });
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    modKeydown(input, 'Z', { ctrlKey: true, shiftKey: true });
+    modKeydown(input, 'y', { ctrlKey: true });
+    expect(redo).not.toHaveBeenCalled();
   });
 });
 

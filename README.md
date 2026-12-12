@@ -273,6 +273,7 @@ click through it area by area.
   on the sequencer lane, wheel over a chip (or **−** / **+**): transpose that
   bar a semitone · double-click: back to `+0`
 - **Ctrl/Cmd+Z**: undo the last grid edit on the machine tab you are looking at
+- **Ctrl/Cmd+Shift+Z** (or **Ctrl+Y**): redo it
 
 ## Running
 

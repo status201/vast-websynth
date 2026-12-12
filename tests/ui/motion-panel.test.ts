@@ -73,10 +73,10 @@ function harness() {
     onChange: () => () => {},
   } as unknown as XyPadWindowController;
 
-  // The lane's Undo button reads its enablement and follows its change signal.
+  // The lane's Undo and Redo buttons read their enablement and follow its change signal.
   const undo = {
-    undo: () => {},
-    canUndo: () => false,
+    step: () => {},
+    can: () => false,
     onChange: () => () => {},
   } as unknown as PatternUndo;
 

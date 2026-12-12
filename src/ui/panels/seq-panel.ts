@@ -9,7 +9,7 @@ import { Segmented } from '../components/segmented';
 import type { StudioApi } from '../studio-api';
 import type { PatternUndo } from '../../state/pattern-undo';
 import type { UiBridge } from '../ui-bridge';
-import { createUndoButton } from '../components/undo-button';
+import { createUndoButtons } from '../components/undo-button';
 import { Switch } from '../components/switch';
 import { Knob } from '../components/knob';
 import { createButton } from '../components/button';
@@ -86,7 +86,7 @@ export function buildSeqPanel(
   header.appendChild(laneMeterControlsFor(bus, 'seq').el);
   const bankBar = bankBarFor(engine, 'seq');
   header.appendChild(bankBar.el);
-  header.appendChild(createUndoButton(undo, 'seq'));
+  header.append(...createUndoButtons(undo, 'seq'));
   // SNAP bakes the live key into the stored notes — the destructive counterpart of
   // the filter (scale-quantization.md REQ-snap-to-scale-is-the-destructive-opt-in). No confirm dialog on purpose: it is one
   // Ctrl+Z away, and the Clear ▾ beside it wipes a whole bank without asking either.

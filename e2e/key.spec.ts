@@ -121,6 +121,10 @@ test.describe('key & chord tools', () => {
     await page.keyboard.press('Escape');
 
     await page.getByTestId('tab-seq').click();
+    // The Chord control sits under the step grid, close to the fold, and a badge
+    // below the fold is hidden by design (info-badges.md). Header wrapping differs
+    // with the platform's fonts, so bring the anchor into view rather than assume it.
+    await page.getByTestId('seq-chord').scrollIntoViewIfNeeded();
     const chordBadge = page.getByTestId('info-badge-seq.chord');
     await expect(chordBadge).toBeVisible();
     await chordBadge.click();

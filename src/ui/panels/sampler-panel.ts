@@ -2,7 +2,7 @@ import type { ParamBus } from '../../state/params';
 import type { StudioApi } from '../studio-api';
 import type { PatternUndo } from '../../state/pattern-undo';
 import type { UiBridge } from '../ui-bridge';
-import { createUndoButton } from '../components/undo-button';
+import { createUndoButtons } from '../components/undo-button';
 import { Switch } from '../components/switch';
 import { Knob, dimWhileModeSet } from '../components/knob';
 import { createButton } from '../components/button';
@@ -99,7 +99,7 @@ export function buildSamplerPanel(
   header.appendChild(new Knob({ bus, paramId: 'sampler.master', label: 'MASTER' }).el);
   const bankBar = bankBarFor(engine, 'sampler');
   header.appendChild(bankBar.el);
-  header.appendChild(createUndoButton(undo, 'sampler'));
+  header.append(...createUndoButtons(undo, 'sampler'));
   // The row item is labelled with the slot's filename, so it removes the file
   // too — steps, name and buffer (sampler.md REQ-clear-ejects-the-slot). `Clear bank` stays
   // step-only: names are shared by every bank.
