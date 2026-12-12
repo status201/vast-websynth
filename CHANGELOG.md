@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Redo for grid edits.** Each machine's header now has a **Redo** beside
+  Undo, and **Ctrl/Cmd+Shift+Z** (or **Ctrl+Y**) redoes on the machine tab you
+  are looking at. An Undo pressed once too often is one press away from
+  coming back. A new edit on that machine clears what was waiting to be redone.
 - **Drop a sound on a sampler slot.** Drag a WAV, MP3 or other audio file from
   the desktop onto a slot's row in the Sampler tab and it loads into that slot,
   exactly as Load would. The row lights up while the file is over it. Dropping

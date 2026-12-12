@@ -18,3 +18,21 @@ export function createUndoButton(undo: PatternUndo, machine: UndoMachine): HTMLB
   undo.onChange(refresh);
   return btn;
 }
+
+/**
+ * Its Redo sibling (pattern-undo.md REQ-each-panel-header-has-a-redo-button):
+ * testid `redo-<machine>`, disabled while nothing undone is waiting. The one
+ * redo route on touch, where Ctrl+Shift+Z does not exist.
+ */
+export function createRedoButton(undo: PatternUndo, machine: UndoMachine): HTMLButtonElement {
+  const btn = createButton({
+    label: 'Redo',
+    title: 'Redo the last undone grid edit (Ctrl+Shift+Z)',
+    testId: `redo-${machine}`,
+    onClick: () => undo.redo(machine),
+  });
+  const refresh = (): void => { btn.disabled = !undo.canRedo(machine); };
+  refresh();
+  undo.onChange(refresh);
+  return btn;
+}

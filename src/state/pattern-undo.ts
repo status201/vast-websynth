@@ -1,4 +1,5 @@
 import type { PatternStore, PatternMutation } from './patterns';
+import type { MotionTrack } from './pattern-model';
 import { UndoHistory } from './undo';
 
 /**
@@ -13,10 +14,58 @@ import { UndoHistory } from './undo';
  * Undo applies into the bank the change was made in — switching the edit
  * bank back first when needed — through the standard setters, so panels
  * repaint and the session autosave arms exactly as for a hand edit.
+ *
+ * Each machine also keeps a redo stack (REQ-each-machine-has-a-redo-stack):
+ * undo and redo both capture what the entry's address holds now before
+ * applying it, and push that capture onto the other stack. A new recorded
+ * edit forgets the machine's redo (REQ-a-new-edit-forgets-redo).
  */
 export type UndoMachine = 'seq' | 'drum' | 'sampler' | 'motion';
 
 const MACHINES: readonly UndoMachine[] = ['seq', 'drum', 'sampler', 'motion'];
+
+const cloneTrack = (t: MotionTrack): MotionTrack => ({ ...t, steps: t.steps.map((s) => ({ ...s })) });
+
+/**
+ * What `m`'s address holds in the store right now, as the same kind of
+ * mutation — the entry that reverses applying `m`. Reads the bank by index, so
+ * the edit bank stays put until `apply` moves it (REQ-each-machine-has-a-redo-stack).
+ */
+function capture(p: PatternStore, m: PatternMutation): PatternMutation {
+  switch (m.kind) {
+    case 'seq':
+      return { ...m, before: { ...p.seqBank(m.bank)[m.track]![m.index]! } };
+    case 'drum':
+      return { ...m, before: { ...p.drumBank(m.bank)[m.track]![m.step]! } };
+    case 'sampler':
+      return { ...m, before: { ...p.samplerBank(m.bank)[m.slot]![m.step]! } };
+    case 'motion':
+      return { ...m, before: { ...p.motionBank(m.bank)[m.index]! } };
+    case 'motion-assign': {
+      const a = p.motionAssign(m.bank);
+      return { ...m, before: a ? { ...a } : null };
+    }
+    case 'motion-track':
+      return { ...m, before: { ...p.motionTracks(m.bank)[m.track]!.steps[m.index]! } };
+    case 'motion-track-param':
+      return { ...m, before: p.motionTracks(m.bank)[m.track]!.param };
+    case 'seq-copy':
+      return { ...m, before: p.seqBank(m.bank).map((r) => r.map((s) => ({ ...s }))) };
+    case 'drum-copy':
+      return { ...m, before: p.drumBank(m.bank).map((r) => r.map((c) => ({ ...c }))) };
+    case 'sampler-copy':
+      return { ...m, before: p.samplerBank(m.bank).map((r) => r.map((c) => ({ ...c }))) };
+    case 'motion-copy': {
+      const a = p.motionAssign(m.bank);
+      return {
+        ...m,
+        before: p.motionBank(m.bank).map((s) => ({ ...s })),
+        beforeAssign: a ? { ...a } : null,
+        beforeTracks: p.motionTracks(m.bank).map(cloneTrack),
+      };
+    }
+  }
+}
 
 function machineOf(m: PatternMutation): UndoMachine {
   switch (m.kind) {
@@ -43,7 +92,11 @@ function coalesceKey(m: PatternMutation): string | undefined {
 
 export class PatternUndo {
   private readonly stacks: Record<UndoMachine, UndoHistory<PatternMutation>>;
+  private readonly redoStacks: Record<UndoMachine, UndoHistory<PatternMutation>>;
   private applying = false;
+  /** Inside `step`: stack changes are noted, and announced once at the end. */
+  private batching = false;
+  private pending = false;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -56,11 +109,22 @@ export class PatternUndo {
       sampler: new UndoHistory(opts),
       motion: new UndoHistory(opts),
     };
-    for (const m of MACHINES) this.stacks[m].onChange(() => this.emit());
+    this.redoStacks = {
+      seq: new UndoHistory(opts),
+      drum: new UndoHistory(opts),
+      sampler: new UndoHistory(opts),
+      motion: new UndoHistory(opts),
+    };
+    for (const m of MACHINES) {
+      this.stacks[m].onChange(() => this.changed());
+      this.redoStacks[m].onChange(() => this.changed());
+    }
 
     patterns.onMutate((m) => {
       if (this.applying) return; // undo must never record undo (REQ-undo-ignores-its-own-mutations)
-      this.stacks[machineOf(m)].push(m, coalesceKey(m));
+      const machine = machineOf(m);
+      this.stacks[machine].push(m, coalesceKey(m));
+      this.redoStacks[machine].clear(); // REQ-a-new-edit-forgets-redo
     });
     patterns.onBulkRestore(() => this.clearAll());
     // A bank can be empty *because it was cleared*, and a clear is undoable — so
@@ -71,6 +135,7 @@ export class PatternUndo {
     // bank: everything else is still perfectly undoable.
     patterns.onBankDrop((m, bank) => {
       this.stacks[m].drop((e) => e.bank === bank);
+      this.redoStacks[m].drop((e) => e.bank === bank);
     });
   }
 
@@ -78,20 +143,57 @@ export class PatternUndo {
     return this.stacks[m].size > 0;
   }
 
+  canRedo(m: UndoMachine): boolean {
+    return this.redoStacks[m].size > 0;
+  }
+
   /** Revert the machine's most recent edit; no-op while its stack is empty. */
   undo(machine: UndoMachine): void {
-    const entry = this.stacks[machine].pop();
-    if (!entry) return;
-    this.applying = true;
-    try {
-      this.apply(entry);
-    } finally {
-      this.applying = false;
-    }
+    this.step(this.stacks[machine], this.redoStacks[machine]);
+  }
+
+  /** Re-apply the machine's most recently undone edit; no-op while there is none. */
+  redo(machine: UndoMachine): void {
+    this.step(this.redoStacks[machine], this.stacks[machine]);
   }
 
   clearAll(): void {
-    for (const m of MACHINES) this.stacks[m].clear();
+    for (const m of MACHINES) {
+      this.stacks[m].clear();
+      this.redoStacks[m].clear();
+    }
+  }
+
+  /**
+   * Pop `from`, keep what its address holds now on `to`, then apply it. The
+   * capture is pushed with no coalesce key, so the next hand edit to the same
+   * cell starts a step of its own (REQ-a-redone-step-never-coalesces).
+   */
+  private step(
+    from: UndoHistory<PatternMutation>, to: UndoHistory<PatternMutation>,
+  ): void {
+    if (from.size === 0) return;
+    // One press moves an entry between two stacks: listeners hear it once.
+    this.batching = true;
+    try {
+      const entry = from.pop()!;
+      const inverse = capture(this.patterns, entry);
+      this.applying = true;
+      try {
+        this.apply(entry);
+      } finally {
+        this.applying = false;
+      }
+      to.push(inverse);
+    } finally {
+      this.batching = false;
+    }
+    if (this.pending) this.emit();
+  }
+
+  private changed(): void {
+    if (this.batching) this.pending = true;
+    else this.emit();
   }
 
   /** Fires whenever any machine's stack size changes (buttons repaint). */
@@ -101,6 +203,7 @@ export class PatternUndo {
   }
 
   private emit(): void {
+    this.pending = false;
     for (const l of this.listeners) l();
   }
 

@@ -319,3 +319,217 @@ describe('removing a bank prunes its history (banks.md REQ-a-bank-is-removed-onl
     expect(() => patterns.seq).not.toThrow();
   });
 });
+
+describe('PatternUndo — redo (pattern-undo.md REQ-each-machine-has-a-redo-stack)', () => {
+  it('redoes an undone drum toggle, and the redone edit is undoable again', () => {
+    const { patterns, undo } = build();
+    expect(undo.canRedo('drum')).toBe(false);
+    patterns.setDrumCell(3, 5, { on: true });
+    undo.undo('drum');
+    expect(undo.canRedo('drum')).toBe(true);
+
+    undo.redo('drum');
+    expect(patterns.drum[3]![5]!.on).toBe(true);
+    expect(undo.canRedo('drum')).toBe(false);
+    expect(undo.canUndo('drum')).toBe(true);
+    undo.undo('drum');
+    expect(patterns.drum[3]![5]!.on).toBe(false);
+  });
+
+  it('walks a run of edits back and forward in order, on every machine', () => {
+    const { patterns, undo } = build();
+    patterns.setSeqStep(0, 2, { on: true, note: 71 });
+    patterns.setSeqStep(0, 3, { on: true, note: 64 });
+    patterns.setSamplerCell(1, 4, { on: true });
+    patterns.setMotionStep(5, { on: true, x: 0.1, y: 0.9 });
+    undo.undo('seq');
+    undo.undo('seq');
+    undo.undo('sampler');
+    undo.undo('motion');
+    expect(patterns.seq[0]![2]!.on).toBe(false);
+
+    undo.redo('seq');
+    expect(patterns.seq[0]![2]).toMatchObject({ on: true, note: 71 });
+    expect(patterns.seq[0]![3]!.on).toBe(false);
+    undo.redo('seq');
+    expect(patterns.seq[0]![3]).toMatchObject({ on: true, note: 64 });
+    undo.redo('sampler');
+    expect(patterns.sampler[1]![4]!.on).toBe(true);
+    undo.redo('motion');
+    expect(patterns.motion[5]).toMatchObject({ on: true, x: 0.1, y: 0.9 });
+  });
+
+  it('a redone drag lands at its end value', () => {
+    const { patterns, undo } = build();
+    for (let v = 10; v <= 100; v += 10) patterns.setDrumCell(0, 0, { velocity: v / 100 });
+    undo.undo('drum');
+    undo.redo('drum');
+    expect(patterns.drum[0]![0]!.velocity).toBe(1);
+  });
+
+  it('redo follows the change to its bank', () => {
+    const { patterns, undo } = build();
+    patterns.setSeqEditBank(1);
+    patterns.setSeqStep(0, 0, { on: true, note: 60 });
+    undo.undo('seq');
+    patterns.setSeqEditBank(2);
+    undo.redo('seq');
+    expect(patterns.seqEditBank).toBe(1);
+    expect(patterns.seqBanks[1]![0]![0]!.on).toBe(true);
+    expect(patterns.seqBanks[2]![0]![0]!.on).toBe(false);
+  });
+
+  it('a redone bank copy restores the whole destination bank', () => {
+    const { patterns, undo } = build();
+    patterns.setDrumEditBank(1);
+    patterns.setDrumCell(2, 7, { on: true });
+    patterns.setDrumEditBank(0);
+    const a = patterns.drumBanks[0]!.map((r) => r.map((c) => ({ ...c })));
+    patterns.copyDrumBank(0, 1);
+    undo.undo('drum');
+    expect(patterns.drumBanks[1]![2]![7]!.on).toBe(true);
+    undo.redo('drum');
+    expect(patterns.drumBanks[1]).toEqual(a);
+  });
+
+  it('a redone motion copy brings back anchors, axis override and tracks', () => {
+    const { patterns, undo } = build();
+    patterns.setMotionStep(0, { on: true, x: 0.3, y: 0.4 });
+    patterns.setMotionAssign({ x: 'lfo.rate' });
+    patterns.setMotionTrackParam(1, 'fx.reverb.mix');
+    patterns.setMotionTrackStep(1, 6, { on: true, v: 0.55 });
+    patterns.setMotionEditBank(1);
+    patterns.setMotionAssign({ y: 'filter.cutoff' });
+    patterns.setMotionEditBank(0);
+    patterns.copyMotionBank(0, 1);
+    undo.undo('motion');
+    expect(patterns.motionAssign(1)).toEqual({ y: 'filter.cutoff' });
+    expect(patterns.motionTracks(1)[1]!.param).toBeUndefined();
+
+    undo.redo('motion');
+    expect(patterns.motionBank(1)[0]).toMatchObject({ on: true, x: 0.3, y: 0.4 });
+    expect(patterns.motionAssign(1)).toEqual({ x: 'lfo.rate' });
+    expect(patterns.motionTracks(1)[1]!.param).toBe('fx.reverb.mix');
+    expect(patterns.motionTracks(1)[1]!.steps[6]).toEqual({ on: true, v: 0.55 });
+  });
+
+  it('redoes a bulk clear, a track param and a track step', () => {
+    const { patterns, undo } = build();
+    patterns.setMotionTrackParam(0, 'fx.delay.mix');
+    patterns.setMotionTrackStep(0, 4, { on: true, v: 0.7 });
+    undo.undo('motion');
+    undo.undo('motion');
+    undo.redo('motion');
+    expect(patterns.motionTrack(0)!.param).toBe('fx.delay.mix');
+    undo.redo('motion');
+    expect(patterns.motionTrack(0)!.steps[4]).toEqual({ on: true, v: 0.7 });
+
+    patterns.setDrumCell(3, 0, { on: true });
+    patterns.clearDrumBank();
+    undo.undo('drum');
+    expect(patterns.drum[3]![0]!.on).toBe(true);
+    undo.redo('drum');
+    expect(patterns.drum.every((r) => r.every((c) => !c.on))).toBe(true);
+  });
+
+  it('captured redo state is isolated from later in-place mutation', () => {
+    const { patterns, undo } = build();
+    patterns.setDrumCell(0, 3, { on: true, velocity: 0.5 });
+    undo.undo('drum');
+    // Redo must hold its own copy, not a reference the store keeps writing.
+    undo.redo('drum');
+    patterns.setDrumCell(0, 3, { velocity: 0.9 });
+    undo.undo('drum');
+    expect(patterns.drum[0]![3]!.velocity).toBe(0.5);
+  });
+
+  it('respects the depth cap on the redo stack', () => {
+    const { patterns, undo } = build({ depth: 3 });
+    for (let s = 0; s < 3; s++) patterns.setDrumCell(3, s, { on: true });
+    while (undo.canUndo('drum')) undo.undo('drum');
+    let n = 0;
+    while (undo.canRedo('drum')) { undo.redo('drum'); n++; }
+    expect(n).toBe(3);
+  });
+
+  it('onChange fires when the redo stack changes', () => {
+    const { patterns, undo } = build();
+    patterns.setDrumCell(0, 3, { on: true });
+    const fn = vi.fn();
+    undo.onChange(fn);
+    undo.undo('drum');
+    expect(fn).toHaveBeenCalled();
+    fn.mockClear();
+    undo.redo('drum');
+    expect(fn).toHaveBeenCalled();
+  });
+
+  it('redo with nothing undone is a no-op', () => {
+    const { patterns, undo } = build();
+    patterns.setDrumCell(0, 3, { on: true });
+    undo.redo('drum');
+    expect(patterns.drum[0]![3]!.on).toBe(true);
+    expect(undo.canUndo('drum')).toBe(true);
+  });
+});
+
+describe('PatternUndo — a new edit forgets redo (pattern-undo.md REQ-a-new-edit-forgets-redo)', () => {
+  it('a new edit clears its own machine\'s redo, and only that one', () => {
+    const { patterns, undo } = build();
+    patterns.setDrumCell(3, 0, { on: true });
+    patterns.setSeqStep(0, 0, { on: true });
+    undo.undo('drum');
+    undo.undo('seq');
+
+    patterns.setDrumCell(3, 1, { on: true });
+    expect(undo.canRedo('drum')).toBe(false);
+    expect(undo.canRedo('seq')).toBe(true);
+    undo.redo('seq');
+    expect(patterns.seq[0]![0]!.on).toBe(true);
+  });
+
+  it('an edit right after a redo is its own undo step', () => {
+    const { patterns, undo } = build();
+    const v0 = patterns.drum[0]![0]!.velocity;
+    patterns.setDrumCell(0, 0, { velocity: 0.3 });
+    undo.undo('drum');
+    undo.redo('drum');
+    // Same cell, well inside the coalesce window.
+    patterns.setDrumCell(0, 0, { velocity: 0.8 });
+
+    undo.undo('drum');
+    expect(patterns.drum[0]![0]!.velocity).toBe(0.3);
+    undo.undo('drum');
+    expect(patterns.drum[0]![0]!.velocity).toBe(v0);
+  });
+
+  it('restore() clears every redo stack', () => {
+    const { patterns, undo } = build();
+    patterns.setSeqStep(0, 0, { on: true });
+    patterns.setDrumCell(0, 0, { on: true });
+    patterns.setSamplerCell(0, 0, { on: true });
+    patterns.setMotionStep(0, { on: true });
+    for (const m of ['seq', 'drum', 'sampler', 'motion'] as const) undo.undo(m);
+    patterns.restore({});
+    for (const m of ['seq', 'drum', 'sampler', 'motion'] as const) {
+      expect(undo.canRedo(m)).toBe(false);
+    }
+  });
+
+  it('removing a bank drops the redo entries that name it and keeps the rest', () => {
+    const { patterns, undo } = build();
+    patterns.setSeqStep(0, 1, { on: true });
+    patterns.addBank('seq');
+    patterns.setSeqEditBank(MIN_BANK_COUNT);
+    patterns.setSeqStep(0, 2, { on: true });
+    undo.undo('seq'); // bank E is empty again, its edit waits on redo
+    patterns.setSeqEditBank(0);
+    undo.undo('seq'); // bank A's edit waits on redo too
+    expect(patterns.removeBank('seq')).toBe(true);
+
+    undo.redo('seq');
+    expect(patterns.seqBanks[0]![0]![1]!.on).toBe(true);
+    expect(undo.canRedo('seq')).toBe(false);
+    expect(patterns.seqBanks).toHaveLength(MIN_BANK_COUNT);
+  });
+});

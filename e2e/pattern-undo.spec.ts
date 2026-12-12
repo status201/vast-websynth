@@ -42,6 +42,47 @@ test.describe('pattern undo', () => {
     await expect.poll(() => drumOn(page, 3, 5)).toBe(false);
   });
 
+  // pattern-undo.md REQ-each-panel-header-has-a-redo-button / REQ-ctrl-shift-z-redoes-the-active-machine
+  test('Redo brings an undone step back, by button and by Ctrl+Shift+Z / Ctrl+Y', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-drums').click();
+
+    const undoBtn = page.getByTestId('undo-drum');
+    const redoBtn = page.getByTestId('redo-drum');
+    await expect(redoBtn).toBeDisabled(); // nothing undone yet
+
+    await page.getByTestId('drum-step-3-5').click();
+    await undoBtn.click();
+    expect(await drumOn(page, 3, 5)).toBe(false);
+    await expect(redoBtn).toBeEnabled();
+
+    await redoBtn.click();
+    expect(await drumOn(page, 3, 5)).toBe(true);
+    await expect(redoBtn).toBeDisabled();
+    await expect(undoBtn).toBeEnabled(); // the redone edit is undoable again
+
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => drumOn(page, 3, 5)).toBe(false);
+    await page.keyboard.press('Control+Shift+Z');
+    await expect.poll(() => drumOn(page, 3, 5)).toBe(true);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => drumOn(page, 3, 5)).toBe(false);
+
+    // Scoped like Ctrl+Z: on the seq tab the drum redo is out of reach.
+    await page.getByTestId('tab-seq').click();
+    await page.keyboard.press('Control+y');
+    expect(await drumOn(page, 3, 5)).toBe(false);
+    await page.getByTestId('tab-drums').click();
+    await page.keyboard.press('Control+y');
+    await expect.poll(() => drumOn(page, 3, 5)).toBe(true);
+
+    // A new edit forgets what was waiting to be redone.
+    await undoBtn.click();
+    await expect(redoBtn).toBeEnabled();
+    await page.getByTestId('drum-step-2-1').click();
+    await expect(redoBtn).toBeDisabled();
+  });
+
   test('undo returns to the bank the edit was made in', async ({ page }) => {
     await gotoAndStart(page);
     await page.getByTestId('tab-drums').click();
@@ -87,5 +128,6 @@ test.describe('pattern undo', () => {
 
     await page.getByTestId('tab-drums').click();
     await expect(page.getByTestId('undo-drum')).toBeDisabled();
+    await expect(page.getByTestId('redo-drum')).toBeDisabled();
   });
 });

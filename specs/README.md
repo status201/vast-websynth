@@ -346,7 +346,7 @@ specs/
     step-settings.md   ·  per-step vel/gate/prob/ratchet/tie/micro/bend + hit math
     step-grid-editing.md ·  the shared grid gesture model (tap/paint/hold, Clear ▾)
     banks.md           ·  A–P banks (4..16 per machine), edit-vs-play bank
-    pattern-undo.md    ·  per-machine step-grid undo (button + scoped Ctrl+Z)
+    pattern-undo.md    ·  per-machine step-grid undo + redo (buttons + scoped Ctrl+Z / Ctrl+Shift+Z)
     arrangement.md     ·  the four chain lanes
     motion-sequencer.md ·  XY param automation machine (anchors, slide/step) + four single-param lanes
     motion-panel.md    ·  the Motion tab: step pads (peek/snap/fine), lane headers, fold, the curve graph

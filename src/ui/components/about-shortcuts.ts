@@ -75,6 +75,7 @@ const SHORTCUTS: Array<[Combo, string]> = [
   [['Esc'], 'Panic — all notes off'],
   [['Delete'], 'Clear the selected step'],
   [['Ctrl/Cmd', t(' + '), 'Z'], 'Undo the last grid edit'],
+  [['Ctrl/Cmd', t(' + '), 'Shift', t(' + '), 'Z', t(' or '), 'Ctrl', t(' + '), 'Y'], 'Redo the last undone grid edit'],
   [['?'], 'Show / hide the info badges'],
   // knob-drag.md: touch has no Shift, so there it is a second finger on the knob.
   [['Shift', t(' + drag')], 'Fine knob control (on touch: rest a second finger on the knob)'],

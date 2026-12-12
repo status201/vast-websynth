@@ -210,7 +210,7 @@ banks, clear menus & undo:                          # features/banks.md, step-gr
                                                     # -add is ABSENT at the ceiling
   clear-<lane> · clear-<lane>-bank · clear-<lane>-row-<i> · clear-toast-<lane>
   clear-<lane>-shift-<left|right>        # seq / drum / sampler only (REQ-shift-rotates-the-played-window)
-  undo-<lane>                                       # features/pattern-undo.md
+  undo-<lane> · redo-<lane>                         # features/pattern-undo.md
   machine-<lane>-chain · machine-<lane>-mute · machine-<lane>-solo
                                                     # features/machine-status.md
   machine-<lane>-grid · machine-<lane>-len · machine-<lane>-rate

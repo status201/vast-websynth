@@ -75,6 +75,13 @@ export function buildPatternRow(
     patternUndo.undo(m);
     return true;
   };
+  // Its mirror for Ctrl/Cmd+Shift+Z and Ctrl+Y (REQ-ctrl-shift-z-redoes-the-active-machine).
+  bridge.redoActiveMachine = () => {
+    const m = TAB_MACHINE[tabs.activeId];
+    if (!m || !patternUndo.canRedo(m)) return false;
+    patternUndo.redo(m);
+    return true;
+  };
 
   // Delete/Backspace clears the selected step of the machine behind the active
   // tab (step-grid-editing.md REQ-delete-clears-the-selected-step) — the same routing shape as Ctrl+Z above.
