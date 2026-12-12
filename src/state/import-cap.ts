@@ -26,13 +26,18 @@ export type FileKind = 'zip' | 'json' | 'midi' | 'audio' | 'other';
 const ZIP_TYPES = new Set(['application/zip', 'application/x-zip-compressed']);
 /** A Standard MIDI File (midi-import.md REQ-a-midi-file-opens-the-review) — ahead of `audio/`, which it also is. */
 const MIDI_TYPES = new Set(['audio/midi', 'audio/x-midi', 'audio/mid']);
+/**
+ * Audio by name, for the OS that hands over no MIME type for a format it has not
+ * registered (sampler-slot-drop.md REQ-an-audio-file-is-known-by-its-extension-too).
+ */
+const AUDIO_EXTENSIONS = ['.wav', '.mp3', '.ogg', '.oga', '.opus', '.flac', '.m4a', '.aac', '.aif', '.aiff'];
 
 export function fileKindOf(file: Pick<SizedFile, 'name' | 'type'>): FileKind {
   const n = file.name.toLowerCase();
   if (n.endsWith('.zip') || ZIP_TYPES.has(file.type)) return 'zip';
   if (n.endsWith('.json') || n.endsWith('.txt') || file.type === 'application/json') return 'json';
   if (n.endsWith('.mid') || n.endsWith('.midi') || MIDI_TYPES.has(file.type)) return 'midi';
-  if (file.type.startsWith('audio/')) return 'audio';
+  if (file.type.startsWith('audio/') || AUDIO_EXTENSIONS.some((ext) => n.endsWith(ext))) return 'audio';
   return 'other';
 }
 

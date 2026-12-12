@@ -248,6 +248,8 @@ sampler slots:                                      # features/sampler.md
   sampler-del-<slot> · sampler-del-toast             # Del replaces Load while the slot holds a
     # name or a buffer (sampler.md REQ-a-filled-slot-offers-del-not-load): both are always in
     # the DOM, one hidden, so assert on visibility, not presence.
+  sampler-drop-toast                                # a sound dropped on a filled slot row: Undo
+    # (sampler-slot-drop.md REQ-a-drop-on-a-filled-slot-can-be-undone)
   sampler-fit-<slot>                                # the row's FIT button
     # (sampler.md REQ-a-slot-row-carries-a-fit-button / time-stretch.md REQ-the-slot-fit-button-is-a-quick-fit). Hidden with sampler-edit-<slot>
     # while the slot holds no buffer, so assert on visibility, not presence.

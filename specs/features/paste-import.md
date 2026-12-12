@@ -3,7 +3,7 @@
 ```yaml
 id: paste-import
 status: implemented
-version: 4
+version: 5
 owner: ui
 related:
   - song-mode
@@ -145,7 +145,9 @@ formats arrive through one textarea, so it simply routes.
     classifier's reason (REQ-unknown-always-carries-a-reason);
   - a **`.mid`** → the MIDI import review, sized first
     ([midi-import](midi-import.md) REQ-a-midi-file-opens-the-review);
-  - an **audio** file → a toast saying audio loads into a sampler slot;
+  - an **audio** file → a toast saying to drop it on a sampler slot, where it
+    loads ([sampler-slot-drop](sampler-slot-drop.md): a slot row is its own
+    drop target, and the window yields to it);
   - anything else → a toast naming the file.
 
   The size is checked **before the file is read**: JSON over
@@ -305,6 +307,3 @@ Scenario: A failed import keeps the pasted text (edge)
 
 - Accept a **project zip** by paste (base64) — the clipboard carries text only,
   so this needs a wire format that does not exist yet.
-- Dropping an **audio** file on the window only explains where audio goes; dropping one onto a
-  sampler slot to load it would be the natural next door, and needs a per-slot
-  drop target the grid does not have. (issue #163)

@@ -189,4 +189,14 @@
     gap: 8px;
     flex: 0 0 auto;
   }
+
+  /* A slot row while a sound it will take is dragged over it
+     (sampler-slot-drop.md REQ-a-row-lights-for-a-sound-it-will-take). No
+     transition: it follows the drag. */
+  .dropping {
+    outline: 2px dashed var(--accent);
+    outline-offset: -2px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
 }

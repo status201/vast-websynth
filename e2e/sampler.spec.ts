@@ -30,6 +30,32 @@ test.describe('sampler', () => {
   });
 
   /**
+   * sampler-slot-drop.md REQ-a-slot-row-takes-a-dropped-sound — a real File in a real
+   * DataTransfer, dropped where the browser would drop it: on the slot's row. It
+   * decodes into that slot only, and the window drop's toast never appears.
+   */
+  test('dropping a WAV on a slot row loads it into that slot', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-sampler').click();
+    const bytes = [...makeWavBuffer()];
+    const dt = await page.evaluateHandle((b) => {
+      const d = new DataTransfer();
+      d.items.add(new File([new Uint8Array(b)], 'dropped.wav', { type: 'audio/wav' }));
+      return d;
+    }, bytes);
+    const target = page.getByTestId('sampler-name-3');
+    await target.dispatchEvent('dragenter', { dataTransfer: dt });
+    await target.dispatchEvent('dragover', { dataTransfer: dt });
+    await expect(page.getByTestId('file-drop-overlay')).toBeHidden(); // the row is what shows
+    await target.dispatchEvent('drop', { dataTransfer: dt });
+
+    await expect(page.getByTestId('sampler-name-3')).toHaveText('dropped.wav');
+    expect(await slotLoaded(page, 3)).toBe(true);
+    expect(await slotLoaded(page, 0)).toBe(false);
+    await expect(page.getByTestId('file-drop-toast')).toHaveCount(0);
+  });
+
+  /**
    * sample-persistence.md — the clip itself (not just its name) is persisted in
    * IndexedDB, so a reload brings the audio back with no `.needs-reload` hint
    * and nothing to re-pick from disk.
