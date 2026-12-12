@@ -3,7 +3,7 @@
 ```yaml
 id: live-fx-window
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - performance
@@ -65,7 +65,8 @@ shared controller so both launchers toggle one instance (never two).
   Pad launcher button (`livefx-xypad`). The window is built lazily on first open
   and kept alive across closes, by `createLiveFxWindowController` — one per app
   ([floating-window](floating-window.md) REQ-one-controller-many-doors), so the
-  launcher and a [shortcut](shortcut-dock.md) toggle the same window.
+  launcher and a [shortcut](shortcut-dock.md) toggle the same window. Every door
+  onto it is listed once, in that requirement's doors table.
 
 - **REQ-one-shared-xy-pad-window** — **Single shared XY Pad window**:
   `createXyPadWindowController(bus, xy)` owns exactly one XY Pad
@@ -219,8 +220,3 @@ Scenario: A momentary ends even if its button left the page mid-hold (REQ-a-mome
 - E2E: `e2e/live-fx.spec.ts`; `e2e/xy-pad.spec.ts` + `e2e/song-fx.spec.ts` stay
   green (shared-controller refactor is behaviour-preserving) — `npm run e2e`.
 - Typecheck: `npm run typecheck`.
-
-## Open questions / future
-
-- A header entry point (always-visible button) could complement the Song-panel
-  launcher; deferred — the window persists across tabs once opened. (issue #160)

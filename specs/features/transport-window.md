@@ -3,7 +3,7 @@
 ```yaml
 id: transport-window
 status: implemented
-version: 10
+version: 11
 owner: core
 related:
   - transport
@@ -56,7 +56,8 @@ show the state ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 5).
   (`testId: transport-window`), built lazily on first open and kept alive across
   closes. The window is owned by `createTransportWindowController`, one per app
   ([floating-window](floating-window.md) REQ-one-controller-many-doors), so the
-  launcher and a [shortcut](shortcut-dock.md) toggle the same window. Contents in order: Play/Pause, ⏮ return-to-start, the `bar.step`
+  launcher and a [shortcut](shortcut-dock.md) toggle the same window (every door: that
+  requirement's doors table). Contents in order: Play/Pause, ⏮ return-to-start, the `bar.step`
   readout, Loop, Follow, the bar scrubber. It takes no `ParamBus` — **neither surface
   mints a second `transport.bpm` or `transport.swing` knob** (see *Background*);
   the header's are the only ones.
@@ -464,10 +465,3 @@ Scenario: The row carries a help badge on its launcher (REQ-the-transport-row-ca
   — `npm test`
 - E2E: `e2e/transport-window.spec.ts` — `npm run e2e`
 - Dev-bridge assertions: `window.__synth.engine.clock.step` / `.cue` (DEV only)
-
-## Open questions / future
-
-- A **header** entry point would make the window reachable without visiting the
-  Song tab first — the same open question [live-fx-window](live-fx-window.md)
-  records, and it should be answered for both at once rather than growing two
-  header buttons. (issue #160)

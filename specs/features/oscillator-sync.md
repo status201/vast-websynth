@@ -3,7 +3,7 @@
 ```yaml
 id: oscillator-sync
 status: implemented
-version: 10
+version: 11
 owner: core
 related:
   - oscillators                # osc1/osc2 this pairs up
@@ -92,6 +92,9 @@ windowed-sinc residual reaches the floor in band.
   pulse at width 0.61–0.76 came in 3–4.5 dB hot, into a driven filter. The gain
   ramps linearly across a block, since a width moves per block. Hard and soft
   keep gain 1, the level they have always had, so no saved sync patch changes.
+  Engaging them is therefore a step up, the same on Blink and Gecko: a saw OSC 1
+  rises by the saw's normalization (+1.45 dB), and the default patch by about
+  3 dB under hard and 2.2 dB under soft.
 - **REQ-sync-has-hard-and-soft-modes** — `osc2.sync` is discrete `off | hard |
   soft`. **hard** resets the slave to the start of its cycle at the master's wrap.
   **soft** resets it the same way and rounds every slave edge
@@ -425,15 +428,13 @@ Scenario: The SYNC knob is only on show while sync is engaged
   filter's ~3.4 %. The pair runs only for sounding voices with sync on.
 - **By ear** (ADR-010, `recipes/verify-audio-by-ear.md`): `npm run bench:audio` on
   Chromium **and** `--browser firefox` (the pair is driven by automation), A/B
-  against sync-off with the drums muted.
+  against sync-off with the drums muted. The engage step is level-checked per
+  engine with OSC 1 alone (`--set osc2.level=0`, the same saw in both modes) and
+  OSC 2 alone, three takes each, compared by the median of the held note's
+  steady RMS: the two engines agree within 0.1 dB in every mode.
 
 ## Open questions / future
 
-- **The engage step is level-matched on Blink, not Gecko.** Gecko's native
-  oscillators render quieter (sync-off RMS 0.0160 against 0.0248), while the pair is
-  the same on both. So on Firefox engaging is ~4 dB louder. A pair freed for a pulse
-  carrier has the same step. The gap is in the native path. Settle it by ear before
-  compensating either side. (issue #165)
 - Threshold ("weak") sync is the cheapest next mode: the same DSP behind a gate.
   Not built: no sound has asked for it yet.
 - FM on a synced basic wave is not through-zero yet ([cross-modulation](cross-modulation.md)).

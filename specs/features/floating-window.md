@@ -3,7 +3,7 @@
 ```yaml
 id: floating-window
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - architecture
@@ -12,6 +12,7 @@ related:
   - ../recipes/add-a-floating-window.md
   - resize-handle     # REQ-a-window-may-be-resizable's grip
   - shortcut-dock     # a door onto every shared window (REQ-one-controller-many-doors)
+  - widget-area       # shows a window's content in place; not a door
 source:
   - src/ui/components/floating-window.ts
   - src/ui/styles/floating-window.module.css
@@ -170,6 +171,27 @@ matrix) reuse it.
   - The four shared windows — TRANSPORT, LIVE FX, XY Pad, MOD — are built once
     per app, in `src/ui/shell/windows.ts`, and handed to every region that has a
     door onto one.
+
+  Every door onto a window, by testid. This is the one list: a window's own spec
+  links here rather than repeating it.
+
+  | Window | Doors |
+  | --- | --- |
+  | TRANSPORT | `transport-open` (Song panel) · `win:transport` (dock) |
+  | LIVE FX | `livefx-open` (Song panel) · `win:livefx` (dock) |
+  | XY Pad | `perf-xypad` (Song panel) · `livefx-xypad` (LIVE FX window) · `motion-xypad` (Motion panel) · `win:xypad` (dock) |
+  | MOD | `perf-mod` (Song panel) · `win:mod` (dock) |
+  | RECORD | `song-record` (Song panel) · Shift+R · `act:record` (dock) |
+
+  RECORD has no `WindowController`. Its one door owner is the Song panel's
+  launcher, and the others reach it through `UiBridge.toggleRecordWindow`
+  ([record-window](record-window.md)). The [shortcut dock](shortcut-dock.md) is on
+  screen on every tab, so it is the door that needs no visit to the Song tab. On a
+  phone the dock is hidden ([shortcut-dock](shortcut-dock.md)
+  REQ-the-dock-hides-on-a-phone), so there the Song panel's launchers are the way
+  in, and Shift+R for RECORD on a hardware keyboard. A
+  [widget](widget-area.md) is not a door: it shows a window's content in the scope
+  row and leaves the window shut.
 
 ## Technical design
 
