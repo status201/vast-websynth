@@ -507,6 +507,23 @@ describe('DrumMachine — meter (meter.md)', () => {
     expect(times[3]).toBeCloseTo(0.75 + 0.0625, 9);
   });
 
+  it('swings a half-rate lane early under negative swing (meter.md REQ-swing-is-computed-on-the-lanes-grid)', () => {
+    const { clock, patterns, dm, spies } = build();
+    dm.setEnabled(true);
+    dm.lane.setRate(rateOf('1/8'));
+    clock.swing = -0.5;
+    for (let c = 0; c < 4; c++) patterns.setDrumCell(0, c, { on: true, velocity: 1 });
+    for (let s = 0; s < 8; s++) clock.fireTick(1 + s * 0.125 + clock.swingOffset(s));
+    const times = spies[0]!.mock.calls.map((c) => c[0] as number);
+    // Off-beat eighths a quarter of an eighth early (0.5 × 0.5 × 0.25 = 0.0625 s);
+    // on-beats on the grid.
+    expect(times).toHaveLength(4);
+    expect(times[0]).toBeCloseTo(1, 9);
+    expect(times[1]).toBeCloseTo(1.25 - 0.0625, 9);
+    expect(times[2]).toBeCloseTo(1.5, 9);
+    expect(times[3]).toBeCloseTo(1.75 - 0.0625, 9);
+  });
+
   it('leaves the default rate byte-identical under swing (REQ-the-choke-group-restores-on-a-ramp, regression)', () => {
     const { clock, patterns, dm, spies } = build();
     dm.setEnabled(true);

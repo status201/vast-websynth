@@ -129,7 +129,12 @@ exported — see ADR-013.
 
 - **REQ-the-emitted-version-is-the-lowest-that-fits** — **The emitted canonical
   version is the LOWEST that can hold what was authored**, never a bare
-  `SONG_VERSION`. The ladder, top rung first: **11** when `params` names a LEVEL
+  `SONG_VERSION`. The ladder, top rung first: **12** when `transport.swing` is
+  negative or any motion (a track's `param`, an XY axis) drives it, so the value
+  is read on the bipolar range and is not rescaled on load (song-file.md
+  REQ-song-file-v12-makes-swing-bipolar). A file that would sit below 11 is moved
+  onto the channel strip first (`upgradeChannelStrips`), as its load would have
+  done, so the v12 stamp never changes what a `<lane>.master` means. Else **11** when `params` names a LEVEL
   key (`mixer.level`, `drum.level`, `sampler.level`); a file that names only a
   `<lane>.master` stays below and is upgraded on load, so one authored before the
   split keeps its meaning ([channel-strip](channel-strip.md)
@@ -468,6 +473,14 @@ Scenario: fromJSON is canonical-only (edge — REQ-the-expander-loads-with-the-f
   When Song.fromJSON receives it
   Then it returns null
 # pinned by: tests/state/song.test.ts
+
+Scenario: Bipolar swing stamps v12 (REQ-the-emitted-version-is-the-lowest-that-fits)
+  Given an author file with transport.swing -0.3, or a motion track on transport.swing
+  When it is expanded
+  Then the file is v12, and its motion values are not rescaled on load
+  But one with transport.swing 0.3 alone stays at v3
+  And a file naming only drum.master gets the same LEVEL and MASTER at -0.3 as at 0.3 (regression)
+# pinned by: tests/state/swing-motion.test.ts
 ```
 
 ## Tests & verification

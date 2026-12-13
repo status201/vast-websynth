@@ -45,7 +45,8 @@ import {
 } from './validate-utils';
 
 import { AUTHOR_FORMAT, AUTHOR_VERSION } from './song-author-format';
-import { LEVEL_KEYS } from './channel-strip';
+import { LEVEL_KEYS, upgradeChannelStrips } from './channel-strip';
+import { BIPOLAR_SWING_VERSION, drivesSwing } from './swing-motion';
 // The routing test lives on the boot path; this module is the lazy expander
 // (song-authoring-dialect.md REQ-the-expander-loads-with-the-first-author-file).
 export { AUTHOR_FORMAT, AUTHOR_VERSION, isAuthorSong } from './song-author-format';
@@ -983,6 +984,15 @@ export function expandAuthorSong(value: unknown): SongValidation {
   // all-zero array would push every song to v7 for no behaviour (REQ-motion-baselines-are-unchanged).
   if (seqTranspose.some((t) => t !== 0)) file.seqTranspose = seqTranspose;
 
+  // v12, the top rung: an author reads swing on the bipolar range, so a negative
+  // swing or any swing motion is stamped where it is not rescaled on load
+  // (song-authoring-dialect.md REQ-the-emitted-version-is-the-lowest-that-fits). A file
+  // still below v11 is moved onto the channel strip first, as its load would have
+  // done, so the swing stamp never skips that upgrade.
+  const out = (params['transport.swing'] ?? 0) < 0 || drivesSwing(file)
+    ? { ...upgradeChannelStrips(file), version: BIPOLAR_SWING_VERSION as SongFile['version'] }
+    : file;
+
   // Final gate: the expansion must yield a file the canonical validator accepts.
-  return validateSongFile(file);
+  return validateSongFile(out);
 }

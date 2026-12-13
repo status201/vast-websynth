@@ -62,7 +62,10 @@ reuses it. `lamejs` is large and pre-minified, so it is a lazy chunk
   reads. A manual take is unbounded and does not take the guard.
 - **REQ-the-capture-keeps-a-tail** — After the final step the transport stops and
   the capture runs on for `TAIL_MS` (350 ms), or **one whole bar** with
-  `opts.tailBar`, so a reverb tail decays. The tail bar is silence from the
+  `opts.tailBar`, so a reverb tail decays. Under a negative swing the clock hands
+  steps out early by its `swingReach()`, so the tail (and a bank render's,
+  [render-to-sampler](render-to-sampler.md)) waits that much longer
+  ([transport](transport.md) REQ-negative-swing-widens-the-look-ahead). The tail bar is silence from the
   stopped transport, not an extra arrangement bar (bar N+1 would replay slot 0).
   `Engine`'s capture-aware `clock.onStop` skips `sampler.stopAll()` so one-shots
   ring on. **The API defaults `tailBar` to `false`; the UI checkbox defaults to

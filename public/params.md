@@ -265,7 +265,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "master.expression": number  // range 0..1, default 1
 - "keyboard.transpose": number  // range -2..2, default 0, step 1
 - "transport.bpm": number  // range 40..240, default 120, step 1
-- "transport.swing": number  // range 0..1, default 0
+- "transport.swing": number  // range -1..1, default 0
 - "transport.beats": number  // range 2..12, default 4, step 1
 - "transport.beatUnit": number  // range 0..1, default 0, step 1, values 0=1/4 1=1/8
 - "scale.root": number  // range 0..11, default 0, step 1, values 0=C 1=C# 2=D 3=D# 4=E 5=F 6=F# 7=G 8=G# 9=A 10=A# 11=B

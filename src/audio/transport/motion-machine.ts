@@ -289,7 +289,7 @@ export class MotionMachine {
   /**
    * The cell being heard at `nowS` (REQ-the-governing-cell-is-the-latest-heard):
    * the newest latched cell whose onset is at or before now. Cells arrive in
-   * time order — swing delays an odd cell by less than a cell — so the scan
+   * time order — swing moves an odd cell by at most half a cell, either way — so the scan
    * back from the newest stops at the first one heard. Before anything has been
    * heard (just after a start) it is the oldest queued cell, evaluated from a
    * position still before its onset. So it is when a jump has cut off the last

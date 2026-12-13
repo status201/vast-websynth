@@ -16,7 +16,7 @@
  */
 
 /** The version `Song.capture()` writes. Bumping the format starts here. */
-export const SONG_VERSION = 11;
+export const SONG_VERSION = 12;
 
 /**
  * Every version this build loads, oldest first. Versioning is additive — each

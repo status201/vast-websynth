@@ -16,6 +16,7 @@ import { compactSongForExport } from './serialize';
 import { SlotStore } from './slot-store';
 import { SONG_VERSION } from './song-version';
 import { upgradeChannelStrips } from './channel-strip';
+import { upgradeSwingMotion } from './swing-motion';
 import { cleanName } from './names';
 import { demoMetaOf, type DemoMeta } from './demo-meta';
 import { triggerDownload, safeFilename } from '../utils/download';
@@ -70,7 +71,7 @@ export interface SongFile {
   format: 'websynth-song';
   /** Hand-maintained alongside `SONG_VERSION` — TS cannot derive `1|…|N` from a
    *  number without recursive-type machinery this codebase doesn't use. */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
   name: string;
   params: Record<string, number>;
   /** v1-v5: one track per bank. Since v6 this is still **track 1** only —
@@ -170,6 +171,16 @@ function parseJsonText(text: string): { ok: true; value: unknown } | { ok: false
 }
 
 /**
+ * Every value-transforming rung, in version order: v11's channel strips
+ * (channel-strip.md REQ-the-upgrade-runs-at-every-door), then v12's swing motion
+ * (transport.md REQ-older-swing-motion-keeps-its-swing). Each returns a file it
+ * has nothing to move as it was, so a current file passes through untouched.
+ */
+function upgradeSong(file: SongFile): SongFile {
+  return upgradeSwingMotion(upgradeChannelStrips(file));
+}
+
+/**
  * The expand/validate pass is inside a `try` (untrusted-input.md REQ-bounds-in-the-validator-sizes-in-the-codec):
  * both walk payload-shaped structures, so a pathological one can still raise
  * a RangeError (stack) or similar. A refused song must look like a failed
@@ -184,9 +195,9 @@ function validateUntrusted(value: unknown, validate: (v: unknown) => SongValidat
     const res = validate(value);
     if (!res.ok) return res;
     res.file.name = cleanName(res.file.name);
-    // An older song's lane volumes mean "before the effects"; move them there
-    // (channel-strip.md REQ-the-upgrade-runs-at-every-door).
-    return { ...res, file: upgradeChannelStrips(res.file) };
+    // An older song's lane volumes mean "before the effects", and its swing motion
+    // was stored on the unipolar range; rewrite both (upgradeSong).
+    return { ...res, file: upgradeSong(res.file) };
   } catch (e) {
     return { ok: false, errors: ['This file could not be read: ' + (e as Error).message] };
   }
@@ -237,9 +248,11 @@ export const Song = {
   ): void {
     bus.resetDefaults();      // authoritative: clear stale params before applying
     // Again here, for the built-in demos that never pass the validator; a file
-    // that did is already v11 and comes back untouched (channel-strip.md
-    // REQ-the-upgrade-runs-at-every-door).
-    bus.restore(upgradeChannelStrips(file).params);
+    // that did is already upgraded and comes back untouched (channel-strip.md
+    // REQ-the-upgrade-runs-at-every-door). The whole file, not only its params:
+    // the swing upgrade rewrites motion.
+    file = upgradeSong(file);
+    bus.restore(file.params);
     // A slot's decoded buffer belongs to the NAME beside it, so evict the audio
     // of every slot this file renames (song-mode.md REQ-stale-sampler-audio-is-evicted) — otherwise the
     // previous song's sample keeps playing under the new song's label, with no

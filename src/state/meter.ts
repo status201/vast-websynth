@@ -68,6 +68,13 @@ export const LANE_RATES: readonly LaneRate[] = [
 
 export const LANE_RATE_LABELS: readonly string[] = LANE_RATES.map((r) => r.label);
 
+/**
+ * The slowest rate's ticks per cell (4, the 1/4). A lane swings its own cells, so
+ * a negative swing can pull one early by half of this many 16ths; the clock's
+ * look-ahead widens by that much (transport.md REQ-negative-swing-widens-the-look-ahead).
+ */
+export const MAX_TICKS_PER_CELL = Math.max(...LANE_RATES.map((r) => r.num / r.den));
+
 /** `'1/16'` — one cell per tick, i.e. exactly the pre-meter behaviour. */
 export const DEFAULT_LANE_RATE = LANE_RATES.findIndex((r) => r.label === '1/16');
 

@@ -472,12 +472,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
   'transport.swing': {
     title: 'Swing',
     body:
-      '<p><strong>Swing</strong> lays the off-beat 16th-notes back a little, turning a stiff, ' +
-      'straight pattern into a shuffling, human groove. At 0% the grid is dead straight; turn it ' +
-      'up for more shuffle.</p>' +
+      '<p><strong>Swing</strong> moves the off-beat 16th-notes, turning a stiff, straight pattern ' +
+      'into a human groove. At 0% the grid is dead straight. Turn it right to lay the off-beats ' +
+      'back for a shuffle; turn it left to push them early, for a rushing, on-top feel.</p>' +
       '<p>It lives on the clock, so it shapes <em>everything</em> at once — the sequencer, drums, ' +
       'sampler and arpeggiator all stay locked together. A part running slower than 16ths ' +
-      'swings on its own grid: at 1/8 it lays back its off-beat eighths.</p>',
+      'swings on its own grid: at 1/8 it moves its off-beat eighths.</p>',
   },
   meter: {
     title: 'Meter (time signature)',

@@ -2,7 +2,8 @@ import type { TickSubscriber, TickListener } from './tick-source';
 import { type TickTimer, defaultTickTimer } from './tick-timer';
 import { MAX_STEP } from '../../state/limits';
 import { MAX_EARLY_S } from './step-hits';
-import { clamp01 } from '../../utils/math';
+import { clamp } from '../../utils/math';
+import { MAX_TICKS_PER_CELL } from '../../state/meter';
 
 /**
  * Look-ahead transport clock. Subscribers receive a callback with the
@@ -71,7 +72,11 @@ export interface ClockOptions {
 
 export class Clock implements TickSubscriber {
   private _bpm = 120;
+  /** The swing setting, -1..1. */
   private swing = 0;
+  /** The swing the tick being handed out carries: the setting, eased in where a live
+   *  move into negative swing outran the lead (REQ-negative-swing-widens-the-look-ahead). */
+  private tickSwing = 0;
   private _playing = false;
   private nextStepTime = 0;
   private _step = 0;
@@ -142,15 +147,16 @@ export class Clock implements TickSubscriber {
     this._bpm = Math.max(20, Math.min(400, b));
   }
 
-  /** Shuffle amount, 0 (straight) .. 1. Delays the off-beat 16ths. */
+  /** Shuffle amount, -1 (early) .. 0 (straight) .. 1 (late). Moves the off-beat
+   *  16ths only (transport.md REQ-swing-is-bipolar). */
   setSwing(s: number): void {
     if (!Number.isFinite(s)) return;
-    this.swing = clamp01(s);
+    this.swing = this.tickSwing = clamp(s, -1, 1);
   }
 
   /**
-   * The delay this tick carries, in seconds — 0 on an even step, up to half a
-   * 16th on an odd one (transport.md REQ-swing-offset-is-public).
+   * The offset this tick carries, in seconds — 0 on an even step, up to half a
+   * 16th either way on an odd one, negative being early (transport.md REQ-swing-offset-is-public).
    *
    * Public because a lane running coarser than a 16th needs to *undo* it: at
    * 2 ticks per cell a lane only ever fires on even steps, which are never
@@ -159,7 +165,24 @@ export class Clock implements TickSubscriber {
    * The drain loop calls the same method, so swing has one definition, not two.
    */
   swingOffset(step: number): number {
-    return (step & 1) === 1 ? this.swing * 0.5 * this.sixteenthDuration() : 0;
+    return (step & 1) === 1 ? this.tickSwing * 0.5 * this.sixteenthDuration() : 0;
+  }
+
+  /**
+   * How far before its grid time a tick may have to be handed out, in seconds: the
+   * earliest cell any lane can derive from it under a negative swing, half a cell
+   * of the slowest rate (transport.md REQ-negative-swing-widens-the-look-ahead).
+   * Exactly 0 at zero or positive swing, so the drain and the leads are untouched there.
+   * Public because a capture that ends on a step limit waits this much longer for the
+   * steps already handed out to sound (audio-export.md REQ-the-capture-keeps-a-tail).
+   */
+  swingReach(): number {
+    return Math.max(0, -this.swing) * this.swingCell();
+  }
+
+  /** Half the slowest lane's cell, in seconds: the reach of a swing of -1. */
+  private swingCell(): number {
+    return 0.5 * this.sixteenthDuration() * MAX_TICKS_PER_CELL;
   }
 
   /**
@@ -203,7 +226,7 @@ export class Clock implements TickSubscriber {
     const now = this.ctx.currentTime;
     this.nextStepTime = firstStepAt !== undefined && Number.isFinite(firstStepAt)
       ? Math.max(now, firstStepAt)
-      : now + START_LEAD_S;
+      : now + START_LEAD_S + this.swingReach();
     this._step = Clock.clampStep(fromStep);
     // Isolated, and the two lines below run either way (REQ-a-subscriber-may-not-wedge-the-transport).
     // A throw used to escape here with `_playing` already true — so the timer
@@ -360,11 +383,13 @@ export class Clock implements TickSubscriber {
     // See transport.md REQ-the-transport-catch-up-is-bounded / audio-lifecycle.md.
     if (this.nextStepTime < this.ctx.currentTime - DROPOUT_S) {
       this._dropouts++;
-      this.nextStepTime = this.ctx.currentTime + DROPOUT_LEAD_S;
+      this.nextStepTime = this.ctx.currentTime + DROPOUT_LEAD_S + this.swingReach();
       return;
     }
     let emitted = 0;
-    while (this._playing && this.nextStepTime < this.ctx.currentTime + this.scheduleAheadS) {
+    // A negative swing pulls cells ahead of their tick's grid time, so the step is
+    // handed out that much sooner (REQ-negative-swing-widens-the-look-ahead); 0 otherwise.
+    while (this._playing && this.nextStepTime - this.swingReach() < this.ctx.currentTime + this.scheduleAheadS) {
       // The condition above re-reads currentTime, which advances while we work —
       // slow enough listeners would keep this loop running. End the wakeup; the
       // next one re-evaluates the backlog (and drops it, above, if it grew).
@@ -382,9 +407,15 @@ export class Clock implements TickSubscriber {
         this.stepLimit.remaining--;
       }
       const sixteenth = 60 / this._bpm / 4;
-      // Lay the off-beat 16ths back. Offset only the emitted time, never the
-      // accumulated grid — so swing can't drift, and (max 0.5 * sixteenth) an
-      // off-beat never crosses the next on-beat.
+      // Move the off-beat 16ths, later or earlier. Offset only the emitted time,
+      // never the accumulated grid — so swing can't drift, and (max 0.5 * sixteenth
+      // either way) an off-beat never crosses the on-beat beside it.
+      // The swing this tick may carry: the setting, unless it is so far negative that
+      // the earliest cell a lane derives from the tick would already be due. A live
+      // move into negative swing finds the next ticks with only the old lead; they
+      // take what fits and the rest arrives as the drain widens. `min(0, …)` leaves
+      // zero and positive swing exactly as set (REQ-negative-swing-widens-the-look-ahead).
+      this.tickSwing = Math.max(this.swing, Math.min(0, (this.ctx.currentTime - this.nextStepTime) / this.swingCell()));
       const off = this.swingOffset(this._step);
       // Each listener is isolated, and the two lines below run either way
       // (transport.md REQ-a-subscriber-may-not-wedge-the-transport). A throw used to escape this loop *before* them,

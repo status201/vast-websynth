@@ -513,6 +513,7 @@ specs/
     adr-032-the-spec-budget-measures-normative-text.md  ·  the size budget counts rules, not scenarios; over budget is a split, never a squeeze
     adr-033-a-lane-fader-sits-after-its-effects.md  ·  LEVEL in, MASTER out; the first value-transforming upgrade, allowed because it is exact
     adr-034-output-is-calibrated-to-streaming-loudness.md  ·  +9 dB before the limiter puts the median demo at -16.5 LUFS; an ADR-006 exception on purpose
+    adr-035-swing-is-bipolar.md  ·  swing runs -1..1 and reads signed; v12 rescales older swing motion, exactly
 ```
 
 > Coverage note: the feature set above documents the current system. New features

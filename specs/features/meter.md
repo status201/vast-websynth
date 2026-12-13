@@ -174,15 +174,17 @@ trade ADR-019 accepts to leave the pattern shape, the schemas and every demo alo
   tick; a rate of ⅔ schedules that tick's sub-hits at absolute `when` offsets, as
   [arpeggiator](arpeggiator.md) REQ-a-sub-16th-rate-schedules-its-own-hits does. The
   clock is untouched and a triplet lane is sample-accurate.
-- **REQ-swing-is-computed-on-the-lanes-grid** — The clock delays odd *ticks*
-  ([transport](transport.md) REQ-bpm-and-swing-are-live-settable), so a lane at 2
-  ticks/cell would play straight under swung hats. A lane whose rate is not 1 subtracts
+- **REQ-swing-is-computed-on-the-lanes-grid** — The clock moves odd *ticks*, later
+  or (negative swing) earlier ([transport](transport.md) REQ-swing-is-bipolar), so a
+  lane at 2 ticks/cell would play straight under swung hats. A lane whose rate is not 1 subtracts
   the clock's offset for its tick and adds the one its own alternating cells imply; at
   the default rate this is nil. Every hit also reports its **span**, the seconds to
   the next cell's onset on the same swung grid. The trigger machines ignore it (gate and
   ratchet are fractions of the cell); the motion sequencer interpolates across it
   ([motion-sequencer](motion-sequencer.md)
-  REQ-the-motion-playhead-follows-the-swung-grid).
+  REQ-the-motion-playhead-follows-the-swung-grid). A negative swing can pull a slow
+  lane's cell up to half a cell early, which the clock's look-ahead covers
+  ([transport](transport.md) REQ-negative-swing-widens-the-look-ahead).
 - **REQ-stutter-composes-with-length-and-rate** — `Performance.mapStep` folds the
   *absolute* step and only the modulo after it is lane-aware, so a stutter over a
   12-cell lane repeats 12-cell material ([performance](performance.md)). Motion reads
@@ -360,6 +362,12 @@ Scenario: A slower lane still swings (REQ-swing-is-computed-on-the-lanes-grid, r
   When the transport plays a bar
   Then the lane's off-beat cells are delayed on the lane's own grid
   And at the default rate the scheduled times are bit-identical to pre-meter
+# pinned by: tests/audio/transport/drum-machine.test.ts
+
+Scenario: A slower lane swings early too (REQ-swing-is-computed-on-the-lanes-grid)
+  Given transport.swing -0.5 and drum.rate 1/8
+  When the transport plays a bar
+  Then the lane's off-beat eighths sound a quarter of an eighth early, and its on-beats on the grid
 # pinned by: tests/audio/transport/drum-machine.test.ts
 
 Scenario: A pre-meter song loads as 4/4 (REQ-meter-needs-no-song-file-bump, back-compat)
