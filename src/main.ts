@@ -19,7 +19,7 @@ import { PatternUndo } from './state/pattern-undo';
 import { Song, loadSongValidator } from './state/song';
 import { XyPadStore } from './state/xy-pad';
 import { UiBridge } from './ui/ui-bridge';
-import { parseSongLink, decodeSongPayload, readCappedBody } from './state/song-link';
+import { parseSongLink } from './state/song-link-hash';
 import { parsePresetLink } from './state/preset-link-hash';
 import { MAX_SONG_JSON_BYTES } from './state/limits';
 import { Modal } from './ui/components/modal';
@@ -297,7 +297,9 @@ async function boot() {
       let name = 'shared-song.json';
       if (l.kind === 'data') {
         // Self-contained: no network, no third party. The payload is size-capped
-        // in decodeSongPayload.
+        // in decodeSongPayload, whose codec loads only for a link
+        // (song-share-link.md REQ-the-decoder-loads-only-for-a-song-link).
+        const { decodeSongPayload } = await import('./state/song-link');
         bytes = new TextEncoder().encode(await decodeSongPayload(l.payload));
       } else {
         const fetched = await fetchSharedSong(l.url);
@@ -637,6 +639,7 @@ async function fetchSharedSong(url: string): Promise<Uint8Array | null> {
   // Read under the cap as it streams — `Content-Length` is advisory, so the
   // read is cancelled mid-flight past the cap. A zip inside is capped again by
   // the zip reader.
+  const { readCappedBody } = await import('./state/song-link');
   const bytes = await readCappedBody(resp, MAX_SONG_JSON_BYTES);
   if (!bytes) throw new Error(`That song is larger than the ${MAX_SONG_JSON_BYTES} byte limit.`);
   return bytes;
