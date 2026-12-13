@@ -37,9 +37,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Dirt has a LEVEL.** A fourth knob after MIX sets how loud Dirt comes out,
   like a drive pedal's level. Dirt evens out its own output, so this is the way
   to tame a dirty sound that is too loud without cleaning it up.
+- **Clear the offline copy.** While the device holds a saved offline copy, the
+  Debug section in Help & About offers **Clear** on its Offline copy row. It
+  deletes the saved files without a factory reset, and the app keeps working
+  online. Play offline saves it again.
 
 ### Changed
 
+- **Play a demo picks a showcase.** The demo the empty-Play hint starts at
+  random is never one of the Illusion experiments any more. They are still in
+  the Song panel's demo shelf.
 - **The app downloads less before it starts.** The startup bundle is about 30 kB
   smaller (8 kB less stylesheet), and nothing you can do has gone away. The code
   for importing and exporting songs, checking a saved session, opening a song

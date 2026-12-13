@@ -19,6 +19,7 @@ import { storageUsage } from '../../state/slot-store';
 import { SAMPLER_SLOT_COUNT } from '../../state/patterns';
 import { clipStats, midiStats, scopeStats, wakeState } from '../../state/debug-sources';
 import { errorLog } from '../../state/error-log';
+import { takeOfflineRedownload } from '../../state/offline-redownload';
 import { getOfflineCopy, type OfflineState } from '../../utils/offline-copy';
 import { formatBytes, plural } from '../../utils/format';
 import type { StudioApi } from '../studio-api';
@@ -232,8 +233,26 @@ export function buildDebugSection(engine: StudioApi): {
   // Whether this device holds a full offline copy (play-offline.md) — the
   // answer to "why did that part not open offline?". Read from the page's one
   // state machine, which About's own Play offline section keeps current.
-  const offlineVal = addRow('Offline copy');
+  // Clear deletes the copy without a reset's re-download (play-offline.md
+  // REQ-the-copy-can-be-cleared); shown only while there is a whole copy to clear.
+  const offlineVal = addRow('Offline copy', {
+    label: 'Clear',
+    testId: 'debug-offline-clear',
+    danger: true,
+    confirm: {
+      title: 'Clear the offline copy',
+      message: 'Delete every file saved on this device for offline play. The app keeps working online; Play offline saves it again.',
+      confirmLabel: 'Clear copy',
+    },
+    onClick: () => {
+      // The pending re-download is the one offline setting stored — drop it
+      // first, or a reset's intent would bring the copy straight back.
+      takeOfflineRedownload();
+      void getOfflineCopy().clear();
+    },
+  });
   offlineVal.dataset.testid = 'debug-offline';
+  const offlineBtn = offlineVal.nextElementSibling as HTMLButtonElement;
   const midiVal = addRow('MIDI ports');
   midiVal.dataset.testid = 'debug-midi';
   const wakeVal = addRow('Wake lock');
@@ -420,7 +439,9 @@ export function buildDebugSection(engine: StudioApi): {
       + (bg.supported ? `underrun ${pct(bg.underrunRatio)} (worst ${pct(bg.worstUnderrunRatio)})` : 'underrun n/a')
       + ` · clock ${pct(bg.driftRatio)} · ${bg.suspensions} suspends`;
     const media = engine.mediaSession;
-    offlineVal.textContent = formatOfflineState(getOfflineCopy().state);
+    const offline = getOfflineCopy().state;
+    offlineVal.textContent = formatOfflineState(offline);
+    offlineBtn.hidden = offline.kind !== 'complete';
     const log = errorLog();
     const last = log.entries[log.entries.length - 1];
     errorsVal.textContent = last
