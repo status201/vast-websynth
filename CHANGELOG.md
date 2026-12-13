@@ -87,6 +87,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   px wide (a 1366 px laptop, an iPad Pro 13" in landscape) and 42 px up to 1459
   px.
 
+### Fixed
+
+- **A song switched while playing no longer loses its first bar of samples.** A
+  demo or project with sampler audio, or a saved song with stored samples, used
+  to start before its samples were ready, so a sample due on the first beat
+  could stay silent for the whole bar. The new song now starts once its samples
+  are in, and the old one plays on until then.
+- **Long samples no longer run on into the next song.** When you switch songs,
+  any sample still playing from the old one fades out over one bar. Reverb and
+  delay tails still ring on into the new song.
+
 ## [2.25.0] - 2026-12-10
 
 ### Added
