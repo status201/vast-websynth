@@ -1,6 +1,6 @@
 import { createButton, setButtonIcon } from './button';
 import { HEADER_ICONS } from './header-icons';
-import tourStyles from '../styles/tour.module.css';
+import toggleStyles from '../styles/header-toggle.module.css';
 
 /**
  * Header fullscreen toggle (specs/features/pwa-install.md REQ-manifest-and-button-drive-fullscreen).
@@ -48,7 +48,7 @@ export function createFullscreenButton(doc: Document = document): HTMLButtonElem
     btn.classList.toggle('on', on);
     // Light the button orange while fullscreen is engaged — the same active
     // treatment the ⓘ info-badges button gets while the badges are showing.
-    btn.classList.toggle(tourStyles.toggleActive!, on);
+    btn.classList.toggle(toggleStyles.toggleActive!, on);
     btn.setAttribute('aria-pressed', String(on));
     setButtonIcon(btn, on ? HEADER_ICONS.compress : HEADER_ICONS.expand);
   };

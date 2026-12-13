@@ -181,7 +181,7 @@ addition to the shared `headerGroup` class.
   solid dots).
   A glyph may also carry **per-part hook classes** that some *state* stylesheet
   recolours — the ⓘ's `.disc` / `.stem` / `.dot`, inverted from
-  `tour.module.css` while the info badges show
+  `header-toggle.module.css` while the info badges show
   ([info-badges](info-badges.md) REQ-the-glyph-inverts-while-badges-show). They stay inert here: `header-icons.ts`
   still declares no colour, and a glyph with no state stylesheet behind it
   renders exactly as before. Hooks belong to one glyph, so a class shared with

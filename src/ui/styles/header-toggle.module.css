@@ -1,0 +1,59 @@
+/* The header's ⓘ and Fullscreen buttons while what they switch is on — apart from
+   tour.module.css, which loads with the tour, so the header does not carry the
+   tour's sheet at boot (runtime-performance.md
+   REQ-a-deferred-surface-keeps-its-edges). Same layer the rules always sat in. */
+
+@layer components {
+  /* Active (orange) state for the header's ⓘ button while the info badges are
+     showing, and for the header's Fullscreen button while fullscreen is engaged.
+     This layer outranks switch.module's, so the colours win over `.root` and over
+     the Fullscreen button's global `on` alike, and the inline SVG inherits the
+     accent via `currentColor` (css-cascade-layers.md).
+
+     The glow, though, yields to the switch's pressed shadow (`.root:active`) —
+     except on a button that is also `on`, which kept its glow when pressed back
+     when this was settled by specificity, and still does.
+
+     The bed stays the idle well: Fullscreen also carries the global `on`, and a
+     theme that lights an on switch's cap (`--switch-on-bed`) would otherwise fill
+     it, leaving the accent glyph on an accent-ish cap (ui-themes.md
+     REQ-an-on-switch-reads-as-on). Outline and glyph alone say "active", in every
+     theme. */
+  button.toggleActive {
+    background: var(--well);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  button.toggleActive:not(:active),
+  button.toggleActive:global(.on) {
+    box-shadow: 0 0 8px var(--accent-glow), inset 0 1px 0 color-mix(in srgb, var(--accent-secondary) 6%, transparent);
+  }
+
+  /* While the badges show, the ⓘ glyph *becomes* a badge: the `--lit-accent` disc
+     and `--lit-accent-ink` of `.badge` below, so the control that hides them wears one
+     (info-badges.md REQ-the-glyph-inverts-while-badges-show). The border/glow above is generic — Fullscreen has it
+     too — which is why colour, not chrome, is what makes this button legible as
+     the badges' own switch. Only the ⓘ glyph carries these part hooks
+     (`header-icons.ts`), so Fullscreen shares `.toggleActive` without inheriting
+     any of it.
+
+     Specificity: each selector below is 0-3-2, over switch.module's
+     `.root :global(svg.hdr-icon)` (0-2-1) and `… .fill` (0-3-1). */
+  button.toggleActive :global(svg.hdr-icon .disc) {
+    /* The badge's own fill, not currentColor: a theme whose --accent is deep enough
+       to be type lights its badges brighter (ui-themes.md --lit-accent). */
+    fill: var(--lit-accent);
+  }
+
+  button.toggleActive :global(svg.hdr-icon .stem) {
+    stroke: var(--lit-accent-ink);
+    /* Optical, not a second shape: dark-on-orange reads thinner than the idle
+       light-on-dark, so the stem needs a hair more weight to hold the same look. */
+    stroke-width: 1.4;
+  }
+
+  button.toggleActive :global(svg.hdr-icon .dot) {
+    fill: var(--lit-accent-ink);
+  }
+}

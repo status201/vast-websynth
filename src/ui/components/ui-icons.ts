@@ -27,7 +27,7 @@ export const icon = (inner: string): string =>
 /**
  * The ⓘ mark's shapes, shared with `header-icons.ts` so the button in the
  * header and the one help copy points at are the same drawing (REQ-heading-icons-share-one-x). The part
- * classes are hooks `tour.module.css` recolours on the *header* copy only —
+ * classes are hooks `header-toggle.module.css` recolours on the *header* copy only —
  * they are inert here, as they are there until the badges show.
  */
 export const INFO_SHAPE =

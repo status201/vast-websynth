@@ -29,7 +29,8 @@ source:
   - src/ui/onboarding/help-widgets.ts
   - src/ui/onboarding/index.ts            # the synchronous facade (contract below)
   - src/ui/onboarding/onboarding-impl.ts  # the lazily-imported body it fronts
-  - src/ui/styles/tour.module.css       # .toggleActive + the badge/glyph colours
+  - src/ui/styles/tour.module.css       # the tour overlay and the badge colours
+  - src/ui/styles/header-toggle.module.css  # .toggleActive + the ⓘ glyph's inverted colours, at boot
   - src/ui/components/about-button.ts   # the tour-replay route (REQ-about-is-the-single-door-for-help)
   - src/main.ts                         # REQ-the-help-door-never-fails-silently — the idle warm that prevents it
 ```

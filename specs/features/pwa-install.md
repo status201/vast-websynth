@@ -68,7 +68,7 @@ vite-plugin-pwa/workbox), per ADR-003's precedent.
   launches with no status bar; `display: standalone` remains the fallback). The
   header carries a fullscreen toggle button driving the Fullscreen API. While
   fullscreen is engaged the button carries `on`, `aria-pressed="true"`, the
-  compress glyph and the orange active glow (`tour.module.css` `toggleActive` —
+  compress glyph and the orange active glow (`header-toggle.module.css` `toggleActive` —
   the same treatment the ⓘ info-badges button gets while the badges are showing).
   The button is **absent** (not disabled) when `document.fullscreenEnabled` is
   falsy (iPhone Safari).
