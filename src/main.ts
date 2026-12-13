@@ -458,6 +458,8 @@ async function boot() {
       () => loadSongValidator(),
       // Song import/export and the project codec (project-export.md REQ-file-io-loads-on-first-use).
       () => import('./ui/panels/song-io-impl'),
+      // A dropped song or preset file's reader (paste-import.md REQ-the-drop-reader-loads-on-drop).
+      () => import('./ui/file-drop-reader'),
       () => import('./state/song-author'),
       () => import('./utils/zip'),
       () => import('./ui/components/paste-import'),

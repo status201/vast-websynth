@@ -3,7 +3,7 @@
 ```yaml
 id: paste-import
 status: implemented
-version: 5
+version: 6
 owner: ui
 related:
   - song-mode
@@ -20,6 +20,8 @@ source:
   - src/ui/components/ai-prompt-modal.ts     # embeds the fragment as step 3
   - src/ui/components/preset-manager-modal.ts # initialImport → straight to review
   - src/ui/ui-bridge.ts                      # openPresetImport late-bound seam
+  - src/ui/file-drop.ts                      # the window drop: listeners, overlay, size check
+  - src/ui/file-drop-reader.ts               # the dropped text's classify + route (REQ-the-drop-reader-loads-on-drop)
 ```
 
 A **paste** door for song and preset JSON: the same import pipelines the file
@@ -163,8 +165,19 @@ formats arrive through one textarea, so it simply routes.
   REQ-boot-cost-matches-the-request). The Song row's Paste button `import()`s
   `paste-import.ts` through `loadSurface`, and the AI Prompt modal reaches the
   fragment through its own lazy body, so neither door costs boot. The file drop
-  (REQ-a-dropped-file-takes-the-paste-routes) never needed the fragment and stays
-  eager. The chunk is warmed on idle — pasting a song is an offline task.
+  (REQ-a-dropped-file-takes-the-paste-routes) never needed the fragment. The
+  chunk is warmed on idle — pasting a song is an offline task.
+
+- **REQ-the-drop-reader-loads-on-drop** (v6) — **The drop's reader loads on
+  the drop.** The listeners, the overlay and the kind and size checks stay at boot
+  (`installFileDrop`, `attachFileDropTarget`): a drag must light up and a refused
+  file must be refused without a fetch. Only a dropped **JSON/text** file needs
+  `classifyPayload` and the preset reader, so `importDroppedFile` reaches them
+  through `file-drop-reader.ts` behind `loadSurface`, whose Retry re-runs the whole
+  drop. That keeps `paste-payload.ts`, `preset-file.ts` and `preset-validate.ts`
+  off the boot path ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request); `preset.ts` reads its one helper from
+  `preset-compare.ts` for the same reason. Warmed on idle.
 
 ## Technical design
 

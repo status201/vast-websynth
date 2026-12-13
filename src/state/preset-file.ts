@@ -6,6 +6,7 @@ import type { PresetFile, PresetBankFile, PresetParse } from './preset-validate'
 import { safeFilename } from '../utils/download';
 import { cleanName } from './names';
 import { MAX_NAME_CHARS } from './limits';
+import { sameSnapshot } from './preset-compare';
 
 /**
  * Preset / bank **files** — presets.md REQ-two-preset-file-shapes through
@@ -27,6 +28,7 @@ import { MAX_NAME_CHARS } from './limits';
  */
 
 export { PRESET_FORMAT, BANK_FORMAT, validatePresetPayload } from './preset-validate';
+export { sameSnapshot } from './preset-compare';
 export type {
   PresetFile, PresetBankFile, PresetParse, PresetValidateOptions,
 } from './preset-validate';
@@ -50,15 +52,6 @@ export interface ImportPlan {
   counts: { new: number; identical: number; conflict: number; writes: number };
 }
 
-/** Rounded-value equality — the same 4-sig-fig boundary `save()` writes at, so
- *  a stored preset and its re-imported file compare equal (REQ-modified-is-computed-not-tracked). */
-export function sameSnapshot(a: Snapshot, b: Snapshot): boolean {
-  const ra = roundParams(a);
-  const rb = roundParams(b);
-  const ka = Object.keys(ra);
-  if (ka.length !== Object.keys(rb).length) return false;
-  return ka.every((k) => ra[k] === rb[k]);
-}
 
 export function buildPresetFile(name: string, snap: Snapshot): PresetFile {
   return { format: PRESET_FORMAT, version: PRESET_VERSION, name, params: roundParams(snap) };
