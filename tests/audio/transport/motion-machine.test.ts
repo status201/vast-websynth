@@ -279,6 +279,31 @@ describe('MotionMachine', () => {
     });
   });
 
+  // #213: a demo clicked mid-play was reported to miss its first bar of motion.
+  // What a load does to the transport, through the real Song.apply and Arrangement:
+  // apply mid-bar, then the seek to the top (song-mode.md REQ-a-load-lands-on-bar-one).
+  it("a song applied mid-play plays its motion from bar 1's first cell (regression #213)", () => {
+    const incoming = build();
+    incoming.bus.set('motion.on', 1);
+    anchor(incoming.patterns, 0, 1, 1);
+    incoming.arrangement.setMotionChain([0], true);
+    const file = Song.capture(incoming.bus, incoming.patterns, incoming.arrangement, 'Incoming', incoming.xy);
+
+    const { bus, patterns, clock, arrangement, xy, machine } = build();
+    machine.setEnabled(true);
+    arrangement.setMotionChain([-1, -1], true); // the outgoing song's motion rests
+    clock.fireStart();
+    for (let i = 0; i < 6; i++) clock.fireTick(i * STEP_DUR); // mid-bar
+    expect(arrangement.motionResting).toBe(true);
+
+    Song.apply(file, bus, patterns, arrangement, xy);
+    clock.fireSeek(0);
+    clock.fireTick(6 * STEP_DUR); // bar 1, step 0 of the incoming song
+    expect(arrangement.motionResting).toBe(false);
+    machine.frame(6 * STEP_DUR);
+    expect(bus.get('filter.cutoff')).toBeCloseTo(fromNorm(bus.def('filter.cutoff')!, 1), 6);
+  });
+
   it('lands on the new position after a seek, so no value glides across the jump', () => {
     const { bus, patterns, clock, machine } = build();
     machine.setEnabled(true);

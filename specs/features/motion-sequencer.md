@@ -573,6 +573,12 @@ Scenario: A loop wrap keeps the sweep moving (REQ-a-jump-moves-motion-when-heard
   And the loop's first cell takes over only when it sounds
 # pinned by: tests/audio/transport/motion-machine.test.ts
 
+Scenario: A song loaded mid-play plays its motion from bar 1 (REQ-a-jump-moves-motion-when-heard, regression #213)
+  Given a playing transport mid-bar, with a motion lane that rests
+  When a song whose motion chain fires a cell on step 0 of bar 1 is applied and the playhead returns to the top
+  Then the next tick latches that cell from the incoming bank, not a rest
+# pinned by: tests/audio/transport/motion-machine.test.ts
+
 Scenario: A cached anchor set still sees an edit (REQ-the-motion-frame-loop-allocates-nothing, regression)
   Given the machine has already evaluated a bank this play session
   When the user adds, removes, or loads over one of its steps

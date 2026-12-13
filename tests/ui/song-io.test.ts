@@ -96,16 +96,98 @@ describe('an import over unsaved work (unsaved-changes.md)', () => {
     expect(song.applyWithUndo).not.toHaveBeenCalled();
   });
 
-  it('a clip the song does not name is named as part of the load (REQ-late-clip-names-do-not-unsave-a-load)', async () => {
-    const { io, song, engine } = rig();
-    engine.patterns.sampleNames = [null, 'snare.wav'] as never;
+  it("each clip carries its zip entry's name, for a slot the song does not name (REQ-late-clip-names-do-not-unsave-a-load)", async () => {
+    const { io, song } = rig();
     const zipClips = [
       { slot: 0, entryName: 'samples/0-kick.wav', data: new Uint8Array([1]) },
       { slot: 1, entryName: 'samples/1-snare.wav', data: new Uint8Array([2]) },
     ];
-    await io.applyProjectBundle({ file: songNamed('Zipped'), clips: zipClips }, { persist: false });
-    expect(song.asPartOfLoad).toHaveBeenCalledTimes(1); // only the unnamed slot
-    expect(engine.patterns.setSampleName).toHaveBeenCalledWith(0, 'kick.wav');
-    expect(engine.patterns.setSampleName).toHaveBeenCalledWith(1, 'snare.wav');
+    const file = songNamed('Zipped');
+    await io.applyProjectBundle({ file, clips: zipClips }, { persist: false });
+    // The session installs them, and names them as part of the load (song-session.test.ts).
+    expect(song.applyWithUndo).toHaveBeenCalledWith(file, 'Loaded', [
+      expect.objectContaining({ slot: 0, fallbackName: 'kick.wav' }),
+      expect.objectContaining({ slot: 1, fallbackName: 'snare.wav' }),
+    ]);
+  });
+});
+
+/** A decode that resolves only when the test says so. */
+function heldDecodes(engine: ReturnType<typeof rig>['engine']) {
+  const pending: Array<() => void> = [];
+  engine.ctx.decodeAudioData.mockImplementation(() => new Promise((resolve) => {
+    pending.push(() => resolve(makeStubBuffer(1)));
+  }));
+  return {
+    get count() { return pending.length; },
+    release(): void { pending.shift()?.(); },
+  };
+}
+
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+describe('a load lands with its clips (project-export.md REQ-a-load-lands-with-its-clips)', () => {
+  const zipClips = [
+    { slot: 0, entryName: 'samples/0-loop-a.wav', data: new Uint8Array([1]) },
+    { slot: 1, entryName: 'samples/1-loop-b.wav', data: new Uint8Array([2]) },
+  ];
+
+  it('applies only once every clip has decoded, handing the buffers to the apply (regression #213)', async () => {
+    const { io, song, engine } = rig();
+    const decodes = heldDecodes(engine);
+    const file = songNamed('Loop Demo');
+    const done = io.applyProjectBundle({ file, clips: zipClips }, { persist: false, name: 'Loop Demo' });
+    await settle();
+    expect(decodes.count).toBe(1);
+    decodes.release();
+    await settle();
+    // One clip in, one still decoding: the outgoing song still has the session.
+    expect(song.applyWithUndo).not.toHaveBeenCalled();
+    expect(engine.sampler.setBuffer).not.toHaveBeenCalled();
+    decodes.release();
+    expect(await done).toBe(true);
+    expect(song.applyWithUndo).toHaveBeenCalledTimes(1);
+    const [, , clips] = song.applyWithUndo.mock.calls[0]! as unknown as [SongFile, string, { slot: number }[]];
+    expect(clips.map((c) => c.slot)).toEqual([0, 1]);
+    expect(song.setLoadedDemo).toHaveBeenCalledWith('Loop Demo');
+  });
+
+  it('a newer apply during the decodes means this load applies nothing (edge)', async () => {
+    const { io, song, engine } = rig();
+    const decodes = heldDecodes(engine);
+    const done = io.applyProjectBundle({ file: songNamed('Late'), clips: zipClips }, { persist: true });
+    await settle();
+    song.applyToken++; // another song was applied meanwhile
+    decodes.release();
+    expect(await done).toBe(false);
+    expect(song.applyWithUndo).not.toHaveBeenCalled();
+    expect(decodes.count).toBe(0); // and the second clip was never decoded
+  });
+
+  it('a stale demo stops between the decodes (REQ-superseded-async-work-must-not-leak)', async () => {
+    const { io, song, engine } = rig();
+    const decodes = heldDecodes(engine);
+    let stale = false;
+    const done = io.applyProjectBundle({ file: songNamed('Old click'), clips: zipClips }, { persist: false, stale: () => stale });
+    await settle();
+    stale = true; // a newer demo was clicked
+    decodes.release();
+    expect(await done).toBe(false);
+    expect(song.applyWithUndo).not.toHaveBeenCalled();
+  });
+
+  it('a clip that will not decode is left out, and reported after the apply', async () => {
+    const { io, song, engine } = rig();
+    engine.ctx.decodeAudioData
+      .mockImplementationOnce(async () => { throw new Error('bad wav'); })
+      .mockImplementationOnce(async () => makeStubBuffer(1));
+    const done = io.applyProjectBundle({ file: songNamed('Half'), clips: zipClips }, { persist: false });
+    await vi.waitFor(() => expect(song.applyWithUndo).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Some clips failed'));
+    const [, , clips] = song.applyWithUndo.mock.calls[0]! as unknown as [SongFile, string, { slot: number }[]];
+    expect(clips.map((c) => c.slot)).toEqual([1]);
+    expect(document.body.textContent).toContain('samples/0-loop-a.wav');
+    document.querySelector<HTMLElement>('[data-testid="dialog-confirm"]')!.click();
+    expect(await done).toBe(true);
   });
 });

@@ -7,6 +7,7 @@ import { SampleAutosave, type ClipInput } from '../../state/sample-autosave';
 import { SAMPLER_SLOT_COUNT } from '../../state/patterns';
 import { Song } from '../../state/song';
 import { alertSongClipsFailed, type SongClips, type SongClipsDeps } from './song-clips';
+import { decodeClipsInOrder, type DecodedClip } from './clip-decode';
 
 export function createSongClipsImpl(deps: SongClipsDeps): SongClips {
   const { engine, song } = deps;
@@ -28,27 +29,36 @@ export function createSongClipsImpl(deps: SongClipsDeps): SongClips {
    */
   let restoring: Promise<void> = Promise.resolve();
 
+  /**
+   * Song `name`'s stored clips for the slots `names` labels, decoded one at a time
+   * (project-export.md REQ-clip-codec-is-memory-aware). An undecodable clip is left
+   * out, so its slot keeps its hint (REQ-an-undecodable-clip-is-skipped). `null`
+   * once `live()` turns false.
+   */
+  const decodeFor = async (
+    name: string, names: readonly (string | null)[], live: () => boolean,
+  ): Promise<DecodedClip[] | null> => {
+    const stored = await SampleAutosave.readOwner(Song.clipOwner(name));
+    // Only the slots the song names: a clip for an unnamed slot is not this song's.
+    const items = stored
+      .filter((clip) => names[clip.slot] != null)
+      .map((clip) => ({ slot: clip.slot, data: clip.data, label: names[clip.slot]! }));
+    return (await decodeClipsInOrder(engine.ctx, items, live))?.clips ?? null;
+  };
+
   const restore = async (name: string): Promise<void> => {
     // Any newer apply (Load, Import, New, Undo, a demo) bumps the token: then
     // no clip of this song may land (REQ-loading-a-saved-song-restores-its-clips).
     const token = song.applyToken;
-    const clips = await SampleAutosave.readOwner(Song.clipOwner(name));
-    // One at a time, like every other clip restore (project-export.md REQ-clip-codec-is-memory-aware).
+    const live = (): boolean => token === song.applyToken;
+    const clips = await decodeFor(name, engine.patterns.sampleNames, live);
+    if (!clips || !live()) return;
+    // The song's own audio wins over a buffer kept for its name; re-setting the
+    // name is what drops the slot's .needs-reload hint.
     for (const clip of clips) {
-      if (token !== song.applyToken) return;
+      engine.sampler.setBuffer(clip.slot, clip.buf);
       const label = engine.patterns.sampleNames[clip.slot];
-      if (label == null) continue; // the loaded song does not name this slot
-      try {
-        // .slice(): decodeAudioData detaches the buffer it is given.
-        const buf = await engine.ctx.decodeAudioData(clip.data.slice().buffer);
-        if (token !== song.applyToken) return;
-        // The song's own audio wins over a buffer kept for its name.
-        engine.sampler.setBuffer(clip.slot, buf);
-        // Re-set the name: its meta event is what drops the slot's .needs-reload hint.
-        engine.patterns.setSampleName(clip.slot, label);
-      } catch {
-        // Undecodable: the slot keeps its hint (REQ-an-undecodable-clip-is-skipped).
-      }
+      if (label != null) engine.patterns.setSampleName(clip.slot, label);
     }
   };
 
@@ -66,6 +76,11 @@ export function createSongClipsImpl(deps: SongClipsDeps): SongClips {
         if (clip.slot >= 0 && clip.slot < SAMPLER_SLOT_COUNT) slots[clip.slot] = clip.data.slice();
       }
       return write(name, slots);
+    },
+
+    async decode(name, file) {
+      // No session to lose yet: the caller checks its own token before applying.
+      return (await decodeFor(name, file.sampleNames ?? [], () => true)) ?? [];
     },
 
     restore(name) {

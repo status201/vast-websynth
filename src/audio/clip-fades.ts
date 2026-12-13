@@ -50,17 +50,18 @@ export function clipFades(gain: AudioParam, t: number, dur: number): (at: number
 const JUST_AFTER = 1e-4;
 
 /**
- * A cut mid-clip: from `level` at `at` down to 0 over `CHOKE_FADE`. Returns when it
- * is silent.
+ * A cut mid-clip: from `level` at `at` down to 0 over `fade` — `CHOKE_FADE` for a
+ * cut, a bar for a song's hand-over (sampler.md
+ * REQ-a-song-change-fades-outgoing-one-shots). Returns when it is silent.
  *
  * A cancel drops a ramp still running towards a later point (a decay), and the gain
  * jumps back to where that ramp began. So the ramp is first ended at `level`, which
  * lies on its line, and only what comes after it is cancelled (ADR-027).
  */
-export function fadeOutAt(gain: AudioParam, at: number, level: number): number {
+export function fadeOutAt(gain: AudioParam, at: number, level: number, fade = CHOKE_FADE): number {
   gain.linearRampToValueAtTime(level, at);
   gain.cancelScheduledValues(at + JUST_AFTER);
   gain.setValueAtTime(level, at);
-  gain.linearRampToValueAtTime(0, at + CHOKE_FADE);
-  return at + CHOKE_FADE;
+  gain.linearRampToValueAtTime(0, at + fade);
+  return at + fade;
 }

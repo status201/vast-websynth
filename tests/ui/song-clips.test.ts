@@ -65,6 +65,36 @@ beforeEach(() => {
   alertStorageFailure.mockClear();
 });
 
+describe('decoding a saved song before its load (REQ-loading-a-saved-song-restores-its-clips)', () => {
+  it('decodes the clips of the slots the song names, and touches no slot (regression #213)', async () => {
+    const { clips, engine, buffers, decoded } = rig();
+    const a = makeStubBuffer(10);
+    const c = makeStubBuffer(30);
+    decoded.set(0, a);
+    decoded.set(1, makeStubBuffer(20));
+    decoded.set(2, c);
+    store.rows = [clip('B', 0), clip('B', 1), clip('B', 2)];
+    const names = Array<string | null>(SAMPLER_SLOT_COUNT).fill(null);
+    names[0] = 'loop-a.wav';
+    names[2] = 'loop-c.wav'; // slot 1 is not this song's: its clip stays undecoded
+    const out = await clips.decode('B', { sampleNames: names } as never);
+    expect(out.map((d) => [d.slot, d.buf])).toEqual([[0, a], [2, c]]);
+    expect(engine.ctx.decodeAudioData).toHaveBeenCalledTimes(2);
+    // The caller installs them with the apply; decoding alone lands nothing.
+    expect(engine.sampler.setBuffer).not.toHaveBeenCalled();
+    expect(buffers.every((b) => b === null)).toBe(true);
+  });
+
+  it('an undecodable clip is left out (REQ-an-undecodable-clip-is-skipped)', async () => {
+    const { clips, decoded } = rig();
+    decoded.set(1, makeStubBuffer(20));
+    store.rows = [clip('B', 0), clip('B', 1)];
+    const names = Array<string | null>(SAMPLER_SLOT_COUNT).fill('x.wav');
+    const out = await clips.decode('B', { sampleNames: names } as never);
+    expect(out.map((d) => d.slot)).toEqual([1]);
+  });
+});
+
 describe('restoring a saved song (REQ-loading-a-saved-song-restores-its-clips)', () => {
   it("replaces a same-name buffer with the song's own clip, and sets the name again", async () => {
     const { clips, engine, buffers, sampleNames, decoded } = rig();

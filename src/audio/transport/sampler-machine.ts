@@ -93,10 +93,17 @@ interface Hit {
   decay: number;
   /** When the source is already scheduled to stop; Infinity until one is. */
   stopAt: number;
+  /** A song's hand-over fade, once one is scheduled: linear from `level` at `from`
+   *  to 0 at `to` (REQ-a-song-change-fades-outgoing-one-shots). */
+  fade?: { from: number; to: number; level: number };
 }
 
 /** A hit's scheduled gain at `when` — the reason {@link Hit} carries its shape. */
 function gainAt(h: Hit, when: number): number {
+  // The hand-over fade replaced everything after its start, so a cut that lands
+  // inside it starts from the faded level, not back up at the envelope's.
+  const f = h.fade;
+  if (f && when >= f.from) return when >= f.to ? 0 : f.level * ((f.to - when) / (f.to - f.from));
   if (when <= h.t0) return 0;
   if (when < h.t0 + h.atk) return h.vel * ((when - h.t0) / h.atk);
   if (h.decay > 0) {
@@ -524,6 +531,33 @@ export class SamplerMachine {
     // (REQ-a-stop-cuts-in-flight-one-shots). Copied here, both were wrong.
     // Iterated over a snapshot: `onended` empties the set as sources stop.
     for (const h of [...this.inFlight]) this.cutHit(h, now);
+  }
+
+  /**
+   * The song hand-over (REQ-a-song-change-fades-outgoing-one-shots): every hit that
+   * would outlast `seconds` fades linearly to 0 by then and stops. Like `stopAll`
+   * the fade is on the per-hit gain, so the FX tails ring on. A hit ending sooner
+   * is left alone — fading it would cancel its own click-free end — and a hit the
+   * look-ahead has not started yet fades from the end of its attack, so it still
+   * sounds: it belongs to the bar the outgoing song was playing.
+   */
+  fadeOutAll(seconds: number): void {
+    const now = liveStartTime(this.ctx);
+    const to = now + (Number.isFinite(seconds) ? Math.max(0, seconds) : 0);
+    for (const h of [...this.inFlight]) {
+      if (h.stopAt <= to + CHOKE_STOP) continue;
+      const from = h.t0 > now ? h.t0 + h.atk : now;
+      if (from + CHOKE_FADE >= to) {
+        // No room for a fade of its own (a zero-length bar, an attack past it): cut.
+        this.cutHit(h, from);
+        continue;
+      }
+      const level = gainAt(h, from);
+      fadeOutAt(h.g.gain, from, level, to - from);
+      h.src.stop(to + CHOKE_STOP);
+      h.stopAt = to + CHOKE_STOP;
+      h.fade = { from, to, level };
+    }
   }
 
   private onTick(step: number, when: number): void {

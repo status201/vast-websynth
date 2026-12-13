@@ -130,6 +130,12 @@ export interface StudioApi {
   seekTo(step: number): boolean;
   /** Whether `seekTo` would be accepted — for disabling controls up front. */
   canSeek(): boolean;
+  /**
+   * Fade every sampler one-shot still sounding out over one bar of the current
+   * tempo and meter — the song hand-over, asked before a new song is applied
+   * (sampler.md REQ-a-song-change-fades-outgoing-one-shots).
+   */
+  fadeOutOneShots(): void;
   /** Resume the AudioContext from within a user gesture. */
   resume(): Promise<void>;
   /**

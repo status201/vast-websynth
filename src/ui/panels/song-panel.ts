@@ -267,7 +267,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
       // user's favour, so this branch never reaches loadDemo for a stored slot.
       // (A built-in demo name with no slot also lands here — `song.slot` then
       // marks a demo, not a slot, so `hasSlot` decides.)
-      if (Song.hasSlot(name)) demos.loadStoredSlot(name, f);
+      if (Song.hasSlot(name)) await demos.loadStoredSlot(name, f);
       else demos.applyDemo(name, f);
       return;
     }

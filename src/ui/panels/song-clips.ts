@@ -13,6 +13,8 @@
 import type { StudioApi } from '../studio-api';
 import type { SongSession } from './song-session';
 import type { ProjectClipIn } from '../../state/project';
+import type { SongFile } from '../../state/song';
+import type { DecodedClip } from './clip-decode';
 import { alertStorageFailure } from '../storage-failure';
 
 export interface SongClipsDeps {
@@ -25,7 +27,14 @@ export interface SongClips {
   store(name: string): Promise<void>;
   /** Store a project zip's own clip bytes as song `name`'s clips. */
   storeBytes(name: string, clips: readonly ProjectClipIn[]): Promise<void>;
-  /** Decode song `name`'s clips into the slots it names. Call right after its apply. */
+  /**
+   * Song `name`'s stored clips, decoded for the slots `file` names — read BEFORE
+   * the song is applied, so they land with it (REQ-loading-a-saved-song-restores-its-clips,
+   * project-export.md REQ-a-load-lands-with-its-clips). `[]` when there are none or
+   * the store will not open: the slots keep their hints.
+   */
+  decode(name: string, file: SongFile): Promise<DecodedClip[]>;
+  /** Decode song `name`'s clips into the slots the session names. Call right after its apply. */
   restore(name: string): Promise<void>;
   /** Drop song `name`'s clips — the song was deleted. */
   drop(name: string): Promise<void>;
@@ -71,6 +80,14 @@ export function createSongClips(deps: SongClipsDeps): SongClips {
         return;
       }
       return clips.storeBytes(name, zipClips);
+    },
+
+    async decode(name, file) {
+      try {
+        return await (await load()).decode(name, file);
+      } catch {
+        return []; // the slots keep their hints
+      }
     },
 
     async restore(name) {
