@@ -3,7 +3,7 @@
 ```yaml
 id: add-a-floating-window
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture
@@ -12,6 +12,7 @@ related:
   - add-a-modal-dialog
 source:
   - src/ui/components/floating-window.ts
+  - src/ui/components/floating-window-load.ts  # loadFloatingWindow: the shell is a lazy chunk
   - src/ui/components/transport-controls.ts   # createTransportWindowController (worked instance)
   - src/ui/components/window-controller.ts   # createWindowController + windowDoor
   - src/ui/components/xy-pad-window.ts        # a window shared by three launchers (perf-xypad, livefx-xypad, motion-xypad)
@@ -53,11 +54,16 @@ close→open; `windowDoor` turns any button into a door onto it
 
 ```ts
 export function createToolWindowController(bus: ParamBus, store: ToolStore): WindowController {
-  return createWindowController((closed) => {
-    const win = new FloatingWindow({ title: 'Tool', testId: 'tool-window', onClose: closed });
+  const ctl = createWindowController(async (closed) => {
+    // The shell is a lazy chunk (floating-window.md REQ-the-shell-loads-with-the-first-window):
+    // a failed load is reported, and Retry presses the door again.
+    const fw = await loadSurface('the Tool window', loadFloatingWindow, () => void ctl.toggle());
+    if (!fw) return null;
+    const win = new fw.FloatingWindow({ title: 'Tool', testId: 'tool-window', onClose: closed });
     win.body.appendChild(createTool(bus, store).el);
     return win;
   });
+  return ctl;
 }
 // a door — as many as you like, all on the one window:
 windowDoor(win, createDjButton('Tool', 'perf-tool'));
@@ -65,8 +71,10 @@ windowDoor(win, createDjButton('Tool', 'perf-tool'));
 
 Build the controller once per app, in `src/ui/shell/windows.ts`, and hand it to
 every region with a door — the [shortcut dock](../features/shortcut-dock.md) is
-one, if the window belongs in its catalogue. A window whose content is a lazy
-`import()` returns a promise from `build` (`createModMatrixWindowController`).
+one, if the window belongs in its catalogue. `FloatingWindow` itself is only a
+type import here: a value import would put the shell back in the entry chunk. A
+window whose content is also a lazy `import()` loads both in one `loadSurface`
+(`Promise.all`, as `createModMatrixWindowController` does).
 
 **Optional — a widget too.** If the tool is worth keeping on screen, add it to the
 [widget area](../features/widget-area.md)'s catalogue (`WIDGET_SIZES`,
@@ -84,7 +92,7 @@ component expose that element and pass it as `leading`. Build the content
 
 ```ts
 const tool = createTool(bus, store);          // exposes { el, gear, destroy }
-const win = new FloatingWindow({
+const win = new fw.FloatingWindow({           // inside the async build above
   title: 'Tool', testId: 'tool-window',
   leading: tool.gear,                         // inserted before the title
   onClose: closed,

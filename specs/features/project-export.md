@@ -235,8 +235,8 @@ demo zips (song.ts + the song-panel demo row + demo-loader.ts):
     mangle is only the fallback (REQ-zip-demos-auto-register)
   one button per entry, sorted with every other demo by display name
     (compareSongNames) — NOT last (testid song-demo-<name>)
-  click -> fetch(url) -> parseProjectZip -> applyProjectBundle
-  Song.list()/loadSlot() stay sync + JSON-only, and list() omits zip demos entirely
+  click -> fetch(url) + import(project) -> parseProjectZip -> applyProjectBundle
+  Song.list() stays sync and loadSlot() JSON-only, and list() omits zip demos entirely
     (a project bundle is not a song file)
   loadDemo(name) is async and RESOLVES WHEN APPLIED — it dispatches built-in /
     JSON drop-in / zip; callers that act on the loaded song (the guided tour, the

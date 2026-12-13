@@ -274,7 +274,7 @@ interface SongClips {
 }
 
 // src/state/session-autosave.ts (added for this spec)
-SessionAutosave.loadSession(): { key: string; file: SongFile; base: string | null } | null;  // load() plus which key won (base: unsaved-changes.md)
+SessionAutosave.loadSession(validate): { key: string; file: SongFile; base: string | null } | null;  // load() plus which key won (base: unsaved-changes.md)
 SessionAutosave.ownKey(): string;               // this tab's key
 SessionAutosave.liveKeys(): string[];           // every stored session key
 SessionAutosave.onRemoved(fn: (key: string) => void): () => void;  // a session key was removed
@@ -324,8 +324,10 @@ upgrade 1 -> 2:
 ```yaml
 main.ts boot order:
   SessionAutosave.onRemoved(key -> SampleAutosave.dropSession(key))   # before anything can remove a key
-  SessionAutosave.loadSession()     # pure localStorage: which session restores, and its file
+  SessionAutosave.hasStored() ? import(song-validate)   # the validator, only with a stored session (session-autosave.md)
+  SessionAutosave.loadSession(validate)   # pure localStorage once it is in: which session restores, and its file
   import('./state/sample-autosave') -> SampleAutosave.loadFor(restored.key)   # lazy chunk + read, before engine.init
+                                    # a validator that would not load: no session, no clip sweep, no clip store
   await engine.init()               # worklet load hides the IDB I/O
   preset seed
   Song.apply(restored.file)         # names land here

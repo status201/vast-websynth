@@ -408,6 +408,9 @@ shared UI:
                                                     # features/compressor.md, master-limiter.md
   clips-restored-toast                              # boot-time sampler restore
                                                     # features/sample-persistence.md
+  session-unread-toast                              # a stored session the boot could not
+                                                    #   validate (its chunk failed): kept, unread
+                                                    #   features/session-autosave.md
   audio-suspended-toast                             # "tap to resume" when every
                                                     #   automatic resume failed
                                                     # features/audio-lifecycle.md REQ-a-stuck-context-is-visible

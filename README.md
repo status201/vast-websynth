@@ -304,6 +304,7 @@ npm run check:diagram # measure them in Chromium: text in its box, labels clear 
 
 # Build budget and CSS (CI's build job runs check:bundle after the build)
 npm run check:bundle        # fail if the entry chunk is over 500 kB (run after build)
+npm run check:bundle -- --why  # …and list the entry's 40 largest sources
 npm run cascade:fingerprint # snapshot computed styles, to prove a CSS move changed nothing
 npm run cascade:conflicts   # list rules whose winner depends on stylesheet load order
 

@@ -246,13 +246,15 @@ happy path.
 // src/state/session-autosave.ts
 export const SESSION_KEY = 'websynth.session';   // legacy: read-only (REQ-each-tab-autosaves-to-its-own-key)
 // The live key is `websynth.session.<tabId>`, the id kept in sessionStorage.
+export type SongValidator = (value: unknown) => SongValidation;   // validateSongFile, passed in (REQ-the-validator-loads-only-with-a-stored-session)
 export class SessionAutosave {
   constructor(capture: () => SongFile, opts?: { debounceMs?: number; base?: () => string | null }); // default 1500; base: unsaved-changes.md
   attach(deps: { bus: ParamBus; patterns: PatternStore; arr: Arrangement; xy: XyPadStore }): void;
   touch(): void;             // arm/re-arm the debounce
   flush(): void;             // synchronous write if a save is pending
-  static load(): SongFile | null;  // validated; clears the key on corrupt payloads
-  static loadSession(): { key: string; file: SongFile; base: string | null } | null;  // load() plus which key it came from, and its baseline
+  static hasStored(): boolean;     // any session key stored — decides whether boot fetches the validator
+  static load(validate: SongValidator): SongFile | null;  // validated; clears the key on corrupt payloads
+  static loadSession(validate: SongValidator): { key: string; file: SongFile; base: string | null } | null;  // load() plus which key it came from, and its baseline
   static ownKey(): string;         // this tab's key
   static liveKeys(): string[];     // every stored session key, newest first
   static onRemoved(fn: (key: string) => void): () => void;  // any session key removed (REQ-each-tab-autosaves-to-its-own-key)

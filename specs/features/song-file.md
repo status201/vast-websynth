@@ -266,8 +266,8 @@ lenient (additive — do NOT require):
   SamplerStep pitch/slice                        # sampler only; absent = no lock
   required-per-cell: SeqStep -> {on, note}; TriggerCell -> {on}
 surface:
-  fromJSON(text): SongFile | null              # back-compat: returns null on any failure
-  parse(text): SongValidation                  # { ok:false, errors:[ "drumBanks[1][3][7].ratchet must be an integer 1..4", ... ] }
+  fromJSON(text): Promise<SongFile | null>     # back-compat: null on any failure; canonical only
+  parse(text): Promise<SongValidation>                 # { ok:false, errors:[ "drumBanks[1][3][7].ratchet must be an integer 1..4", ... ] }
   song-io Import:    shows the first 8 errors via alertDialog (see dialog.md),
                      and hands the WHOLE array to its Copy button   # REQ-a-rejected-import-is-copyable-in-full, v24
                      SongSession.apply wrapped in try/catch (that failure copies too)

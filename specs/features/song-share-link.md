@@ -122,9 +122,10 @@ the Import button, so canonical files, authoring-dialect files, and (via
 ### Contract / public interface
 
 ```ts
-// src/state/song-link.ts (pure; no DOM beyond TextEncoder/TextDecoder + btoa/atob)
+// src/state/song-link-hash.ts (imports nothing; re-exported by song-link.ts)
 export type SongLink = { kind: 'data'; payload: string } | { kind: 'url'; url: string };
 export function parseSongLink(hash: string): SongLink | null;
+// src/state/song-link.ts (pure; no DOM beyond TextEncoder/TextDecoder + btoa/atob) — a lazy chunk at boot
 export async function encodeSongPayload(json: string): Promise<string>;
 export async function decodeSongPayload(payload: string): Promise<string>; // throws on undecodable payloads
 export function buildShareUrl(origin: string, payload: string): string;
@@ -134,8 +135,9 @@ export function buildShareUrl(origin: string, payload: string): string;
 
 - `song-link.ts` reuses `deflateRaw`/`inflateRaw`/`hasCompression` from
   `src/utils/compression.ts` (feature-detected on `globalThis`).
-- `main.ts` boot: `parseSongLink(location.hash)` → data: `decodeSongPayload` →
-  UTF-8 bytes; url: `fetch` → bytes (the filename tail keeps a `.zip`
+- `main.ts` boot: `parseSongLink(location.hash)` → data: `import('song-link')`,
+  `decodeSongPayload` → UTF-8 bytes; url: `fetch` → `readCappedBody` (the same
+  import) → bytes (the filename tail keeps a `.zip`
   extension working through the magic-byte sniff). Then
   `bridge.importSongBytes(bytes, name)`; clear the hash only on `true`.
 - `song-panel.ts` passes `makeShareUrl` to `openExportSongModal`; the modal
