@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { loadWorklet } from '../worklet-harness';
+// The BS.1770 4x meter the limiter's detector shares its taps with
+// (master-limiter.md REQ-peaks-are-detected-between-samples).
+import { truePeak } from '../../scripts/audio-metrics.mjs';
 
 /**
  * Drives the real `public/worklets/limiter.js` under Node
@@ -9,7 +12,11 @@ import { loadWorklet } from '../worklet-harness';
 
 const SR = 48000;
 const BLOCK = 128;
-const L = Math.round(0.0015 * SR); // the lookahead, as the worklet computes it
+const L = Math.round(0.0015 * SR); // the lookahead (the attack ramp), as the worklet computes it
+const TP_HALF = 6;
+const H = L + 2 * TP_HALF - 1; // the delay and the hold (REQ-peaks-are-detected-between-samples)
+/** The true-peak bound holds to within 0.01 dB (REQ-the-output-never-exceeds-the-ceiling). */
+const TP_SLACK = Math.pow(10, 0.01 / 20);
 
 interface ProcessorLike {
   port: { postMessage: ReturnType<typeof vi.fn> };
@@ -17,7 +24,10 @@ interface ProcessorLike {
   slow: number;
   boxSum: number;
   len: number;
+  H: number;
   backstopHits: number;
+  skipQuiet: boolean;
+  skippedBlocks: number;
   process(
     inputs: Float32Array[][],
     outputs: Float32Array[][],
@@ -77,32 +87,58 @@ function fill(n: number, f: (i: number) => number): Float32Array {
   return a;
 }
 
-/** Gain applied to sample n: out[n] / in[n − L] (inputs must be non-zero there). */
+/**
+ * A band-limited stereo pair (low partials, so its true peak is its sample peak
+ * to a hair), scaled so its true peak is exactly `tpDb`.
+ */
+function tones(n: number, tpDb: number, seed = 0): [Float32Array, Float32Array] {
+  const l = fill(n, (i) => Math.sin(i * 0.031 + seed) + 0.6 * Math.sin(i * 0.0467 + 1 + seed) + 0.3 * Math.sin(i * 0.113 + seed));
+  const r = fill(n, (i) => Math.sin(i * 0.027 + 2 + seed) + 0.5 * Math.sin(i * 0.071 + seed));
+  const k = dbToLin(tpDb) / truePeak([l, r]);
+  for (let i = 0; i < n; i++) { l[i]! *= k; r[i]! *= k; }
+  return [l, r];
+}
+
+/** Trailing silence, so an output is never cut off mid-waveform (a cut reads as an inter-sample over). */
+function pad(a: Float32Array, extra = H + 2 * BLOCK): Float32Array {
+  const out = new Float32Array(a.length + extra);
+  out.set(a);
+  return out;
+}
+
+/** Gain applied to output sample n: out[n] / in[n − H] (inputs must be non-zero there). */
 function gains(out: Float32Array, input: Float32Array): Float64Array {
   const g = new Float64Array(out.length);
-  for (let n = L; n < out.length; n++) g[n] = out[n]! / input[n - L]!;
+  for (let n = H; n < out.length; n++) g[n] = out[n]! / input[n - H]!;
   return g;
 }
 
+/** Output samples that differ from the input delayed by H. */
+function mismatches(outL: Float32Array, outR: Float32Array, inL: Float32Array, inR: Float32Array, from = 0): number {
+  let m = 0;
+  for (let i = from; i < outL.length; i++) {
+    const eL = i < H ? 0 : inL[i - H]!;
+    const eR = i < H ? 0 : inR[i - H]!;
+    if (outL[i] !== eL || outR[i] !== eR) m++;
+  }
+  return m;
+}
+
 describe('master limiter worklet', () => {
-  it('passes in-range audio bit-exact, L samples late (REQ-in-range-audio-passes-unchanged)', () => {
+  it('delays by L + 2·TP_HALF − 1 samples (REQ-in-range-audio-passes-unchanged)', () => {
+    expect(new Processor().H).toBe(H);
+    expect(H).toBe(83);
+  });
+
+  it('passes in-range audio bit-exact, H samples late (REQ-in-range-audio-passes-unchanged)', () => {
     const proc = new Processor();
-    const n = SR;
-    const inL = noise(n, 0.99, 7);
-    const inR = noise(n, 0.99, 11);
-    inL[5000] = 1; inR[9000] = -1; // exactly full scale is still in range
+    const [inL, inR] = tones(SR, -0.5);
     const { outL, outR } = render(proc, inL, inR);
-    let mismatches = 0;
-    for (let i = 0; i < n; i++) {
-      const eL = i < L ? 0 : inL[i - L]!;
-      const eR = i < L ? 0 : inR[i - L]!;
-      if (outL[i] !== eL || outR[i] !== eR) mismatches++;
-    }
-    expect(mismatches).toBe(0);
+    expect(mismatches(outL, outR, inL, inR)).toBe(0);
     expect(proc.fast).toBe(1);
   });
 
-  it('keeps every sample within ±ceiling, with no backstop hit (REQ-the-output-never-exceeds-the-ceiling)', () => {
+  it('keeps the output within the ceiling, true peak included, with no backstop hit (REQ-the-output-never-exceeds-the-ceiling)', () => {
     const n = SR / 2;
     const signals: Record<string, () => [Float32Array, Float32Array]> = {
       square: () => { const s = fill(n, (i) => ((i >> 6) & 1 ? 1 : -1)); return [s, s]; },
@@ -119,23 +155,72 @@ describe('master limiter worklet', () => {
       for (const drive of [0, 12]) {
         for (const [name, make] of Object.entries(signals)) {
           const proc = new Processor();
-          const [inL, inR] = make();
+          const [inL, inR] = make().map((c) => pad(c)) as [Float32Array, Float32Array];
           const { outL, outR } = render(proc, inL, inR, params(drive, ceiling));
           let peak = 0;
           let finite = true;
-          for (let i = 0; i < n; i++) {
+          for (let i = 0; i < outL.length; i++) {
             const a = Math.max(Math.abs(outL[i]!), Math.abs(outR[i]!));
             if (!Number.isFinite(a)) finite = false;
             if (a > peak) peak = a;
           }
+          const tp = truePeak([outL, outR]);
           // Float32 storage can round the ceiling itself up by half an ULP.
-          if (!finite || peak > dbToLin(ceiling) * (1 + 1e-7)) worst.push(`${name} d${drive} c${ceiling}: ${peak}`);
+          if (!finite || peak > dbToLin(ceiling) * (1 + 1e-7)) worst.push(`${name} d${drive} c${ceiling}: sample ${peak}`);
+          if (tp > dbToLin(ceiling) * TP_SLACK) worst.push(`${name} d${drive} c${ceiling}: true peak ${tp}`);
           hits += proc.backstopHits;
         }
       }
     }
     expect(worst).toEqual([]);
     expect(hits).toBe(0);
+  });
+
+  it('catches the peaks between samples (REQ-peaks-are-detected-between-samples)', () => {
+    const n = SR / 2;
+    // A quarter-rate sine at 45°: its samples sit at 0.99 (-0.09 dBFS), its true peak at 1.4 (+2.9 dBTP).
+    const quarter = fill(n, (i) => 1.4 * Math.sin((Math.PI / 2) * i + Math.PI / 4));
+    const bursts = fill(n, (i) => ((i >> 9) & 1 ? (i & 1 ? 0.98 : -0.98) * (i % 3 ? 1 : 0.6) : 0));
+    const square = (() => {
+      const a = fill(n, (i) => { let s = 0; for (let k = 1; k < 24; k += 2) s += Math.sin((2 * Math.PI * 1000 * k * i) / SR) / k; return s; });
+      let p = 0; for (const v of a) p = Math.max(p, Math.abs(v));
+      for (let i = 0; i < n; i++) a[i]! /= p;
+      return a;
+    })();
+    // Each one fits by sample peak, yet overshoots 0 dBTP: today's sample-peak limiter would pass it.
+    for (const s of [quarter, bursts, square]) expect(truePeak([s])).toBeGreaterThan(dbToLin(0.3));
+    const worst: string[] = [];
+    let hits = 0;
+    for (const ceiling of [0, -1]) {
+      for (const [name, s] of Object.entries({ quarter, bursts, square })) {
+        const proc = new Processor();
+        const src = pad(s);
+        const { outL, outR } = render(proc, src, src, params(0, ceiling));
+        const tp = truePeak([outL, outR]);
+        if (tp > dbToLin(ceiling) * TP_SLACK) worst.push(`${name} c${ceiling}: ${(20 * Math.log10(tp)).toFixed(3)} dBTP`);
+        hits += proc.backstopHits;
+      }
+    }
+    expect(worst).toEqual([]);
+    expect(hits).toBe(0);
+  });
+
+  it('skips the interpolator on quiet blocks without changing a sample (REQ-quiet-blocks-skip-the-interpolator)', () => {
+    // In and out of the skip's range (4.8 dB under the ceiling), and through limiting.
+    const n = SR;
+    const env = (i: number): number => [0.2, 0.7, 0.05, 1.6, 0.3, 0.55][Math.floor((i / n) * 6)]!;
+    const inL = fill(n, (i) => env(i) * Math.sin(i * 0.9 + Math.sin(i * 0.013)));
+    const inR = fill(n, (i) => env(i) * 0.8 * Math.sin(i * 1.7));
+    const skipping = new Processor();
+    const full = new Processor();
+    full.skipQuiet = false;
+    const a = render(skipping, inL, inR, params(0, -1));
+    const b = render(full, inL, inR, params(0, -1));
+    let diffs = 0;
+    for (let i = 0; i < n; i++) if (a.outL[i] !== b.outL[i] || a.outR[i] !== b.outR[i]) diffs++;
+    expect(diffs).toBe(0);
+    expect(skipping.skippedBlocks).toBeGreaterThan(0);
+    expect(full.skippedBlocks).toBe(0);
   });
 
   it('ramps the gain down across the lookahead (REQ-the-attack-is-a-ramp-not-a-step)', () => {
@@ -146,18 +231,18 @@ describe('master limiter worklet', () => {
     const { outL } = render(proc, inL, inL);
     const g = gains(outL, inL);
     const target = 1 / 4;
-    // The over leaves the delay line at k + L, with a gain at or under its target.
+    // The over leaves the delay line at k + H, with a gain at or under its target.
     // Gains are read off float32 output, so they carry ~1e-7 of rounding.
-    expect(g[k + L]!).toBeLessThanOrEqual(target + 1e-6);
+    expect(g[k + H]!).toBeLessThanOrEqual(target + 1e-6);
     let rising = 0;
     let maxStep = 0;
-    for (let i = k; i <= k + L; i++) {
+    for (let i = H + 1; i <= k + H; i++) {
       if (g[i]! > g[i - 1]! + 1e-6) rising++;
       maxStep = Math.max(maxStep, g[i - 1]! - g[i]!);
     }
     expect(rising).toBe(0);
     expect(maxStep).toBeLessThanOrEqual((1 - target) / (L + 1) + 1e-6);
-    // Before the ramp starts the carrier was untouched.
+    // Before the over entered, the carrier was untouched.
     expect(g[k - 1]!).toBe(1);
   });
 
@@ -170,7 +255,7 @@ describe('master limiter worklet', () => {
       const { outL } = render(proc, inL, inL);
       const g = gains(outL, inL);
       const within1dB = dbToLin(-1);
-      const end = start + burstLen + L;
+      const end = start + burstLen + H;
       for (let i = end; i < n; i++) if (g[i]! >= within1dB) return (i - end) / SR;
       return Infinity;
     };
@@ -191,7 +276,7 @@ describe('master limiter worklet', () => {
     const gR = gains(outR, inR);
     let maxDiff = 0;
     let minGain = 1;
-    for (let i = L; i < n; i++) {
+    for (let i = H; i < n; i++) {
       maxDiff = Math.max(maxDiff, Math.abs(gL[i]! - gR[i]!));
       minGain = Math.min(minGain, gR[i]!);
     }
@@ -207,7 +292,7 @@ describe('master limiter worklet', () => {
     const quiet = new Float32Array(SR * 12);
     const { outL, outR } = render(proc, quiet, quiet);
     let nonZero = 0;
-    for (let i = L; i < quiet.length; i++) if (outL[i] !== 0 || outR[i] !== 0) nonZero++;
+    for (let i = H; i < quiet.length; i++) if (outL[i] !== 0 || outR[i] !== 0) nonZero++;
     expect(nonZero).toBe(0);
     expect(proc.fast).toBe(1);
     expect(proc.slow).toBe(1);
@@ -217,14 +302,15 @@ describe('master limiter worklet', () => {
   it('never flat-tops a peak when the ceiling falls mid-limiting (REQ-the-output-never-exceeds-the-ceiling, regression)', () => {
     const proc = new Processor();
     const loud = fill(BLOCK, (i) => 3 * Math.sin(i * 0.2));
-    // Hold it limiting at 0 dBFS, then step the ceiling down a little every
-    // block, as a smoothed CEIL turn or a motion lane does, to -6 dBFS.
+    // Hold it limiting at 0 dBTP, then step the ceiling down a little every
+    // block, as a smoothed CEIL turn or a motion lane does, to -6 dBTP.
     for (let b = 0; b < 40; b++) render(proc, loud, loud, params(0, 0));
     let worst = 0;
     for (let b = 0; b <= 60; b++) {
       const ceiling = -6 * Math.min(1, b / 50);
       const { outL } = render(proc, loud, loud, params(0, ceiling));
-      // The highest ceiling any sample in this block can have entered under.
+      // The highest ceiling any sample in this block can have entered under: the
+      // delay is under one block, so at most the previous block's.
       const allowed = dbToLin(-6 * Math.min(1, Math.max(0, b - 1) / 50));
       for (const v of outL) worst = Math.max(worst, Math.abs(v) / allowed);
     }
@@ -242,25 +328,24 @@ describe('master limiter worklet', () => {
     expect(proc.slow).toBe(1);
     expect(proc.boxSum).toBe(proc.len);
     // In-range audio right after passes at unity — not ducked and swelling back.
-    const tone = noise(BLOCK * 16, 0.9, 21);
-    const { outL } = render(proc, tone, tone);
-    let mismatches = 0;
-    for (let i = 0; i < tone.length; i++) if (outL[i] !== (i < L ? 0 : tone[i - L])) mismatches++;
-    expect(mismatches).toBe(0);
+    const [l, r] = tones(BLOCK * 16, -1, 3);
+    const { outL, outR } = render(proc, l, r);
+    expect(mismatches(outL, outR, l, r)).toBe(0);
   });
 
   it('reads NaN and Infinity as silence and stays clean after (REQ-non-finite-input-never-reaches-state)', () => {
     const proc = new Processor();
     const bad = fill(BLOCK, (i) => [NaN, Infinity, -Infinity, 0.5][i % 4]!);
     const { outL: o1 } = render(proc, bad, bad);
-    const good = noise(BLOCK * 8, 0.9, 13);
-    const { outL: o2, outR: o2r } = render(proc, good, good);
+    const [l, r] = tones(BLOCK * 8, -1, 5);
+    const { outL: o2, outR: o2r } = render(proc, l, r);
     let nonFinite = 0;
     for (const v of [...o1, ...o2, ...o2r]) if (!Number.isFinite(v)) nonFinite++;
     expect(nonFinite).toBe(0);
-    let mismatches = 0;
-    for (let i = L; i < good.length; i++) if (o2[i] !== good[i - L]) mismatches++;
-    expect(mismatches).toBe(0);
+    // Once the bad block has left the delay line, the good audio passes bit-exact.
+    let m = 0;
+    for (let i = H; i < l.length; i++) if (o2[i] !== l[i - H] || o2r[i] !== r[i - H]) m++;
+    expect(m).toBe(0);
   });
 
   it('meters reduction while limiting and stays quiet at rest (REQ-the-limiter-posts-gain-reduction)', () => {

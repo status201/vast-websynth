@@ -3,7 +3,7 @@
 ```yaml
 id: master-limiter
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - architecture
@@ -11,7 +11,10 @@ related:
   - effects
   - audio-export
   - runtime-performance
+  - output-loudness
+  - song-file
   - ../decisions/adr-029-the-master-limiter-is-on-by-default
+  - ../decisions/adr-036-the-master-limiter-holds-true-peak
   - ../decisions/adr-010-musical-stable-cheap-dsp
   - ../decisions/adr-012-true-bypass-disconnects
 source:
@@ -20,12 +23,15 @@ source:
   - src/audio/effects/limiter.ts      # Limiter Effect (BypassWrapper)
   - src/audio/engine.ts               # the splice after master, the recorder tap
   - src/state/params.ts               # the fx.master.limit.* defs
+  - src/state/limiter-ceiling.ts      # the v13 upgrade of a stored 0 dB ceiling
   - src/ui/panels/song-panel.ts       # the LIMIT group + GrMeter
 ```
 
 The last stage before the speakers and the recorder: a lookahead, stereo-linked
-peak limiter that holds the output at or under a ceiling. It is on by default with
-a 0 dBFS ceiling, so on its defaults it only touches audio that was going to clip.
+**true-peak** limiter. It holds the output at or under a ceiling, both on the samples
+and between them, where a DAC or a lossy decoder rebuilds the waveform. It is on by
+default with a ceiling of **−1 dBTP**, the headroom the streaming services ask for
+and the headroom our own MP3 export needs.
 
 ## Background / Why
 
@@ -41,8 +47,15 @@ The limiter replaces that hard clip with a fast, smooth gain dip. It is a
 *safety*, not a loudness maximiser. DRIVE gives the loudness use to anyone who
 asks for it. It is on by default, which ADR-006 would forbid for an audible
 param. [ADR-029](../decisions/adr-029-the-master-limiter-is-on-by-default.md)
-records why this one is not: at its defaults it is an identity on every sample
-that was in range.
+records why this one is not: at its defaults it is an identity on audio that was
+already in range.
+
+A sample-peak limiter lets the peaks *between* samples through. At a 0 dBFS
+ceiling the peak-bound demos measured +0.3 to +1.0 dBTP, and a 192 kbps MP3 export
+of them decoded to full-scale samples. The limiter therefore detects on a 4×
+oversampled signal, and its ceiling is in dBTP.
+[ADR-036](../decisions/adr-036-the-master-limiter-holds-true-peak.md) records the
+research, the cost, and why the default is −1 dBTP rather than 0.
 
 ## Requirements
 
@@ -51,23 +64,65 @@ that was in range.
   limiter's output. It has to come after the volume because that is where 0 dBFS
   means what the speakers and the export clip at. Before the volume, a ceiling
   would act on overs that `master.volume` (≤ 1, a song can set it as low as 0.5)
-  was about to bring back into range, and the defaults would no longer be a no-op.
+  was about to bring back into range.
   The scope keeps its pre-master tap ([architecture](../architecture.md) "Audio
   graph"), so it shows the mix and not the limiting. The GR meter shows the limiting.
 - **REQ-the-output-never-exceeds-the-ceiling** — For any input, at any setting,
-  every output sample satisfies `|y| ≤ ceiling`, where `ceiling` is the CEILING in
-  force when that sample **entered** the limiter. The gain that reaches a peak is
+  the output's **true peak** stays at or under `ceiling`, the CEILING in force when
+  each sample **entered** the limiter. True peak is the BS.1770 4× reading, the one
+  `truePeak()` in `scripts/audio-metrics.mjs` and `npm run survey:loudness` take;
+  every sample satisfies `|y| ≤ ceiling` as well. The bound is held to within
+  0.01 dB, because the gain varies across the interpolator's span (see
+  REQ-peaks-are-detected-between-samples); on every test signal the overshoot is
+  0.000 dB. The gain that reaches a peak is
   computed from that peak before it is output (lookahead), so the guarantee comes
   from the gain computer, not from a clamp. A sample in the delay line was gained
   for the ceiling it met on the way in, so a CEIL turn takes effect one lookahead
   later, like everything else here. The worklet keeps each sample's ceiling beside
   it in the delay line rather than clamping it to a lower one it never saw, which
-  would flat-top it. A final clamp to that stored ceiling is a backstop against
+  would flat-top it. A final clamp of each sample to that stored ceiling is a backstop against
   rounding. It engages on no test input, including a ceiling swept down mid-limiting.
-- **REQ-in-range-audio-passes-unchanged** — With DRIVE at 0 dB and a CEILING of
-  0 dBFS, a signal that never exceeds ±1 comes out **bit-exact**, delayed by
-  `LOOKAHEAD_S` (rounded to whole samples, `round(0.0015 · sampleRate)`). The gain is
-  exactly 1, not approximately 1.
+- **REQ-peaks-are-detected-between-samples** — The detector reads each channel's
+  sample **and** the three points a 4× polyphase interpolator puts between it and the
+  next. The interpolator is a Blackman-windowed sinc with 12 taps per phase, which
+  are the same taps `truePeak()` uses, so the limiter and the meter never disagree.
+  Only detection is oversampled: the gain is computed and applied at the base rate.
+  The interpolator needs `TP_HALF` (6) samples ahead of a point. The delay line and the
+  hold window are both `L + 2·TP_HALF − 1` samples long (`L` is the lookahead below).
+  Every sample within the interpolator's span of an over therefore leaves under a
+  gain at or under that over's target, not only the sample nearest it.
+- **REQ-in-range-audio-passes-unchanged** — With DRIVE at 0 dB, a signal whose
+  true peak, as the detector reads it, stays at or under the CEILING comes out
+  **bit-exact**. It is delayed by `L + 2·TP_HALF − 1` samples, where
+  `L = round(LOOKAHEAD_S · sampleRate)`: 83 samples (1.73 ms) at 48 kHz. The gain is
+  exactly 1, not approximately 1. Like every 12-tap 4× meter, the detector reads a
+  tone near a quarter of the sample rate up to about 0.1 dB high, so such a tone
+  within 0.1 dB of the ceiling is reduced by that much.
+- **REQ-quiet-blocks-skip-the-interpolator** — A block in which the input, and the
+  previous block's input still in the interpolator, stays under
+  `ceiling / TP_BOUND` skips the interpolator, and every target in it is 1.
+  `TP_BOUND` is the largest sum of absolute tap values of any phase (about 1.74,
+  so the skip applies 4.8 dB under the ceiling). No interpolated point can exceed
+  `TP_BOUND` times the largest sample it is built from, so the skip changes no
+  sample ([runtime-performance](runtime-performance.md)
+  REQ-a-worklet-optimisation-is-bit-exact). A non-finite input sample keeps its
+  block, and the block after it, on the full path.
+- **REQ-the-default-ceiling-is-minus-one-dbtp** — CEILING defaults to **−1 dBTP**. A
+  song that does not store a ceiling loads at −1. A song saved before v13 stores
+  0, the old default, and is moved to −1 on load ([song-file](song-file.md)
+  REQ-song-file-v13-lowers-the-limiter-ceiling). Any other stored ceiling is
+  kept, and is now read in dBTP.
+- **REQ-an-older-song-moves-to-minus-one-dbtp** — `upgradeLimiterCeiling` rewrites a song
+  file older than `TRUE_PEAK_VERSION` (13) whose `params` store
+  `fx.master.limit.ceiling` at exactly 0. It sets that ceiling to −1 and the version
+  to 13. It changes nothing else: a motion lane or XY axis on the ceiling keeps its
+  values. A file it has nothing to move comes back as the same object at its own
+  version, so the authoring dialect's lowest version still holds, and the function is
+  idempotent. It runs at every door the channel-strip upgrade runs at
+  ([channel-strip](channel-strip.md) REQ-the-upgrade-runs-at-every-door), after the
+  swing upgrade. Unlike those two, this move is **not exact**: a song that reaches
+  its ceiling is limited about 1 dB harder. [ADR-036](../decisions/adr-036-the-master-limiter-holds-true-peak.md)
+  records why that was chosen over leaving saved songs at 0.
 - **REQ-the-attack-is-a-ramp-not-a-step** — The gain falls to its target over the
   whole lookahead window (a moving average of the held gain), so a limited peak
   is a smooth dip rather than a corner. A corner is what makes a limiter sound
@@ -108,9 +163,9 @@ that was in range.
   envelope at rest stays at exactly 1. The envelopes snap to 1 at block end once
   within `1e-7`, so a recovery never crawls.
 - **REQ-non-finite-input-never-reaches-state** — A NaN or ±Infinity input sample is
-  read as 0 before it reaches the detector, the delay line or the envelopes. The
-  output stays finite, and the next finite sample is processed as if the bad one
-  never came.
+  read as 0 before it reaches the detector, the interpolator's history, the delay
+  line or the envelopes. The output stays finite, and the next finite sample is
+  processed as if the bad one had been 0.
 
 ## Technical design
 
@@ -130,38 +185,47 @@ Limiter (Effect):   # src/audio/effects/limiter.ts — a WrappedEffect, no setMi
   bind(bus, prefix)              # .on via bindBypassMix, .drive, .ceiling
   onGr(cb)
   setBypass / setDrive / setCeiling
+
+upgradeLimiterCeiling(file: SongFile): SongFile   # src/state/limiter-ceiling.ts — the v13 rung (song-file.md)
+TRUE_PEAK_VERSION: 13                             # src/state/limiter-ceiling.ts
 ```
 
 ### Data shapes (the registry)
 
 ```yaml
 fx.master.limit.on:      { discrete, labels: [off, on], default: 1 }   # ADR-029
-fx.master.limit.drive:   { min: 0,  max: 12, default: 0, format: dB }
-fx.master.limit.ceiling: { min: -6, max: 0,  default: 0, format: dB }
+fx.master.limit.drive:   { min: 0,  max: 12, default: 0,  format: dB }
+fx.master.limit.ceiling: { min: -6, max: 0,  default: -1, format: dB }   # dBTP, ADR-036
 ```
 
-All three are song-scope like `fx.master.comp.*`. A song or preset that predates
-them lacks the keys and loads the defaults: limiter on, identity in range.
+All three are song-scope like `fx.master.comp.*`. A song that predates them lacks
+the keys and loads the defaults: limiter on at −1 dBTP. A preset never carries them.
 
 ### The gain computer (per sample, `public/worklets/limiter.js`)
 
 ```yaml
 x:       in · driveLin          # non-finite → 0 first
-p:       max(|xL|, |xR|)
+xi:      the three 4× points between x[t−6] and x[t−5]   # 12-tap polyphase FIR per channel; skipped on a quiet block
+p:       max over both channels of |x[t−6]| and |xi|
 target:  p > ceilLin ? ceilLin / p : 1
-hold:    min(target) over the last L+1 samples      # monotonic deque, preallocated
+hold:    min(target) over the last H+1 samples      # H = L + 2·TP_HALF − 1; monotonic deque, preallocated
 slow:    one-pole toward hold — attack SLOW_ATTACK_S, release SLOW_RELEASE_S
 fast:    min(hold, fast + (slow − fast) · kFast)     # instant attack, releases toward slow
 g:       mean(fast) over the last L+1 samples        # running sum, resynced per block
-y:       clamp(delayL(x) · g, ±ceilLin)
+y:       clamp(delayH(x) · g, ±ceilLin)
 ```
 
-Why it holds: the output sample for a peak entering at `t0` leaves at `t0 + L`.
-It is multiplied by the mean of `fast[t0 … t0+L]`. Each of those is ≤ the
-`hold` at its own time, and each `hold` window `[k−L, k]` contains `t0`. So
-`g ≤ target[t0]` and `|y| ≤ ceilLin`. At rest every term is exactly 1, the sum is
-exactly `L+1`, and `g` is set to exactly 1 instead of being divided out
-(REQ-in-range-audio-passes-unchanged).
+Why it holds: the detector judges the position `s = t − TP_HALF` at time `t`, and
+its reading covers the interpolated points that samples `s − 5 … s + 6` build. A
+sample at `s + m` (`−5 ≤ m ≤ 6`) leaves at `s + m + H`. It is multiplied by the mean
+of `fast` over `[s + m + H − L, s + m + H]`. Every time `k` in that window lies
+at or after the detection at `s + TP_HALF`, and each `hold` window `[k − H, k]` still contains it.
+So each sample the interpolator draws on is gained by at most the over's target.
+At rest every term is exactly 1, the sum is exactly `L + 1`, and `g` is set to
+exactly 1 instead of being divided out (REQ-in-range-audio-passes-unchanged). The
+samples around a peak can still carry slightly different gains, so the bound on
+the rebuilt waveform holds to within 0.01 dB rather than exactly
+(REQ-the-output-never-exceeds-the-ceiling).
 
 ### Layer touchpoints & ordering
 
@@ -175,8 +239,8 @@ bindAll:      masterLimit.bind(bus, 'fx.master.limit') beside masterComp.bind
 
 The limiter isn't a chain member (`fx-chain.ts`). It sits outside every chain, as
 `masterComp` does. Bypass is the standard `BypassWrapper` crossfade plus true
-disconnect (ADR-012). The dry path is undelayed and the wet path is `L` samples
-late, so a toggle crossfades two copies 1.5 ms apart for `RAMP_BYPASS`. That is a
+disconnect (ADR-012). The dry path is undelayed and the wet path is `H` samples
+late, so a toggle crossfades two copies 1.73 ms apart for `RAMP_BYPASS`. That is a
 brief comb under a 25 ms ramp, heard and accepted.
 
 ### Worklet message contract
@@ -188,26 +252,35 @@ rate:      ~31 Hz      # every 12 blocks
 when:      suppressed while idle, after one closing 0-ish message
 main -> worklet: 'reset'   # quiesce(true): every state back to rest (REQ-re-engaging-starts-at-rest)
 params (k-rate AudioParams): drive (dB), ceiling (dB)
-processorOptions: none; L comes from sampleRate at construction
+processorOptions: none; L and H come from sampleRate at construction
 ```
 
 ### Cost
 
 The limiter is always on, so its cost is paid on every patch. It is one
-2-channel instance and does about a compressor's work per sample: two `abs`, a
-compare, an amortised O(1) deque step, two one-pole updates, a running-sum
-update and two multiplies. There is a divide only above the ceiling, nothing
+2-channel instance. Per sample it does a compressor's work: two `abs`, a compare,
+an amortised O(1) deque step, two one-pole updates, a running-sum update and two
+multiplies. Unless the block is quiet, it also does the interpolator's
+2 × 3 × 12 multiply-adds. There is a divide only above the ceiling, nothing
 transcendental per sample, and nothing allocated in `process`.
 
-Measured ([runtime-performance](runtime-performance.md)): `process()` alone takes
-~4.5 µs per 128-frame block in V8, about 0.2% of a block at 48 kHz, and it barely
-changes between silence, in-range audio and limiting. Through the real app,
-`bench:perf` puts the limiter at **+0.6 points of audio-thread load idle** (6.1% →
-6.8%; +0.7 on the weak tier). The pair was run in both orders, with the limiter
-off then on. Under load the difference is inside the bench's ±1-point noise. Most
-of the idle cost is the extra worklet node on the render path rather than the
-loop, so a rest-state fast path in the DSP was not taken: it could save ~0.1 point
-at most.
+Measured ([runtime-performance](runtime-performance.md)), `process()` alone in V8 per
+128-frame block (a 48 kHz block is 2667 µs):
+
+| Input | Sample-peak detector | True-peak detector |
+| --- | --- | --- |
+| silence | 6.0 µs | 6.8 µs |
+| in range, −6 dBFS | 6.3 µs | 7.5 µs |
+| in range, −0.9 dBFS | 6.3 µs | 17.6 µs |
+| limiting | 9.5 µs | 24 µs (0.9%) |
+
+The quiet-block skip (REQ-quiet-blocks-skip-the-interpolator) is what keeps silence
+and moderate audio near the old cost. Through the real app, `bench:perf` reads the
+true-peak detector at −0.2 to +1.4 points of audio-thread load idle, on the weak
+tier and on 8 voices, and +1.1 to +1.9 points while limiting. Each pair was run in
+both orders, and every difference is within the bench's ±1-point noise or barely
+past it. The worklet node itself still costs about +0.6 points idle over no limiter
+at all.
 
 ## Visual aids
 
@@ -231,22 +304,58 @@ of title, knobs, meter. No new gesture is introduced.
 ## Scenarios (BDD)
 
 ```gherkin
-Scenario: In-range audio passes bit-exact at the defaults (REQ-in-range-audio-passes-unchanged)
-  Given a limiter at drive 0 dB and ceiling 0 dBFS
-  When a stereo signal peaking at 0.99 runs through it
-  Then the output equals the input delayed by L samples, sample for sample
+Scenario: In-range audio passes bit-exact (REQ-in-range-audio-passes-unchanged)
+  Given a limiter at drive 0 dB and ceiling 0 dBTP
+  When a band-limited stereo signal with a true peak of -0.5 dBTP runs through it
+  Then the output equals the input delayed by L + 2·TP_HALF − 1 samples, sample for sample
 # pinned by: tests/audio/limiter-worklet.test.ts
 
 Scenario: No input gets past the ceiling (REQ-the-output-never-exceeds-the-ceiling)
-  Given ceilings of 0 and -6 dBFS and drives of 0 and 12 dB
+  Given ceilings of 0 and -6 dBTP and drives of 0 and 12 dB
   When a full-scale square, an impulse after silence, a +40 dB burst and random noise run through it
   Then every output sample is within ±ceiling
+  And the output's 4× true peak is within 0.01 dB of the ceiling or under it
   And the backstop clamp never changes a sample
 # pinned by: tests/audio/limiter-worklet.test.ts
 
+Scenario: A peak between samples is caught (REQ-peaks-are-detected-between-samples)
+  Given a limiter at ceiling 0 dBTP and one at -1 dBTP
+  When a sine at a quarter of the sample rate, phased so its samples peak at -0.09 dBFS and its true peak is +3 dBTP, runs through each
+  And when near-Nyquist bursts and a band-limited square at full scale run through each
+  Then each output's 4× true peak is within 0.01 dB of its ceiling or under it
+  And the backstop clamp never changes a sample
+# pinned by: tests/audio/limiter-worklet.test.ts
+
+Scenario: The quiet-block skip changes no sample (REQ-quiet-blocks-skip-the-interpolator)
+  Given one limiter that skips the interpolator on quiet blocks and one that never does
+  When a signal that moves in and out of the skip's range, and through limiting, runs through both
+  Then the two outputs are identical, sample for sample
+  And the skipping one did skip some blocks
+# pinned by: tests/audio/limiter-worklet.test.ts
+
+Scenario: CEILING defaults to -1 dBTP (REQ-the-default-ceiling-is-minus-one-dbtp)
+  Given a bus with the registry's defaults
+  Then fx.master.limit.ceiling reads -1
+# pinned by: tests/audio/effects/limiter.test.ts
+
+Scenario: An older song's 0 dB ceiling moves to -1 dBTP (REQ-an-older-song-moves-to-minus-one-dbtp)
+  Given a v12 file storing fx.master.limit.ceiling 0, one storing -3, and one with no ceiling
+  When each is upgraded
+  Then the first comes back at version 13 with a ceiling of -1, and nothing else changed
+  And the other two come back as the same objects, at version 12
+  And upgrading the first again returns it unchanged
+# pinned by: tests/state/limiter-ceiling.test.ts
+
+Scenario: Every door moves the ceiling (REQ-an-older-song-moves-to-minus-one-dbtp)
+  Given a v12 file storing a 0 dB ceiling
+  When it is read by Song.parse, by Song.fromJSON, or applied by Song.apply without validation
+  Then the bus or the file holds a ceiling of -1
+  And a v13 file storing 0 keeps 0
+# pinned by: tests/state/limiter-ceiling.test.ts
+
 Scenario: A limited peak is a ramp (REQ-the-attack-is-a-ramp-not-a-step)
   Given a single over after silence
-  Then the gain falls monotonically over the L samples before the peak
+  Then the gain falls monotonically to the over's target before the over leaves
   And no step between two consecutive gains exceeds 1/(L+1) of the reduction
 # pinned by: tests/audio/limiter-worklet.test.ts
 
@@ -320,6 +429,7 @@ Scenario: The LIMIT group is on the Song panel and engaged by default (REQ-the-l
   Given the app has booted with no saved session
   Then the LIMIT group shows DRIVE and CEIL knobs and a grmeter-fx.master.limit meter
   And fx.master.limit.on reads 1
+  And fx.master.limit.ceiling reads -1
   When the user switches LIMIT off
   Then fx.master.limit.on reads 0
 # pinned by: e2e/compressor.spec.ts
@@ -335,17 +445,16 @@ Scenario: The LIMIT group is on the Song panel and engaged by default (REQ-the-l
 - E2E: `e2e/compressor.spec.ts`, run with `npm run e2e`.
 - **By ear** (ADR-010, the gate that counts): `npm run bench:audio -- --demo <name>`
   with and without `--set fx.master.limit.on=0`, on Chromium and `--browser firefox`,
-  for the demos that clipped before. The peak survey that found them is in
-  ADR-029. Listen for a clean demo being indistinguishable, and for DRIVE at +6/+12
-  on a drum-heavy song.
-- Cost: `npm run bench:perf -- --name limit-off` (with the limiter switched off) against
-  `--name limit-on`.
+  for the peak-bound demos ([output-loudness](output-loudness.md) "Peak-bound
+  demos"). Listen for a clean demo being indistinguishable, and for DRIVE at +6/+12
+  on a drum-heavy song. The true-peak detector and the −1 dBTP default were judged
+  in loudness-matched blind A/B pairs against the sample-peak limiter (ADR-036).
+- True peak: `npm run survey:loudness -- --limiter` reads each take's dBTP, which
+  must be at or under the CEILING.
+- Cost: `npm run bench:perf -- --set fx.master.limit.on=0 --name limit-off` against
+  `--name limit-on`, run in both orders.
 
 ## Open questions / future
 
-- **True-peak (inter-sample) detection is declined for cost.** It would need 4×
-  oversampling of the detector. The ceiling limits sample peaks, so a reconstructed
-  waveform or an MP3 decode can overshoot 0 dBFS by a fraction of a dB. Anyone who
-  cares can lower CEILING. Revisit only if a listener hears it.
 - A RELEASE knob was considered and left out: the program-dependent release is
   meant to be invisible, and the Song row is already full.

@@ -40,6 +40,11 @@ This is consistent with ADR-006 rather than an exception to it. ADR-006 protects
 the sound of a saved song, and a song's in-range sound is untouched. ADR-006
 itself is unchanged.
 
+> The 0 dBFS sample-peak ceiling is superseded by
+> [ADR-036](adr-036-the-master-limiter-holds-true-peak.md): the limiter now holds
+> **true peak**, at −1 dBTP by default, and "in range" means a true peak at or
+> under the ceiling. Everything else here stands.
+
 ## Alternatives considered
 
 - **Off by default (strict reading of ADR-006)** — rejected. The people a safety

@@ -1,7 +1,7 @@
 {
   "format": "websynth-params",
   "version": 1,
-  "songVersion": 12,
+  "songVersion": 13,
   "count": 532,
   "params": [
     {
@@ -2621,7 +2621,7 @@
       "id": "fx.master.limit.ceiling",
       "min": -6,
       "max": 0,
-      "default": 0,
+      "default": -1,
       "patch": false
     },
     {

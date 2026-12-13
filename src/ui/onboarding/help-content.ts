@@ -980,14 +980,17 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     title: 'Master Limiter',
     body:
       '<p>The very last stage, after the master volume: a <strong>brickwall limiter</strong> that ' +
-      'never lets the output past its ceiling. It is <strong>on from the start</strong>. At a 0 dB ' +
-      'ceiling it leaves every sound that fits untouched, and turns what used to be a harsh ' +
-      'digital clip into a quick, smooth dip in level. Recordings and exports go through it too.</p>' +
+      'never lets the output past its ceiling, not even <strong>between</strong> the samples, where ' +
+      'a speaker or an MP3 rebuilds the waveform (a <em>true-peak</em> limiter). It is ' +
+      '<strong>on from the start</strong>, at −1 dB. It leaves every sound that fits untouched, ' +
+      'and turns what used to be a harsh digital clip into a quick, smooth dip in level. ' +
+      'Recordings and exports go through it too.</p>' +
       '<ul>' +
       '<li><strong>DRIVE</strong> — pushes the mix into the limiter for a louder, denser sound. ' +
       'Watch the bar: a few dB of reduction is loud, much more starts to flatten the beat.</li>' +
-      '<li><strong>CEIL</strong> — the highest level that ever comes out. Lower it a little ' +
-      '(−1 dB) for headroom when exporting MP3s.</li>' +
+      '<li><strong>CEIL</strong> — the highest level that ever comes out, true peak included. ' +
+      'The −1 dB it starts at is the headroom streaming services ask for, and it keeps an MP3 ' +
+      'export from clipping when it is decoded. 0 dB is louder, but an MP3 of it can clip.</li>' +
       '</ul>' +
       '<p>The bar shows live <strong>gain reduction</strong>. If it moves with DRIVE at 0, the mix ' +
       'is hotter than the output can carry, so turn something down upstream or let the ' +

@@ -44,13 +44,14 @@ the old one rather than rewriting it. An ADR's `status` is its own lifecycle —
 | [026](adr-026-oscillator-sync-is-a-per-voice-worklet-pair.md) | Oscillator sync is a per-voice worklet that renders osc1 + osc2, and only while engaged | accepted |
 | [027](adr-027-audioparam-automation-is-anchored.md) | AudioParam automation is anchored: a continuous control retargets, and a cancel pins | accepted |
 | [028](adr-028-a-tie-never-re-strikes.md) | A tie never re-strikes; the old sound is a song setting, not a version gate | accepted |
-| [029](adr-029-the-master-limiter-is-on-by-default.md) | The master limiter is on by default, at a 0 dBFS ceiling after the volume | accepted |
+| [029](adr-029-the-master-limiter-is-on-by-default.md) | The master limiter is on by default, at a 0 dBFS ceiling after the volume | accepted (its ceiling superseded by ADR-036) |
 | [030](adr-030-filter-models-own-their-state.md) | Filter models own their state, and categories exist only in the UI | accepted |
 | [031](adr-031-a-custom-wave-is-native-until-it-must-move.md) | A custom wave plays on the native oscillator until it must move | accepted |
 | [032](adr-032-the-spec-budget-measures-normative-text.md) | The spec budget measures normative text, and over budget is a split | accepted |
 | [033](adr-033-a-lane-fader-sits-after-its-effects.md) | A lane's fader sits after its effects, and older songs are upgraded to keep their sound | accepted |
 | [034](adr-034-output-is-calibrated-to-streaming-loudness.md) | The output is calibrated to streaming loudness, with a fixed trim before the limiter | accepted |
 | [035](adr-035-swing-is-bipolar.md) | Swing is bipolar, and older motion on it is rescaled to keep its swing | accepted |
+| [036](adr-036-the-master-limiter-holds-true-peak.md) | The master limiter holds true peak, at −1 dBTP by default | accepted |
 
 New ADRs copy [`_adr-template.md`](_adr-template.md) to `adr-NNN-<slug>.md`, numbered
 contiguously. Keep this index and the folder map in [`../README.md`](../README.md) in

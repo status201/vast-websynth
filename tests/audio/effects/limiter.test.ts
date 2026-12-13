@@ -79,6 +79,13 @@ describe('Limiter (effect shell)', () => {
     expect(gr).toHaveBeenLastCalledWith(0);
   });
 
+  it('defaults the ceiling to -1 dBTP (REQ-the-default-ceiling-is-minus-one-dbtp)', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    expect(bus.get('fx.master.limit.ceiling')).toBe(-1);
+    expect(bus.get('fx.master.limit.drive')).toBe(0);
+  });
+
   it('drops a draining worklet’s late post, and resets it before the disconnect (REQ-re-engaging-starts-at-rest)', () => {
     vi.useFakeTimers();
     try {
