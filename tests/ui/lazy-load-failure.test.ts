@@ -328,6 +328,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/panels/song-io.ts',     // the file I/O body behind its facade (project-export.md REQ-file-io-loads-on-first-use)
       'src/ui/panels/song-io-impl.ts', // the MIDI import review (midi-import.md REQ-the-importer-loads-on-demand)
       'src/ui/panels/sampler-panel.ts',
+      'src/ui/shell/play-button.ts',  // empty-play-hint.md REQ-the-hint-loads-on-the-press
       'src/ui/file-drop.ts',          // the dropped text's reader (paste-import.md REQ-the-drop-reader-loads-on-drop)
       'src/ui/components/sync-section.ts',
       'src/ui/components/ai-prompt.ts',

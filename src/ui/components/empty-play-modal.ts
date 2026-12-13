@@ -4,7 +4,8 @@ import switchStyles from '../styles/switch.module.css';
 import dialogStyles from '../styles/dialog.module.css';
 import styles from '../styles/empty-play-modal.module.css';
 import { UI_ICONS } from './ui-icons';
-import { readPref, writePref, removePref } from '../../state/prefs';
+import { writePref, removePref } from '../../state/prefs';
+import { EMPTY_PLAY_HINT_KEY } from './empty-play-pref';
 
 /**
  * The "nothing to play yet" hint (empty-play-hint.md): shown instead of
@@ -12,14 +13,6 @@ import { readPref, writePref, removePref } from '../../state/prefs';
  * what to do about it, and offers to start a demo. The "Don't show this
  * again" opt-out persists across sessions.
  */
-
-/** localStorage flag: '1' = the user opted out of the hint. Device-scoped
- * (like websynth.perf) — never part of songs/presets (REQ-hint-opt-out-is-device-scoped). */
-export const EMPTY_PLAY_HINT_KEY = 'websynth.hint.emptyplay';
-
-export function emptyPlayHintDismissed(): boolean {
-  return readPref(EMPTY_PLAY_HINT_KEY) === '1';
-}
 
 export interface EmptyPlayModalOptions {
   /** Load a demo and start the transport; called after the modal closes.

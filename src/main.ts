@@ -465,6 +465,8 @@ async function boot() {
       () => import('./ui/file-drop-reader'),
       // The floating window shell, which every shared window opens in (floating-window.md REQ-the-shell-loads-with-the-first-window).
       loadFloatingWindow,
+      // The empty-play hint (empty-play-hint.md REQ-the-hint-loads-on-the-press).
+      () => import('./ui/components/empty-play-modal'),
       () => import('./state/song-author'),
       () => import('./utils/zip'),
       () => import('./ui/components/paste-import'),
