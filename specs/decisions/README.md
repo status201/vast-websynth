@@ -52,6 +52,7 @@ the old one rather than rewriting it. An ADR's `status` is its own lifecycle —
 | [034](adr-034-output-is-calibrated-to-streaming-loudness.md) | The output is calibrated to streaming loudness, with a fixed trim before the limiter | accepted |
 | [035](adr-035-swing-is-bipolar.md) | Swing is bipolar, and older motion on it is rescaled to keep its swing | accepted |
 | [036](adr-036-the-master-limiter-holds-true-peak.md) | The master limiter holds true peak, at −1 dBTP by default | accepted |
+| [037](adr-037-a-playlist-lands-its-next-song-inside-the-step-router.md) | A playlist lands its next song inside the step router | accepted |
 
 New ADRs copy [`_adr-template.md`](_adr-template.md) to `adr-NNN-<slug>.md`, numbered
 contiguously. Keep this index and the folder map in [`../README.md`](../README.md) in

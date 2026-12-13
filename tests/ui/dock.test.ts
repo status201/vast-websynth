@@ -10,21 +10,34 @@ import { DOCK_MAX_TILES } from '../../src/state/limits';
 import type { StudioApi } from '../../src/ui/studio-api';
 import type { AppWindows } from '../../src/ui/shell/windows';
 import { installLocalStorageMock } from '../storage-mock';
+import { PLAYLISTS_KEY } from '../../src/state/playlists';
+import { resetPlaylistRuntime } from '../../src/ui/playlist/playlist-runtime';
 
 /** specs/features/shortcut-dock.md — the tiles, their lit state, edit mode, removal, dead tiles. */
 
 const winOf = (testId: string): WindowController =>
   createWindowController((closed) => new FloatingWindow({ title: testId, testId, onClose: closed }));
 
-function mount(stored?: string[], opts: { songs?: string[] } = {}) {
+function mount(stored?: string[], opts: { songs?: string[]; playlists?: unknown[] } = {}) {
   document.body.innerHTML = '';
   installLocalStorageMock();
+  resetPlaylistRuntime();
+  if (opts.playlists) localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(opts.playlists));
   if (stored) localStorage.setItem(DOCK_KEY, JSON.stringify(stored));
   const bus = new ParamBus();
   registerDefaults(bus);
   const starts: (() => void)[] = [];
   const engine = {
-    clock: { playing: false, onStart: (f: () => void) => { starts.push(f); return () => {}; }, onStop: () => () => {} },
+    clock: {
+      playing: false, step: 0,
+      onStart: (f: () => void) => { starts.push(f); return () => {}; },
+      onStop: () => () => {}, onTick: () => () => {},
+    },
+    barTicks: 16,
+    canSeek: () => true,
+    stepRouterSlot: () => () => {},
+    arrangement: { songBars: () => 1 },
+    loop: { engaged: false },
     recorder: { isCapturing: () => false, isExporting: () => false, onPhase: () => () => {} },
   } as unknown as StudioApi;
   const bridge = new UiBridge();
@@ -34,6 +47,7 @@ function mount(stored?: string[], opts: { songs?: string[] } = {}) {
   const windows: AppWindows = {
     transport: winOf('transport-window'), liveFx: winOf('livefx-window'),
     xyPad: winOf('xypad-window'), mod: winOf('mod-window'),
+    playlist: { win: winOf('playlist-window'), show: vi.fn(async () => {}), shownId: () => null },
   };
   const songs = new Set(opts.songs ?? []);
   const dock: Dock = createDock({
@@ -183,6 +197,23 @@ describe('the shortcut dock', () => {
     songs.delete('Soon Gone');
     tile('song:Soon Gone').click();
     expect(bridge.loadSong).not.toHaveBeenCalled();
+    expect(q('dialog-confirm')).not.toBeNull();
+  });
+
+  // playlist.md REQ-a-playlist-shortcut-and-widget, REQ-the-doors-onto-a-playlist
+  it('a playlist tile wears its name and colour, and shows its playlist', () => {
+    const { windows } = mount(['list:abc'], { playlists: [{ id: 'abc', name: 'Friday', color: 2 }] });
+    const b = tile('list:abc');
+    expect(b.textContent).toContain('Friday');
+    expect(b.style.getPropertyValue('--playlist-color')).toBe('var(--playlist-3)');
+    b.click();
+    expect(windows.playlist.show).toHaveBeenCalledWith('abc');
+  });
+
+  it('a deleted playlist leaves a dead tile that offers its removal', () => {
+    const { windows } = mount(['list:gone'], { playlists: [] });
+    tile('list:gone').click();
+    expect(windows.playlist.show).not.toHaveBeenCalled();
     expect(q('dialog-confirm')).not.toBeNull();
   });
 });

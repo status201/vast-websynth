@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Playlists.** Put your songs and demos in the order you want to play them,
+  and the next one starts on the bar line where the last would have started
+  again, so the beat never stumbles. Each song plays through as many times as
+  you set, then hands over with a plain **Cut**, a **Sweep** that moves the
+  tempo to the next song's over the last bars, or a **Fade** out and back in.
+  Previous, Next, Shuffle and Repeat work as on any player, and tapping a song
+  plays it. Keep as many playlists as you like, each with a name and a colour,
+  and put one on the shortcuts or the widgets in that colour. Open them from
+  **PLAYLIST** on the Song tab. If you have changed the song that is playing,
+  you are asked before it is replaced, and an engaged loop holds the song until
+  you turn it off. (#212)
 - **Redo for grid edits.** Each machine's header now has a **Redo** beside
   Undo, and **Ctrl/Cmd+Shift+Z** (or **Ctrl+Y**) redoes on the machine tab you
   are looking at. An Undo pressed once too often is one press away from
@@ -105,6 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The Song tab's Record… button lights while its window is open**, as the
+  other window buttons do. It still lights while a take is recording behind a
+  closed window.
 - **A song switched while playing no longer loses its first bar of samples.** A
   demo or project with sampler audio, or a saved song with stored samples, used
   to start before its samples were ready, so a sample due on the first beat

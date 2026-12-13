@@ -5,9 +5,10 @@ import { createXyPadWindowController } from '../components/xy-pad-window';
 import { createModMatrixWindowController } from '../components/mod-matrix-window';
 import { createLiveFxWindowController } from '../components/live-fx';
 import { createTransportWindowController } from '../components/transport-controls';
+import { createPlaylistDoors, type PlaylistDoors } from '../playlist/playlist-doors';
 
 /**
- * The app's four shared floating windows, one controller each
+ * The app's five shared floating windows, one controller each
  * (floating-window.md REQ-one-controller-many-doors). Built once, before any
  * region, so every door — the Song panel's launchers, the LIVE FX window's XY Pad
  * button, the Motion panel's, a shortcut on the dock — toggles the same window.
@@ -18,6 +19,8 @@ export interface AppWindows {
   liveFx: WindowController;
   xyPad: WindowController;
   mod: WindowController;
+  /** The PLAYLIST window, and the dock shortcut's "show this playlist" (playlist.md). */
+  playlist: PlaylistDoors;
 }
 
 export function createAppWindows(
@@ -32,5 +35,6 @@ export function createAppWindows(
     liveFx: createLiveFxWindowController(engine, bus, xyPad),
     xyPad,
     mod: createModMatrixWindowController(bus),
+    playlist: createPlaylistDoors({ engine, bus, bridge }),
   };
 }

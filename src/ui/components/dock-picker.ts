@@ -4,7 +4,7 @@ import { SegmentedGroup } from './segmented-group';
 import { confirmDialog } from './dialog';
 import { UI_ICONS, type IconName } from './ui-icons';
 import { onPress } from '../press'; // touch-press.md
-import { DOCK_FIXED, songShortcut, soundShortcut, type DockId } from '../../state/dock';
+import { DOCK_FIXED, playlistShortcut, songShortcut, soundShortcut, type DockId } from '../../state/dock';
 import { Song, demoNames } from '../../state/song';
 import { Presets } from '../../state/preset';
 import switchStyles from '../styles/switch.module.css';
@@ -29,7 +29,8 @@ export interface BoardPickerOptions<Id extends string> {
   testIdPrefix: string;
   tabs: PickerTab[];
   board: TileBoard<Id>;
-  defaults: readonly Id[];
+  /** What Reset puts back; without it the dialog has no Reset (a playlist's Add songs). */
+  defaults?: readonly Id[];
   /** What Reset puts back, in words: "the dock", "the widgets". */
   place: string;
 }
@@ -121,7 +122,9 @@ export function openBoardPicker<Id extends string>(opts: BoardPickerOptions<Id>)
   reset.dataset.testid = `${p}-reset`;
   reset.textContent = 'Reset';
   reset.title = `Put back the defaults of ${opts.place}`;
+  const defaults = opts.defaults;
   onPress(reset, () => void (async () => {
+    if (!defaults) return;
     const ok = await confirmDialog({
       title: `Reset ${opts.place}?`,
       message: `This replaces ${opts.place} with the defaults.`,
@@ -129,7 +132,7 @@ export function openBoardPicker<Id extends string>(opts: BoardPickerOptions<Id>)
       danger: true,
     });
     if (!ok) return;
-    board.replace(opts.defaults);
+    board.replace(defaults);
     sync();
   })());
   const done = document.createElement('button');
@@ -138,7 +141,8 @@ export function openBoardPicker<Id extends string>(opts: BoardPickerOptions<Id>)
   done.dataset.testid = `${p}-picker-done`;
   done.textContent = 'Done';
   onPress(done, () => modal.close());
-  actions.append(reset, done);
+  if (defaults) actions.append(reset);
+  actions.append(done);
   modal.body.appendChild(actions);
 
   showTab(0);
@@ -151,6 +155,8 @@ export function openDockPicker(o: {
   defaults: readonly DockId[];
   label(id: DockId): string;
   icon(id: DockId): IconName;
+  /** The stored playlists' ids, in order (playlist.md REQ-a-playlist-shortcut-and-widget). */
+  playlists: readonly string[];
 }): void {
   const rowOf = (id: DockId): PickerRow => ({ id, label: o.label(id), icon: o.icon(id) });
   const fixed = (prefix: string): PickerRow[] =>
@@ -190,6 +196,10 @@ export function openDockPicker(o: {
           { heading: 'Your sounds', rows: sounds.filter((n) => !Presets.isFactory(n)).map((n) => rowOf(soundShortcut(n))) },
           { heading: 'Factory', rows: sounds.filter((n) => Presets.isFactory(n)).map((n) => rowOf(soundShortcut(n))) },
         ],
+      },
+      {
+        label: 'Playlists',
+        groups: [{ rows: o.playlists.map((id) => rowOf(playlistShortcut(id))) }],
       },
     ],
   });

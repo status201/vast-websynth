@@ -191,8 +191,11 @@ same grid with nothing left over.
   list name the key.
 
 - **REQ-loop-costs-nothing-unless-engaged** — **Costs nothing unless engaged.**
-  The clock's step router is `null` unless Loop is on **and** a range exists, so
-  a transport that is not looping pays one null check per tick. When engaged, a
+  The loop's router is installed (in the first slot of the clock's
+  `StepRouterChain`, ahead of a playlist's handover) only while Loop is on **and**
+  a range exists, so a transport that is neither looping nor playing a playlist
+  pays one null check per tick. An engaged loop also holds a playlist on its song
+  ([playlist-playback](playlist-playback.md) REQ-a-loop-holds-the-playlist). When engaged, a
   tick that is not on a bar line costs one modulo. Only a bar line reads
   `songBars()` and `canSeek()` ([runtime-performance](runtime-performance.md)).
 
@@ -228,7 +231,7 @@ routeLoopStep(next, range, barTicks): number            # REQ-the-loop-wraps-onl
 
 LoopDriver:      # src/audio/transport/loop-driver.ts
   new LoopDriver(deps: {
-    clock: Pick<Clock, 'setStepRouter' | 'playing' | 'cue'>,
+    clock: Pick<Clock, 'setStepRouter' | 'playing' | 'cue'>,   # setStepRouter is the chain's first slot
     loop: TransportLoop,
     songBars(): number,          # arrangement.songBars()
     canSeek(): boolean,          # Engine.canSeek (REQ-a-loop-that-cannot-jump-does-not)

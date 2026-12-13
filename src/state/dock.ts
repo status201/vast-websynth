@@ -10,7 +10,7 @@
 import { readPref, writePref } from './prefs';
 import { DOCK_MAX_TILES, MAX_NAME_CHARS } from './limits';
 
-export type DockKind = 'win' | 'act' | 'mute' | 'song' | 'sound';
+export type DockKind = 'win' | 'act' | 'mute' | 'song' | 'sound' | 'list';
 export type DockId = string;
 
 import { DOCK_KEY, DOCK_DEFAULTS } from './dock-boot';
@@ -37,12 +37,16 @@ export function dockName(id: DockId): string {
 
 export const songShortcut = (name: string): DockId => `song:${name}`;
 export const soundShortcut = (name: string): DockId => `sound:${name}`;
+/** A playlist's shortcut, by its id (playlist.md REQ-a-playlist-shortcut-and-widget). */
+export const playlistShortcut = (id: string): DockId => `list:${id}`;
+const PLAYLIST_ID = /^[a-z0-9]{1,16}$/;
 
 /** Is `id` one the catalogue can hold? Named ids need a non-blank, capped name. */
 export function isDockId(id: unknown): id is DockId {
   if (typeof id !== 'string') return false;
   if (FIXED.has(id)) return true;
   const kind = id.slice(0, id.indexOf(':'));
+  if (kind === 'list') return PLAYLIST_ID.test(dockName(id));
   if (kind !== 'song' && kind !== 'sound') return false;
   const name = dockName(id);
   return name.trim() !== '' && [...name].length <= MAX_NAME_CHARS;

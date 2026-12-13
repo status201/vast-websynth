@@ -203,6 +203,33 @@ export const UI_ICONS = {
     '<path d="M7.6 11.6 V2.4 L12.8 4.2 V6.6 L7.6 4.8"/>',
   ),
 
+  // — the playlist (playlist.md): its tile, and its transport. —
+
+  /** A playlist — three lines of a list with a note at the end. */
+  playlist: icon(
+    '<path d="M2.2 4 H10.4"/><path d="M2.2 7.6 H10.4"/><path d="M2.2 11.2 H6.6"/>' +
+    '<circle class="fill" cx="10.2" cy="12" r="1.9"/><path d="M12 12 V5.4 L14.2 6.4"/>',
+  ),
+
+  /** ⏮ — the previous song: a bar and a triangle pointing back. */
+  skipBack: icon('<path d="M3.6 3.5 V12.5"/><path class="fill" d="M12.8 3.5 L5.6 8 L12.8 12.5 Z"/>'),
+
+  /** ⏭ — the next song. */
+  skipForward: icon('<path d="M12.4 3.5 V12.5"/><path class="fill" d="M3.2 3.5 L10.4 8 L3.2 12.5 Z"/>'),
+
+  /** Shuffle — two crossing paths, each ending in an arrow head. */
+  shuffle: icon(
+    '<path d="M1.8 4.6 H4.4 C7.6 4.6 8.4 11.4 11.6 11.4 H13.8"/>' +
+    '<path d="M1.8 11.4 H4.4 C7.6 11.4 8.4 4.6 11.6 4.6 H13.8"/>' +
+    '<path d="M12 2.8 L13.8 4.6 L12 6.4"/><path d="M12 9.6 L13.8 11.4 L12 13.2"/>',
+  ),
+
+  /** Repeat — a loop of two arrows. */
+  repeat: icon(
+    '<path d="M2.6 9 V6.6 C2.6 5.2 3.4 4.4 4.8 4.4 H12.6"/><path d="M10.8 2.6 L12.6 4.4 L10.8 6.2"/>' +
+    '<path d="M13.4 7 V9.4 C13.4 10.8 12.6 11.6 11.2 11.6 H3.4"/><path d="M5.2 9.8 L3.4 11.6 L5.2 13.4"/>',
+  ),
+
   /** Widgets — four tiles: the scope row as a board of tools. */
   widgets: icon(
     '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/>' +

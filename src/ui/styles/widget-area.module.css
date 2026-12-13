@@ -43,6 +43,17 @@
     box-shadow: var(--panel-shadow);
   }
 
+  /* A playlist's card wears its colour (playlist.md REQ-a-playlist-colour-is-a-theme-token). */
+  .playlist {
+    background: color-mix(in srgb, var(--playlist-color, var(--playlist-1)) 30%, var(--panel-flat));
+    border-color: var(--playlist-color, var(--playlist-1));
+  }
+
+  /* Its playlist was deleted. */
+  .dead {
+    opacity: 0.55;
+  }
+
   .title {
     flex: none;
     display: flex;

@@ -87,6 +87,7 @@ and a sound through the header's picker. A shortcut owns no state of its own.
   | `mute:seq` · `mute:drum` · `mute:sampler` · `mute:motion` | Seq · Drums · Sampler · Motion | `muted` | flip `<lane>.mute` | the lane is muted |
   | `song:<name>` | the name | `note` | load the song (`UiBridge.loadSong`) | — |
   | `sound:<name>` | the name | `waveBurst` | pick the sound (`UiBridge.pickPreset`) | — |
+  | `list:<id>` | the playlist's name, on its colour | `playlist` | show that playlist ([playlist](playlist.md) REQ-the-doors-onto-a-playlist) | the playlist is engaged |
 
   A window tile toggles its window through the app's one controller, so it and
   every other door light together. Record lights on capture, not on an open
@@ -109,9 +110,10 @@ and a sound through the header's picker. A shortcut owns no state of its own.
   array is a valid layout (the player removed everything) and stays empty.
 
 - **REQ-the-add-dialog-lists-the-catalogue** — **+** opens a "Add a shortcut"
-  dialog ([dialog](dialog.md); loaded on first use, never at boot). Three tabs:
+  dialog ([dialog](dialog.md); loaded on first use, never at boot). Four tabs:
   **Controls** (the windows, Record, Play, the four mutes), **Songs** (your songs,
-  then the demos) and **Sounds** (your sounds, then the factory bank). A row
+  then the demos), **Sounds** (your sounds, then the factory bank) and
+  **Playlists** (each playlist by name). A row
   already on the dock is shown checked and disabled; pressing any other row adds
   it to the end of the dock and checks it, and the dialog stays open so several
   can be added in one visit. A removed default is just an unchecked row, which is
@@ -194,13 +196,13 @@ DOCK_DEFAULTS: readonly DockId[]     # ['win:transport', 'win:mod', 'win:livefx'
 storedDockCount(): number            # unvalidated guess, for the column reserve
 
 # src/state/dock.ts — pure, no DOM
-DockId: string                       # 'win:transport' | … | 'song:<name>' | 'sound:<name>'
+DockId: string                       # 'win:transport' | … | 'song:<name>' | 'sound:<name>' | 'list:<id>'
 DOCK_FIXED: readonly DockId[]        # the catalogue's closed part, in the Add dialog's order
 DOCK_MAX_TILES: number               # 24 — src/state/limits.ts
 parseDock(raw: string | null): DockId[]   # the validator (REQ-the-layout-is-stored-per-device)
 readDock(): DockId[]
 writeDock(ids: readonly DockId[]): void
-dockKind(id): 'win' | 'act' | 'mute' | 'song' | 'sound'
+dockKind(id): 'win' | 'act' | 'mute' | 'song' | 'sound' | 'list'
 dockName(id): string                 # the part after the colon
 
 # src/ui/components/dock.ts

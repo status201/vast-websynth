@@ -196,7 +196,8 @@ click through it area by area.
 - **XY Pad**: a Kaoss-style controller in a movable window; each axis drives **any** parameter (default cutoff × resonance) and springs back on release, so it colours a moment without editing the patch; **HOLD** leaves a sweep parked so both hands are free, and a save while parked still stores the sound you started from. From the keyboard, Tab to it and hold the arrows. Drag its corner to make it up to four times bigger; its assignment saves with the song
 - **Input**: on-screen keyboard (3 octaves, up to 6 on an ultrawide), computer keyboard (QWERTY, AZERTY, QWERTZ or Dvorak) and Web MIDI with velocity, pitch bend, mod wheel, aftertouch, **sustain pedal** (also an arp latch), **expression** (CC11) and volume/cutoff/resonance CCs. **Channel 10 plays the sampler** (pads from C1), and a **MIDI in** picker chooses the synth's channel
 - **Transport sync (MIDI + WiFi)**: one **Master**, one **Slave**, over MIDI clock (USB or any cable) or over **WiFi** with no cable and no server (pair by QR code or link). A slave joins mid-song at the right bar and rides out dropouts. With **Send notes** on, the master's keys play on the slave too. The **Ageispolis-1** and **-2** demos are a matched pair to try it with
-- **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs and sounds; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX and the Mod Matrix, laid out in its place (wider screens only)
+- **Playlists**: setlists of your songs and demos, each named and coloured, that change song on the bar line after a set number of passes, with a cut, a tempo sweep or a fade between songs; shuffle, repeat, and a shortcut or widget per playlist
+- **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs, sounds and playlists; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX, the Mod Matrix and your playlists, laid out in its place (wider screens only)
 - **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, on a dB scale where a tone reads its true level, with **Zones** shading mud, boxy, nasal and harsh
 - **Pitch-bend and mod wheels**
 
@@ -546,6 +547,8 @@ src/
                      the sample studio: record-sound-modal.ts frames record-screen.ts,
                      studio-waveform.ts, studio-tools.ts (four of the tool tabs), studio-vocoder.ts
                      (the Vocoder tab and its voice take) and studio-transport.ts
+    playlist/        the playlists: the window and its doors, the shared view (window and widget),
+                     and the player that lands the next song on the bar line (playlist-player.ts)
     onboarding/      the guided tour, the info badges and the in-app help text (help-content.ts)
     signal-flow/     the zoomable signal-flow map: camera (view maths), zones (the manifest's
                      walks), the map, its dialog, open.ts (the lazy door) and help-links.ts

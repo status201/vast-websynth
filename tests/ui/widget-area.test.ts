@@ -10,12 +10,16 @@ import { Arrangement } from '../../src/audio/transport/arrangement';
 import { TransportLoop } from '../../src/audio/transport/transport-loop';
 import type { StudioApi } from '../../src/ui/studio-api';
 import { installLocalStorageMock } from '../storage-mock';
+import { PLAYLISTS_KEY } from '../../src/state/playlists';
+import { resetPlaylistRuntime } from '../../src/ui/playlist/playlist-runtime';
 
 /** specs/features/widget-area.md — the cards, their testids, edit mode. */
 
-function mount(stored?: string[]) {
+function mount(stored?: string[], playlists?: unknown[]) {
   document.body.innerHTML = '';
   installLocalStorageMock();
+  resetPlaylistRuntime();
+  if (playlists) localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(playlists));
   if (stored) localStorage.setItem(WIDGETS_LAYOUT_KEY, JSON.stringify(stored));
   const bus = new ParamBus();
   registerDefaults(bus);
@@ -30,6 +34,7 @@ function mount(stored?: string[]) {
     barTicks: SEQ_LENGTH,
     seekTo: () => true,
     canSeek: () => true,
+    stepRouterSlot: () => () => {},
     sync: { onStatus: () => () => {} },
     recorder: { onPhase: () => () => {} },
     bankRender: { onState: () => () => {} },
@@ -49,7 +54,7 @@ const cardIds = () => [...document.querySelectorAll<HTMLElement>('[data-testid="
  * Lazy widgets fill on a resolved import; under a loaded full run that can take
  * longer than a few ticks, so wait for what each lazy widget mints.
  */
-const LAZY_MARKS: Record<string, string> = { mod: 'modwd-row-0' };
+const LAZY_MARKS: Record<string, string> = { mod: 'modwd-row-0', 'list:abc': 'playlistwd-abc-now' };
 const settle = async (): Promise<void> => {
   const want = [...document.querySelectorAll<HTMLElement>('[data-testid^="widget-"]')]
     .map((c) => LAZY_MARKS[c.dataset.testid!.slice('widget-'.length)])
@@ -127,5 +132,15 @@ describe('the widget area', () => {
     q('widget-toast')?.querySelector('button')?.click(); // Undo
     expect(cardIds()).toEqual(['play', 'mod']);
     expect(q('modwd-row-0')).toBe(row);
+  });
+
+  // playlist.md REQ-a-playlist-shortcut-and-widget
+  it('a playlist widget is named and coloured from its playlist, under its own prefix', async () => {
+    mount(['list:abc'], [{ id: 'abc', name: 'Friday', color: 4 }]);
+    await settle();
+    const card = q('widget-list:abc')!;
+    expect(card.getAttribute('aria-label')).toBe('Friday');
+    expect(card.style.getPropertyValue('--playlist-color')).toBe('var(--playlist-5)');
+    expect(q('playlistwd-abc-play')).not.toBeNull();
   });
 });

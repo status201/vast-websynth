@@ -43,6 +43,7 @@ localStorage:
   websynth.preset.index : preset name index — factory ∪ user (ensureFactoryPresets seeds it)
   websynth.song.*     : saved song slots          # state/song.ts
   websynth.song.index : slot name index
+  websynth.playlists  : the playlists, JSON; absent = none  # state/playlists.ts (features/playlist.md)
   websynth.session.<tab> : debounced autosave of the live session, one per tab (silent boot restore)  # state/session-autosave.ts
   websynth.session    : the pre-v8 single key — still READ once so an existing session survives, never written
   websynth.perf       : performance-mode pref (auto|weak|medium|strong)  # state/perf-mode.ts — device-scoped, NOT a patch param

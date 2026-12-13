@@ -30,7 +30,8 @@ import { SegmentedGroup } from '../components/segmented-group';
 import styles from '../styles/song-panel.module.css';
 import { UI_ICONS } from '../components/ui-icons';
 import { buildChainLane } from '../components/chain-lane';
-import { createButton } from '../components/button';
+import { createButton, createPopOutButton } from '../components/button';
+import { windowDoor } from '../components/window-controller';
 import panelStyles from '../styles/panel.module.css';
 import { Song, demoNames, demoMetaFor, demoFileFor, isDemoName, loadSongValidator } from '../../state/song';
 import { demoSummary } from '../../state/demo-meta';
@@ -211,6 +212,9 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // ---- Song I/O ----
   const ioRow = el('div', styles.io!);
   ioRow.appendChild(el('div', styles.sectionLabel!, 'Song'));
+  // The PLAYLIST window's door here (playlist.md REQ-the-doors-onto-a-playlist): a set is songs
+  // in order, so it opens beside the row that loads one.
+  ioRow.appendChild(windowDoor(windows.playlist.win, createPopOutButton('PLAYLIST', 'playlist-open')));
 
   const dropdown = new Dropdown(Song.list(), Song.list()[0] ?? '');
   dropdown.el.dataset.testid = 'song-slot-select';
@@ -247,6 +251,19 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
     currentPatch: () => patchSnapshot(bus.snapshot()),
   });
   const demos = createDemoLoader({ bridge, song, picker, io, clips });
+  // A playlist's doors onto the same session (playlist-playback.md): a song made
+  // ready without applying it, the unsaved-work question, and every apply told.
+  // The reader is lazy — it loads with the first playlist, never at boot.
+  bridge.prepareSong = async (ref) => {
+    try {
+      const m = await import('./song-prepare');
+      return await m.prepareSong({ bus, engine, song, picker, clips }, ref);
+    } catch (e) {
+      return { failed: e instanceof Error ? e.message : String(e) };
+    }
+  };
+  bridge.mayReplaceSong = (name) => song.mayReplace(name);
+  bridge.onSongApplied = (cb) => song.onApply(cb);
 
   const loadBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Load');
   loadBtn.dataset.testid = 'song-load';

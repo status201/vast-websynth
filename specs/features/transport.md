@@ -178,9 +178,11 @@ on the main thread.
   next. A different value is a **jump**: the very next tick on the unchanged grid,
   with no look-ahead leftover. The counter moves to `clampStep(result)` and `onSeek`
   fires (isolated), but the **cue does not move**. A throwing router counts as no jump
-  and is reported once. The clock knows no bars or loops; the router is
-  [transport-loop](transport-loop.md)'s, and the hot path costs one `null` check
-  without it.
+  and is reported once. The clock knows no bars or loops. Its one slot is shared
+  through `StepRouterChain`: [transport-loop](transport-loop.md)'s router first, then
+  a [playlist](playlist-playback.md)'s handover; the first that changes the step
+  wins, and the chain installs `null` while none is live, so the hot path costs one
+  `null` check without them.
 - **REQ-a-start-can-name-its-first-step-time** — `start(fromStep, firstStepAt?)`:
   `nextStepTime = max(firstStepAt, currentTime)`, otherwise `currentTime +
   START_LEAD_S`. A sync slave puts its first step on the master's first pulse

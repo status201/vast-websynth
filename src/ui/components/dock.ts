@@ -7,6 +7,8 @@ import {
   DOCK_DEFAULTS, dockKind, dockName, readDock, writeDock, type DockId,
 } from '../../state/dock';
 import { DOCK_MAX_TILES } from '../../state/limits';
+import { playlistColorVar } from '../../state/playlists';
+import { playlistRuntime, type PlaylistRuntime } from '../playlist/playlist-runtime';
 import { TileBoard } from './tile-board';
 import { UI_ICONS, type IconName } from './ui-icons';
 import { confirmDialog } from './dialog';
@@ -17,7 +19,7 @@ import styles from '../styles/dock.module.css';
 
 /**
  * The shortcut dock (shortcut-dock.md): one-tap doors onto the app's windows,
- * actions, lane mutes, songs and sounds, at the scope row's right end.
+ * actions, lane mutes, songs, sounds and playlists, at the scope row's right end.
  *
  * Every tile is a door, never a copy: a window tile toggles the app's one
  * controller, a song loads through the Song panel, a sound through the header's
@@ -70,6 +72,7 @@ export function dockIcon(id: DockId): IconName {
   if (kind === 'mute') return 'muted';
   if (kind === 'song') return 'note';
   if (kind === 'sound') return 'waveBurst';
+  if (kind === 'list') return 'playlist';
   return FIXED_ICONS[id] ?? 'popOut';
 }
 
@@ -80,6 +83,7 @@ function verb(id: DockId): string {
     case 'mute': return `Mute or unmute the ${dockLabel(id)} lane`;
     case 'song': return `Load the song “${dockName(id)}”`;
     case 'sound': return `Load the sound “${dockName(id)}”`;
+    case 'list': return 'Open or close this playlist';
     default: return id === 'act:play' ? 'Play or stop' : 'Open or close the Record window';
   }
 }
@@ -113,18 +117,52 @@ export function createDock(deps: DockDeps): Dock {
 
   const presses = new Map<DockId, HTMLButtonElement>();
 
+  // The playlists, made when the first playlist tile is (playlist.md
+  // REQ-a-playlist-shortcut-and-widget): a tile's name and colour are the store's,
+  // and it is lit while the player has that playlist engaged.
+  let rt: PlaylistRuntime | null = null;
+  const runtime = (): PlaylistRuntime => {
+    if (!rt) {
+      rt = playlistRuntime({ engine, bus, bridge });
+      rt.store.onChange(() => { for (const [id, b] of presses) dress(id, b); paint(); });
+      rt.player.onChange(paint);
+    }
+    return rt;
+  };
+
+  /** The tile's name: the catalogue's, the song/sound's own, or the playlist's. */
+  const labelOf = (id: DockId): string =>
+    dockKind(id) === 'list' ? runtime().store.get(dockName(id))?.name ?? 'Playlist' : dockLabel(id);
+
   const isDead = (id: DockId): boolean => {
     const kind = dockKind(id);
     if (kind === 'song') return !deps.songExists(dockName(id));
     if (kind === 'sound') return !deps.soundExists(dockName(id));
+    if (kind === 'list') return !runtime().store.get(dockName(id));
     return false;
   };
 
   const markDead = (id: DockId, b: HTMLButtonElement): boolean => {
     const dead = isDead(id);
     b.classList.toggle(styles.dead!, dead);
-    b.title = dead ? `“${dockName(id)}” is no longer saved — press to remove this shortcut` : verb(id);
+    const gone = dockKind(id) === 'list'
+      ? 'This playlist was deleted — press to remove this shortcut'
+      : `“${dockName(id)}” is no longer saved — press to remove this shortcut`;
+    b.title = dead ? gone : verb(id);
     return dead;
+  };
+
+  /** A playlist tile's name and colour, from the store. */
+  const dress = (id: DockId, b: HTMLButtonElement): void => {
+    if (dockKind(id) !== 'list') return;
+    const list = runtime().store.get(dockName(id));
+    const name = labelOf(id);
+    b.setAttribute('aria-label', name);
+    const label = b.querySelector<HTMLElement>(`.${styles.label!}`);
+    if (label && label.textContent !== name) label.textContent = name;
+    b.classList.add(styles.playlist!);
+    b.style.setProperty('--playlist-color', playlistColorVar(list?.color ?? 0));
+    markDead(id, b);
   };
 
   // REQ-the-catalogue's "Lit while" column. One subscription per source, made
@@ -135,6 +173,7 @@ export function createDock(deps: DockDeps): Dock {
     if (kind === 'mute') return bus.get(`${dockName(id)}.mute`) >= 0.5;
     if (id === 'act:play') return engine.clock.playing;
     if (id === 'act:record') return engine.recorder.isCapturing() && !engine.recorder.isExporting();
+    if (kind === 'list') return runtime().player.engagedId() === dockName(id);
     return null;
   };
   const paint = (): void => {
@@ -151,7 +190,9 @@ export function createDock(deps: DockDeps): Dock {
     const what = dockKind(id) === 'song' ? 'songs' : 'sounds';
     const ok = await confirmDialog({
       title: 'Shortcut not found',
-      message: `“${dockName(id)}” is no longer among your ${what}. Remove this shortcut?`,
+      message: dockKind(id) === 'list'
+        ? 'This playlist was deleted. Remove this shortcut?'
+        : `“${dockName(id)}” is no longer among your ${what}. Remove this shortcut?`,
       confirmLabel: 'Remove',
       cancelLabel: 'Keep',
     });
@@ -171,6 +212,7 @@ export function createDock(deps: DockDeps): Dock {
     }
     if (kind === 'song') { void bridge.loadSong(dockName(id)); return; }
     if (kind === 'sound') { bridge.pickPreset(dockName(id)); return; }
+    if (kind === 'list') { void windows.playlist.show(dockName(id)); return; }
     if (id === 'act:play') bridge.toggleTransport();
     else bridge.toggleRecordWindow();
   };
@@ -183,15 +225,16 @@ export function createDock(deps: DockDeps): Dock {
     b.className = `${switchStyles.root!} ${styles.press!}`;
     b.dataset.testid = `dock-tile-${id}`;
     b.dataset.kind = dockKind(id);
-    b.setAttribute('aria-label', dockLabel(id));
+    b.setAttribute('aria-label', labelOf(id));
     const icon = document.createElement('span');
     icon.className = styles.icon!;
     icon.innerHTML = UI_ICONS[dockIcon(id)];
     const label = document.createElement('span');
     label.className = styles.label!;
-    label.textContent = dockLabel(id);
+    label.textContent = labelOf(id);
     b.append(icon, label);
     markDead(id, b);
+    dress(id, b);
     onPress(b, () => press(id, b));
     tile.appendChild(b);
     presses.set(id, b);
@@ -204,7 +247,7 @@ export function createDock(deps: DockDeps): Dock {
     initial: readDock(),
     write: writeDock,
     build,
-    label: dockLabel,
+    label: labelOf,
     testIdPrefix: 'dock',
     place: 'the dock',
     max: DOCK_MAX_TILES,
@@ -229,8 +272,9 @@ export function createDock(deps: DockDeps): Dock {
     m.openDockPicker({
       board,
       defaults: DOCK_DEFAULTS,
-      label: dockLabel,
+      label: labelOf,
       icon: dockIcon,
+      playlists: runtime().store.all().map((p) => p.id),
     });
   })());
 

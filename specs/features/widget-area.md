@@ -80,7 +80,7 @@ space, and has nothing to tidy.
   that left the widgets showing boots into them; the widget code is then loaded at
   boot, after the first paint.
 
-- **REQ-the-widget-catalogue** — Four widgets, each with a size in grid units
+- **REQ-the-widget-catalogue** — Four widgets, plus one per playlist, each with a size in grid units
   (columns × rows) and a testid prefix of its own, so a widget and its open window
   never mint the same testid:
 
@@ -90,6 +90,7 @@ space, and has nothing to tidy.
   | `transport` | Transport | `buildTransportControls` | 5 × 1 | `transportwd` |
   | `livefx` | Live FX | DJ FLT knob + `buildLiveFxControls` | 7 × 1 | `livefxwd` |
   | `mod` | Mod Matrix | `buildMatrix` | 5 × 2 | `modwd` |
+  | `list:<id>` | the playlist's name | the compact playlist view, on its colour ([playlist](playlist.md) REQ-a-playlist-shortcut-and-widget) | 4 × 2 | `playlistwd-<id>` |
 
   A width is what the content's one row of controls needs at the unit's minimum
   (Transport's five buttons, Live FX's knob, four buttons and the Stutter rate);
@@ -118,8 +119,8 @@ space, and has nothing to tidy.
   — at the row's default 130 px a header bar would cost a third of it. There is no
   legend: the lit toggle says which mode the panel is in. + opens the Add dialog the
   dock uses ([shortcut-dock](shortcut-dock.md) REQ-the-add-dialog-lists-the-catalogue)
-  with the four widgets as its one list; a widget already shown is checked and
-  disabled. **Reset widgets** puts back the defaults after asking.
+  with the four widgets as its one list, then a **Playlists** group, one row per
+  playlist by name; a widget already shown is checked and disabled. **Reset widgets** puts back the defaults after asking.
 
 - **REQ-widget-edit-mode-moves-and-removes** — Edit mode is the dock's
   ([shortcut-dock](shortcut-dock.md) REQ-edit-mode-moves-and-removes), on cards:
@@ -156,10 +157,12 @@ space, and has nothing to tidy.
 
 ```yaml
 # src/state/widgets.ts — pure
-WidgetId: 'play' | 'transport' | 'livefx' | 'mod'
-WIDGET_SIZES: Record<WidgetId, { cols: number; rows: number }>
+FixedWidgetId: 'play' | 'transport' | 'livefx' | 'mod'
+WidgetId: FixedWidgetId | `list:${string}`      # a playlist's, by its id
+WIDGET_SIZES: Record<FixedWidgetId, { cols: number; rows: number }>
+widgetSize(id: WidgetId): { cols: number; rows: number }   # a playlist's is PLAYLIST_WIDGET_SIZE
 WIDGET_DEFAULTS: readonly WidgetId[]           # ['play', 'transport', 'livefx']
-parseWidgets(raw: string | null): WidgetId[]   # unknown / duplicate dropped; bad JSON -> defaults
+parseWidgets(raw: string | null): WidgetId[]   # unknown / duplicate dropped; bad JSON -> defaults; list:<id> kept by its id's shape
 readWidgets() / writeWidgets(ids)
 unitGrid(w: number, h: number): { cols: number; rows: number }
   # per side: floor((size + WIDGET_GAP) / (unit + WIDGET_GAP)), at least 1 — WIDGET_UNIT_W 64, WIDGET_UNIT_H 96, WIDGET_GAP 8

@@ -225,3 +225,24 @@ test('a dock shortcut opens its window from a tap while a key is held (shortcut-
   await page.waitForTimeout(400);
   await expect(page.getByTestId('transport-window')).toBeVisible();
 });
+
+// playlist.md REQ-every-playlist-control-presses-under-a-chord: a set is played live.
+test('a playlist control answers a tap while a key is held', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('websynth.playlists')) {
+      localStorage.setItem('websynth.playlists', JSON.stringify([{ id: 'touch', name: 'Set' }]));
+    }
+  });
+  const { cdp } = await setup(page);
+  await page.getByTestId('tab-song').click();
+  await page.getByTestId('playlist-open').click();
+  const shuffle = page.getByTestId('playlist-shuffle');
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
+  const tap = await pointOf(page, 'playlist-shuffle', null, 2);
+  const key = await pointOf(page, null, '[data-testid="keyboard"] [data-note]', 1);
+  await tapWhileHolding(cdp, key, tap, async () => {
+    await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
+  });
+  await page.waitForTimeout(400);
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
+});
