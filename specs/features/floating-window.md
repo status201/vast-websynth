@@ -18,7 +18,7 @@ source:
   - src/ui/styles/floating-window.module.css
   - src/ui/components/window-controller.ts   # REQ-one-controller-many-doors
   - src/ui/components/floating-window-load.ts # REQ-the-shell-loads-with-the-first-window
-  - src/ui/shell/windows.ts                  # the four shared windows, built once per app
+  - src/ui/shell/windows.ts                  # the five shared windows, built once per app
 ```
 
 ## Background / Why
@@ -169,12 +169,12 @@ matrix) reuse it.
   - A synchronous build opens on the same tick as the press. A second `toggle()`
     while an async build is pending waits for that build rather than starting a
     second one; it then toggles the window the first call opened.
-  - The four shared windows — TRANSPORT, LIVE FX, XY Pad, MOD — are built once
+  - The five shared windows — TRANSPORT, LIVE FX, XY Pad, MOD, PLAYLIST — are built once
     per app, in `src/ui/shell/windows.ts`, and handed to every region that has a
     door onto one.
 
-  Every door onto a window, by testid. This is the one list: a window's own spec
-  links here rather than repeating it.
+- **REQ-every-door-is-listed-here** — Every door onto a window, by testid. This is
+  the one list: a window's own spec links here rather than repeating it.
 
   | Window | Doors |
   | --- | --- |
@@ -182,6 +182,7 @@ matrix) reuse it.
   | LIVE FX | `livefx-open` (Song panel) · `win:livefx` (dock) |
   | XY Pad | `perf-xypad` (Song panel) · `livefx-xypad` (LIVE FX window) · `motion-xypad` (Motion panel) · `win:xypad` (dock) |
   | MOD | `perf-mod` (Song panel) · `win:mod` (dock) |
+  | PLAYLIST | `playlist-open` (Song panel) · `list:<id>` (dock; [playlist](playlist.md)) |
   | RECORD | `song-record` (Song panel) · Shift+R · `act:record` (dock) |
 
   RECORD has no `WindowController`. Its one door owner is the Song panel's
@@ -259,6 +260,7 @@ windowDoor(win: WindowController, button: HTMLButtonElement): HTMLButtonElement
 
 AppWindows:         # src/ui/shell/windows.ts — one controller per shared window, per app
   transport / liveFx / xyPad / mod: WindowController
+  playlist: PlaylistDoors   # its WindowController plus show(id) (playlist.md)
 ```
 
 ### Layer touchpoints & ordering

@@ -97,8 +97,11 @@ REQ-capture-is-a-five-phase-machine.
   unchanged. It paints on the timer's tick and shares its gating, and it is empty
   in every other phase. It moves by `transform: scaleX`, never a transition.
   `role="meter"` carries the dB.
-- **REQ-the-launcher-shows-capture-state** — The launcher carries `.on` while
-  `isCapturing()`, so a take behind a closed window is never invisible.
+- **REQ-the-launcher-shows-capture-state** — The launcher carries `.on` while its
+  window is open, as every window door does ([floating-window](floating-window.md)
+  REQ-one-controller-many-doors), **and** while `isCapturing()`, so a take behind a
+  closed window is never invisible. The window tells the launcher when it opens
+  and closes (`mountRecordWindow`'s `onOpenChange`); an export lights neither.
 - **REQ-closing-mid-take-asks-first** — Via [floating-window](floating-window.md)
   REQ-a-window-may-veto-its-close's `confirmClose`, supplied **only when `phase !==
   'idle'`**. Confirming **discards** (capture stopped, buffer dropped, window
@@ -131,7 +134,7 @@ record-window.ts:   # src/ui/components/record-window.ts
   createRecordWindowLauncher(engine: StudioApi,
                              defaultFormat: () => ExportFormat): RecordWindowLauncher
 RecordWindowLauncher:
-  el: HTMLButtonElement    # the Song-panel launcher (popOut icon, aria-label, .on while capturing)
+  el: HTMLButtonElement    # the Song-panel launcher (popOut icon, aria-label, .on while open or capturing)
   toggle(): void           # what UiBridge.toggleRecordWindow is bound to
 
 UiBridge:            # src/ui/ui-bridge.ts — late-bound, like toggleInfoBadges
@@ -241,6 +244,14 @@ Scenario: Shift+R toggles it from any tab (REQ-shift-r-toggles-the-record-window
   Then the Record window opens
   And a bare `r` still plays its note rather than toggling anything
 # pinned by: e2e/record-window.spec.ts, tests/ui/shortcuts.test.ts
+
+Scenario: The launcher is lit while its window is open (REQ-the-launcher-shows-capture-state, regression)
+  Given the Record window is closed and idle
+  When the launcher opens it
+  Then the launcher carries the `on` class
+  When the window is closed
+  Then it does not
+# pinned by: tests/ui/record-window.test.ts
 
 Scenario: The launcher shows a capture running behind a closed window (REQ-the-launcher-shows-capture-state)
   Given a take is recording and the window has been closed

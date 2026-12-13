@@ -38,11 +38,13 @@ export function createRecordWindowLauncher(
   b.appendChild(glyph);
   b.setAttribute('aria-label', 'Open Record window');
 
-  // Lit by the LAUNCHER, not the window, so the button reports a take running
-  // behind a closed window (REQ-the-launcher-shows-capture-state). An export is
-  // not one, so it must not light it either (REQ-an-export-is-named-as-an-export).
+  // Lit while the window is open, as every window door is, and while a take is
+  // captured — so a take behind a closed window still shows
+  // (REQ-the-launcher-shows-capture-state). An export is not a take, so it lights
+  // nothing (REQ-an-export-is-named-as-an-export).
+  let open = false;
   const light = (): void => {
-    b.classList.toggle('on', engine.recorder.isCapturing() && !engine.recorder.isExporting());
+    b.classList.toggle('on', open || (engine.recorder.isCapturing() && !engine.recorder.isExporting()));
   };
   engine.recorder.onPhase(light);
   light();
@@ -57,7 +59,7 @@ export function createRecordWindowLauncher(
   let win: Promise<{ toggle(): void } | null> | null = null;
   const toggle = (): Promise<void> => {
     const load = (win ??= loadSurface('the Record window', () => import('./record-window-body'), () => void toggle())
-      .then((m) => (m ? m.mountRecordWindow(engine, defaultFormat) : null)));
+      .then((m) => (m ? m.mountRecordWindow(engine, defaultFormat, (o) => { open = o; light(); }) : null)));
     const forget = (): void => { if (win === load) win = null; };
     return load.then(
       (w) => { if (w) w.toggle(); else forget(); },

@@ -105,6 +105,24 @@ describe('the Record window launcher', () => {
     expect(byId('record-window').classList.contains('hidden')).toBe(true);
   });
 
+  // Regression: the launcher lit only for a capture, never for its open window.
+  it('is lit while its window is open, like every window door (REQ-the-launcher-shows-capture-state)', async () => {
+    const { api } = harness();
+    const l = createRecordWindowLauncher(api, () => 'wav');
+    document.body.appendChild(l.el);
+    expect(l.el.classList.contains('on')).toBe(false);
+    await l.toggle();
+    await vi.waitFor(() => expect(byId('record-window')).toBeTruthy());
+    expect(l.el.classList.contains('on')).toBe(true);
+    await l.toggle(); // idle: closes without a dialog
+    await vi.waitFor(() => expect(l.el.classList.contains('on')).toBe(false));
+    // The window's own ✕ is a door too.
+    await l.toggle();
+    expect(l.el.classList.contains('on')).toBe(true);
+    byId('record-window').querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    await vi.waitFor(() => expect(l.el.classList.contains('on')).toBe(false));
+  });
+
   it('shows a capture running behind a CLOSED window (REQ-the-launcher-shows-capture-state)', async () => {
     const { api, setPhase } = harness();
     const l = createRecordWindowLauncher(api, () => 'wav');

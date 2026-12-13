@@ -103,4 +103,20 @@
     opacity: 0.5;
   }
   .dead .label { text-decoration: line-through; }
+
+  /* A playlist's tile wears its colour, lit or not (playlist.md
+     REQ-a-playlist-colour-is-a-theme-token). No one ink reads on a full-strength
+     bed of every colour in every theme, so lit keeps the 30% bed under --text and
+     says "on" with a ring and a glow in the colour instead of the switch's bed. */
+  .playlist {
+    background: color-mix(in srgb, var(--playlist-color) 30%, var(--panel-flat));
+    border-color: var(--playlist-color);
+    color: var(--text);
+  }
+
+  .playlist:global(.on) {
+    box-shadow:
+      inset 0 0 0 2px var(--playlist-color),
+      0 0 8px color-mix(in srgb, var(--playlist-color) 70%, transparent);
+  }
 }

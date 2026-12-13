@@ -5,22 +5,28 @@
 import { readPref, writePref } from './prefs';
 export { WIDGETS_MODE_KEY, readWidgetsMode, writeWidgetsMode } from './widgets-mode';
 
-export type WidgetId = 'play' | 'transport' | 'livefx' | 'mod';
+/** The closed part of the catalogue. */
+export type FixedWidgetId = 'play' | 'transport' | 'livefx' | 'mod';
+/** A fixed widget, or one playlist's (playlist.md REQ-a-playlist-shortcut-and-widget). */
+export type WidgetId = FixedWidgetId | `list:${string}`;
 
 /** The widgets' order (storage-keys.md). */
 export const WIDGETS_LAYOUT_KEY = 'websynth.ui.widgets.layout';
 
 /** Every widget, in the Add dialog's order, with its size in grid units (REQ-the-widget-catalogue). */
-export const WIDGET_SIZES: Record<WidgetId, { cols: number; rows: number }> = {
+export const WIDGET_SIZES: Record<FixedWidgetId, { cols: number; rows: number }> = {
   play: { cols: 1, rows: 1 },
   transport: { cols: 5, rows: 1 },
   livefx: { cols: 7, rows: 1 },
   mod: { cols: 5, rows: 2 },
 };
 
-export const WIDGET_IDS: readonly WidgetId[] = ['play', 'transport', 'livefx', 'mod'];
+export const WIDGET_IDS: readonly FixedWidgetId[] = ['play', 'transport', 'livefx', 'mod'];
 
-export const WIDGET_TITLES: Record<WidgetId, string> = {
+/** A playlist widget's size: the playing song, its transport and a few rows of the list. */
+export const PLAYLIST_WIDGET_SIZE = { cols: 4, rows: 2 };
+
+export const WIDGET_TITLES: Record<FixedWidgetId, string> = {
   play: 'Play',
   transport: 'Transport',
   livefx: 'Live FX',
@@ -28,6 +34,13 @@ export const WIDGET_TITLES: Record<WidgetId, string> = {
 };
 
 export const WIDGET_DEFAULTS: readonly WidgetId[] = ['play', 'transport', 'livefx'];
+
+export const isPlaylistWidget = (id: WidgetId): id is `list:${string}` => id.startsWith('list:');
+export const playlistWidget = (playlistId: string): WidgetId => `list:${playlistId}`;
+
+/** A widget's size in units — the catalogue's, or a playlist's. */
+export const widgetSize = (id: WidgetId): { cols: number; rows: number } =>
+  isPlaylistWidget(id) ? PLAYLIST_WIDGET_SIZE : WIDGET_SIZES[id];
 
 /**
  * A grid unit's least width and height, and the gap between units
@@ -38,7 +51,8 @@ export const WIDGET_UNIT_H = 96;
 export const WIDGET_GAP = 8;
 
 const isWidgetId = (v: unknown): v is WidgetId =>
-  typeof v === 'string' && Object.prototype.hasOwnProperty.call(WIDGET_SIZES, v);
+  typeof v === 'string'
+  && (Object.prototype.hasOwnProperty.call(WIDGET_SIZES, v) || /^list:[a-z0-9]{1,16}$/.test(v));
 
 /** Unknown and duplicate ids are dropped; bad JSON or a non-array reads as the defaults. */
 export function parseWidgets(raw: string | null): WidgetId[] {

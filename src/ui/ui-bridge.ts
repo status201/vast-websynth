@@ -1,4 +1,23 @@
 import type { PresetParse } from '../state/preset-file';
+import type { SongFile } from '../state/song';
+import type { SongRef } from '../state/playlists';
+
+/**
+ * A song read, validated and with its clips decoded, but not yet applied
+ * (playlist-playback.md REQ-the-next-song-is-prepared-ahead). `land()` applies it
+ * in one synchronous call — the one apply funnel, its clips with it — so it can
+ * run inside the clock's router (ADR-037).
+ */
+export interface PreparedSong {
+  ref: SongRef;
+  file: SongFile;
+  /** The song's own tempo, for a Sweep (REQ-three-transitions). */
+  bpm: number;
+  land(): void;
+}
+
+/** Why a song would not prepare, in words for the skip toast (REQ-playback-steps-over-what-will-not-load). */
+export interface PrepareFailure { failed: string }
 
 /** What a `#preset=` link adds to an import (preset-share-link.md). */
 export interface PresetLinkImport {
@@ -66,4 +85,13 @@ export class UiBridge {
   /** Pick a sound by name through the header's picker, so the selector shows it
    *  (shortcut-dock.md REQ-the-catalogue). Assigned in buildHeader. */
   pickPreset = (_name: string): void => {};
+  /** Read a song and decode its clips without applying it (playlist-playback.md
+   *  REQ-the-next-song-is-prepared-ahead). Assigned by the Song panel. */
+  prepareSong = async (_ref: SongRef): Promise<PreparedSong | PrepareFailure> => ({ failed: 'the Song panel is not ready' });
+  /** May a load of `name` replace the session? Asks over unsaved work
+   *  (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first). Assigned by the Song panel. */
+  mayReplaceSong = async (_name: string): Promise<boolean> => true;
+  /** Told after every song apply (playlist-playback.md REQ-a-load-from-elsewhere-disengages).
+   *  Returns an unsubscribe. Assigned by the Song panel. */
+  onSongApplied = (_cb: () => void): (() => void) => () => {};
 }

@@ -194,6 +194,7 @@ never embedded) are [song-file](song-file.md)'s.
       [loop](transport-loop.md) range is bars of the outgoing song, and the driver
       would otherwise cue a stopped transport back into it
       (REQ-turning-loop-on-moves-the-cue).
+    - A [playlist](playlist-playback.md) lands its next song on this funnel, inside the step router (ADR-037).
 - **REQ-one-name-two-songs-ask** (v17) — A demo's name is not reserved, so a song
   saved as `1979` puts two songs under one label (the demo button and the slot
   list). `SongPanel.loadDemo(name)` checks `Song.hasSlot(name)`, a **stored** slot

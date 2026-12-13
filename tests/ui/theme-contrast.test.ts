@@ -5,7 +5,7 @@
 // files' own flat colour tokens: each text token against each surface text sits
 // on, a selected control's two legends on its bed, and type on its own fills.
 import { describe, it, expect } from 'vitest';
-import { resolvedToken as resolved } from '../theme-css';
+import { resolvedToken as resolved, rootTokens, themeTokens } from '../theme-css';
 import { THEMES } from '../../src/state/theme';
 
 /** WCAG relative luminance of a #rrggbb. */
@@ -120,6 +120,35 @@ describe('theme contrast', () => {
       expect(below(id, SMALL_PRINT, r.small, r.surfaces), at).toEqual([]);
       expect(below(id, ['--text-soft'], r.body, RAISED), `${at}, an armed segment`).toEqual([]);
       expect(below(id, ['--accent-secondary'], r.small, RAISED), `${at}, a selected control`).toEqual([]);
+    }
+  });
+
+  // playlist.md REQ-a-playlist-colour-is-a-theme-token: a playlist's row, tile and card
+  // bed is `color-mix(in srgb, var(--playlist-N) 30%, var(--panel-flat))`, with --text on it.
+  it('prints a playlist\'s name legibly on each of its eight beds, in every theme', () => {
+    const mix = (a: string, b: string, t: number): string => '#' + [1, 3, 5]
+      .map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)))
+      .map((v) => v.toString(16).padStart(2, '0')).join('');
+    const bad: string[] = [];
+    for (const id of IDS) {
+      const panel = resolved(id, '--panel-flat');
+      const text = resolved(id, '--text');
+      for (let n = 1; n <= 8; n++) {
+        const c = resolved(id, `--playlist-${n}`);
+        expect(c, `${id}: --playlist-${n}`).toMatch(/^#[0-9a-f]{6}$/i);
+        const r = contrast(text, mix(c, panel, 0.3));
+        if (r < RULES[id]!.body) bad.push(`${id}: --text on --playlist-${n} = ${r.toFixed(2)}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  // The same REQ: the eight are derived once in theme.css, so a theme recolours them by its roles.
+  it('derives the playlist colours from role tokens, and no theme sets its own', () => {
+    const root = rootTokens();
+    for (let n = 1; n <= 8; n++) expect(root.get(`--playlist-${n}`), `--playlist-${n}`).toMatch(/^var\(--[\w-]+\)$/);
+    for (const id of IDS.filter((t) => t !== 'dark')) {
+      expect([...themeTokens(id).keys()].filter((k) => k.startsWith('--playlist-')), id).toEqual([]);
     }
   });
 

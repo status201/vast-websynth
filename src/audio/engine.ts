@@ -35,6 +35,8 @@ import { SyncController } from './transport/sync/sync-controller';
 import { PEER_NOTE_SOURCE } from './transport/sync/sync-types';
 import { TransportLoop } from './transport/transport-loop';
 import { LoopDriver } from './transport/loop-driver';
+import { StepRouterChain } from './transport/step-router-chain';
+import type { StepRouter } from './transport/clock';
 import { WifiSyncTransport, type WifiLink } from './transport/sync/wifi-sync';
 import { RecorderNode } from './recorder/node';
 import { RecorderController } from './recorder/recorder-controller';
@@ -182,6 +184,8 @@ export class Engine {
    *  A model only; `loopDriver` is what bends the clock with it. */
   readonly loop = new TransportLoop();
   private loopDriver!: LoopDriver;
+  /** The clock's one router slot, shared: the loop's first, then any taken later (step-router-chain.ts). */
+  private routers!: StepRouterChain;
   private recorderNode!: RecorderNode;
 
   readonly lfo: LFO;
@@ -614,8 +618,18 @@ export class Engine {
 
     // After sync, the recorder and the bank renderer: a wrap is a seek, refused
     // by the same `canSeek` those three feed (transport-loop.md REQ-a-loop-that-cannot-jump-does-not).
+    // One router slot, two owners: the loop routes first, so a wrap it makes is
+    // never counted as the song's (playlist-playback.md REQ-a-loop-holds-the-playlist,
+    // REQ-the-handover-costs-nothing-unless-armed).
+    const routers = this.routers = new StepRouterChain(this.clock);
+    const loopSlot = routers.slot();
+    const clock = this.clock;
     this.loopDriver = new LoopDriver({
-      clock: this.clock,
+      clock: {
+        setStepRouter: loopSlot,
+        get playing() { return clock.playing; },
+        get cue() { return clock.cue; },
+      },
       loop: this.loop,
       songBars: () => this.arrangement.songBars(),
       canSeek: () => this.canSeek(),
@@ -823,6 +837,15 @@ export class Engine {
    * is bounded by nothing, so it has no step arithmetic to protect — and jumping
    * around the arrangement mid-take is what recording one is for.
    */
+  /**
+   * A router slot after the loop's (playlist-playback.md
+   * REQ-the-handover-costs-nothing-unless-armed): the playlist's handover takes one
+   * when it loads, so its code is not on the boot path.
+   */
+  stepRouterSlot(): (router: StepRouter | null) => void {
+    return this.routers.slot();
+  }
+
   canSeek(): boolean {
     return this.sync.activeMode !== 'slave'
       && !this.recorder.isExporting()

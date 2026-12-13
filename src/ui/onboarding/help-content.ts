@@ -457,7 +457,8 @@ export type TopicId =
   | 'modWheel'
   | 'priority'
   | 'scope'
-  | 'dock';
+  | 'dock'
+  | 'playlist';
 
 export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
   transport: {
@@ -1742,7 +1743,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'your volume.</p>' +
       // widget-area.md
       '<p>The button in the bottom-right corner swaps the view for <strong>Widgets</strong>: the ' +
-      'Transport, Live FX and Mod Matrix windows, and a big Play button, laid out in the ' +
+      'Transport, Live FX and Mod Matrix windows, your playlists, and a big Play button, laid out in the ' +
       'same space. <strong>+</strong> adds a widget, the pencil moves or removes them, and the ' +
       'same corner button brings the view back. A widget and its window can both be open. ' +
       'Drag the top edge taller to fit more. A phone keeps the scope: the widgets need a ' +
@@ -1757,13 +1758,34 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<strong>Song</strong> tab, and lights while it is open; a mute lights while its lane is ' +
       'muted; <strong>Play</strong> lights while the song runs.</p>' +
       '<p><strong>+</strong> adds a shortcut: a window, Record, Play, a lane mute, one of your ' +
-      'songs or a demo, or a sound. A song shortcut loads that song (asking first if you have ' +
-      'unsaved work); a sound shortcut loads that sound.</p>' +
+      'songs or a demo, a sound, or a playlist. A song shortcut loads that song (asking first if you have ' +
+      'unsaved work); a sound shortcut loads that sound; a playlist shortcut, in the playlist\'s ' +
+      'colour, opens that playlist and lights while it plays.</p>' +
       '<p>The pencil arranges them: drag a shortcut to move it, or press its ' +
       '<strong>×</strong> to remove it (Undo brings it back). Press the pencil again when you ' +
-      'are done. A shortcut to a song or sound you have since deleted is dimmed, and pressing ' +
+      'are done. A shortcut to a song, sound or playlist you have since deleted is dimmed, and pressing ' +
       'it offers to remove it.</p>' +
       '<p>The shortcuts belong to this device, not to a song. A phone has no room for them ' +
       'beside the scope, so they show on wider screens only.</p>',
+  },
+  // playlist.md REQ-the-window-carries-a-help-badge.
+  playlist: {
+    title: 'Playlists',
+    body:
+      '<p>A playlist is a set: your songs and demos in the order you play them. Make as many ' +
+      'as you like, each with a name and a colour, and add one to the shortcuts or the ' +
+      'widgets to have it one tap away.</p>' +
+      '<p><strong>Play</strong> starts the first song. Each song plays through as many times ' +
+      'as its <strong>× N</strong> says, and the next one starts on the bar line where it ' +
+      'would have started again — so the beat never stumbles. <strong>Next</strong> and ' +
+      '<strong>Previous</strong> start the transition at once, so a Cut changes song on the next ' +
+      'bar line; tapping a song plays it.</p>' +
+      '<p>The transition decides how one song hands over to the next: <strong>Cut</strong> ' +
+      'just changes, <strong>Sweep</strong> moves the tempo to the next song\'s over the last ' +
+      'bars, and <strong>Fade</strong> fades out and brings the next song back in. Move the ' +
+      'tempo or an expression pedal during one and it is yours from there. With the ' +
+      'Loop on, the playlist waits: the loop holds the song until you turn it off.</p>' +
+      '<p>If you have changed the song that is playing, you are asked before it is replaced. ' +
+      'Playlists belong to this device.</p>',
   },
 };

@@ -331,6 +331,7 @@ under these roles (by REQ-tokens-are-named-by-role):
 | `--key-*` | the playable keyboard and the musical-role colours, and the KEY map's root letter on its key (`--key-role-root-ink`) |
 | `--screen*`, `--patch-*`, `--cable-*` | display windows, the FX patch bay and its cables |
 | `--keycap*` | the About card's shortcut keycaps and their legends |
+| `--playlist-1` … `--playlist-8` | a playlist's colour, derived in `theme.css` from role tokens (no theme sets them); its bed is a 30% mix into `--panel-flat` under `--text` ([playlist](playlist.md) REQ-a-playlist-colour-is-a-theme-token) |
 | `--scrim-ink`, `--veil`, `--scrollbar-*`, `--start-btn`, `--badge-bed`, `--motion*`, `--meter-hot` | overlays — a modal's backdrop (`--scrim-ink`) apart from a resting lane's wash (`--veil`, which a light theme fades toward its panel) — scrollbars, the start button, the brand's model badge, the motion sequencer's own amber, the gain-reduction meter's hot end |
 
 ### Adding a theme

@@ -178,6 +178,8 @@ const ANCHORS: Anchor[] = [
   { topic: 'scope', find: () => byTestId('scope-toggle') },
   // The shortcut dock (shortcut-dock.md REQ-the-dock-carries-a-help-badge).
   { topic: 'dock', find: () => byTestId('dock') },
+  // The PLAYLIST door in the Song row (playlist.md REQ-the-window-carries-a-help-badge).
+  { topic: 'playlist', find: () => byTestId('playlist-open') },
   // Tempo "sweet spots" — delay times (ms) + LFO/phaser/wah rates (Hz). The
   // drum/sampler ones sit on their tabs and stay hidden until that panel lays
   // out (same reflow path as the Song per-button badges above).

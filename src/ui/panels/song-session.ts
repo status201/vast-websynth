@@ -115,6 +115,12 @@ export interface SongSession {
    * a saved session saved (unsaved-changes.md REQ-late-clip-names-do-not-unsave-a-load).
    */
   asPartOfLoad(fn: () => void): void;
+  /**
+   * Told after every song this session applies — a load, an Undo, a New — so a
+   * playlist can tell its own landing from anyone else's (playlist-playback.md
+   * REQ-a-load-from-elsewhere-disengages). Returns an unsubscribe.
+   */
+  onApply(fn: () => void): () => void;
 }
 
 export function createSongSession(deps: SongSessionDeps): SongSession {
@@ -123,6 +129,8 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
   let slot: string | null = null;
   let loadedDemo: string | null = null;
   let onDemo: ((name: string | null) => void) | null = null;
+  const applied = new Set<() => void>();
+  const tellApplied = (): void => { for (const fn of [...applied]) fn(); };
 
   const setLoadedDemo = (name: string | null): void => {
     loadedDemo = name;
@@ -163,6 +171,7 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
     // What just loaded is the saved version (unsaved-changes.md
     // REQ-the-baseline-moves-on-load-save-and-export). Undo's restore sets its own after this.
     baseline.mark();
+    tellApplied();
   };
 
   /**
@@ -256,6 +265,11 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
 
     asPartOfLoad,
 
+    onApply(fn) {
+      applied.add(fn);
+      return () => { applied.delete(fn); };
+    },
+
     applyWithUndo(file: SongFile, verb = 'Loaded', clips: readonly DecodedClip[] = []): void {
       const s = stash();
       apply(file);
@@ -299,6 +313,7 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
       toTop();
       slot = null; // a blank session belongs to no slot (REQ-every-slot-write-is-guarded)
       baseline.mark(); // a blank song holds nothing to lose (unsaved-changes.md)
+      tellApplied();
       showUndo('Started a new song', s);
     },
   };

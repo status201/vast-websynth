@@ -2,6 +2,7 @@ import type { PatternStore } from '../state/patterns';
 import type { Arrangement } from '../audio/transport/arrangement';
 import type { Clock } from '../audio/transport/clock';
 import type { TransportLoop } from '../audio/transport/transport-loop';
+import type { StepRouter } from '../audio/transport/clock';
 import type { Performance } from '../audio/transport/performance';
 import type { StepSequencer } from '../audio/transport/sequencer';
 import type { DrumMachine } from '../audio/transport/drum-machine';
@@ -130,6 +131,9 @@ export interface StudioApi {
   seekTo(step: number): boolean;
   /** Whether `seekTo` would be accepted — for disabling controls up front. */
   canSeek(): boolean;
+  /** A slot in the clock's router chain, after the loop's — the playlist's handover
+   *  takes one (playlist-playback.md REQ-the-handover-costs-nothing-unless-armed). */
+  stepRouterSlot(): (router: StepRouter | null) => void;
   /**
    * Fade every sampler one-shot still sounding out over one bar of the current
    * tempo and meter — the song hand-over, asked before a new song is applied

@@ -83,6 +83,15 @@ export const MAX_NAME_CHARS = 50;
  *  columns of three. Past it a stored layout is cut, never refused. */
 export const DOCK_MAX_TILES = 24;
 
+/** Playlists one device keeps, songs one playlist holds, and how often one entry plays
+ *  before the playlist moves on (playlist.md REQ-playlists-are-stored-per-device). Past
+ *  them a stored value is cut or clamped, never refused. */
+export const MAX_PLAYLISTS = 16;
+export const MAX_PLAYLIST_ENTRIES = 200;
+export const MAX_PLAYLIST_PASSES = 16;
+/** The longest playlist transition, in bars (playlist-playback.md REQ-three-transitions). */
+export const MAX_TRANSITION_BARS = 8;
+
 /** The wave editor's formula field, which also bounds its parser's recursion (wave-editor.md REQ-a-formula-fills-the-points). */
 export const MAX_FORMULA_CHARS = 200;
 

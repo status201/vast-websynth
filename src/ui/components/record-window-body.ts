@@ -47,10 +47,14 @@ export function formatElapsed(seconds: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** The window, built once; `toggle` opens or closes it. */
+/**
+ * The window, built once; `toggle` opens or closes it. `onOpenChange` tells the
+ * launcher, which lights while it is open (REQ-the-launcher-shows-capture-state).
+ */
 export function mountRecordWindow(
   engine: StudioApi,
   defaultFormat: () => ExportFormat,
+  onOpenChange: (open: boolean) => void = () => {},
 ): { toggle(): void } {
   let win: FloatingWindow | null = null;
   /** Per-window format override, seeded from the Song tab's global default and
@@ -280,7 +284,7 @@ export function mountRecordWindow(
       // bring-to-front, so a fourth would open exactly on top of the other
       // three (floating-window.md). Offset it.
       initial: { left: Math.max(24, Math.round(viewportWidth() / 2 - 220)), top: 148 },
-      onClose: () => { syncTimer(); },
+      onClose: () => { syncTimer(); onOpenChange(false); },
       // Supplied unconditionally, but a no-op while idle: an idle window must
       // close instantly rather than making you dismiss a dialog for nothing.
       confirmClose: async () => {
@@ -313,6 +317,7 @@ export function mountRecordWindow(
     // contradict — reopening mid-take must not silently change the format.
     if (engine.recorder.phase === 'idle') fmt = defaultFormat();
     w.open();
+    onOpenChange(true);
     render();
   };
 

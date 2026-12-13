@@ -150,6 +150,13 @@ shell (ui/shell/*, panels/fx-rack.ts):
   widget-grid · widget-play-toggle   # the cards' parent, and the Play card's button — NOT cards, though they
     # share the `widget-` prefix: count cards as `[data-testid="widget-grid"] > [data-testid^="widget-"]`
   widget-picker · widget-picker-close · widget-picker-done · widget-reset · widget-pick-<id>
+  playlist-open · playlist-window · playlist-view · playlist-toast   # features/playlist.md
+  playlist-pick · playlist-new · playlist-rename · playlist-delete · playlist-color-<n> · playlist-start
+  playlist-prev · playlist-play · playlist-next · playlist-shuffle · playlist-repeat-off|all|one
+  playlist-transition-cut|sweep|fade · playlist-bars-<n> · playlist-list · playlist-empty
+  playlist-row-<key> · playlist-remove-<key> · playlist-passes-<key>(-dec|-inc)   # <key> is slot:<name> | demo:<name>; a row's data-state is playing | next | ''
+  playlist-add · playlist-edit · playlist-clear · playlist-add-picker · playlist-add-pick-<key> · playlist-add-picker-done
+  playlistwd-<id>-…                  # a playlist widget's content: the same suffixes under its own prefix
   eq-section                         # features/equalizer.md — the whole folded section
   tab-eq-<seq|drums|sampler>         # equalizer.md REQ-eq-tab-ids-are-namespaced — NOT tab-<lane>: those
   panel-eq-<seq|drums|sampler>       #   belong to the pattern row (REQ-a-catalogue-id-is-not-renamed-alone)

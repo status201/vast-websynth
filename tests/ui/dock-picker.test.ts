@@ -11,7 +11,7 @@ import { installLocalStorageMock } from '../storage-mock';
 
 const q = (id: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
 
-function setup(initial: DockId[], max?: number) {
+function setup(initial: DockId[], max?: number, playlists: string[] = []) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const written: DockId[][] = [];
@@ -21,7 +21,7 @@ function setup(initial: DockId[], max?: number) {
     build: () => ({ el: document.createElement('div') }),
     label: dockLabel, testIdPrefix: 'dock', place: 'the dock',
   });
-  openDockPicker({ board, defaults: DOCK_DEFAULTS, label: dockLabel, icon: dockIcon });
+  openDockPicker({ board, defaults: DOCK_DEFAULTS, label: dockLabel, icon: dockIcon, playlists });
   return { board, written };
 }
 
@@ -54,6 +54,14 @@ describe('the Add a shortcut dialog', () => {
     expect(q('dock-pick-song:Night Drive')).not.toBeNull();
     expect(document.body.textContent).toContain('Your songs');
     expect(q('dock-pick-win:mod')).toBeNull();
+  });
+
+  // playlist.md REQ-a-playlist-shortcut-and-widget: the playlist is chosen before it is added.
+  it('lists the playlists on the Playlists tab, and adds one by its id', () => {
+    const { board } = setup([], undefined, ['abc1']);
+    q('dock-tab-3')!.click();
+    q('dock-pick-list:abc1')!.click();
+    expect(board.ids).toEqual(['list:abc1']);
   });
 
   it('lists the factory sounds on the Sounds tab', () => {

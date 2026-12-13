@@ -280,6 +280,19 @@
     --scrollbar-thumb-hover: linear-gradient(180deg, var(--accent), #8a3a14);
     --start-btn: linear-gradient(180deg, #2a2a30, #18181c);
 
+    /* ===== Playlists (playlist.md REQ-a-playlist-colour-is-a-theme-token) =====
+       Eight colours a player tells their playlists apart by. Each is a role token
+       every theme already sets, so every theme recolours them; a bed is the colour
+       mixed into --panel-flat (--playlist-bed-mix) under --text. */
+    --playlist-1: var(--accent);
+    --playlist-2: var(--accent-secondary);
+    --playlist-3: var(--accent-good);
+    --playlist-4: var(--key-role-extra);
+    --playlist-5: var(--motion);
+    --playlist-6: var(--accent-bad);
+    --playlist-7: var(--key-role-scale);
+    --playlist-8: var(--text-dim);
+
     /* ===== Faces (typography.md decides which; a theme decides what) ===== */
     --serif: 'Georgia', 'Times New Roman', serif;
     --sans: 'Inter', system-ui, -apple-system, sans-serif;

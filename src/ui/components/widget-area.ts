@@ -2,8 +2,9 @@ import type { ParamBus } from '../../state/params';
 import type { StudioApi } from '../studio-api';
 import type { UiBridge } from '../ui-bridge';
 import {
-  WIDGET_DEFAULTS, WIDGET_GAP, WIDGET_IDS, WIDGET_SIZES, WIDGET_TITLES,
-  readWidgets, unitGrid, writeWidgets, type WidgetId,
+  WIDGET_DEFAULTS, WIDGET_GAP, WIDGET_IDS, WIDGET_TITLES,
+  isPlaylistWidget, playlistWidget, readWidgets, unitGrid, widgetSize, writeWidgets,
+  type FixedWidgetId, type WidgetId,
 } from '../../state/widgets';
 import { TileBoard } from './tile-board';
 import { Knob } from './knob';
@@ -31,7 +32,7 @@ export interface WidgetAreaDeps {
   bridge: UiBridge;
 }
 
-export const WIDGET_ICONS: Record<WidgetId, IconName> = {
+export const WIDGET_ICONS: Record<FixedWidgetId, IconName> = {
   play: 'play',
   transport: 'transport',
   livefx: 'bolt',
@@ -60,6 +61,22 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
 
   // ---- content, built once per widget and kept ----
   const contents = new Map<WidgetId, HTMLElement>();
+  /** A playlist widget's name and colour are its playlist's (playlist.md REQ-a-playlist-shortcut-and-widget). */
+  const listTitles = new Map<WidgetId, string>();
+  const listColors = new Map<WidgetId, string | null>();
+  const titleOf = (id: WidgetId): string =>
+    isPlaylistWidget(id) ? listTitles.get(id) ?? 'Playlist' : WIDGET_TITLES[id];
+  const dressCard = (id: WidgetId): void => {
+    const card = cards.get(id);
+    if (!card || !isPlaylistWidget(id)) return;
+    const title = card.querySelector<HTMLElement>(`.${styles.title!}`);
+    if (title) title.textContent = titleOf(id);
+    card.setAttribute('aria-label', titleOf(id));
+    const color = listColors.get(id);
+    card.classList.add(styles.playlist!);
+    if (color) card.style.setProperty('--playlist-color', color);
+    card.classList.toggle(styles.dead!, color === null);
+  };
 
   /** Content behind the window's own lazy module; a failed load is reported and retried like every surface. */
   const lazy = <M>(what: string, load: () => Promise<M>, fill: (m: M) => void): void => {
@@ -80,6 +97,13 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     } else if (id === 'transport') {
       for (const c of buildTransportControls(engine, bridge, { testIdPrefix: 'transportwd' })) body.appendChild(c);
       bindSeekAvailability(engine, body);
+    } else if (isPlaylistWidget(id)) {
+      lazy('the playlist', () => import('../playlist/playlist-widget'), (m) => {
+        body.appendChild(m.buildPlaylistWidget({ engine, bus, bridge }, id.slice('list:'.length), {
+          setTitle: (t) => { listTitles.set(id, t); dressCard(id); },
+          setColor: (c) => { listColors.set(id, c); dressCard(id); },
+        }));
+      });
     } else if (id === 'livefx') {
       body.appendChild(new Knob({ bus, paramId: 'fx.djfilter', label: 'DJ FLT', size: 36 }).el);
       for (const c of buildLiveFxControls(engine, { testIdPrefix: 'livefxwd' })) body.appendChild(c);
@@ -99,15 +123,16 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     card.className = styles.card!;
     card.dataset.testid = `widget-${id}`;
     card.tabIndex = 0;
-    card.setAttribute('aria-label', WIDGET_TITLES[id]);
+    card.setAttribute('aria-label', titleOf(id));
     const title = document.createElement('div');
     title.className = styles.title!;
-    title.textContent = WIDGET_TITLES[id];
+    title.textContent = titleOf(id);
     const body = content(id);
     // In edit mode nothing in a card can be played by a stray touch (REQ-widget-edit-mode-moves-and-removes).
     body.inert = editing;
     card.append(title, body);
     cards.set(id, card);
+    dressCard(id);
     // The content outlives the card: a widget removed and added back is the same one.
     return {
       el: card,
@@ -124,7 +149,7 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
   const applySpans = (): void => {
     if (!cols) return;
     for (const [id, card] of cards) {
-      const size = WIDGET_SIZES[id];
+      const size = widgetSize(id);
       const c = `span ${Math.min(size.cols, cols)}`;
       const r = `span ${Math.min(size.rows, rows)}`;
       if (card.style.gridColumn !== c) card.style.gridColumn = c;
@@ -154,7 +179,7 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     initial: readWidgets(),
     write: writeWidgets,
     build,
-    label: (id) => WIDGET_TITLES[id],
+    label: titleOf,
     testIdPrefix: 'widget',
     place: 'the widgets',
     onRender: applySpans,
@@ -169,8 +194,12 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
   });
   onPress(editBtn, () => board.setEditing(!board.isEditing));
   onPress(addBtn, () => void (async () => {
-    const m = await loadSurface('the widget list', () => import('./dock-picker'), () => addBtn.click());
-    if (!m) return;
+    const loaded = await loadSurface('the widget list',
+      () => Promise.all([import('./dock-picker'), import('../playlist/playlist-runtime')]), () => addBtn.click());
+    if (!loaded) return;
+    const [m, pl] = loaded;
+    // The playlist is chosen here, before it is added (playlist.md REQ-a-playlist-shortcut-and-widget).
+    const lists = pl.playlistRuntime({ engine, bus, bridge }).store.all();
     m.openBoardPicker<WidgetId>({
       title: 'Add a widget',
       testIdPrefix: 'widget',
@@ -179,7 +208,10 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
       place: 'the widgets',
       tabs: [{
         label: 'Widgets',
-        groups: [{ rows: WIDGET_IDS.map((id) => ({ id, label: WIDGET_TITLES[id], icon: WIDGET_ICONS[id] })) }],
+        groups: [
+          { rows: WIDGET_IDS.map((id) => ({ id, label: WIDGET_TITLES[id], icon: WIDGET_ICONS[id] })) },
+          { heading: 'Playlists', rows: lists.map((p) => ({ id: playlistWidget(p.id), label: p.name, icon: 'playlist' as const })) },
+        ],
       }],
     });
   })());

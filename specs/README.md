@@ -453,6 +453,8 @@ specs/
     scope-health.md    ·  the scope never stops painting: watchdog, context loss, idle sleep
     shortcut-dock.md   ·  the customisable strip of one-tap shortcuts at the scope row's right end
     widget-area.md     ·  the scope swapped for window contents on a dense unit grid
+    playlist.md        ·  named, coloured setlists of songs and demos: the window, its shortcut and widget
+    playlist-playback.md ·  playing a set: the bar-line handover, passes, Cut/Sweep/Fade, shuffle/repeat (ADR-037)
     vu-meter.md        ·  the EQ page's L/R level meter of the mix, under the dock
   recipes/             ← repeatable how-tos / playbooks
     _recipe-template.md       ·  copy this to start a new recipe
@@ -515,6 +517,7 @@ specs/
     adr-034-output-is-calibrated-to-streaming-loudness.md  ·  +9 dB before the limiter puts the median demo at -16.5 LUFS; an ADR-006 exception on purpose
     adr-035-swing-is-bipolar.md  ·  swing runs -1..1 and reads signed; v12 rescales older swing motion, exactly
     adr-036-the-master-limiter-holds-true-peak.md  ·  4x true-peak detection, -1 dBTP default; v13 moves a stored 0 to -1 (not exact)
+    adr-037-a-playlist-lands-its-next-song-inside-the-step-router.md  ·  the next song applies synchronously in the clock's router, on the bar line, not from a timer
 ```
 
 > Coverage note: the feature set above documents the current system. New features
