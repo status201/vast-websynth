@@ -748,6 +748,27 @@ export function demoNames(): string[] {
 }
 
 /**
+ * Demos the random pick leaves out (empty-play-hint.md REQ-the-random-demo-is-a-showcase): the Illusion
+ * series are auditory experiments — deliberately unpolished, sometimes harsh —
+ * not a tour of the instrument. A prefix, so a later "Illusion 9" is covered.
+ */
+const NOT_A_SHOWCASE = /^Illusion\b/;
+
+/**
+ * A random demo to show a newcomer what the synth does — every demo except the
+ * ones above. Falls back to the whole list if the filter leaves nothing, so the
+ * dice never come up empty while a demo exists; `undefined` only for no demos.
+ */
+export function randomDemoName(
+  names: readonly string[] = demoNames(),
+  rand: () => number = Math.random,
+): string | undefined {
+  const showcase = names.filter((n) => !NOT_A_SHOWCASE.test(n));
+  const pool = showcase.length ? showcase : names;
+  return pool[Math.floor(rand() * pool.length)];
+}
+
+/**
  * What the shelf knows about a demo (demo-library.md REQ-demo-row-says-what-it-knows), or `null` for a
  * name no source owns.
  *

@@ -3,7 +3,7 @@
 ```yaml
 id: empty-play-hint
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - play-button-blink
@@ -15,6 +15,7 @@ source:
   - src/ui/components/empty-play-modal.ts     # the modal (REQ-the-hint-loads-on-the-press)
   - src/ui/components/empty-play-pref.ts      # the persisted opt-out, read at every press
   - src/ui/shell/play-button.ts               # createPlayButton — Play-click intercept
+  - src/state/song.ts                         # randomDemoName — the showcase pick (REQ-the-random-demo-is-a-showcase)
   - src/ui/styles/empty-play-modal.module.css
 ```
 
@@ -57,8 +58,8 @@ again (the flag survives sessions).
   and **Close**. Built on the shared [Modal](dialog.md) (Escape / backdrop-click
   close).
 - **REQ-hint-demo-action-awaits-the-load** (play a demo) — The demo action
-  closes the modal, loads a random demo — any of the three sources, via
-  `demoNames()` — through the Song panel's `loadDemo` (dropdown stays in sync),
+  closes the modal, loads a random demo — any of the three sources, picked by
+  `randomDemoName()` (REQ-the-random-demo-is-a-showcase) — through the Song panel's `loadDemo` (dropdown stays in sync),
   then re-clicks Play: the check now passes and the transport starts. The load
   is **awaited**: all but the built-in are fetched on click
   ([song-mode](song-mode.md) REQ-drop-in-demos-are-fetched-on-click), and re-clicking Play before the song lands
@@ -66,6 +67,15 @@ again (the flag survives sessions).
   this very modal. `onPlayDemo` is therefore typed
   `() => void | Promise<void>` and the modal fires it without awaiting — closing
   is not conditional on the load succeeding.
+- **REQ-the-random-demo-is-a-showcase** — The random pick is meant to show a
+  newcomer what the synth can do, so it draws only from demos that showcase it.
+  `randomDemoName(names = demoNames(), rand = Math.random)` leaves out every name
+  matching `NOT_A_SHOWCASE` — the **Illusion** series (`Illusion 1` … and any
+  later one), auditory experiments that are deliberately unpolished and
+  sometimes harsh. They stay in the Song panel's shelf, one click away; only the
+  dice skip them. Should the filter ever leave nothing, the pick falls back to
+  every demo rather than to none, and an empty library yields `undefined`. Pure
+  and injectable (names, random source), so it is testable without demo data.
 - **REQ-hint-opt-out-is-device-scoped** (persistent opt-out) — A "Don't show
   this again" checkbox persists `localStorage['websynth.hint.emptyplay'] = '1'`
   the moment it is checked (unchecking removes it). Device-scoped like
@@ -97,6 +107,9 @@ empty-play-pref.ts:
   emptyPlayHintDismissed(): boolean
 empty-play-modal.ts (lazy):
   openEmptyPlayModal({ onPlayDemo }): void
+song.ts:
+  randomDemoName(names = demoNames(), rand = Math.random): string | undefined
+    # skips NOT_A_SHOWCASE (/^Illusion\b/); falls back to every name if that leaves none
 testids: empty-play-modal, empty-play-demo, empty-play-close, empty-play-dismiss
 ```
 
@@ -105,7 +118,7 @@ testids: empty-play-modal, empty-play-demo, empty-play-close, empty-play-dismiss
 ```yaml
 createPlayButton (shell/play-button.ts): playBtn onClick gates start on
   !dismissed && sync.activeMode === 'off' && !anythingToPlay(...)
-  onPlayDemo -> await loadDemo(random demoNames() entry) -> playBtn.click()
+  onPlayDemo -> await loadDemo(randomDemoName()) -> playBtn.click()
     (re-entry passes; the await is load-bearing — see REQ-hint-demo-action-awaits-the-load)
 mountApp: threads a lazy loadDemo closure into buildHeader (reads the
   late-bound songLoadDemo, which buildPatternRow rebinds to the Song panel's
@@ -133,6 +146,14 @@ Scenario: Play a demo starts sound in one click
   When the user clicks "Play a demo"
   Then a demo song is applied and the transport is playing
 # pinned by: e2e/empty-play.spec.ts
+
+Scenario: The random demo skips the Illusion series (REQ-the-random-demo-is-a-showcase)
+  Given the demo names include Illusion entries beside showcase demos
+  When a random demo is picked, for every value the random source can return
+  Then the pick is never an Illusion demo
+   And a list of only Illusion demos still yields one of them
+   And an empty list yields nothing
+# pinned by: tests/state/random-demo.test.ts
 
 Scenario: The opt-out survives sessions
   Given the user checked "Don't show this again" and reloaded the page
@@ -166,7 +187,8 @@ Scenario: Sync master keeps its empty transport (edge)
 
 ## Tests & verification
 
-- Unit: `tests/audio/transport/anything-to-play.test.ts` — `npm test`
+- Unit: `tests/audio/transport/anything-to-play.test.ts`,
+  `tests/state/random-demo.test.ts` — `npm test`
 - E2E: `e2e/empty-play.spec.ts` — `npm run e2e`
 - Typecheck: `npm run typecheck`
 

@@ -1,5 +1,5 @@
 import type { ShellDeps } from './deps';
-import { demoNames } from '../../state/song';
+import { randomDemoName } from '../../state/song';
 import { anythingToPlay } from '../../audio/transport/anything-to-play';
 import { createButton, setButtonLabel } from '../components/button';
 import { emptyPlayHintDismissed } from '../components/empty-play-pref';
@@ -41,9 +41,11 @@ export function createPlayButton(
             // Awaited: all but the built-in demo are fetched (song-mode.md
             // REQ-drop-in-demos-are-fetched-on-click), and the re-entry below re-runs the has-anything-to-play
             // check — clicking Play before the song lands just reopens this modal.
+            // A showcase demo, never an Illusion experiment (REQ-the-random-demo-is-a-showcase).
             onPlayDemo: async () => {
-              const names = demoNames();
-              await loadDemo(names[Math.floor(Math.random() * names.length)]!);
+              const name = randomDemoName();
+              if (name === undefined) return;
+              await loadDemo(name);
               playBtn.click(); // re-entry: the demo gives the check something to play
             },
           }));
