@@ -4,13 +4,12 @@
 // already use — songs and project zips through `SongPanel.importBytes`, presets
 // and banks through the preset manager's review step — so a dropped file can
 // never be read differently from the same file chosen with Import.
-import { classifyPayload } from '../state/paste-payload';
-import { parsePresetPayload } from '../state/preset-file';
 import type { PresetParse } from '../state/preset-validate';
 import type { ParamBus } from '../state/params';
 import { fileKindOf, oversizedFileMessage, type FileKind } from '../state/import-cap';
 import { anyModalOpen } from './modal-stack';
 import { showToast } from './components/toast';
+import { loadSurface } from './components/lazy-load-toast';
 import styles from './styles/file-drop.module.css';
 
 export interface DropRoutes {
@@ -53,15 +52,11 @@ export async function importDroppedFile(file: File, routes: DropRoutes): Promise
     await routes.onSong(new Uint8Array(await file.arrayBuffer()), file.name);
     return;
   }
-  const text = await file.text();
-  const c = classifyPayload(text);
-  if (c.kind === 'song' || c.kind === 'author') {
-    await routes.onSong(new TextEncoder().encode(c.json!), file.name);
-  } else if (c.kind === 'preset' || c.kind === 'bank') {
-    routes.onPresets(parsePresetPayload(c.json!, routes.bus));
-  } else {
-    toast(c.reason ?? `"${file.name}" is not a song, project, preset or MIDI file.`);
-  }
+  // The classifier and the preset reader are a lazy chunk, fetched by the drop
+  // (paste-import.md REQ-the-drop-reader-loads-on-drop).
+  const reader = await loadSurface(
+    'the file import', () => import('./file-drop-reader'), () => void importDroppedFile(file, routes));
+  if (reader) await reader.routeDroppedText(await file.text(), file.name, routes);
 }
 
 const hasFiles = (e: DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');

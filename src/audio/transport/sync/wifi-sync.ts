@@ -1,5 +1,5 @@
 import type { SyncMessage, SyncTransport } from './sync-types';
-import { type WebRtcDiagnostics, emptyDiagnostics } from './webrtc-diagnostics';
+import { type WebRtcDiagnostics, emptyDiagnostics } from './webrtc-diagnostics-state';
 import type { WebRtcSyncTransport, WebRtcSyncTransportOptions } from './webrtc-sync-transport';
 
 /**

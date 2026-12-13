@@ -27,7 +27,7 @@ import type { StudioApi } from '../studio-api';
 import { songFingerprint, type SessionBaseline } from '../../state/unsaved-changes';
 import { showToast } from '../components/toast';
 import { confirmDialog } from '../components/dialog';
-import { unresolvedTargets } from '../../state/song-validate';
+import { unresolvedTargets } from '../../state/song-targets';
 import { SAMPLER_SLOT_COUNT, emptyPatternSnapshot } from '../../state/patterns';
 import { Song, type SongFile } from '../../state/song';
 import { plural } from '../../utils/format';

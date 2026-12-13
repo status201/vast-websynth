@@ -1,6 +1,6 @@
 import { savedParams, type ParamBus } from './params';
 import { roundParams } from './serialize';
-import { sameSnapshot } from './preset-file';
+import { sameSnapshot } from './preset-compare';
 import { SlotStore } from './slot-store';
 import { RESERVED_KEYS } from './limits';
 import { cleanName } from './names';

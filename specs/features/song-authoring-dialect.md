@@ -233,7 +233,8 @@ exported — see ADR-013.
       makes it an *operation's* failure, reported by the import flow that owns it,
       not a `showLazyLoadFailure` toast
       ([lazy-load-failure](lazy-load-failure.md) REQ-lazy-scope-is-surfaces-not-operations).
-    - `Song.fromJSON` stays **synchronous and canonical-only**. Its caller
+    - `Song.fromJSON` stays **canonical-only** (async only for the validator's
+      chunk, [song-file](song-file.md) REQ-the-validator-loads-on-first-read). Its caller
       (`loadSlot`) reads what this app wrote, and the dialect is never
       written (REQ-the-dialect-is-input-only), so an author string there is
       refused (`null`) rather than expanded.
@@ -253,7 +254,7 @@ export function isAuthorSong(value: unknown): boolean;
 export function expandAuthorSong(value: unknown): SongValidation; // author-term errors OR {ok:true, file: canonical, version per REQ-the-emitted-version-is-the-lowest-that-fits}
 // src/state/song.ts
 Song.parse(text: string): Promise<SongValidation>; // async since v6
-Song.fromJSON(text: string): SongFile | null;      // sync, canonical only
+Song.fromJSON(text: string): Promise<SongFile | null>; // canonical only; async for the validator's chunk
 ```
 
 Hook (the only integration point): `Song.parse` —

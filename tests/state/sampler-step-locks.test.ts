@@ -41,19 +41,19 @@ describe('sampler step locks in a song (REQ-a-sampler-step-carries-two-locks)', 
     expect(json).not.toContain('"slice"');
   });
 
-  it('keeps both locks through toJSON/fromJSON, exactly', () => {
+  it('keeps both locks through toJSON/fromJSON, exactly', async () => {
     const file = captureWith((p) => p.setSamplerCell(2, 5, { on: true, pitch: -3, slice: 5 }));
-    const parsed = Song.fromJSON(Song.toJSON(file))!;
+    const parsed = (await Song.fromJSON(Song.toJSON(file)))!;
     expect(cellOf(parsed, 0, 2, 5)).toMatchObject({ on: true, pitch: -3, slice: 5 });
     expect(parsed).toEqual(compactSongForExport(file));
   });
 
-  it('a file without locks restores every sampler step at 0 / 0 (regression)', () => {
+  it('a file without locks restores every sampler step at 0 / 0 (regression)', async () => {
     const bus = new ParamBus();
     registerDefaults(bus);
     const patterns = new PatternStore();
     patterns.setSamplerCell(0, 3, { on: true, pitch: 7, slice: 2 }); // a live edit the load must clear
-    const legacy = Song.fromJSON(Song.toJSON(captureWith((p) => p.setSamplerCell(0, 3, { on: true }))))!;
+    const legacy = (await Song.fromJSON(Song.toJSON(captureWith((p) => p.setSamplerCell(0, 3, { on: true })))))!;
     Song.apply(legacy, bus, patterns, fakeArrangement() as never);
     expect(patterns.sampler[0]![3]).toMatchObject({ pitch: 0, slice: 0 });
   });

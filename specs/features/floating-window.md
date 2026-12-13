@@ -3,7 +3,7 @@
 ```yaml
 id: floating-window
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - architecture
@@ -17,6 +17,7 @@ source:
   - src/ui/components/floating-window.ts
   - src/ui/styles/floating-window.module.css
   - src/ui/components/window-controller.ts   # REQ-one-controller-many-doors
+  - src/ui/components/floating-window-load.ts # REQ-the-shell-loads-with-the-first-window
   - src/ui/shell/windows.ts                  # the four shared windows, built once per app
 ```
 
@@ -192,6 +193,17 @@ matrix) reuse it.
   in, and Shift+R for RECORD on a hardware keyboard. A
   [widget](widget-area.md) is not a door: it shows a window's content in the scope
   row and leaves the window shut.
+
+- **REQ-the-shell-loads-with-the-first-window** (v10) — **`FloatingWindow` is a
+  lazy chunk** ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request): no window is open at boot, so the shell and
+  its stylesheet load with the first window a door opens. Boot code reaches it only
+  through `loadFloatingWindow()` (memoized; a failure is forgotten so the next press
+  retries) inside an async `build`, behind `loadSurface`, whose Retry re-presses the
+  door. Boot-time modules import the class as a type only; a window body that is
+  itself lazy (RECORD, the wave editor) may import it directly. The first open
+  waits for the fetch, so the shell is warmed on idle
+  ([pwa-install](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
 
 ## Technical design
 

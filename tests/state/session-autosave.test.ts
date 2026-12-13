@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SessionAutosave, SESSION_KEY } from '../../src/state/session-autosave';
 import { Song, type SongFile } from '../../src/state/song';
+import { validateSongFile } from '../../src/state/song-validate';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { PatternStore } from '../../src/state/patterns';
 import { Arrangement } from '../../src/audio/transport/arrangement';
@@ -47,7 +48,7 @@ describe('SessionAutosave', () => {
     vi.unstubAllGlobals();
   });
 
-  it('debounces many edits into one validated write', () => {
+  it('debounces many edits into one validated write', async () => {
     const { bus, patterns, capture } = build();
     bus.set('filter.cutoff', 42);
     patterns.setDrumCell(0, 3, { on: true });
@@ -58,7 +59,7 @@ describe('SessionAutosave', () => {
     expect(capture).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(store.get(ownKey())!);
     expect(payload.v).toBe(1);
-    const file = Song.fromJSON(JSON.stringify(payload.file));
+    const file = await Song.fromJSON(JSON.stringify(payload.file));
     expect(file).not.toBeNull();
     expect(file!.params['filter.cutoff']).toBe(42);
     expect(file!.drumBanks[0]![0]![3]!.on).toBe(true);
@@ -128,7 +129,7 @@ describe('SessionAutosave', () => {
     const { bus } = build();
     bus.set('transport.bpm', 133);
     vi.advanceTimersByTime(1500);
-    const file = SessionAutosave.load();
+    const file = SessionAutosave.load(validateSongFile);
     expect(file).not.toBeNull();
     expect(file!.name).toBe('Session');
     expect(file!.params['transport.bpm']).toBe(133);
@@ -136,18 +137,27 @@ describe('SessionAutosave', () => {
 
   it('load() clears the key on corrupt JSON', () => {
     store.set(SESSION_KEY, '{not json');
-    expect(SessionAutosave.load()).toBeNull();
+    expect(SessionAutosave.load(validateSongFile)).toBeNull();
     expect(store.has(SESSION_KEY)).toBe(false);
   });
 
   it('load() clears the key on a payload that is not a song', () => {
     store.set(SESSION_KEY, JSON.stringify({ v: 1, savedAt: 0, file: { format: 'nope' } }));
-    expect(SessionAutosave.load()).toBeNull();
+    expect(SessionAutosave.load(validateSongFile)).toBeNull();
     expect(store.has(SESSION_KEY)).toBe(false);
   });
 
+  // REQ-the-validator-loads-only-with-a-stored-session: boot asks hasStored() before it fetches the
+  // validator, so it must answer without parsing and without touching what is stored.
+  it('hasStored() is false on a fresh boot and true for any stored session, read or not', () => {
+    expect(SessionAutosave.hasStored()).toBe(false);
+    store.set(SESSION_KEY, '{not json');
+    expect(SessionAutosave.hasStored()).toBe(true);
+    expect(store.get(SESSION_KEY)).toBe('{not json');
+  });
+
   it('load() returns null when no autosave exists (fresh boot)', () => {
-    expect(SessionAutosave.load()).toBeNull();
+    expect(SessionAutosave.load(validateSongFile)).toBeNull();
   });
 
   it('a throwing setItem is swallowed (quota / private mode)', () => {
@@ -217,7 +227,7 @@ describe('SessionAutosave', () => {
       writeWithBase('abc123');
       const raw = store.get(ownKey())!;
       expect(raw.indexOf('"savedAt"')).toBeLessThan(raw.indexOf('"base"'));
-      expect(SessionAutosave.loadSession()!.base).toBe('abc123');
+      expect(SessionAutosave.loadSession(validateSongFile)!.base).toBe('abc123');
       expect(SessionAutosave.stats()!.savedAt).not.toBeNull(); // the prefix scan still finds it
     });
 
@@ -226,7 +236,7 @@ describe('SessionAutosave', () => {
       const payload = JSON.parse(store.get(ownKey())!);
       delete payload.base;
       store.set(ownKey(), JSON.stringify(payload));
-      const restored = SessionAutosave.loadSession()!;
+      const restored = SessionAutosave.loadSession(validateSongFile)!;
       expect(restored.file).toBeTruthy();
       expect(restored.base).toBeNull();
     });
@@ -237,7 +247,7 @@ describe('SessionAutosave', () => {
         const payload = JSON.parse(store.get(ownKey())!);
         payload.base = junk;
         store.set(ownKey(), JSON.stringify(payload));
-        expect(SessionAutosave.loadSession()!.base).toBeNull();
+        expect(SessionAutosave.loadSession(validateSongFile)!.base).toBeNull();
       }
     });
   });
@@ -351,7 +361,7 @@ describe('SessionAutosave per-tab isolation (v8, REQ-each-tab-autosaves-to-its-o
       vi.advanceTimersByTime(1500); // newer, but not ours
     });
 
-    expect(SessionAutosave.load()!.params['filter.cutoff']).toBe(42);
+    expect(SessionAutosave.load(validateSongFile)!.params['filter.cutoff']).toBe(42);
   });
 
   it('falls back to the most recent session when this tab has none', () => {
@@ -361,7 +371,7 @@ describe('SessionAutosave per-tab isolation (v8, REQ-each-tab-autosaves-to-its-o
       vi.advanceTimersByTime(1500);
     });
     // A brand-new tab: no session of its own, so the closed tab's is restored.
-    expect(SessionAutosave.load()!.params['filter.cutoff']).toBe(77);
+    expect(SessionAutosave.load(validateSongFile)!.params['filter.cutoff']).toBe(77);
   });
 
   it('keeps at most MAX_SESSIONS, never dropping its own', () => {
@@ -384,7 +394,7 @@ describe('SessionAutosave per-tab isolation (v8, REQ-each-tab-autosaves-to-its-o
     store.set(SESSION_KEY, store.get(ownKey())!);
     store.delete(ownKey());
 
-    expect(SessionAutosave.load()!.params['filter.cutoff']).toBe(55);
+    expect(SessionAutosave.load(validateSongFile)!.params['filter.cutoff']).toBe(55);
 
     const next = build();
     next.bus.set('filter.cutoff', 60);
@@ -427,7 +437,7 @@ describe('SessionAutosave per-tab isolation (v8, REQ-each-tab-autosaves-to-its-o
     const removed: string[] = [];
     const off = SessionAutosave.onRemoved((key) => removed.push(key));
     try {
-      expect(SessionAutosave.loadSession()).toBeNull();
+      expect(SessionAutosave.loadSession(validateSongFile)).toBeNull();
     } finally {
       off();
     }
@@ -455,7 +465,7 @@ describe('SessionAutosave per-tab isolation (v8, REQ-each-tab-autosaves-to-its-o
       other.bus.set('filter.cutoff', 77);
       vi.advanceTimersByTime(1500);
     });
-    const foreign = SessionAutosave.loadSession()!;
+    const foreign = SessionAutosave.loadSession(validateSongFile)!;
     expect(foreign.key).toBe('websynth.session.othertab');
     expect(foreign.file.params['filter.cutoff']).toBe(77);
     expect(SessionAutosave.liveKeys()).toEqual(['websynth.session.othertab']);
@@ -464,7 +474,7 @@ describe('SessionAutosave per-tab isolation (v8, REQ-each-tab-autosaves-to-its-o
     bus.set('filter.cutoff', 42);
     vi.advanceTimersByTime(1500);
     expect(SessionAutosave.ownKey()).toBe(ownKey());
-    expect(SessionAutosave.loadSession()!.key).toBe(ownKey());
+    expect(SessionAutosave.loadSession(validateSongFile)!.key).toBe(ownKey());
     expect(SessionAutosave.liveKeys().sort()).toEqual([ownKey(), 'websynth.session.othertab'].sort());
   });
 });

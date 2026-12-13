@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createFullscreenButton } from '../../src/ui/components/fullscreen-button';
 import { HEADER_ICONS } from '../../src/ui/components/header-icons';
-import tourStyles from '../../src/ui/styles/tour.module.css';
+import toggleStyles from '../../src/ui/styles/header-toggle.module.css';
 
 /**
  * jsdom has no Fullscreen API, so the supported path runs against a stub
@@ -55,7 +55,7 @@ const norm = (svg: string) => {
 function expectState(btn: HTMLButtonElement, fullscreen: boolean) {
   expect(btn.classList.contains('on')).toBe(fullscreen);
   // The orange active glow — same treatment as the ⓘ info-badges button.
-  expect(btn.classList.contains(tourStyles.toggleActive!)).toBe(fullscreen);
+  expect(btn.classList.contains(toggleStyles.toggleActive!)).toBe(fullscreen);
   expect(btn.getAttribute('aria-pressed')).toBe(String(fullscreen));
   expect(btn.innerHTML).toBe(norm(fullscreen ? HEADER_ICONS.compress : HEADER_ICONS.expand));
 }

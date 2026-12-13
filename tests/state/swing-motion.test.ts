@@ -83,7 +83,7 @@ describe('every door rescales swing motion (transport.md REQ-older-swing-motion-
     if (!res.ok) return;
     expect(res.file.version).toBe(12);
     expect(res.file.motionTracks![0]![0]!.steps[0]!.v).toBe(0.75);
-    expect(Song.fromJSON(JSON.stringify(file()))?.motionTracks![0]![0]!.steps[0]!.v).toBe(0.75);
+    expect((await Song.fromJSON(JSON.stringify(file())))?.motionTracks![0]![0]!.steps[0]!.v).toBe(0.75);
   });
 
   it('Song.apply rescales a file that never passed the validator (the built-in demos)', () => {

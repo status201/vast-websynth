@@ -19,7 +19,7 @@ import {
   type PerfPref,
   type PerfTier,
 } from '../../state/perf-mode';
-import styles from '../styles/perf-settings.module.css';
+import styles from '../styles/perf-button.module.css';
 
 /** Header-button colour class per tier (red / amber / green). */
 const TIER_CLASS: Record<PerfTier, string> = {

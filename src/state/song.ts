@@ -10,7 +10,7 @@ import { SEQ_LENGTH, DRUM_TRACK_COUNT, MIN_BANK_COUNT, makeDrumBank, makeSeqBank
 import type { Arrangement } from '../audio/transport/arrangement';
 import type { XyPadStore, XyAssign } from './xy-pad';
 import { XY_DEFAULT_ASSIGN } from './xy-pad';
-import { validateSongFile, type SongValidation } from './song-validate';
+import type { SongValidation } from './song-validate';
 import { isAuthorSong } from './song-author-format';
 import { compactSongForExport } from './serialize';
 import { SlotStore } from './slot-store';
@@ -158,9 +158,26 @@ function mergeSeqTracks(file: SongFile): SeqStep[][][] {
   });
 }
 
-/** Shown when an author file arrives but its expander chunk could not be fetched. */
+/** Shown when an author file arrives but its expander chunk could not be fetched —
+ *  or the validator itself could not be (REQ-the-validator-loads-on-first-read). */
 export const AUTHOR_READER_UNAVAILABLE =
   'The song reader could not be loaded — check your connection and try again.';
+
+type SongValidateModule = typeof import('./song-validate');
+let validatorLoad: Promise<SongValidateModule> | null = null;
+
+/**
+ * The song validator, a lazy chunk (song-file.md REQ-the-validator-loads-on-first-read):
+ * memoized, and a failed fetch is forgotten so the next read tries again. Boot
+ * asks for it only with a stored session (session-autosave.md
+ * REQ-the-validator-loads-only-with-a-stored-session).
+ */
+export function loadSongValidator(): Promise<SongValidateModule> {
+  return validatorLoad ??= import('./song-validate').catch((e: unknown) => {
+    validatorLoad = null;
+    throw e;
+  });
+}
 
 function parseJsonText(text: string): { ok: true; value: unknown } | { ok: false; res: SongValidation } {
   try {
@@ -190,7 +207,16 @@ function upgradeSong(file: SongFile): SongFile {
  * REQ-names-are-capped): every door — Import, zip, link, paste, drop, slot —
  * arrives here, and a title is not worth refusing a song over.
  */
-function validateUntrusted(value: unknown, validate: (v: unknown) => SongValidation = validateSongFile): SongValidation {
+async function validateUntrusted(value: unknown, validate?: (v: unknown) => SongValidation): Promise<SongValidation> {
+  if (!validate) {
+    try {
+      validate = (await loadSongValidator()).validateSongFile;
+    } catch {
+      // An operation's failure, reported by the flow that owns it
+      // (lazy-load-failure.md REQ-lazy-scope-is-surfaces-not-operations).
+      return { ok: false, errors: [AUTHOR_READER_UNAVAILABLE] };
+    }
+  }
   try {
     const res = validate(value);
     if (!res.ok) return res;
@@ -328,15 +354,15 @@ export const Song = {
   },
 
   /**
-   * Synchronous and **canonical-only**: its caller (`loadSlot`) reads
+   * **Canonical-only** (async only for the validator's chunk): its caller (`loadSlot`) reads
    * what this app wrote, and the authoring dialect is never written
    * (song-authoring-dialect.md REQ-the-expander-loads-with-the-first-author-file),
    * so an author file here is refused rather than expanded.
    */
-  fromJSON(text: string): SongFile | null {
+  async fromJSON(text: string): Promise<SongFile | null> {
     const parsed = parseJsonText(text);
     if (!parsed.ok) return null;
-    const res = validateUntrusted(parsed.value);
+    const res = await validateUntrusted(parsed.value);
     return res.ok ? res.file : null;
   },
 
@@ -452,13 +478,21 @@ export const Song = {
   },
 
   /**
-   * A stored slot, else a **built-in** demo. Stays synchronous and JSON-only, so
+   * A stored slot, else a **built-in** demo. JSON-only (async only for the validator's chunk), so
    * the fetched demos (drop-in JSON and zip alike) are not reachable here —
    * `SongPanel.loadDemo` is the door that knows about all three (song-mode.md REQ-drop-in-demos-are-fetched-on-click).
+   *
+   * **Rejects** when a stored slot exists but the validator's chunk will not load,
+   * so "could not read" is never mistaken for "no such slot" — a null there sends
+   * the Load button to a demo, or to nothing, without a word
+   * (song-file.md REQ-the-validator-loads-on-first-read).
    */
-  loadSlot(name: string): SongFile | null {
+  async loadSlot(name: string): Promise<SongFile | null> {
     const raw = store.readRaw(name);
-    if (raw) return Song.fromJSON(raw);
+    if (raw) {
+      await loadSongValidator();
+      return Song.fromJSON(raw);
+    }
     return DEMO_SONGS[name] ?? null;
   },
 

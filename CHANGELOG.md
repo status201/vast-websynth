@@ -40,6 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The app downloads less before it starts.** The startup bundle is about 30 kB
+  smaller (8 kB less stylesheet), and nothing you can do has gone away. The code
+  for importing and exporting songs, checking a saved session, opening a song
+  link, reading a dropped file, the floating windows and the "nothing to play"
+  hint now loads when you first need it. It is also fetched in the background soon
+  after startup, so it still works offline. If one of these pieces cannot load, you
+  get a message saying so. A saved session that cannot be checked is kept for
+  the next start, never deleted.
 - **Swing goes both ways.** SWING now runs from −100 % to +100 %. Right of
   centre lays the off-beat 16ths back, as before; left of centre pushes them
   early, for a rushing, on-top feel, without nudging every step by hand. A song's

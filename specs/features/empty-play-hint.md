@@ -3,7 +3,7 @@
 ```yaml
 id: empty-play-hint
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - play-button-blink
@@ -12,7 +12,8 @@ related:
   - midi-clock-sync
 source:
   - src/audio/transport/anything-to-play.ts   # the pure "would it sound?" rule
-  - src/ui/components/empty-play-modal.ts     # the modal + persisted opt-out
+  - src/ui/components/empty-play-modal.ts     # the modal (REQ-the-hint-loads-on-the-press)
+  - src/ui/components/empty-play-pref.ts      # the persisted opt-out, read at every press
   - src/ui/shell/play-button.ts               # createPlayButton — Play-click intercept
   - src/ui/styles/empty-play-modal.module.css
 ```
@@ -75,6 +76,12 @@ again (the flag survives sessions).
   `engine.sync.activeMode !== 'off'` (the mode actually running, not the
   selected preference): a sync **master** legitimately runs an empty transport
   to drive external gear, and a **slave**'s transport belongs to its master.
+- **REQ-the-hint-loads-on-the-press** (v3) — **The modal is a lazy chunk**,
+  imported by the press that finds nothing to play, through `loadSurface`, whose
+  Retry presses Play again ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request). The opt-out read the press makes first
+  (`emptyPlayHintDismissed`) lives apart, in `empty-play-pref.ts`, so a press
+  that plays never fetches it. Warmed on idle.
 
 ## Technical design
 
@@ -85,9 +92,10 @@ anything-to-play.ts (pure):
   anythingToPlay(get: (id) => number, patterns: PatternStore,
                  lanes: { seq, drum, sampler: ChainLane },
                  samplerBuffers: (AudioBuffer|null)[]): boolean
-empty-play-modal.ts:
+empty-play-pref.ts:
   EMPTY_PLAY_HINT_KEY = 'websynth.hint.emptyplay'
   emptyPlayHintDismissed(): boolean
+empty-play-modal.ts (lazy):
   openEmptyPlayModal({ onPlayDemo }): void
 testids: empty-play-modal, empty-play-demo, empty-play-close, empty-play-dismiss
 ```

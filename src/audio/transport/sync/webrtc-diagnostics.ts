@@ -7,42 +7,12 @@
  * firewall or different subnets…") so a user can self-diagnose a failed pair.
  */
 
-export interface CandInfo {
-  /** host | srflx | prflx | relay */
-  type: string;
-  /** udp | tcp */
-  protocol: string;
-  address: string;
-}
+import type { CandInfo, WebRtcDiagnostics } from './webrtc-diagnostics-state';
 
-export interface WebRtcDiagnostics {
-  /** iceConnectionState transitions, in order (e.g. ['checking','disconnected']). */
-  iceHistory: string[];
-  /** connectionState transitions, in order. */
-  connHistory: string[];
-  /** latest iceGatheringState. */
-  gathering: string;
-  /** local ICE candidates gathered (exposes virtual-adapter subnets). */
-  localCandidates: CandInfo[];
-  /** how many candidates the other device sent (0 ⇒ code exchange didn't land). */
-  remoteCandidateCount: number;
-  /** the nominated/succeeded pair, or null if none ever connected. */
-  selectedPair: { local: CandInfo; remote: CandInfo } | null;
-  /** `icecandidateerror` descriptions. */
-  candidateErrors: string[];
-}
-
-export function emptyDiagnostics(): WebRtcDiagnostics {
-  return {
-    iceHistory: [],
-    connHistory: [],
-    gathering: 'new',
-    localCandidates: [],
-    remoteCandidateCount: 0,
-    selectedPair: null,
-    candidateErrors: [],
-  };
-}
+// The snapshot's shape and its empty value live apart (webrtc-diagnostics-state.ts),
+// so the WiFi facade at boot does not carry the parser and the hints with them.
+export { emptyDiagnostics } from './webrtc-diagnostics-state';
+export type { CandInfo, WebRtcDiagnostics } from './webrtc-diagnostics-state';
 
 /**
  * Parse an SDP `a=candidate:` line (or an `RTCIceCandidate.candidate` string)

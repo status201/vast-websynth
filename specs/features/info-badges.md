@@ -55,7 +55,7 @@ where a badge may show, and which controls carry one.
 - **REQ-the-info-button-is-a-toggle** (v4, rewritten v15) — **The header's ⓘ
   button (`info-badges`) is a pure toggle.** One click shows the badges, one
   click hides them, in every state; it opens no modal and has no second outcome.
-  It carries the orange `toggleActive` state (`tour.module.css`, shared with the
+  It carries the orange `toggleActive` state (`header-toggle.module.css`, shared with the
   Fullscreen button) **and** `aria-pressed`, so the on/off state is legible to
   sighted and assistive users alike. A click has one outcome in either state
   ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 2); active styling
@@ -82,7 +82,7 @@ where a badge may show, and which controls carry one.
     no gain. The dark stem gets a hair more stroke weight, because dark-on-orange
     reads thinner than light-on-dark — an optical correction, not a second shape.
   - The hooks are **per-part classes on the glyph** (`.disc` / `.stem` / `.dot`
-    in `header-icons.ts`) targeted from `tour.module.css`. Only the ⓘ glyph
+    in `header-icons.ts`) targeted from `header-toggle.module.css`. Only the ⓘ glyph
     carries them, so Fullscreen — which shares `toggleActive` — is untouched.
 
 - **REQ-the-info-button-gesture-inventory** (v13, re-authored v15) — **Gesture

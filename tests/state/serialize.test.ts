@@ -145,13 +145,13 @@ describe('compactSongForExport — whole-song', () => {
 });
 
 describe('round-trip fidelity', () => {
-  it('fromJSON(toJSON(x)) deep-equals the canonical compact form', () => {
+  it('fromJSON(toJSON(x)) deep-equals the canonical compact form', async () => {
     const file = fixtureSong();
-    expect(Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
+    expect(await Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
   });
 
-  it('applying the compact file reproduces the original-sounding state', () => {
-    const compactFile = Song.fromJSON(Song.toJSON(fixtureSong()))!;
+  it('applying the compact file reproduces the original-sounding state', async () => {
+    const compactFile = (await Song.fromJSON(Song.toJSON(fixtureSong())))!;
 
     const bus = new ParamBus();
     registerDefaults(bus);

@@ -3,7 +3,7 @@ import type { ParamBus } from './params';
 import type { PatternStore } from './patterns';
 import type { Arrangement } from '../audio/transport/arrangement';
 import type { XyPadStore } from './xy-pad';
-import { validateSongFile } from './song-validate';
+import type { SongValidation } from './song-validate';
 import { compactSongForExport } from './serialize';
 
 /**
@@ -15,8 +15,13 @@ import { compactSongForExport } from './serialize';
  * silently (main.ts) before the UI mounts.
  *
  * The capture callback is injected so this module depends only on the pure
- * validate/serialize helpers, never on `song.ts` itself.
+ * serialize helpers, never on `song.ts` itself. The validator is injected too:
+ * it is a lazy chunk, fetched only when a session is stored
+ * (REQ-the-validator-loads-only-with-a-stored-session).
  */
+
+/** `validateSongFile` — passed in, so this module never pulls it into the entry chunk. */
+export type SongValidator = (value: unknown) => SongValidation;
 
 /**
  * The pre-v8 single key. Still READ as a restore candidate so an existing
@@ -268,11 +273,20 @@ export class SessionAutosave {
   }
 
   /**
+   * Whether any session key is stored at all — pure localStorage, no parse. Boot
+   * fetches the validator only when this is true
+   * (REQ-the-validator-loads-only-with-a-stored-session).
+   */
+  static hasStored(): boolean {
+    return storedSessions().length > 0;
+  }
+
+  /**
    * The autosaved session, validated — or null (fresh boot). A corrupt or
    * invalid payload clears the key so it can't wedge every future boot.
    */
-  static load(): SongFile | null {
-    return SessionAutosave.loadSession()?.file ?? null;
+  static load(validate: SongValidator): SongFile | null {
+    return SessionAutosave.loadSession(validate)?.file ?? null;
   }
 
   /**
@@ -280,14 +294,14 @@ export class SessionAutosave {
    * so what else belongs to it (its sampler clips) can follow
    * (sample-persistence.md REQ-clips-belong-to-a-session).
    */
-  static loadSession(): { key: string; file: SongFile; base: string | null } | null {
+  static loadSession(validate: SongValidator): { key: string; file: SongFile; base: string | null } | null {
     // This tab's own session first, so a reload lands exactly where it was; then
     // the most recent of anyone else's, which is what keeps "tab close loses
     // nothing" true once the tab that did the work is gone (REQ-each-tab-autosaves-to-its-own-key).
     const own = SESSION_PREFIX + tabId();
     const rest = storedSessions().map((e) => e.key).filter((k) => k !== own);
     for (const key of [own, ...rest]) {
-      const session = readSession(key);
+      const session = readSession(key, validate);
       if (session) return { key, ...session };
     }
     return null;
@@ -338,7 +352,7 @@ const SAVED_AT_RE = /"savedAt"\s*:\s*(\d+)/;
  * One stored session, validated - or null. A corrupt or invalid payload removes
  * **that key only**, so one bad entry cannot take a healthy tab's session with it.
  */
-function readSession(key: string): { file: SongFile; base: string | null } | null {
+function readSession(key: string, validate: SongValidator): { file: SongFile; base: string | null } | null {
   let raw: string | null;
   try {
     raw = localStorage.getItem(key);
@@ -348,7 +362,7 @@ function readSession(key: string): { file: SongFile; base: string | null } | nul
   if (!raw) return null;
   try {
     const payload = JSON.parse(raw) as Partial<SessionPayload>;
-    const res = validateSongFile(payload.file);
+    const res = validate(payload.file);
     if (res.ok) return { file: res.file, base: readBase(payload.base) };
   } catch {
     // fall through to remove

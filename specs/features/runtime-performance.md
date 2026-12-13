@@ -3,7 +3,7 @@
 ```yaml
 id: runtime-performance
 status: implemented
-version: 14
+version: 15
 owner: core
 related:
   - architecture
@@ -95,8 +95,9 @@ so a reviewer has something concrete to hold a new feature against.
   built the way REQ-a-deferred-surface-keeps-its-edges says.
 
   **The gate is `npm run build` + `npm run check:bundle`:** the entry chunk stays
-  under 500 kB and `scripts/check-bundle.mjs` (which prints the headroom) fails
-  past it. CI's `build` job runs both.
+  under 500 kB and `scripts/check-bundle.mjs` (which prints the headroom and the
+  boot set) fails past it, naming the entry's largest sources from its sourcemap
+  (`--why` lists them on a pass too). CI's `build` job runs both.
 
 - **REQ-a-deferred-surface-keeps-its-edges** — **A deferral holds only if no edge
   pulls the body back into the boot set**, and the patterns that keep it so:
@@ -125,6 +126,16 @@ so a reviewer has something concrete to hold a new feature against.
     `INEFFECTIVE_DYNAMIC_IMPORT`. When the entry holds the module and only part of
     it is deferred, the warm calls that module's own loader (`warmKnobSlide`,
     [knob-pager](knob-pager.md) REQ-a-page-turn-slides).
+
+- **REQ-a-deferred-body-shares-no-boot-module** (v15) — **A boot read lives apart
+  from the body, and the body imports leaves, not its trigger.** What boot asks
+  of a deferred module goes in a tiny module the body re-exports
+  (`song-link-hash.ts`, `empty-play-pref.ts`), since a module both sides import
+  lands whole in the entry. A lazy body that imports a *value* from a boot module
+  can make rolldown re-split the modules the two share into new boot-set
+  siblings, so the body takes the leaf itself (`file-drop-reader.ts` imports
+  `showToast`, not `file-drop.ts`'s wrapper) and holds only type imports from its
+  trigger. Judged by the boot set, as REQ-a-deferred-surface-keeps-its-edges says.
 
 - **REQ-immutable-artefacts-are-shared** — **Expensive immutable artefacts are
   shared, not rebuilt per instance.** An artefact that is a pure function of its
@@ -525,10 +536,12 @@ Scenario: a worklet speed rewrite changes no samples
   `bench/`, `--compare a b` diffs two, and `--set id=value` writes a param under every
   scenario's own (one filter model's cost: `--only "8 voices" --set filter.model=2`). No web API reports render load, which is
   why this goes through tracing; compare runs from one machine.
-- Boot payload: `npm run build && npm run check:bundle` (prints the entry size and its
-  headroom). The gate reads `index-*.js` only, which understates the boot set by
-  whatever rolldown hoists into sibling chunks; a growth without a deliberate reason
-  is the signal to re-check what joined the boot path.
+- Boot payload: `npm run build && npm run check:bundle` (prints the entry size, its
+  headroom, and the boot set: every chunk and stylesheet `dist/index.html` loads).
+  The gate reads `index-*.js` only, which understates the boot set by whatever
+  rolldown hoists into sibling chunks; a boot set that grew without a deliberate
+  reason is the signal to re-check what joined the boot path. `-- --why` lists the
+  entry's 40 largest sources, which is where a hunt starts.
 - Profiling: a DevTools Performance trace of boot (REQ-boot-cost-matches-the-request/REQ-immutable-artefacts-are-shared) and a 10 s trace of a
   motion-heavy demo playing (REQ-automation-is-not-an-edit/REQ-no-allocation-in-a-hot-loop/REQ-dom-writes-are-guarded-on-what-is-rendered — watch the GC sawtooth).
 - REQ-no-viewport-scaled-compositing-on-hot-surfaces is a *frame-rate* rule that its unit test can only pin by proxy (the absence

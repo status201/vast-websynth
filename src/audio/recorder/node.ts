@@ -1,4 +1,4 @@
-import { peakOf } from './buffer-dsp';
+import { peakOf } from './buffer-edit';
 
 /**
  * Thin wrapper around the `recorder` AudioWorklet (mirrors LadderFilterNode).

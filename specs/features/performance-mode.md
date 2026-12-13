@@ -233,7 +233,7 @@ new Scope(analysers, opts?: { fps?: number })   # default 60
 scope.setFps(fps: number): void                 # live frame-rate change
 scope.setFftSize(fftSize: number): void         # live analyser fftSize change (reallocates read buffers) (v5)
 
-# src/ui/components/perf-settings.ts  (styles: ui/styles/perf-settings.module.css)
+# src/ui/components/perf-settings.ts  (styles: ui/styles/perf-button.module.css; the modal's are perf-settings.module.css)
 createPerfSettingsButton(opts?: { onTierPreview?: (t: PerfTier) => void }): HTMLButtonElement
   # modal testids: perf-mode[-auto|weak|medium|strong], perf-status,
   # perf-reload-hint, perf-reload; button: data-perf-tier, data-perf-pref, data-perf-pending

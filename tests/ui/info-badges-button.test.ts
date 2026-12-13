@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createInfoBadgesButton, type InfoBadgesDeps } from '../../src/ui/components/info-badges-button';
-import tourStyles from '../../src/ui/styles/tour.module.css';
+import toggleStyles from '../../src/ui/styles/header-toggle.module.css';
 
 /**
  * The ⓘ button's gesture inventory (specs/features/info-badges.md REQ-the-info-button-is-a-toggle/REQ-the-info-button-gesture-inventory).
@@ -63,7 +63,7 @@ describe('Info badges button (info-badges.md REQ-the-info-button-is-a-toggle/REQ
   });
 
   // REQ-the-glyph-inverts-while-badges-show: while the badges show, the glyph takes their colours — an accent
-  // disc with `--bg-deep` ink. The colours themselves live in tour.module.css
+  // disc with `--bg-deep` ink. The colours themselves live in header-toggle.module.css
   // (jsdom does not resolve CSS Modules, so e2e pins the computed fill); what
   // is pinned here is the half that lives in the markup: the three part hooks
   // those rules hang off, without which the active state silently does nothing.
@@ -88,24 +88,24 @@ describe('Info badges button (info-badges.md REQ-the-info-button-is-a-toggle/REQ
 
   it('reflects state in the orange class, aria-pressed and the tooltip', () => {
     const btn = mount();
-    expect(btn.classList.contains(tourStyles.toggleActive!)).toBe(false);
+    expect(btn.classList.contains(toggleStyles.toggleActive!)).toBe(false);
     expect(btn.getAttribute('aria-pressed')).toBe('false');
     expect(btn.title).toBe('Show info badges (?)');
 
     click(btn);
-    expect(btn.classList.contains(tourStyles.toggleActive!)).toBe(true);
+    expect(btn.classList.contains(toggleStyles.toggleActive!)).toBe(true);
     expect(btn.getAttribute('aria-pressed')).toBe('true');
     expect(btn.title).toBe('Hide info badges (?)');
 
     click(btn);
-    expect(btn.classList.contains(tourStyles.toggleActive!)).toBe(false);
+    expect(btn.classList.contains(toggleStyles.toggleActive!)).toBe(false);
     expect(btn.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('paints the current state at construction, not only on the next change', () => {
     active = true;
     const btn = mount();
-    expect(btn.classList.contains(tourStyles.toggleActive!)).toBe(true);
+    expect(btn.classList.contains(toggleStyles.toggleActive!)).toBe(true);
     expect(btn.getAttribute('aria-pressed')).toBe('true');
   });
 

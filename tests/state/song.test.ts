@@ -29,9 +29,9 @@ describe('Song', () => {
     installLocalStorageMock();
   });
 
-  it('round-trips through toJSON/fromJSON', () => {
+  it('round-trips through toJSON/fromJSON', async () => {
     const file = demo();
-    const parsed = Song.fromJSON(Song.toJSON(file));
+    const parsed = await Song.fromJSON(Song.toJSON(file));
     expect(parsed).not.toBeNull();
     expect(parsed!.name).toBe(FIXTURE.name);
     // toJSON emits the canonical compact form (rounded + default-sparse cells),
@@ -39,13 +39,13 @@ describe('Song', () => {
     expect(parsed).toEqual(compactSongForExport(file));
   });
 
-  it('fromJSON rejects malformed JSON', () => {
-    expect(Song.fromJSON('{ not json')).toBeNull();
+  it('fromJSON rejects malformed JSON', async () => {
+    expect(await Song.fromJSON('{ not json')).toBeNull();
   });
 
-  it('fromJSON rejects valid JSON missing the song shape', () => {
-    expect(Song.fromJSON(JSON.stringify({ format: 'websynth-song' }))).toBeNull();
-    expect(Song.fromJSON(JSON.stringify({ hello: 'world' }))).toBeNull();
+  it('fromJSON rejects valid JSON missing the song shape', async () => {
+    expect(await Song.fromJSON(JSON.stringify({ format: 'websynth-song' }))).toBeNull();
+    expect(await Song.fromJSON(JSON.stringify({ hello: 'world' }))).toBeNull();
   });
 
   describe('authoring-dialect routing (parse)', () => {
@@ -89,7 +89,7 @@ describe('Song', () => {
       const res = await Song.parse(Song.toJSON(long));
       expect(res.ok).toBe(true);
       if (res.ok) expect(res.file.name).toBe('n'.repeat(50));
-      expect(Song.fromJSON(Song.toJSON(long))!.name).toBe('n'.repeat(50));
+      expect((await Song.fromJSON(Song.toJSON(long)))!.name).toBe('n'.repeat(50));
     });
 
     it('parse() of a canonical file is unchanged by the routing branch', async () => {
@@ -103,7 +103,7 @@ describe('Song', () => {
     it('fromJSON() is canonical-only: an author file is refused, not expanded', async () => {
       const author = JSON.stringify({ format: 'websynth-song-author', version: 1, name: 'A', seq: [['C3']] });
       expect((await Song.parse(author)).ok).toBe(true);
-      expect(Song.fromJSON(author)).toBeNull();
+      expect(await Song.fromJSON(author)).toBeNull();
     });
   });
 
@@ -111,24 +111,24 @@ describe('Song', () => {
   // "Song.list with fetched demos" below, over the whole library rather than two
   // spelled names.
 
-  it('saveSlot → loadSlot → deleteSlot via localStorage', () => {
+  it('saveSlot → loadSlot → deleteSlot via localStorage', async () => {
     const file = demo();
     file.name = 'My Slot';
     Song.saveSlot('My Slot', file);
     expect(Song.list()).toContain('My Slot');
 
-    const loaded = Song.loadSlot('My Slot');
+    const loaded = await Song.loadSlot('My Slot');
     expect(loaded?.name).toBe('My Slot');
 
     Song.deleteSlot('My Slot');
     expect(Song.list()).not.toContain('My Slot');
-    expect(Song.loadSlot('My Slot')).toBeNull();
+    expect(await Song.loadSlot('My Slot')).toBeNull();
   });
 
-  it('loadSlot falls back to a demo song when no slot is stored', () => {
+  it('loadSlot falls back to a demo song when no slot is stored', async () => {
     // Any built-in: they are the bundled, synchronous ones loadSlot can return.
     const builtIn = Object.keys(DEMO_SONGS)[0]!;
-    expect(Song.loadSlot(builtIn)?.name).toBe(builtIn);
+    expect((await Song.loadSlot(builtIn))?.name).toBe(builtIn);
   });
 
   it('apply() restores params + banks + both chain lanes into live state', () => {
@@ -183,7 +183,7 @@ describe('Song', () => {
     expect(edits).toEqual([]);
   });
 
-  it('a chain REST slot round-trips through capture / toJSON / fromJSON / apply', () => {
+  it('a chain REST slot round-trips through capture / toJSON / fromJSON / apply', async () => {
     const bus = new ParamBus();
     registerDefaults(bus);
     const patterns = new PatternStore();
@@ -194,7 +194,7 @@ describe('Song', () => {
     expect(file.drumChain).toEqual({ enabled: true, steps: [0, -1, 1] });
 
     // Survives serialization, and apply() (via set*Chain / clampChainStep) preserves it.
-    const parsed = Song.fromJSON(Song.toJSON(file));
+    const parsed = await Song.fromJSON(Song.toJSON(file));
     expect(parsed!.drumChain.steps).toEqual([0, -1, 1]);
     const arr2 = fakeArrangement();
     Song.apply(parsed!, bus, new PatternStore(), arr2 as never);
@@ -252,24 +252,24 @@ describe('Song', () => {
       expect(json).not.toContain('micro');
     });
 
-    it('keeps a non-zero micro through toJSON/fromJSON, exactly', () => {
+    it('keeps a non-zero micro through toJSON/fromJSON, exactly', async () => {
       const file = captureWith((p) => {
         p.setDrumCell(2, 5, { on: true, micro: -12 });
         p.setSeqStep(0, 3, { on: true, note: 60, micro: 7 });
       });
-      const parsed = Song.fromJSON(Song.toJSON(file));
+      const parsed = await Song.fromJSON(Song.toJSON(file));
       expect(parsed.drumBanks[0]![2]![5]!.micro).toBe(-12);
       expect(parsed.seqBanks[0]![3]!.micro).toBe(7);   // seqBanks is [bank][step]; track 0
       // Integer notches are never rounded away by EXPORT_SIG_FIGS.
       expect(parsed).toEqual(compactSongForExport(file));
     });
 
-    it('a file written before v3 restores every step at micro 0', () => {
+    it('a file written before v3 restores every step at micro 0', async () => {
       const bus = new ParamBus();
       registerDefaults(bus);
       const patterns = new PatternStore();
       patterns.setDrumCell(2, 5, { on: true, micro: 9 }); // a live edit the load must clear
-      const legacy = Song.fromJSON(Song.toJSON(captureWith((p) => p.setDrumCell(2, 5, { on: true }))));
+      const legacy = await Song.fromJSON(Song.toJSON(captureWith((p) => p.setDrumCell(2, 5, { on: true }))));
       Song.apply(legacy, bus, patterns, fakeArrangement() as never);
       expect(patterns.drumBanks[0]![2]![5]!.micro).toBe(0);
     });
@@ -290,20 +290,20 @@ describe('Song', () => {
       expect(json).not.toContain('bend');
     });
 
-    it('keeps a bend and its shape through toJSON/fromJSON, exactly', () => {
+    it('keeps a bend and its shape through toJSON/fromJSON, exactly', async () => {
       const file = captureWith((p) => p.setSeqStep(0, 3, { on: true, note: 60, bend: -3, bendShape: 'fall' }));
-      const parsed = Song.fromJSON(Song.toJSON(file));
+      const parsed = await Song.fromJSON(Song.toJSON(file));
       expect(parsed.seqBanks[0]![3]!.bend).toBe(-3);
       expect(parsed.seqBanks[0]![3]!.bendShape).toBe('fall');
       expect(parsed).toEqual(compactSongForExport(file));
     });
 
-    it('a file without bend restores every seq step at bend 0, scoop', () => {
+    it('a file without bend restores every seq step at bend 0, scoop', async () => {
       const bus = new ParamBus();
       registerDefaults(bus);
       const patterns = new PatternStore();
       patterns.setSeqStep(0, 3, { on: true, note: 60, bend: 5, bendShape: 'fall' }); // a live edit the load must clear
-      const legacy = Song.fromJSON(Song.toJSON(captureWith((p) => p.setSeqStep(0, 3, { on: true, note: 60 }))));
+      const legacy = await Song.fromJSON(Song.toJSON(captureWith((p) => p.setSeqStep(0, 3, { on: true, note: 60 }))));
       Song.apply(legacy, bus, patterns, fakeArrangement() as never);
       expect(patterns.seqTrack(0)![3]).toMatchObject({ bend: 0, bendShape: 'scoop' });
     });
@@ -348,7 +348,7 @@ describe('Song', () => {
       expect(file.sampleNames![1]).toBe('kick.wav');
     });
 
-    it('v2 round-trips through toJSON/fromJSON', () => {
+    it('v2 round-trips through toJSON/fromJSON', async () => {
       const bus = new ParamBus();
       registerDefaults(bus);
       const patterns = new PatternStore();
@@ -356,7 +356,7 @@ describe('Song', () => {
       const arr = fakeArrangement();
       arr.setSamplerChain([1], true);
       const file = Song.capture(bus, patterns, arr as never, 'RT');
-      expect(Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
+      expect(await Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
     });
 
     it('v1 song (no sampler fields) still applies — empty banks, chain off', () => {
@@ -529,13 +529,13 @@ describe('Song', () => {
       expect(target.get()).toEqual(XY_DEFAULT_ASSIGN);
     });
 
-    it('the xy assignment round-trips through toJSON/fromJSON', () => {
+    it('the xy assignment round-trips through toJSON/fromJSON', async () => {
       const bus = new ParamBus();
       registerDefaults(bus);
       const xy = new XyPadStore();
       xy.set({ x: 'lfo.rate', y: 'filter.cutoff' });
       const file = Song.capture(bus, new PatternStore(), fakeArrangement() as never, 'RT', xy);
-      const parsed = Song.fromJSON(Song.toJSON(file));
+      const parsed = await Song.fromJSON(Song.toJSON(file));
       expect(parsed!.xy).toEqual({ x: 'lfo.rate', y: 'filter.cutoff' });
       expect(parsed).toEqual(compactSongForExport(file));
     });
@@ -566,9 +566,9 @@ describe('Song', () => {
     };
 
     describe.each(Object.keys(DEMO_SONGS))('built-in: %s', (name) => {
-      it('round-trips through toJSON/fromJSON', () => {
+      it('round-trips through toJSON/fromJSON', async () => {
         const file = DEMO_SONGS[name]!;
-        expect(Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
+        expect(await Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
       });
 
       it('applies its own declared params and chains', () => {
@@ -577,9 +577,9 @@ describe('Song', () => {
     });
 
     describe.each(DROP_IN_NAMES)('drop-in: %s', (name) => {
-      it('round-trips through toJSON/fromJSON', () => {
+      it('round-trips through toJSON/fromJSON', async () => {
         const file = DROP_IN_DEMOS[name]!;
-        expect(Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
+        expect(await Song.fromJSON(Song.toJSON(file))).toEqual(compactSongForExport(file));
       });
 
       it('applies its own declared params and chains', () => {
@@ -655,7 +655,7 @@ describe('Song — four sequencer tracks (sequencer.md REQ-song-file-v6-adds-seq
     expect(file.seqBanks[0]![0]).toMatchObject({ on: true, note: 60 });
   });
 
-  it('tracks 2-4 round-trip, with index 0 null (track 1 lives in seqBanks)', () => {
+  it('tracks 2-4 round-trip, with index 0 null (track 1 lives in seqBanks)', async () => {
     const { bus, patterns } = rig();
     patterns.setSeqStep(0, 0, { on: true, note: 60 });
     patterns.setSeqStep(2, 5, { on: true, note: 67 });
@@ -665,7 +665,7 @@ describe('Song — four sequencer tracks (sequencer.md REQ-song-file-v6-adds-seq
     expect(file.seqTracks![0]![1]).toBeNull();       // empty track stays null
     expect(file.seqTracks![0]![2]![5]).toMatchObject({ on: true, note: 67 });
 
-    const parsed = Song.fromJSON(Song.toJSON(file))!;
+    const parsed = (await Song.fromJSON(Song.toJSON(file)))!;
     const fresh = new PatternStore();
     Song.apply(parsed, bus, fresh, fakeArrangement() as never);
     expect(fresh.seqTrack(0)![0]).toMatchObject({ on: true, note: 60 });
@@ -699,12 +699,12 @@ describe('Song.list with fetched demos', () => {
     expect(list).toEqual([...list].sort(compareSongNames));
   });
 
-  it('loadSlot stays sync and returns only built-ins, never a fetched demo', () => {
-    expect(Song.loadSlot(Object.keys(DEMO_SONGS)[0]!)).not.toBeNull();
+  it('loadSlot returns only built-ins, never a fetched demo', async () => {
+    expect(await Song.loadSlot(Object.keys(DEMO_SONGS)[0]!)).not.toBeNull();
     // A drop-in is listed but not loadable here — the Song panel's Load button
     // falls back to loadDemo for exactly this case.
     const dropIn = DROP_IN_NAMES[0]!;
-    expect(Song.loadSlot(dropIn)).toBeNull();
+    expect(await Song.loadSlot(dropIn)).toBeNull();
     expect(Song.list()).toContain(dropIn);
   });
 });
@@ -758,7 +758,7 @@ describe('Song — meter back-compat (meter.md REQ-meter-needs-no-song-file-bump
     }
   });
 
-  it('carries the meter in `params`, so the format version never moves', () => {
+  it('carries the meter in `params`, so the format version never moves', async () => {
     const bus = new ParamBus();
     registerDefaults(bus);
     const patterns = new PatternStore();
@@ -773,10 +773,10 @@ describe('Song — meter back-compat (meter.md REQ-meter-needs-no-song-file-bump
     expect(file.params!['transport.beatUnit']).toBe(1);
     expect(Object.keys(file)).not.toContain('meter');
     expect(file.version).toBe(SONG_VERSION);
-    expect(Song.fromJSON(Song.toJSON(file))!.version).toBe(SONG_VERSION);
+    expect((await Song.fromJSON(Song.toJSON(file)))!.version).toBe(SONG_VERSION);
   });
 
-  it('round-trips a 7/8 song with a polyrhythmic drum lane', () => {
+  it('round-trips a 7/8 song with a polyrhythmic drum lane', async () => {
     const bus = new ParamBus();
     registerDefaults(bus);
     const patterns = new PatternStore();
@@ -787,7 +787,7 @@ describe('Song — meter back-compat (meter.md REQ-meter-needs-no-song-file-bump
     bus.set('drum.rate', 0);
 
     const file = Song.capture(bus, patterns, arr as never, 'Seven Eight');
-    const parsed = Song.fromJSON(Song.toJSON(compactSongForExport(file)))!;
+    const parsed = (await Song.fromJSON(Song.toJSON(compactSongForExport(file))))!;
     const bus2 = new ParamBus();
     registerDefaults(bus2);
     Song.apply(parsed, bus2, new PatternStore(), fakeArrangement() as never);

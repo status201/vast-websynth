@@ -85,8 +85,10 @@ Scripts are in `package.json`. Only the non-obvious ones need saying:
 - `npm run clean:demos` / `check:demos` keep `src/state/demos-index.json` in sync;
   `check:demos` fails the build if it drifts.
 - `npm run check:bundle` (after `npm run build`) fails the entry chunk over 500 kB —
-  CI's `build` job runs both, and the script prints the headroom. Anything new at
-  boot comes out of it; defer it behind an `import()` instead (`runtime-performance.md`).
+  CI's `build` job runs both, and the script prints the headroom and the boot set.
+  Anything new at boot comes out of it; defer it behind an `import()` instead
+  (`runtime-performance.md`). `npm run check:bundle -- --why` names the entry's
+  largest sources (an overrun prints them unasked).
 - A CSP change is only checked against `npm run build && npx vite preview`: `vite dev`
   relaxes `style-src` for Vite's injected styles, so e2e never sees the shipped policy.
 

@@ -2,7 +2,8 @@ import type { ShellDeps } from './deps';
 import { demoNames } from '../../state/song';
 import { anythingToPlay } from '../../audio/transport/anything-to-play';
 import { createButton, setButtonLabel } from '../components/button';
-import { openEmptyPlayModal, emptyPlayHintDismissed } from '../components/empty-play-modal';
+import { emptyPlayHintDismissed } from '../components/empty-play-pref';
+import { loadSurface } from '../components/lazy-load-toast';
 import switchStyles from '../styles/switch.module.css';
 import headerStyles from '../styles/header.module.css';
 import { audibleTimeline } from '../audible';
@@ -33,16 +34,19 @@ export function createPlayButton(
         && !emptyPlayHintDismissed()
         && engine.sync.activeMode === 'off'
         && !anythingToPlay((id) => bus.get(id), engine.patterns, engine.arrangement, engine.sampler.buffers)) {
-        openEmptyPlayModal({
-          // Awaited: all but the built-in demo are fetched (song-mode.md
-          // REQ-drop-in-demos-are-fetched-on-click), and the re-entry below re-runs the has-anything-to-play
-          // check — clicking Play before the song lands just reopens this modal.
-          onPlayDemo: async () => {
-            const names = demoNames();
-            await loadDemo(names[Math.floor(Math.random() * names.length)]!);
-            playBtn.click(); // re-entry: the demo gives the check something to play
-          },
-        });
+        // The modal is a lazy chunk (empty-play-hint.md REQ-the-hint-loads-on-the-press);
+        // Retry presses Play again, which re-runs the whole check.
+        void loadSurface('the Play hint', () => import('../components/empty-play-modal'), () => playBtn.click())
+          .then((m) => m?.openEmptyPlayModal({
+            // Awaited: all but the built-in demo are fetched (song-mode.md
+            // REQ-drop-in-demos-are-fetched-on-click), and the re-entry below re-runs the has-anything-to-play
+            // check — clicking Play before the song lands just reopens this modal.
+            onPlayDemo: async () => {
+              const names = demoNames();
+              await loadDemo(names[Math.floor(Math.random() * names.length)]!);
+              playBtn.click(); // re-entry: the demo gives the check something to play
+            },
+          }));
         return;
       }
       engine.clock.toggle();

@@ -1,5 +1,5 @@
 import type { ParamBus } from '../../state/params';
-import { FloatingWindow } from './floating-window';
+import { loadFloatingWindow } from './floating-window-load';
 import { loadSurface } from './lazy-load-toast';
 import { createWindowController, type WindowController } from './window-controller';
 
@@ -20,8 +20,10 @@ export type ModMatrixWindowController = WindowController;
 
 export function createModMatrixWindowController(bus: ParamBus): ModMatrixWindowController {
   const ctl: WindowController = createWindowController(async (closed) => {
-    const m = await loadSurface('the mod matrix', () => import('./mod-matrix-table'), () => void ctl.toggle());
-    if (!m) return null;
+    const loaded = await loadSurface('the mod matrix',
+      () => Promise.all([import('./mod-matrix-table'), loadFloatingWindow()]), () => void ctl.toggle());
+    if (!loaded) return null;
+    const [m, { FloatingWindow }] = loaded;
     const win = new FloatingWindow({
       title: 'Mod Matrix',
       testId: 'mod-window',

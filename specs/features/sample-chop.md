@@ -19,6 +19,7 @@ related:
   - testids
 source:
   - src/audio/recorder/buffer-dsp.ts        # sliceEqual / detectOnsets (pure)
+  - src/audio/recorder/buffer-edit.ts       # crop / fades / peakOf: the boot half buffer-dsp re-exports
   - src/ui/components/record-sound-modal.ts # the chop row, markers, Spread
   - src/audio/transport/sampler-machine.ts  # setBuffer — the one fill path
 ```

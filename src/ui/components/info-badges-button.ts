@@ -4,7 +4,7 @@
 // learn. Help & About lives next door under the ? button.
 import { createButton } from './button';
 import { HEADER_ICONS } from './header-icons';
-import tourStyles from '../styles/tour.module.css';
+import toggleStyles from '../styles/header-toggle.module.css';
 
 export interface InfoBadgesDeps {
   toggle: () => void;
@@ -28,7 +28,7 @@ export function createInfoBadgesButton(deps: InfoBadgesDeps): HTMLButtonElement 
 
   // A toggle button, so the state is announced rather than left to the colour.
   const paint = (active: boolean): void => {
-    btn.classList.toggle(tourStyles.toggleActive!, active);
+    btn.classList.toggle(toggleStyles.toggleActive!, active);
     btn.setAttribute('aria-pressed', String(active));
     btn.title = active ? ACTIVE_TITLE : IDLE_TITLE;
   };

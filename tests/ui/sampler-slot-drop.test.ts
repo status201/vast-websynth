@@ -187,9 +187,8 @@ describe('what a row takes', () => {
     drag(row, 'dragover', { files: [song] });
     const drop = drag(row, 'drop', { files: [song] });
     expect(drop.defaultPrevented).toBe(true); // claimed by the window, as anywhere
-    await settle();
-    await settle();
-    expect(r.songs).toEqual(['s.json']);
+    // The reader is a lazy chunk (paste-import.md REQ-the-drop-reader-loads-on-drop).
+    await vi.waitFor(() => expect(r.songs).toEqual(['s.json']));
     expect(h.decodes).toHaveLength(0);
   });
 

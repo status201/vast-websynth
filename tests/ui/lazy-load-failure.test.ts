@@ -260,7 +260,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
    * Runtime `import()`s only. Type positions (`typeof import('x').T`,
    * `: import('x').T`) carry no fetch and must not be flagged.
    */
-  const RUNTIME_IMPORT = /\bawait import\(|\bimport\([^)]*\)\s*\.(then|catch)\b|=>\s*import\(/;
+  const RUNTIME_IMPORT = /\bawait import\(|\bimport\([^)]*\)\s*\.(then|catch)\b|=>\s*import\(|\[\s*import\(/;
   /** A trigger reports either directly or through the `loadSurface` wrapper. */
   const reports = (src: string): boolean => src.includes('showLazyLoadFailure') || src.includes('loadSurface(');
 
@@ -280,6 +280,8 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
     ['src/state/preset.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the factory bank; the header\'s preset pick and the preset manager report through loadSurface, and the boot seed retries next boot (presets.md REQ-the-factory-bank-loads-after-boot)'],
     ['src/audio/transport/sync/sync-controller.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the sync roles when a mode is selected; a failure is logged, the selection stays armed and the next mode or port change retries (midi-clock-sync.md)'],
     ['src/ui/components/knob-pager.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the page-turn slide of the FX pager; until it loads, or if it fails, a page turns at once and the next turn retries (knob-pager.md)'],
+    ['src/ui/components/floating-window-load.ts', 'REQ-lazy-report-is-the-backstop — a loader, not a trigger: every window build that calls it reports through loadSurface (floating-window.md REQ-the-shell-loads-with-the-first-window)'],
+    ['src/ui/panels/demo-loader.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the project codec mid-demo-load; a failure is a failed demo, reported by its dialog (project-export.md REQ-file-io-loads-on-first-use)'],
     ['src/ui/panels/song-clips.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the clip store mid-Save/Load; a Save reports it as a storage failure, a Load leaves the slots on their hints (sample-persistence.md REQ-a-song-clip-failure-says-so)'],
   ]);
 
@@ -303,6 +305,34 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
     expect(unguarded).toEqual([]);
   });
 
+  // floating-window.md REQ-the-shell-loads-with-the-first-window: the shell is reached
+  // through a loader rather than a bare import(), so the scan above cannot see its
+  // callers. Every one but the idle warm must report.
+  it('reports wherever the floating-window shell is loaded', async () => {
+    const { readFileSync, globSync } = await import('node:fs');
+    const callers = globSync('src/**/*.ts', { cwd: process.cwd() })
+      .map((f) => f.replace(/\\/g, '/'))
+      .filter((f) => f !== 'src/main.ts' && f !== 'src/ui/components/floating-window-load.ts')
+      .filter((f) => readFileSync(f, 'utf8').includes('loadFloatingWindow'));
+    expect(callers.length).toBeGreaterThanOrEqual(4);
+    for (const f of callers) expect(reports(readFileSync(f, 'utf8')), `${f} does not report a failed load`).toBe(true);
+  });
+
+  // song-file.md REQ-the-validator-loads-on-first-read: loadSlot rejects when the
+  // validator will not load, so every caller fetches it through loadSurface first.
+  it('reports wherever a saved song is read by name', async () => {
+    const { readFileSync, globSync } = await import('node:fs');
+    const callers = globSync('src/**/*.ts', { cwd: process.cwd() })
+      .map((f) => f.replace(/\\/g, '/'))
+      .filter((f) => f !== 'src/state/song.ts')
+      .filter((f) => readFileSync(f, 'utf8').includes('Song.loadSlot('));
+    expect(callers.length).toBeGreaterThanOrEqual(2);
+    for (const f of callers) {
+      const src = readFileSync(f, 'utf8');
+      expect(src.includes('loadSongValidator') && reports(src), `${f} reads a slot without reporting a validator that will not load`).toBe(true);
+    }
+  });
+
   it('still covers each trigger the spec names', async () => {
     const { readFileSync } = await import('node:fs');
     const TRIGGERS = [
@@ -310,8 +340,11 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/onboarding/index.ts',
       'src/ui/shell/header.ts',
       'src/ui/panels/song-panel.ts',
-      'src/ui/panels/song-io.ts',     // the MIDI import review (midi-import.md REQ-the-importer-loads-on-demand)
+      'src/ui/panels/song-io.ts',     // the file I/O body behind its facade (project-export.md REQ-file-io-loads-on-first-use)
+      'src/ui/panels/song-io-impl.ts', // the MIDI import review (midi-import.md REQ-the-importer-loads-on-demand)
       'src/ui/panels/sampler-panel.ts',
+      'src/ui/shell/play-button.ts',  // empty-play-hint.md REQ-the-hint-loads-on-the-press
+      'src/ui/file-drop.ts',          // the dropped text's reader (paste-import.md REQ-the-drop-reader-loads-on-drop)
       'src/ui/components/sync-section.ts',
       'src/ui/components/ai-prompt.ts',
       'src/ui/components/perf-settings.ts',

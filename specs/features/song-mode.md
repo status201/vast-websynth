@@ -274,12 +274,12 @@ Song:   # src/state/song.ts (a plain object of functions, not a class)
                                                     # `sampler` is the SamplerSlots the stale-audio eviction
                                                     # in REQ-stale-sampler-audio-is-evicted needs — omit it and no eviction happens
   toJSON(file, pretty?): string                    # canonical compact: round 4 sig-figs + default-sparse cells
-  fromJSON(text): SongFile | null                  # delegates to parse() — full field-level validation, then file|null
-  parse(text): SongValidation                      # rich: { ok, file } | { ok:false, errors }
+  fromJSON(text): Promise<SongFile | null>         # canonical-only validation, then file|null (async: song-file.md REQ-the-validator-loads-on-first-read)
+  parse(text): Promise<SongValidation>             # rich: { ok, file } | { ok:false, errors }
   download(file): void                             # files arrive as bytes: SongPanel.importFile sizes, then parses
   list(): string[]                       # JSON demo names ∪ stored slot names, sorted
                                          #   (zip demos excluded — not song files)
-  saveSlot(name, file) / loadSlot(name) / deleteSlot(name)
+  saveSlot(name, file) / loadSlot(name): Promise<SongFile | null> / deleteSlot(name)
   hasSlot(name): boolean                 # a STORED slot (demos excluded) — REQ-one-name-two-songs-ask's shadow test
   slotDiffers(file): boolean             # stored slot under file.name holds something ELSE
   planSlotSave(file, from): {name, conflict}   # from = the slot this session came from
@@ -302,11 +302,12 @@ lane-mix:     # audibleLanes(mute, solo): LaneFlags   (pure)
 ### Versioning & backward-compat (the load-bearing detail)
 
 ```yaml
-capture: always writes SONG_VERSION (9)
-fromJSON: delegates to parse() -> expandAuthorSong + validateSongFile, so it is
-          the FULL field-level check (dims, ranges, KNOWN_SONG_VERSIONS = 1..9),
-          not a presence test. Every v1..v9 file still parses because each
-          addition is optional — see song-file.md "Import validation".
+capture: always writes SONG_VERSION (song-version.ts)
+fromJSON: validateSongFile on the canonical form (parse() adds the authoring
+          dialect's expander), so it is the FULL field-level check (dims,
+          ranges, every known version), not a presence test. Every older file
+          still parses because each addition is optional — see song-file.md
+          "Import validation".
 apply (migration point):
   1. bus.resetDefaults()                 # omitted params revert to default
   2. bus.restore(file.params)
@@ -343,7 +344,7 @@ localStorage:
   websynth.song.<name>  : one slot (JSON)
   websynth.song.index   : JSON array of slot names
 loadSlot:    falls back to a DEMO_SONGS[name] (a BUILT-IN) if no stored slot;
-             sync + JSON-only, so a drop-in demo is listed but not returned —
+             JSON-only (async for the validator's chunk), so a drop-in demo is listed but not returned —
              the Song panel Load button falls back to loadDemo for those (REQ-drop-in-demos-are-fetched-on-click)
 NOT persisted: decoded AudioBuffers — only sampleNames (user reloads files;
                the UI shows a .needs-reload hint)

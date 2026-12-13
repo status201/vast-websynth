@@ -16,10 +16,10 @@ import { SessionBaseline } from './state/unsaved-changes';
 import type { ClipRestore, StoredClip } from './state/sample-autosave';
 type ClipModule = typeof import('./state/sample-autosave');
 import { PatternUndo } from './state/pattern-undo';
-import { Song } from './state/song';
+import { Song, loadSongValidator } from './state/song';
 import { XyPadStore } from './state/xy-pad';
 import { UiBridge } from './ui/ui-bridge';
-import { parseSongLink, decodeSongPayload, readCappedBody } from './state/song-link';
+import { parseSongLink } from './state/song-link-hash';
 import { parsePresetLink } from './state/preset-link-hash';
 import { MAX_SONG_JSON_BYTES } from './state/limits';
 import { Modal } from './ui/components/modal';
@@ -37,6 +37,7 @@ import { offlineRedownloadPending } from './state/offline-redownload';
 import { plural } from './utils/format';
 import type { Onboarding } from './ui/onboarding';
 import { pushModal, removeModal } from './ui/modal-stack';
+import { loadFloatingWindow } from './ui/components/floating-window-load';
 
 /** Bounded wait for a `#songUrl=` download, so a dead host can't hang boot. */
 const SONG_FETCH_TIMEOUT_MS = 15_000;
@@ -65,17 +66,25 @@ async function boot() {
   // REQ-clips-go-with-their-session). First, before anything can remove one:
   // picking the session to restore below drops an invalid one.
   SessionAutosave.onRemoved((key) => { void clipModule.then((m) => m?.SampleAutosave.dropSession(key)); });
-  // Which session restores is pure localStorage, so it is decided up front: the
-  // clips to read are that session's (REQ-clips-belong-to-a-session). It is
-  // APPLIED further down, once the engine exists.
-  const restored = SessionAutosave.loadSession();
+  // The song validator is a lazy chunk, requested only when a session is stored
+  // (session-autosave.md REQ-the-validator-loads-only-with-a-stored-session), so a
+  // first visit never fetches it and a returning one fetches it alongside the
+  // worklets. `undefined`: nothing stored. `null`: stored, but the validator would
+  // not load — then the session is left exactly as it is.
+  const validator = SessionAutosave.hasStored()
+    ? loadSongValidator().then((m) => m.validateSongFile, () => null)
+    : Promise.resolve(undefined);
+  // Which session restores is pure localStorage once the validator is in, so it is
+  // decided before the engine: the clips to read are that session's
+  // (REQ-clips-belong-to-a-session). It is APPLIED further down, once the engine exists.
+  const restoredPromise = validator.then((v) => v ? SessionAutosave.loadSession(v) : null);
   const ownSession = SessionAutosave.ownKey();
   // Persisted sampler clips (sample-persistence.md REQ-boot-restores-clips-before-the-ui): kick the IndexedDB
-  // read off FIRST — it needs no AudioContext, so its I/O overlaps the worklet
-  // loading in engine.init() below and costs the boot ~nothing.
-  const clipsPromise = restored
+  // read off as soon as the session is known — it needs no AudioContext, so its I/O
+  // overlaps the worklet loading in engine.init() below and costs the boot ~nothing.
+  const clipsPromise: Promise<ClipRestore | null> = restoredPromise.then((restored) => restored
     ? clipModule.then((m) => m ? m.SampleAutosave.loadFor(restored.key) : { from: restored.key, clips: [] })
-    : null;
+    : null);
   // Performance mode (device-aware, persisted outside the bus) trades a little
   // latency/polyphony/FX cost for a glitch-resistant graph on weak hardware.
   // The audio fields are read once here because they are fixed when the
@@ -93,6 +102,10 @@ async function boot() {
     xy, motionFps: fps,
   });
   await engine.init();
+  const restored = await restoredPromise;
+  // A stored session this boot could not read: restore nothing, remove nothing,
+  // write nothing over it (REQ-the-validator-loads-only-with-a-stored-session).
+  const sessionUnread = (await validator) === null;
 
   // The selector reflects the active sound; a patch edit flips it to dirty.
   const session = new PresetSession();
@@ -142,7 +155,7 @@ async function boot() {
   // a session that is gone, and kept they could come back under another
   // sample's name. That leaves the saved songs' and any session another tab
   // stores meanwhile.
-  if (clips) {
+  if (clips && !sessionUnread) {
     const adopted = restoredClips && restoredClips.clips.length > 0 ? [restoredClips.from] : [];
     const own = restoredClips ? [ownSession] : [];
     void clips.SampleAutosave.sweep(() => [
@@ -167,20 +180,30 @@ async function boot() {
   // Continuous autosave — attached AFTER the restore so the restore itself
   // doesn't schedule a redundant rewrite. From here on, every param/pattern/
   // chain/xy edit re-arms a debounced full-session capture.
-  const autosave = new SessionAutosave(() =>
+  // Not at all in a boot that could not read the stored session: it would be
+  // written over by the first edit (REQ-the-validator-loads-only-with-a-stored-session).
+  const autosave = sessionUnread ? null : new SessionAutosave(() =>
     Song.capture(bus, engine.patterns, engine.arrangement, session.label || 'My Song', xy),
   { base: () => baseline.fingerprint });
-  autosave.attach({ bus, patterns: engine.patterns, arr: engine.arrangement, xy });
-  // A Save or Export changes nothing the autosave listens to, so the moved
-  // baseline re-arms it itself — or a reload would forget the save (REQ-the-baseline-survives-a-reload).
-  baseline.onChange(() => autosave.touch());
+  if (autosave) {
+    autosave.attach({ bus, patterns: engine.patterns, arr: engine.arrangement, xy });
+    // A Save or Export changes nothing the autosave listens to, so the moved
+    // baseline re-arms it itself — or a reload would forget the save (REQ-the-baseline-survives-a-reload).
+    baseline.onChange(() => autosave.touch());
+  } else {
+    showToast({
+      message: 'Your last session could not be read, so it was not restored. It is kept: reload to try again. Changes made now are not autosaved.',
+      durationMs: 0,
+      testId: 'session-unread-toast',
+    });
+  }
 
   // The audio sibling: one hook (SamplerMachine.onBufferChange) covers every
   // slot-filling path. Seeded with what the restore just handed back, so those
   // clips are not immediately re-encoded and re-written.
   // Written under this tab's own session, and only once that session is stored
   // (sample-persistence.md REQ-a-session-is-written-before-its-clips).
-  if (clips) {
+  if (clips && autosave) {
     const clipStore = new clips.SampleAutosave(engine.sampler, undefined, {
       session: ownSession,
       sessionExists: () => SessionAutosave.liveKeys().includes(ownSession),
@@ -274,7 +297,9 @@ async function boot() {
       let name = 'shared-song.json';
       if (l.kind === 'data') {
         // Self-contained: no network, no third party. The payload is size-capped
-        // in decodeSongPayload.
+        // in decodeSongPayload, whose codec loads only for a link
+        // (song-share-link.md REQ-the-decoder-loads-only-for-a-song-link).
+        const { decodeSongPayload } = await import('./state/song-link');
         bytes = new TextEncoder().encode(await decodeSongPayload(l.payload));
       } else {
         const fetched = await fetchSharedSong(l.url);
@@ -432,6 +457,16 @@ async function boot() {
   // pwa-install.md REQ-deferred-chunks-are-warmed-on-idle.
   const warmDeferred = () => {
     for (const load of [
+      // The song validator, behind every song read (song-file.md REQ-the-validator-loads-on-first-read).
+      () => loadSongValidator(),
+      // Song import/export and the project codec (project-export.md REQ-file-io-loads-on-first-use).
+      () => import('./ui/panels/song-io-impl'),
+      // A dropped song or preset file's reader (paste-import.md REQ-the-drop-reader-loads-on-drop).
+      () => import('./ui/file-drop-reader'),
+      // The floating window shell, which every shared window opens in (floating-window.md REQ-the-shell-loads-with-the-first-window).
+      loadFloatingWindow,
+      // The empty-play hint (empty-play-hint.md REQ-the-hint-loads-on-the-press).
+      () => import('./ui/components/empty-play-modal'),
       () => import('./state/song-author'),
       () => import('./utils/zip'),
       () => import('./ui/components/paste-import'),
@@ -497,13 +532,14 @@ async function boot() {
 async function restoreSamplerClips(
   { SampleAutosave, LEGACY_CLIP_SESSION }: ClipModule,
   engine: Engine,
-  clipsPromise: Promise<ClipRestore> | null,
+  clipsPromise: Promise<ClipRestore | null>,
   ownSession: string,
 ): Promise<ClipRestore | null> {
   // No session: nothing to restore. Its orphans go in the boot sweep, which
   // keeps the saved songs' clips (REQ-a-deleted-song-takes-its-clips).
-  if (!clipsPromise) return null;
-  const { from, clips } = await clipsPromise;
+  const stored = await clipsPromise;
+  if (!stored) return null;
+  const { from, clips } = stored;
   const restored: StoredClip[] = [];
   // Sequentially, like the project-zip import: 8 × multi-MB decodes at once
   // is a needless memory spike (project-export.md REQ-clip-codec-is-memory-aware).
@@ -605,6 +641,7 @@ async function fetchSharedSong(url: string): Promise<Uint8Array | null> {
   // Read under the cap as it streams — `Content-Length` is advisory, so the
   // read is cancelled mid-flight past the cap. A zip inside is capped again by
   // the zip reader.
+  const { readCappedBody } = await import('./state/song-link');
   const bytes = await readCappedBody(resp, MAX_SONG_JSON_BYTES);
   if (!bytes) throw new Error(`That song is larger than the ${MAX_SONG_JSON_BYTES} byte limit.`);
   return bytes;

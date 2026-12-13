@@ -146,8 +146,8 @@ describe('every door upgrades (channel-strip.md REQ-the-upgrade-runs-at-every-do
     expect(res.file.params['drum.master']).toBe(1);
   });
 
-  it('Song.fromJSON (slots, the autosave) does too', () => {
-    const file = Song.fromJSON(JSON.stringify(v10({ 'sampler.master': 0.5 })));
+  it('Song.fromJSON (slots, the autosave) does too', async () => {
+    const file = await Song.fromJSON(JSON.stringify(v10({ 'sampler.master': 0.5 })));
     expect(file?.params['sampler.level']).toBe(0.5);
   });
 

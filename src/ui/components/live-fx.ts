@@ -2,7 +2,8 @@ import type { ParamBus } from '../../state/params';
 import type { StudioApi } from '../studio-api';
 import { createWindowController, windowDoor, type WindowController } from './window-controller';
 import { Knob } from './knob';
-import { FloatingWindow } from './floating-window';
+import { loadFloatingWindow } from './floating-window-load';
+import { loadSurface } from './lazy-load-toast';
 import switchStyles from '../styles/switch.module.css';
 import { createDjButton, createPopOutButton } from './button';
 import { SegmentedGroup } from './segmented-group';
@@ -111,8 +112,10 @@ export function createLiveFxWindowController(
   bus: ParamBus,
   xyWin: WindowController,
 ): WindowController {
-  return createWindowController((closed) => {
-    const win = new FloatingWindow({
+  const ctl: WindowController = createWindowController(async (closed) => {
+    const fw = await loadSurface('the LIVE FX window', loadFloatingWindow, () => void ctl.toggle());
+    if (!fw) return null;
+    const win = new fw.FloatingWindow({
       title: 'LIVE FX',
       testId: 'livefx-window',
       onClose: closed,
@@ -123,6 +126,7 @@ export function createLiveFxWindowController(
     win.body.appendChild(xyPadLaunchButton(xyWin, 'livefx-xypad'));
     return win;
   });
+  return ctl;
 }
 
 /** The LIVE FX launcher (Song panel) — `livefx-open`, the row's section title. */

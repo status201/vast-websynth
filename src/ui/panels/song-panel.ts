@@ -32,7 +32,7 @@ import { UI_ICONS } from '../components/ui-icons';
 import { buildChainLane } from '../components/chain-lane';
 import { createButton } from '../components/button';
 import panelStyles from '../styles/panel.module.css';
-import { Song, demoNames, demoMetaFor, demoFileFor, isDemoName } from '../../state/song';
+import { Song, demoNames, demoMetaFor, demoFileFor, isDemoName, loadSongValidator } from '../../state/song';
 import { demoSummary } from '../../state/demo-meta';
 import { whenIdle } from '../../utils/idle';
 // The Export dialog loads on its click (project-export.md REQ-the-zip-codec-loads-with-the-first-zip).
@@ -253,7 +253,12 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // One load path for a name, whoever names it: the Load button and a song shortcut
   // on the dock (shortcut-dock.md REQ-the-catalogue).
   const loadByName = async (name: string): Promise<void> => {
-    const f = Song.loadSlot(name);
+    // A stored slot is validated as it is read, so its validator comes first, and a
+    // chunk that will not load is said, with a Retry, rather than read as "no
+    // slot" (song-file.md REQ-the-validator-loads-on-first-read).
+    if (Song.hasSlot(name)
+      && !await loadSurface('the song reader', loadSongValidator, () => void loadByName(name))) return;
+    const f = await Song.loadSlot(name);
     if (f) {
       // Unsaved work is asked about first (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
       // `name`, not `dropdown.value`: the picker could change while the question is open.

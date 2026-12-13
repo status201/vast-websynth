@@ -13,8 +13,9 @@
 import type { UiBridge } from '../ui-bridge';
 import { chooseDialog } from '../components/dialog';
 import { reportIfNewerVersion } from '../components/version-skew-toast';
-import { Song, DEMO_SONGS, JSON_DEMOS, ZIP_DEMOS, resolveDemoName, type SongFile } from '../../state/song';
-import { parseProjectZip } from '../../state/project';
+import { Song, DEMO_SONGS, JSON_DEMOS, ZIP_DEMOS, resolveDemoName, loadSongValidator, type SongFile } from '../../state/song';
+import { loadSurface } from '../components/lazy-load-toast';
+import type { ProjectParse } from '../../state/project';
 import { failureAlert, thrownAlert, type SongIo } from './song-io';
 import type { SlotPicker, SongSession } from './song-session';
 import type { SongClips } from './song-clips';
@@ -92,9 +93,11 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
   };
 
   const loadZipDemo = async (name: string, url: string, req: DemoRequest): Promise<void> => {
-    let res: Awaited<ReturnType<typeof parseProjectZip>>;
+    let res: ProjectParse;
     try {
-      const resp = await fetch(url);
+      // The project codec is a lazy chunk (project-export.md REQ-file-io-loads-on-first-use):
+      // a failed load is a failed demo, reported below like a failed fetch.
+      const [resp, { parseProjectZip }] = await Promise.all([fetch(url), import('../../state/project')]);
       if (!resp.ok) throw new Error(`fetch failed (${resp.status})`);
       res = await parseProjectZip(new Uint8Array(await resp.arrayBuffer()));
     } catch (e) {
@@ -109,8 +112,10 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
     }
     try {
       // A demo, not the user's work: no slot is written, and the picker follows
-      // the DEMO's name — the button's label is the promise.
-      await io.applyProjectBundle(res, { persist: false, name });
+      // the DEMO's name — the button's label is the promise. `stale`: the facade
+      // may still be fetching its body, and a newer click must win over this one
+      // (session-autosave.md REQ-superseded-async-work-must-not-leak).
+      await io.applyProjectBundle(res, { persist: false, name, stale: () => superseded(req) });
     } catch (e) {
       await thrownAlert('Demo failed to load', `Could not load "${name}": `, e, name);
     }
@@ -159,7 +164,10 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
       cancelLabel: 'Cancel',
     });
     if (choice === 'mine') {
-      const file = Song.loadSlot(name);
+      // The slot's validator first: one that will not load is said, with a Retry
+      // that asks again, and nothing loads (song-file.md REQ-the-validator-loads-on-first-read).
+      if (!await loadSurface('the song reader', loadSongValidator, () => void loadDemoAgain(name))) return false;
+      const file = await Song.loadSlot(name);
       // Vanished between the check and the answer (another tab, a delete) —
       // fall through to the demo rather than loading nothing.
       if (file) {
@@ -170,8 +178,10 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
     }
     return choice === 'demo';
   };
+  // Retry re-runs the whole gesture (lazy-load-failure.md REQ-retry-reruns-the-whole-gesture).
+  const loadDemoAgain = (name: string): Promise<void> => loader.loadDemo(name);
 
-  return {
+  const loader: DemoLoader = {
     applyDemo,
     loadStoredSlot,
     // The shadow question is asked HERE, on the one door all three sources and
@@ -206,4 +216,5 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
       if (zipDemo) return loadZipDemo(zipDemo.name, zipDemo.url, req);
     },
   };
+  return loader;
 }

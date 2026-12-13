@@ -36,6 +36,30 @@ test.describe('session safety net', () => {
     expect(await drumOn(page, 0, 3)).toBe(true);
   });
 
+  // session-autosave.md REQ-the-validator-loads-only-with-a-stored-session: the validator is
+  // a lazy chunk, and a boot that cannot fetch it must leave the stored session alone.
+  test('a boot that cannot load the song validator keeps the session for the next one', async ({ page }) => {
+    await gotoAndStart(page);
+    await busSet(page, 'filter.cutoff', 42);
+    await expect.poll(() => autosaveRaw(page), { timeout: 5000 }).not.toBeNull();
+    const stored = await autosaveRaw(page);
+
+    await page.route('**/song-validate.ts*', (route) => route.abort());
+    await page.reload();
+    await startAudio(page);
+    await expect(page.getByTestId('session-unread-toast')).toBeVisible();
+    expect(await busGet(page, 'filter.cutoff')).not.toBe(42);
+    // An edit in this boot is not autosaved over the session it could not read.
+    await busSet(page, 'filter.cutoff', 77);
+    await page.waitForTimeout(2000); // past the 1.5 s debounce
+    expect(await autosaveRaw(page)).toBe(stored);
+
+    await page.unroute('**/song-validate.ts*');
+    await page.reload();
+    await startAudio(page);
+    expect(await busGet(page, 'filter.cutoff')).toBe(42);
+  });
+
   test('a demo click shows an Undo toast that restores the prior session', async ({ page }) => {
     await gotoAndStart(page);
 

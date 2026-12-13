@@ -3,7 +3,7 @@
 ```yaml
 id: song-file
 status: implemented
-version: 2
+version: 4
 owner: core
 related:
   - song-mode              # captures and applies it
@@ -23,6 +23,7 @@ source:
   - src/state/song-version.ts                 # SONG_VERSION, KNOWN_SONG_VERSIONS
   - src/state/serialize.ts                    # compactSongForExport (round + default-sparse)
   - src/state/song-validate.ts                # validateSongFile (import validation)
+  - src/state/song-targets.ts                 # unresolvedTargets, apart so the apply path skips the validator
   - public/schema/websynth-song.schema.json   # machine-readable JSON Schema (shipped)
 ```
 
@@ -89,6 +90,23 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   `name` is the one field that is **shortened rather than refused**: at most
   50 characters, at every ingest door and in `Song.capture`
   ([untrusted-input](untrusted-input.md) REQ-names-are-capped).
+
+- **REQ-the-validator-loads-on-first-read** (v3) — **The validator is a lazy
+  chunk** ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request): every read goes through `Song.parse`,
+  `Song.fromJSON` or `Song.loadSlot`, all async, which fetch it once through
+  `loadSongValidator()` (memoized; a failed fetch is forgotten, so the next read
+  retries). A validator that will not load is a refused read with the reader-
+  unavailable message (`AUTHOR_READER_UNAVAILABLE`), reported by the flow that
+  made it ([lazy-load-failure](lazy-load-failure.md)
+  REQ-lazy-scope-is-surfaces-not-operations). `Song.loadSlot` alone **rejects**
+  instead: its `null` means "no such slot", so the Load button and the
+  shadow question's *Load mine* must never get one for a slot they could not
+  read. Both fetch the validator first through `loadSurface`, whose Retry runs
+  the load again, and load nothing when it fails. Code that needs only
+  `unresolvedTargets` imports `song-targets.ts`, never the validator. Boot's
+  own read is [session-autosave](session-autosave.md)
+  REQ-the-validator-loads-only-with-a-stored-session.
 
 - **REQ-serialization-is-optimised-at-the-boundary** — Serialization is
   **optimized at the boundary** (`toJSON`), never in live state: numbers round
@@ -252,8 +270,8 @@ lenient (additive — do NOT require):
   SamplerStep pitch/slice                        # sampler only; absent = no lock
   required-per-cell: SeqStep -> {on, note}; TriggerCell -> {on}
 surface:
-  fromJSON(text): SongFile | null              # back-compat: returns null on any failure
-  parse(text): SongValidation                  # { ok:false, errors:[ "drumBanks[1][3][7].ratchet must be an integer 1..4", ... ] }
+  fromJSON(text): Promise<SongFile | null>     # back-compat: null on any failure; canonical only
+  parse(text): Promise<SongValidation>                 # { ok:false, errors:[ "drumBanks[1][3][7].ratchet must be an integer 1..4", ... ] }
   song-io Import:    shows the first 8 errors via alertDialog (see dialog.md),
                      and hands the WHOLE array to its Copy button   # REQ-a-rejected-import-is-copyable-in-full, v24
                      SongSession.apply wrapped in try/catch (that failure copies too)
@@ -376,6 +394,14 @@ Scenario: Every shipped demo conforms to the validator (schema↔reality)
   When validateSongFile runs on it
   Then it returns { ok: true }
 # pinned by: tests/state/song-validate.test.ts
+
+Scenario: A saved song the validator cannot read is not taken for a missing one (v4, REQ-the-validator-loads-on-first-read, regression)
+  Given a stored slot, and a validator chunk that will not load (offline before it was warmed)
+  When Song.loadSlot reads it
+  Then it rejects rather than resolving null
+  And every caller of loadSlot fetches the validator through loadSurface first, so the Load button says the reader could not be loaded, offers Retry, and loads nothing
+  And a built-in demo name with no stored slot still loads without the validator
+# pinned by: tests/state/song-validator-lazy.test.ts, tests/ui/lazy-load-failure.test.ts (the loadSlot callers)
 ```
 
 ## Tests & verification

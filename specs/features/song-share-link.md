@@ -3,7 +3,7 @@
 ```yaml
 id: song-share-link
 status: implemented
-version: 4
+version: 5
 owner: state
 related:
   - song-mode
@@ -14,7 +14,8 @@ related:
   - ../decisions/adr-003-no-runtime-dependencies
   - ../decisions/adr-015-untrusted-input-is-bounded
 source:
-  - src/state/song-link.ts                # parseSongLink, encode/decodeSongPayload, buildShareUrl
+  - src/state/song-link.ts                # encode/decodeSongPayload, readCappedBody, buildShareUrl
+  - src/state/song-link-hash.ts           # parseSongLink — the boot check (REQ-the-decoder-loads-only-for-a-song-link)
   - src/main.ts                           # boot hook (next to the launchQueue consumer)
   - src/ui/components/export-song-modal.ts # the Copy Link action (song-share-link testid)
   - src/ui/panels/song-panel.ts           # wires makeShareUrl into the export modal
@@ -104,14 +105,27 @@ the Import button, so canonical files, authoring-dialect files, and (via
   ([untrusted-input](untrusted-input.md)
   REQ-bounds-in-the-validator-sizes-in-the-codec).
 
+- **REQ-the-decoder-loads-only-for-a-song-link** (v5) — **Boot checks the hash
+  with `parseSongLink` alone**, from `song-link-hash.ts`, which imports nothing.
+  The codec and the capped reader (`song-link.ts`, with `link-payload.ts` and the
+  deflate helpers) load through `import()` only when the hash carries a song link
+  ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request), as sound links do
+  ([preset-share-link](preset-share-link.md)
+  REQ-the-decoder-loads-only-for-a-sound-link). A failed load is reported by the
+  same *Could not load the shared song* alert as a payload that will not decode,
+  and the hash stays (REQ-hash-clears-only-on-success). `song-link.ts`
+  re-exports `parseSongLink`.
+
 ## Technical design
 
 ### Contract / public interface
 
 ```ts
-// src/state/song-link.ts (pure; no DOM beyond TextEncoder/TextDecoder + btoa/atob)
+// src/state/song-link-hash.ts (imports nothing; re-exported by song-link.ts)
 export type SongLink = { kind: 'data'; payload: string } | { kind: 'url'; url: string };
 export function parseSongLink(hash: string): SongLink | null;
+// src/state/song-link.ts (pure; no DOM beyond TextEncoder/TextDecoder + btoa/atob) — a lazy chunk at boot
 export async function encodeSongPayload(json: string): Promise<string>;
 export async function decodeSongPayload(payload: string): Promise<string>; // throws on undecodable payloads
 export function buildShareUrl(origin: string, payload: string): string;
@@ -121,8 +135,9 @@ export function buildShareUrl(origin: string, payload: string): string;
 
 - `song-link.ts` reuses `deflateRaw`/`inflateRaw`/`hasCompression` from
   `src/utils/compression.ts` (feature-detected on `globalThis`).
-- `main.ts` boot: `parseSongLink(location.hash)` → data: `decodeSongPayload` →
-  UTF-8 bytes; url: `fetch` → bytes (the filename tail keeps a `.zip`
+- `main.ts` boot: `parseSongLink(location.hash)` → data: `import('song-link')`,
+  `decodeSongPayload` → UTF-8 bytes; url: `fetch` → `readCappedBody` (the same
+  import) → bytes (the filename tail keeps a `.zip`
   extension working through the magic-byte sniff). Then
   `bridge.importSongBytes(bytes, name)`; clear the hash only on `true`.
 - `song-panel.ts` passes `makeShareUrl` to `openExportSongModal`; the modal
