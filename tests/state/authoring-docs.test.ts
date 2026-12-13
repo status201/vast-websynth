@@ -24,6 +24,7 @@ import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state
 import { buildAuthoringGuide, buildPresetGuide, paramTable } from '../../src/state/authoring-guide';
 import { PRESET_FORMAT, BANK_FORMAT } from '../../src/state/preset-validate';
 import { isPatchParam } from '../../src/state/preset-session';
+import { EQ_BANDS } from '../../src/state/eq';
 import { buildParamCatalog, PARAMS_FORMAT, PARAMS_VERSION } from '../../src/state/param-catalog';
 
 const read = (rel: string) =>
@@ -239,6 +240,48 @@ describe('the ducking note', () => {
   it('names the sampler channel\'s duck in the song guide only', () => {
     expect(guides.song).toContain('"fx.sampler.duck.*" is the same on the sampler channel');
     expect(guides.preset).not.toContain('fx.sampler.duck');
+  });
+});
+
+// ai-prompt.md REQ-the-guide-teaches-the-mix. Regression: the PARAMS table showed
+// a lane's LEVEL and MASTER as two unrelated ranges, and no note said which is which.
+describe('the mix note', () => {
+  const bus = new ParamBus();
+  registerDefaults(bus);
+  const song = buildAuthoringGuide(bus, '');
+  const preset = buildPresetGuide(bus, '');
+
+  it('puts each lane\'s LEVEL before its effects and its MASTER after, in the song guide', () => {
+    expect(song).toMatch(/Its LEVEL sits BEFORE its effects/);
+    expect(song).toMatch(/Its MASTER sits AFTER them/);
+    for (const id of ['mixer.level', 'drum.level', 'sampler.level', 'seq.master', 'drum.master', 'sampler.master']) {
+      expect(song, id).toContain(`"${id}"`);
+    }
+  });
+  it('gives a sound only its own LEVEL, in the preset guide', () => {
+    expect(preset).toMatch(/"mixer\.level" \(in dB.*sits BEFORE/s);
+    expect(preset).not.toMatch(/"(seq|drum|sampler)\.master"/);
+  });
+});
+
+// preset-authoring.md REQ-preset-guide-is-generated. Regression: the PARAMS table
+// names an EQ band only "fx.eq.b3", so an agent could not tell which frequency it cuts.
+describe('the EQ note', () => {
+  const bus = new ParamBus();
+  registerDefaults(bus);
+  const guides = { song: buildAuthoringGuide(bus, ''), preset: buildPresetGuide(bus, '') };
+
+  for (const [name, text] of Object.entries(guides)) {
+    it(`names every EQ band by frequency in the ${name} guide`, () => {
+      EQ_BANDS.forEach((b, i) => {
+        const hz = b.hz >= 1000 ? `${b.hz / 1000} kHz` : `${b.hz} Hz`;
+        expect(text, `b${i}`).toContain(`b${i} ${hz}`);
+      });
+    });
+  }
+  it('names the drum and sampler EQs in the song guide only', () => {
+    expect(guides.song).toContain('"fx.drum.eq.*" and "fx.sampler.eq.*"');
+    expect(guides.preset).not.toContain('fx.drum.eq');
   });
 });
 

@@ -136,6 +136,17 @@ prompt. It is one window with two sets of wording, not a second window.
   for chromatic material; and chord memory is staging for the player's keyboard
   and the arp, never for the sequencer, and needs poly.
 
+- **REQ-the-guide-teaches-the-mix** — Both guides carry one **mix** note
+  ([channel-strip](channel-strip.md), [master-limiter](master-limiter.md)),
+  because the PARAMS table shows a lane's two gains as two unrelated ranges: each
+  lane has a **LEVEL before its effects** (`mixer.level` in dB, which a sound
+  carries; `drum.level` and `sampler.level`) and a **MASTER after them**
+  (`seq.master`, `drum.master`, `sampler.master`); balance the song on the MASTERs,
+  and use a LEVEL for how hard a lane drives its own effects (a sound's own
+  loudness, in the preset guide); and loudness is the limiter's `drive`, not a
+  pile of gains. The song guide also says that `master.volume` is the player's,
+  and the preset guide that only `mixer.level` of these is a sound's.
+
 - **REQ-llms-txt-introduces-the-app** — `public/llms.txt` gives crawling agents
   the app intro, both format names + schema URLs, the grid dimensions and drum
   track names, and points at the in-app AI Prompt for the live PARAMS table
@@ -358,6 +369,12 @@ Scenario: The modal offers the connector as the shorter route (v6, REQ-the-modal
   And that URL is plain text, never an anchor — the endpoint answers POST only
 # pinned by: tests/ui/ai-prompt.test.ts
 
+Scenario: Both guides teach the channel strip (regression, REQ-the-guide-teaches-the-mix)
+  When buildAuthoringGuide(bus) and buildPresetGuide(bus) are generated
+  Then each says a lane's LEVEL sits before its effects and its MASTER after them
+  And the song guide names all six lane gains, the preset guide only "mixer.level"
+# pinned by: tests/state/authoring-docs.test.ts
+
 Scenario: The prompt text never mentions the connector (v6, REQ-the-modal-offers-the-connector)
   When buildSongPrompt or buildAuthoringGuide is generated
   Then neither mentions MCP or a connector
@@ -393,7 +410,8 @@ Scenario: A song pasted into the sound window still loads (edge, REQ-one-window-
 
 ## Tests & verification
 
-- Unit: `tests/ui/ai-prompt.test.ts` — `npm test`
+- Unit: `tests/ui/ai-prompt.test.ts`, `tests/state/authoring-docs.test.ts` (the
+  guide's generated notes) — `npm test`
 - Typecheck: `npm run typecheck`
 - Manual: dev server → Song panel → ✨ AI Prompt — type in the brief and watch the
   `SONG REQUEST` section update; confirm the schema line is a full `http(s)://…`

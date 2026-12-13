@@ -25,6 +25,8 @@ import { isPatchParam } from './preset-session';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-validate';
 import { SONG_VERSION } from './song-version';
 import { MAX_CHAIN_TRANSPOSE, MAX_NAME_CHARS, STEP_PITCH_MAX, SLICE_MAX } from './limits';
+import { EQ_BANDS, EQ_GAIN_MAX, EQ_HP_REF, EQ_LP_REF } from './eq';
+import { LEVEL_DB_MIN, LEVEL_DB_MAX } from './channel-strip';
 import {
   SEQ_LENGTH,
   SEQ_TRACK_COUNT,
@@ -85,6 +87,45 @@ const DUCK_NOTE = `- "fx.duck.*" is sidechain ducking, the house/EDM pump: the s
   hit — values in PARAMS), "amount" the depth, "attack" how fast it dips and "release" how long the swell
   takes. "vel" (0-1) makes a softer hit pump less; at 0, the default, every hit pumps the full amount. It
   follows the drum machine's pattern, so it pumps only while drums play.`;
+
+/**
+ * A lane's two gains (ai-prompt.md REQ-the-guide-teaches-the-mix). The PARAMS
+ * table shows them as unrelated ranges; what they mean is where they sit.
+ */
+function mixNote(guide: 'song' | 'preset'): string {
+  const db = `in dB, ${LEVEL_DB_MIN}..+${LEVEL_DB_MAX}, 0 = unity`;
+  if (guide === 'preset') {
+    return `- A sound's own loudness is "mixer.level" (${db}, the default). It is the synth's LEVEL and sits BEFORE
+  the insert effects, so it also sets how hard the sound drives Dirt and the delay. It is the only gain a
+  preset carries: the lane's fader and the master volume belong to the song and to the player.`;
+  }
+  return `- THE MIX. Each lane has two gains. Its LEVEL sits BEFORE its effects: "mixer.level" for the synth (${db};
+  it belongs to the SOUND, so picking another preset replaces it), "drum.level" and "sampler.level" (0-1).
+  Its MASTER sits AFTER them: "seq.master", "drum.master", "sampler.master" (0-1, default 1), the Song tab's
+  faders. Balance the lanes on the MASTERs, which leave each lane's Dirt, delay and compressor sounding as
+  they were; raise a LEVEL only to drive a lane's own effects harder. "master.volume" is the listener's
+  volume: leave it. For a louder song, push the limiter's "drive" (below), not every gain.`;
+}
+
+/**
+ * The EQ's bands by frequency (preset-authoring.md REQ-preset-guide-is-generated):
+ * the PARAMS table names a band only b0..b7. Generated from `EQ_BANDS`, so a
+ * retuned band cannot leave the guide behind.
+ */
+function eqNote(guide: 'song' | 'preset'): string {
+  const bands = EQ_BANDS.map((b, i) => {
+    const hz = b.hz >= 1000 ? `${b.hz / 1000} kHz` : `${b.hz} Hz`;
+    const kind = b.type === 'peaking' ? '' : ` ${b.type === 'lowshelf' ? 'low' : 'high'} shelf`;
+    return `b${i} ${hz}${kind} (${b.label})`;
+  }).join(', ');
+  const lanes = guide === 'song'
+    ? ' "fx.drum.eq.*" and "fx.sampler.eq.*" are the same on the drum and sampler lanes.'
+    : '';
+  return `- "fx.eq.*" is an ${EQ_BANDS.length}-band EQ on the synth, armed by "fx.eq.on": 1. Each band is a gain in dB (±${EQ_GAIN_MAX}) at a fixed
+  frequency: ${bands}. "width" is the Q of the six peaking bands; "hp" and "lp" are a high-pass and a
+  low-pass corner in Hz (${EQ_HP_REF} and ${EQ_LP_REF} are off). Cut before you boost: a muddy pad wants b1 down,
+  a dull lead b6 or b7 up.${lanes}`;
+}
 
 /**
  * The live PARAMS table: one line per registered param with its range, default
@@ -346,6 +387,8 @@ ${CUSTOM_WAVE_NOTE}
 - "fx.master.limit.*" is the last stage, after master.volume: a true-peak brickwall limiter, ON by default
   with "ceiling" at -1 (dBTP, the streaming headroom), so it only touches peaks above that. Leave it alone
   unless you want loudness: "drive" (0..12 dB) pushes the mix into it. Don't use fx.master.comp.makeup as a volume boost; that is what drive is for.
+${mixNote('song')}
+${eqNote('song')}
 ${DUCK_NOTE} "fx.sampler.duck.*" is the same on the sampler channel.
 - Each drum track's VOICE is swappable via "drum.t{i}.model" (see its value map in PARAMS): models 8-12
   (Conga/Bongo/Cowbell/Clave/Shaker) turn tracks into a percussion section — great for latin/afro grooves.
@@ -552,6 +595,8 @@ ${CUSTOM_WAVE_NOTE}
   5 REVERSE (backwards swells). "fx.delay.char" (0-1) is that type's one character knob; DIGITAL ignores it.
   The drum and sampler delays take the same two params.
 ${DUCK_NOTE}
+${eqNote('preset')}
+${mixNote('preset')}
 - EVERY synth insert effect is gated by its own ".on" flag — "fx.delay.time" does nothing while
   "fx.delay.on" is 0. Set the flag AND the parameters, and set unused effects' flags to 0 explicitly
   so the patch sounds the same wherever it is loaded.

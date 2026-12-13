@@ -101,7 +101,12 @@ passes it.
   mono/glide; unison/drift/sub; **every FX has an `.on` flag**; the sidechain
   duck and its VEL, one note shared with the song guide;
   acid/reese/rhodes recipes; **every filter model**, with what it is for and
-  what CUTOFF, RESO and SHAPE mean under it), and the live PARAMS table. The
+  what CUTOFF, RESO and SHAPE mean under it; **the mix**, one note shared with
+  the song guide ([ai-prompt](ai-prompt.md) REQ-the-guide-teaches-the-mix); **the
+  EQ's eight bands by frequency**, which the PARAMS table cannot show since it
+  names a band only `b0`..`b7` — generated from `EQ_BANDS` so it cannot drift, and
+  shared with the song guide, which adds the drum and sampler EQs), and
+  the live PARAMS table. The
   filter-model note is one table in `authoring-guide.ts`, keyed by
   `FILTER_MODEL_LABELS` and shared with the song guide, so a model added
   without a note fails the docs test rather than reaching an agent unexplained. Both the song and
@@ -278,6 +283,12 @@ Scenario: Both guides explain every filter model (regression, REQ-preset-guide-i
   When buildPresetGuide(bus) and buildAuthoringGuide(bus) are generated
   Then each names every FILTER_MODEL_LABELS entry with its "filter.model" index
   And says what "filter.cutoff" means under FORMANT (a shift around 90) and COMB (a pitch)
+# pinned by: tests/state/authoring-docs.test.ts
+
+Scenario: Both guides name the EQ's bands by frequency (regression, REQ-preset-guide-is-generated)
+  When buildPresetGuide(bus) and buildAuthoringGuide(bus) are generated
+  Then each names every EQ_BANDS entry's "b<i>" with its frequency
+  And only the song guide names the drum and sampler EQs
 # pinned by: tests/state/authoring-docs.test.ts
 ```
 

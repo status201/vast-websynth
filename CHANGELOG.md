@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The AI Prompt and the MCP song and sound guides explain the mix and the
+  EQ.** An AI writing a song now learns that each lane has a LEVEL before its
+  effects and a MASTER after them, which one to balance on, and that loudness
+  is the limiter's drive. It also learns which frequency each EQ band works on,
+  which the parameter list alone never said.
 - **The master limiter now catches the peaks between samples, and leaves
   1 dB of headroom.** It was a sample-peak limiter, so a loud mix could still
   overshoot 0 dB where a speaker or an MP3 decoder rebuilds the waveform
