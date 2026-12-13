@@ -331,7 +331,8 @@ ${CUSTOM_WAVE_NOTE}
 - Drum/sampler hits: "gate" < 1 chokes a hit early (tight/choked open hats, gated snares), "ratchet" 2-4
   makes rolls, "prob" < 1 makes ghost notes, and "tie" lets the last ratchet hit of a choked step ring out.
 - "micro" (-12..12) nudges ONE step off the grid, in 1/24 of a step: negative = early (pushing, urgent),
-  positive = late (laid back). This is per-step feel, not global swing ("transport.swing"). Small values
+  positive = late (laid back). This is per-step feel, not global swing ("transport.swing", -1..1:
+  positive lays every off-beat 16th back, negative pushes it early, 0 is straight). Small values
   are the musical ones — ±1..3 is a groove, ±8 is 1/3 of a step (a triplet placement), ±12 is half a step
   and deliberately drunk. A snare at "micro": 2 and hats at -1 is a classic behind-the-beat backbeat.
 - "bend" (-12..12 semitones, seq steps only) bends ONE note inside itself, over half its gate.
@@ -389,7 +390,7 @@ or when editing a file the synth exported. Every grid must be written out to ful
 TOP-LEVEL SHAPE
 {
   "format": "websynth-song",          // literal, required
-  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (9 lacks the sampler step locks; 8 also caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
+  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (11 has its transport.swing motion rescaled on load; 10 also has its lane volumes moved on load; 9 also lacks the sampler step locks; 8 also caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
   "name": "string",                   // up to ${MAX_NAME_CHARS} characters; a longer one is shortened on load
   "params": { "<id>": number, ... },
   "seqBanks":  SeqStep[${MIN_BANK_COUNT}..${MAX_BANK_COUNT}][${SEQ_LENGTH}],       // ${MIN_BANK_COUNT}-${MAX_BANK_COUNT} banks, ${SEQ_LENGTH} steps each

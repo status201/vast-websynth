@@ -43,12 +43,16 @@ The contract: **additive, optional, defaulted** — never required, never repurp
 > one-line change. "Additive" still holds, read as: **a v(N) reader accepts every
 > v(<N) file**. A widened range satisfies that; a narrowed one never could.
 >
-> **The exception: an exact move.** v11 is the one bump that changed what stored
-> values mean, because a param moved in the graph: each lane's `*.master` now sits
+> **The exception: an exact move.** v11 and v12 are the bumps that changed what
+> stored values mean. In v11 a param moved in the graph: each lane's `*.master` now sits
 > after its effects ([channel-strip](../features/channel-strip.md),
-> [ADR-033](../decisions/adr-033-a-lane-fader-sits-after-its-effects.md)). It is
+> [ADR-033](../decisions/adr-033-a-lane-fader-sits-after-its-effects.md)). In v12 a
+> range widened under values stored normalized: motion on `transport.swing`
+> ([ADR-035](../decisions/adr-035-swing-is-bipolar.md)). Each is
 > allowed only because an older file can be rewritten so it sounds **exactly** as
-> before (`upgradeChannelStrips` moves the old value into the new LEVEL). Such a
+> before (`upgradeChannelStrips` moves the old value into the new LEVEL;
+> `upgradeSwingMotion` rescales the motion value). A widened range alone needs no
+> bump, unless something stores a value normalized across it. Such a
 > move is one pure function, idempotent, run at every door into the app — the
 > validator *and* `Song.apply`, since built-in demos never pass the validator — and
 > it returns a file it has nothing to move as it was, so the authoring dialect's

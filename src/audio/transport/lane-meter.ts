@@ -89,8 +89,8 @@ export class LaneMeter {
    * the technique the arpeggiator already uses (arpeggiator.md REQ-a-sub-16th-rate-schedules-its-own-hits).
    *
    * **Swing is applied on the lane's own grid** (meter.md REQ-swing-is-computed-on-the-lanes-grid). The clock
-   * delays odd *ticks*, so a lane at two ticks per cell only ever fires on even
-   * ticks — never delayed — and would sit dead straight under swung hats. Such a
+   * moves odd *ticks* (later, or earlier when negative), so a lane at two ticks per cell only ever fires on even
+   * ticks — never swung — and would sit dead straight under swung hats. Such a
    * lane subtracts the clock's offset for this tick and adds the one its own
    * alternating cells imply. `swingOffset(cell) × ticksPerCell` is exactly
    * `swing × 0.5 × cellDuration`, so no second swing accessor is needed.

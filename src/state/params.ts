@@ -575,7 +575,8 @@ export function registerDefaults(bus: ParamBus): void {
 
     // ----- Transport -----
     { id: 'transport.bpm', min: 40, max: 240, default: 120, step: 1, format: (v) => `${v.toFixed(0)} bpm` },
-    { id: 'transport.swing', min: 0, max: 1, default: 0, format: fmtPct },
+    // Bipolar since song v12: negative brings the off-beats early (transport.md REQ-swing-is-bipolar, ADR-035).
+    { id: 'transport.swing', min: -1, max: 1, default: 0, format: (v) => `${signed(v * 100)}%` },
     // Meter (specs/features/meter.md REQ-meter-is-two-bus-scalars, ADR-019). The pair resolves to a bar
     // length in 16th ticks: 4 beats × a quarter = 16 = 4/4, i.e. exactly what
     // every pre-meter song means, so the defaults are no-ops (ADR-006).

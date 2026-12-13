@@ -73,3 +73,15 @@ describe('readPresetLink', () => {
     expect(parse.ok).toBe(false);
   });
 });
+
+describe('the boot check (REQ-the-decoder-loads-only-for-a-sound-link)', () => {
+  it('main.ts reads the hash with the import-free check and imports the decoder only on demand', async () => {
+    const { readFileSync } = await import('node:fs');
+    const main = readFileSync('src/main.ts', 'utf8');
+    expect(main).toMatch(/import \{ parsePresetLink \} from '\.\/state\/preset-link-hash';/);
+    expect(main).not.toMatch(/from '\.\/state\/preset-link';/);
+    expect(main).toMatch(/await import\('\.\/state\/preset-link'\)/);
+    // The hash module imports nothing, so the check pulls nothing into the boot set.
+    expect(readFileSync('src/state/preset-link-hash.ts', 'utf8')).not.toMatch(/^import /m);
+  });
+});

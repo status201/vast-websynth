@@ -3,7 +3,7 @@
 ```yaml
 id: preset-share-link
 status: implemented
-version: 1
+version: 2
 owner: state
 related:
   - presets              # the import wizard a link opens on (REQ-preset-import-is-a-two-step-wizard)
@@ -15,7 +15,8 @@ related:
   - ../decisions/adr-015-untrusted-input-is-bounded
 source:
   - src/state/link-payload.ts             # encodeLinkPayload / decodeLinkPayload, shared with song links
-  - src/state/preset-link.ts              # parsePresetLink, encode/decodePresetLink, buildPresetShareUrl
+  - src/state/preset-link-hash.ts         # parsePresetLink, the boot check (REQ-the-decoder-loads-only-for-a-sound-link)
+  - src/state/preset-link.ts              # encode/decodePresetLink, buildPresetShareUrl; re-exports parsePresetLink
   - src/state/limits.ts                   # MAX_PRESET_JSON_BYTES
   - src/main.ts                           # boot hook, beside the song link's
   - src/ui/components/preset-manager-modal.ts  # the Share link row; onImported
@@ -90,6 +91,13 @@ sound or the stored presets without the player confirming
   [share-dialog](share-dialog.md) for the live sound's link: copy it, or scan it
   as a QR code. (A song link has no QR: it does not fit in one,
   song-share-link.md Open questions.)
+- **REQ-the-decoder-loads-only-for-a-sound-link** — **Boot checks the hash
+  with `parsePresetLink` alone**, from `preset-link-hash.ts`, which imports
+  nothing. The decoder and reader (`preset-link.ts`) load through `import()` in
+  the start handler, only when the hash carries a sound link
+  ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request).
+  A failed load is reported by the same `alertDialog` as a payload that will not
+  decode, and the hash stays.
 
 ## Technical design
 
@@ -134,7 +142,7 @@ MAX_PRESET_JSON_BYTES: 1048576   # 1 MiB decoded — every factory sound as a ba
 ### Layer touchpoints & ordering
 
 - `main.ts` boot: `parseSongLink` first; only when it is null, `parsePresetLink`.
-  Decoding, parsing and the wizard all run from the start handler, through
+  Loading the decoder, decoding, parsing and the wizard all run from the start handler, through
   `bridge.openPresetImport(readPresetLink(text, bus), { onImported })`: the
   wizard and a decode failure's `alertDialog` are both modals. The header owns
   the manager's options and turns a link into `loadSingle` + `loadPreset`.
@@ -208,6 +216,12 @@ Scenario: The preset manager's Share link row opens the share window (REQ-the-pr
   When the user clicks preset-mgr-share
   Then the share window shows a link whose payload decodes to the live sound
 # pinned by: tests/ui/preset-manager-modal.test.ts, e2e/preset-link.spec.ts
+
+Scenario: A boot without a sound link never loads the decoder (REQ-the-decoder-loads-only-for-a-sound-link)
+  Given src/main.ts
+  Then it imports parsePresetLink from preset-link-hash.ts and nothing from preset-link.ts statically
+  And it reaches preset-link.ts only through import(), inside the decode's try
+# pinned by: tests/state/preset-link.test.ts
 ```
 
 ## Tests & verification

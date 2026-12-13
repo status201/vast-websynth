@@ -668,3 +668,17 @@ describe('duck VEL defaults to a no-op', () => {
     expect(isPatchParam('fx.sampler.duck.vel')).toBe(false);
   });
 });
+
+describe('transport.swing is bipolar (transport.md REQ-swing-is-bipolar)', () => {
+  it('runs -1..1 from a straight default and reads signed', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    const def = bus.def('transport.swing')!;
+    expect([def.min, def.max, def.default]).toEqual([-1, 1, 0]);
+    expect(def.format!(-0.35)).toBe('-35%');
+    expect(def.format!(0)).toBe('0%');
+    expect(def.format!(0.27)).toBe('+27%');
+    // Signed after rounding: a hair off zero never reads "-0%" or "+0%".
+    expect(def.format!(-0.001)).toBe('0%');
+  });
+});

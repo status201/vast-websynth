@@ -3,7 +3,7 @@
 ```yaml
 id: transport
 status: implemented
-version: 12
+version: 13
 owner: core
 related:
   - architecture
@@ -19,12 +19,15 @@ related:
   - untrusted-input
   - audio-lifecycle
   - ../decisions/adr-015-untrusted-input-is-bounded
+  - ../decisions/adr-035-swing-is-bipolar
+  - song-file          # v12, REQ-older-swing-motion-keeps-its-swing
 source:
   - src/audio/transport/clock.ts
   - src/audio/transport/tick-timer.ts
   - src/audio/transport/clock-timer-worker.ts
   - src/audio/transport/tick-source.ts
   - src/state/params.ts
+  - src/state/swing-motion.ts
   - src/audio/engine.ts
 ```
 
@@ -49,9 +52,14 @@ on the main thread.
 - **REQ-on-start-fires-before-the-first-tick** — `onStart` fires before the first tick,
   `onStop` on stop. The [arrangement](arrangement.md) subscribes first.
 - **REQ-bpm-and-swing-are-live-settable** — `setBpm` clamps to `20..400` and `setSwing`
-  to `0..1`, and both **reject non-finite input first**: the clamp idiom passes `NaN`,
+  to `-1..1`, and both **reject non-finite input first**: the clamp idiom passes `NaN`,
   and a `NaN` tempo stalls the scheduler. A WiFi peer can send one
-  ([webrtc-sync](webrtc-sync.md)). Swing delays off-beat 16ths.
+  ([webrtc-sync](webrtc-sync.md)).
+- **REQ-swing-is-bipolar** — Swing moves the off-beat (odd) 16ths only. A positive
+  value delays them, and a negative value brings them early by the same amount: up to
+  half a 16th either way, so an off-beat can meet the neighbouring on-beat but never
+  cross it ([ADR-035](../decisions/adr-035-swing-is-bipolar.md)). The knob reads a
+  signed percentage (`-35%`, `0%`, `+27%`), so a value a song already holds reads as it did.
 - **REQ-the-wakeup-timer-is-off-the-main-thread** — The wakeup is a Worker
   `setInterval` wherever `Worker` exists, with a main-thread `setTimeout` loop as the
   fallback and test double. A wakeup that arrives after `stop()` emits nothing.
@@ -101,12 +109,13 @@ on the main thread.
     nothing**. `DROPOUT_LEAD_S` is 0.1 s (`MAX_EARLY_S` + 40 ms), so the first step can
     take a deep early nudge ([step-settings](step-settings.md)
     REQ-an-early-offset-is-capped-in-seconds). `start()` keeps `START_LEAD_S` (0.05 s),
-    part of the sync join timing. While the source stays stalled, every wakeup takes
-    this path.
+    part of the sync join timing. Both leads grow by the swing reach
+    (REQ-negative-swing-widens-the-look-ahead). While the source stays stalled, every
+    wakeup takes this path.
   - **A per-wakeup cap.** `MAX_STEPS_PER_WAKEUP` (16) breaks the drain loop, which
     re-reads `currentTime` and could chase slow listeners forever. After the dropout
-    guard the widest real drain is ~13 steps (400 BPM, the 0.2 s horizon), and steady
-    state is 1–2.
+    guard the widest real drain is ~13 steps (400 BPM, the 0.2 s horizon); a negative
+    swing's reach adds at most two. Steady state is 1–2.
 
   `_step` is **not** fast-forwarded: a dropout is a pause, not a seek. The song then
   lags wall-clock by the gap, which the next Song Position re-anchors when slaved
@@ -122,9 +131,37 @@ on the main thread.
   (`src/state/limits.ts`, `2**31`, ~8.5 years of 16ths), refusing non-finite input
   first (ADR-015: bound the payload, don't mask the state). `SyncMaster`'s `& 0x3fff`
   is the MIDI wire format, not this counter.
-- **REQ-swing-offset-is-public** — `swingOffset(step)` is public, so a coarser-grid
-  consumer can undo it and apply its own ([meter](meter.md)
+- **REQ-swing-offset-is-public** — `swingOffset(step)` is public and signed (negative
+  is early), so a coarser-grid consumer can undo it and apply its own ([meter](meter.md)
   REQ-swing-is-computed-on-the-lanes-grid). The drain loop uses the same method.
+- **REQ-negative-swing-widens-the-look-ahead** — An early off-beat is due before the
+  grid time of the tick that carries it. A lane slower than a 16th swings its own
+  cells, so it can pull a cell early by up to half of its own cell. So while swing is
+  negative, the drain loop emits a step once `nextStepTime − reach` is within the
+  horizon, where `reach = −swing × ½ × sixteenth × MAX_TICKS_PER_CELL`.
+  `MAX_TICKS_PER_CELL` is the largest `ticksPerCell` in `LANE_RATES`
+  ([meter](meter.md)): 4, the 1/4 rate. The start and dropout leads grow by the same
+  reach, so the first cell after a start or a recovery is never due in the past. A
+  sync slave's named `firstStepAt` does not grow. A live move into negative swing (the
+  knob, a CC, a motion lane) finds the next ticks with only the old lead, so each tick
+  carries at most the swing its own lead allows, `max(swing, −lead / (½ × sixteenth ×
+  MAX_TICKS_PER_CELL))`. The first off-beats after the move ease in, and the whole
+  swing arrives once the drain has widened. A capture that ends on a step limit waits
+  the reach longer for the steps already handed out ([audio-export](audio-export.md)
+  REQ-the-capture-keeps-a-tail). At zero or positive swing the reach is 0, and the
+  clock behaves exactly as without it.
+- **REQ-older-swing-motion-keeps-its-swing** — A motion value is stored normalized
+  across its param's range, so widening `transport.swing` from `0..1` to `-1..1`
+  changes what an old step means. `upgradeSwingMotion` (`src/state/swing-motion.ts`)
+  rewrites a song file older than `BIPOLAR_SWING_VERSION` (12): every motion-track
+  step whose track's `param` is `transport.swing` has its `v` set to `(1 + v) / 2`.
+  Off steps are rewritten too, because a dead cell keeps its level for when it is
+  turned back on. An XY step's axis gets the same rewrite when it drives
+  `transport.swing`, through the bank's axis override or else the song's `xy`. The
+  taper is linear, so the move is exact. A file with no such motion comes back as it
+  was, so the authoring dialect's lowest version still holds, and the function is
+  idempotent. It runs at every door the channel-strip upgrade runs at
+  ([channel-strip](channel-strip.md) REQ-the-upgrade-runs-at-every-door), after it.
 - **REQ-pause-resumes-where-it-stopped** — `pause()` stops exactly as `stop()` does and
   records a **resume point**, as Elektron PLAY or MPC PLAY vs PLAY START do:
   - the resume point is `_step`, the first step not yet scheduled. Steps already in the
@@ -168,8 +205,9 @@ Clock:   # src/audio/transport/clock.ts (implements TickSubscriber)
   get bpm: number      # the tempo actually running — a slaved clock writes it directly,
                        # so it can differ from the bus's transport.bpm (debug-panel.md)
   setBpm(b)            # non-finite refused, then clamped 20..400
-  setSwing(s)          # 0 (straight) .. 1
-  swingOffset(step)    # the delay this tick carries; 0 on even steps
+  setSwing(s)          # -1 (early) .. 0 (straight) .. 1 (late); non-finite refused
+  swingOffset(step)    # the signed offset this tick carries; 0 on even steps
+  swingReach()         # seconds a tick is handed out early under negative swing; 0 otherwise
   get cue: number      # _resume ?? _cue — where a plain start() begins
   get paused: boolean
   start(fromStep = this.cue, firstStepAt?) / stop()   # fromStep clamped 0..MAX_STEP
@@ -184,6 +222,9 @@ Clock:   # src/audio/transport/clock.ts (implements TickSubscriber)
   onTick(fn) / onStart(fn) / onStop(fn) / onSeek(fn) -> unsubscribe
 constants: LOOKAHEAD_MS = 25, SCHEDULE_AHEAD_S = 0.1, START_LEAD_S = 0.05,
            DROPOUT_S = 0.25, DROPOUT_LEAD_S = 0.1, MAX_STEPS_PER_WAKEUP = 16
+           MAX_TICKS_PER_CELL (meter.ts) = 4   # the swing reach's lane factor
+upgradeSwingMotion(file: SongFile) -> SongFile   # src/state/swing-motion.ts
+BIPOLAR_SWING_VERSION = 12
 TickListener: (step, when) => void        # tick-source.ts
 StepRouter:   (next: number) => number     # clock.ts
 TickTimer:   # src/audio/transport/tick-timer.ts — the wakeup source
@@ -200,7 +241,7 @@ wakeups out: one persistent worker per `WorkerTimer`, lazy on first `start()`.
 
 ```yaml
 transport.bpm:   { range: 40..240, default: 120, step: 1, format: bpm }
-transport.swing: { range: 0..1, default: 0 }
+transport.swing: { range: -1..1, default: 0, format: signed % }   # 0..1 before v12
 ```
 
 The knob clamps `40..240` and the clock `20..400`, because Tape Stop
@@ -233,6 +274,55 @@ Scenario: Swing delays the off-beat 16ths (edge)
   Given setSwing(0.5)
   Then even steps keep their time and odd steps are pushed later
 # pinned by: tests/audio/transport/clock.test.ts
+
+Scenario: Negative swing brings the off-beat 16ths early (REQ-swing-is-bipolar)
+  Given setSwing(-0.5)
+  Then even steps keep their time and odd steps sound a quarter of a 16th early
+  And setSwing(-3) clamps to -1, half a 16th early
+# pinned by: tests/audio/transport/clock.test.ts
+
+Scenario: The swing knob reads signed (REQ-swing-is-bipolar)
+  Given the transport.swing param
+  Then its range is -1..1 with default 0
+  And it formats -0.35 as "-35%", 0 as "0%" and 0.27 as "+27%"
+# pinned by: tests/state/params.test.ts
+
+Scenario: An early off-beat is never due in the past (REQ-negative-swing-widens-the-look-ahead, regression)
+  Given the clock at 40 BPM with setSwing(-1)
+  When it plays two bars, wakeup by wakeup
+  Then no tick's when is before the currentTime it was emitted at
+  And neither is its grid time minus the reach, the earliest cell a 1/4 lane derives from it
+  And both hold for the first tick after start()
+# pinned by: tests/audio/transport/clock.test.ts
+
+Scenario: A 1/4 lane's early cell is still in the future (REQ-negative-swing-widens-the-look-ahead)
+  Given a lane at 1/4 on the real clock, with swing -1 at 60 BPM
+  When the transport plays a bar
+  Then the off-beat quarter sounds half a quarter early, and no hit is scheduled before currentTime
+# pinned by: tests/audio/transport/clock.test.ts
+
+Scenario: A live move into negative swing eases in (REQ-negative-swing-widens-the-look-ahead, regression)
+  Given the clock playing straight at 60 BPM, with a lane at 1/4
+  When swing goes to -1 just before an off-beat quarter's tick is handed out
+  Then no tick, and no cell the lane derives from one, is scheduled before currentTime
+  And once the drain has widened, every off-beat 16th is half a 16th early
+# pinned by: tests/audio/transport/clock.test.ts
+
+Scenario: Zero and positive swing hand out ticks exactly as before (REQ-negative-swing-widens-the-look-ahead)
+  Given setSwing(0) or setSwing(0.5)
+  When the clock plays
+  Then every tick is emitted in the same wakeup, with the same when, as with no reach at all
+# pinned by: tests/audio/transport/clock.test.ts
+
+Scenario: An older song's swing motion keeps its swing (REQ-older-swing-motion-keeps-its-swing)
+  Given a v11 file with a motion track on transport.swing whose on step holds v 0.5
+  And an XY lane whose bank override drives transport.swing on its x axis
+  When it is upgraded
+  Then the track step holds 0.75 and the XY step's x is (1 + x) / 2, its y untouched
+  And an off step is rescaled the same way, and a track on another param is untouched
+  And the file says version 12; upgrading it again returns it unchanged
+  And a v11 file with no swing motion comes back as the same object
+# pinned by: tests/state/swing-motion.test.ts
 
 Scenario: A throwing subscriber cannot wedge the clock (regression)
   Given a running clock with a subscriber that throws on every tick

@@ -295,7 +295,9 @@ export class RecorderController {
     // absolute step, so the bound is reachable whatever the song's length.
     this.clock.limitSteps(stopAtStep, () => {
       this.unhookStop(); // the halt that follows is ours, not an interruption
-      this.tailTimer = window.setTimeout(() => void this.finishExport(format), tailMs);
+      // A negative swing handed the last steps out further ahead (transport.md
+      // REQ-negative-swing-widens-the-look-ahead), so the tail starts that much later.
+      this.tailTimer = window.setTimeout(() => void this.finishExport(format), tailMs + this.clock.swingReach() * 1000);
     });
     // Counts the same ticks, for `exportProgress()` only.
     this.unsubTick = this.clock.onTick(() => { this.elapsedSteps++; });

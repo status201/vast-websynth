@@ -40,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Swing goes both ways.** SWING now runs from −100 % to +100 %. Right of
+  centre lays the off-beat 16ths back, as before; left of centre pushes them
+  early, for a rushing, on-top feel, without nudging every step by hand. A song's
+  swing reads the same number it did. Songs now save as format v12. A motion
+  lane or XY lane that drives swing in an older song is rescaled on load, so it
+  swings as before. A MIDI controller learned to SWING now has straight at its
+  centre. (#209)
 - **Dirt starts as a blend.** Switching Dirt on in a fresh sound now mixes 40 %
   grit under the dry signal instead of going fully wet. Saved songs and presets
   keep their own MIX. A sound link made earlier with Dirt on at MIX 100 % now

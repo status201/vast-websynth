@@ -20,7 +20,7 @@ import { Song } from './state/song';
 import { XyPadStore } from './state/xy-pad';
 import { UiBridge } from './ui/ui-bridge';
 import { parseSongLink, decodeSongPayload, readCappedBody } from './state/song-link';
-import { parsePresetLink, decodePresetLink, readPresetLink } from './state/preset-link';
+import { parsePresetLink } from './state/preset-link-hash';
 import { MAX_SONG_JSON_BYTES } from './state/limits';
 import { Modal } from './ui/components/modal';
 import { createBrand } from './ui/components/brand';
@@ -311,8 +311,12 @@ async function boot() {
   const presetLink = link ? null : parsePresetLink(window.location.hash);
   const openPresetLink = async (l: NonNullable<typeof presetLink>): Promise<void> => {
     let text: string;
+    let reader: typeof import('./state/preset-link');
     try {
-      text = await decodePresetLink(l.payload); // capped (REQ-a-preset-link-is-bounded)
+      // The decoder loads only for a sound link, and a failed load is reported
+      // like a bad payload (REQ-the-decoder-loads-only-for-a-sound-link).
+      reader = await import('./state/preset-link');
+      text = await reader.decodePresetLink(l.payload); // capped (REQ-a-preset-link-is-bounded)
     } catch (e) {
       await alertDialog({
         title: 'Could not load the shared sound',
@@ -324,7 +328,7 @@ async function boot() {
     }
     // The wizard reviews it; confirming stores (and, for one sound, loads) it and
     // clears the hash (REQ-a-one-sound-link-imports-and-loads, REQ-a-preset-link-clears-when-imported).
-    bridge.openPresetImport(readPresetLink(text, bus), {
+    bridge.openPresetImport(reader.readPresetLink(text, bus), {
       onImported: () => history.replaceState(null, '', window.location.pathname + window.location.search),
     });
   };

@@ -23,13 +23,9 @@ import {
 } from './preset-file';
 import { expandPresetParams } from './preset-validate';
 
-/** Recognise a sound link in a location hash; null when the hash carries none. */
-export function parsePresetLink(hash: string): { payload: string } | null {
-  if (!hash) return null;
-  const qs = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
-  const payload = qs.get('preset');
-  return payload ? { payload } : null;
-}
+// The boot check lives apart, so main.ts reads the hash without loading this module
+// (preset-share-link.md REQ-the-decoder-loads-only-for-a-sound-link).
+export { parsePresetLink } from './preset-link-hash';
 
 /** Every registered param still at its default goes; an id this build does not know stays. */
 function dropDefaults(bus: ParamBus, params: Snapshot): Snapshot {

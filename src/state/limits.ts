@@ -187,7 +187,7 @@ export const MAX_RATCHET = 4;
  * the fully-early step after it *meet* rather than **cross** — which is what keeps
  * the ducker's `when < onset` guard and the sequencer's mono release ordering
  * correct with no extra machinery. It is the same bound, for the same reason, that
- * swing uses to stop an off-beat crossing the next on-beat (transport.md REQ-swing-offset-is-public).
+ * swing uses either way to stop an off-beat crossing the on-beat beside it (transport.md REQ-swing-offset-is-public).
  */
 export const MICRO_MAX = 12;
 

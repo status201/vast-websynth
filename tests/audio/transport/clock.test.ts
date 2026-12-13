@@ -4,6 +4,8 @@ import { Clock, DROPOUT_LEAD_S } from '../../../src/audio/transport/clock';
 import { MAX_EARLY_S } from '../../../src/audio/transport/step-hits';
 import { TimeoutTimer } from '../../../src/audio/transport/tick-timer';
 import { MAX_STEP } from '../../../src/state/limits';
+import { LaneMeter } from '../../../src/audio/transport/lane-meter';
+import { LANE_RATES } from '../../../src/state/meter';
 
 /**
  * The Clock's look-ahead loop reads AudioContext.currentTime on each timer
@@ -850,5 +852,134 @@ describe('Clock.limitSteps', () => {
     run(1);
     expect(steps).toEqual([0, 1]);
     expect(clock.playing).toBe(false);
+  });
+});
+
+describe('Clock — bipolar swing (transport.md REQ-swing-is-bipolar)', () => {
+  it('brings the off-beat 16ths early by -swing * 0.5 * sixteenth, and clamps at -1', () => {
+    const ev = collectTicks(-0.5);
+    const sixteenth = 0.125;
+    // The start lead grows by the reach: 0.5 * 0.5 * 0.125 * 4 = 0.125 s
+    // (REQ-negative-swing-widens-the-look-ahead), so the grid starts at 0.175.
+    const origin = 0.05 + 0.125;
+    for (const { step, when } of ev) {
+      const off = (step & 1) === 1 ? -0.5 * 0.5 * sixteenth : 0;
+      expect(when).toBeCloseTo(origin + step * sixteenth + off, 9);
+    }
+    const ctx = { currentTime: 0 } as unknown as AudioContext;
+    const clock = new Clock(ctx, { timer: new TimeoutTimer() });
+    clock.setBpm(120);
+    clock.setSwing(-3);
+    expect(clock.swingOffset(1)).toBeCloseTo(-0.0625, 9);
+    expect(clock.swingOffset(2)).toBe(0);
+  });
+});
+
+/**
+ * Drive the real clock wakeup by wakeup (25 ms apart, the audio clock moving
+ * with it) and record, per tick, the audio time it was handed out at.
+ */
+function emissions(bpm: number, swing: number, seconds: number, lane?: (clock: Clock) => (step: number, when: number, now: number) => void) {
+  vi.useFakeTimers();
+  const ctx = { currentTime: 0 } as { currentTime: number };
+  const clock = new Clock(ctx as unknown as AudioContext, { timer: new TimeoutTimer() });
+  clock.setBpm(bpm);
+  clock.setSwing(swing);
+  const ev: Array<{ step: number; when: number; now: number; grid: number }> = [];
+  const onLane = lane?.(clock);
+  clock.onTick((step, when) => {
+    ev.push({ step, when, now: ctx.currentTime, grid: when - clock.swingOffset(step) });
+    onLane?.(step, when, ctx.currentTime);
+  });
+  clock.start();
+  for (let t = 0; t < seconds; t += 0.025) {
+    ctx.currentTime += 0.025;
+    vi.advanceTimersByTime(25);
+  }
+  clock.stop();
+  return ev;
+}
+
+describe('Clock — negative swing widens the look-ahead (transport.md REQ-negative-swing-widens-the-look-ahead)', () => {
+  it('never hands out a tick, or the earliest cell a 1/4 lane derives from it, in the past (regression)', () => {
+    const sixteenth = 60 / 40 / 4;
+    const reach = 1 * 0.5 * sixteenth * 4; // 0.75 s: half a quarter, the slowest lane's cell
+    const ev = emissions(40, -1, 2 * 16 * sixteenth); // two bars
+    expect(ev.length).toBeGreaterThan(30);
+    // The first tick comes from start(), at currentTime 0, and is held to the same bar.
+    expect(ev[0]!.now).toBe(0);
+    for (const e of ev) {
+      expect(e.when).toBeGreaterThanOrEqual(e.now);
+      expect(e.grid - reach).toBeGreaterThanOrEqual(e.now - 1e-9);
+    }
+    // ...and the odd 16ths really are early by half a 16th.
+    const odd = ev.find((e) => (e.step & 1) === 1)!;
+    expect(odd.when - odd.grid).toBeCloseTo(-0.5 * sixteenth, 9);
+  });
+
+  it("schedules a 1/4 lane's early off-beat quarter in the future", () => {
+    const hits: Array<{ at: number; now: number; cell: number }> = [];
+    const quarter = LANE_RATES.findIndex((r) => r.label === '1/4');
+    emissions(60, -1, 4, (clock) => {
+      const lane = new LaneMeter(clock);
+      lane.setRate(quarter);
+      return (step, when, now) => lane.forEachHit(step, when, (cell, at) => hits.push({ at, now, cell }));
+    });
+    expect(hits.length).toBeGreaterThanOrEqual(4);
+    const sixteenth = 0.25;
+    for (const h of hits) expect(h.at).toBeGreaterThanOrEqual(h.now);
+    // Cell n's grid onset is origin + 4n sixteenths; an odd cell is half a quarter early.
+    const origin = hits[0]!.at;
+    for (let i = 0; i < hits.length; i++) {
+      const early = (i & 1) === 1 ? -0.5 * 4 * sixteenth : 0;
+      expect(hits[i]!.at).toBeCloseTo(origin + i * 4 * sixteenth + early, 9);
+    }
+  });
+
+  it('eases a live move into negative swing in, never scheduling into the past (regression)', () => {
+    // Playing straight at 60 BPM, then swing to -1: the ticks already near their
+    // grid time have only the old 100 ms of lead, while a 1/4 lane would pull its
+    // off-beat half a quarter (0.5 s) early. They used to land in the past.
+    vi.useFakeTimers();
+    const ctx = { currentTime: 0 } as { currentTime: number };
+    const clock = new Clock(ctx as unknown as AudioContext, { timer: new TimeoutTimer() });
+    clock.setBpm(60);
+    const lane = new LaneMeter(clock);
+    lane.setRate(LANE_RATES.findIndex((r) => r.label === '1/4'));
+    const ticks: Array<{ step: number; when: number; now: number; grid: number }> = [];
+    const hits: Array<{ at: number; now: number }> = [];
+    clock.onTick((step, when) => {
+      ticks.push({ step, when, now: ctx.currentTime, grid: when - clock.swingOffset(step) });
+      lane.forEachHit(step, when, (_cell, at) => hits.push({ at, now: ctx.currentTime }));
+    });
+    clock.start();
+    // Tick n's grid is 0.05 + 0.25n; tick 12 opens the third quarter (an odd cell)
+    // at 3.05 and is handed out once the audio clock passes 2.95. Turning the knob
+    // at 2.9 leaves it 0.15 s of lead against the 0.5 s it is pulled.
+    for (let i = 0; i < 320; i++) {
+      if (i === 116) clock.setSwing(-1);
+      ctx.currentTime += 0.025;
+      vi.advanceTimersByTime(25);
+    }
+    clock.stop();
+    for (const e of ticks) expect(e.when).toBeGreaterThanOrEqual(e.now);
+    for (const h of hits) expect(h.at).toBeGreaterThanOrEqual(h.now);
+    // ...and once the drain has widened, the off-beats carry the whole swing.
+    const late = ticks.filter((e) => (e.step & 1) === 1 && e.now > 4);
+    expect(late.length).toBeGreaterThan(4);
+    for (const e of late) expect(e.when - e.grid).toBeCloseTo(-0.5 * 0.25, 9);
+  });
+
+  it('hands out ticks exactly as before at zero and positive swing', () => {
+    for (const swing of [0, 0.5, 1]) {
+      const ev = emissions(120, swing, 2);
+      expect(ev[0]!.grid).toBeCloseTo(0.05, 12); // the start lead is untouched
+      for (const e of ev.slice(1)) {
+        // Due within the 100 ms horizon at the wakeup that emitted it, and not
+        // already due at the one before — the drain condition with no reach.
+        expect(e.grid).toBeLessThan(e.now + 0.1);
+        expect(e.grid).toBeGreaterThanOrEqual(e.now - 0.025 + 0.1 - 1e-9);
+      }
+    }
   });
 });

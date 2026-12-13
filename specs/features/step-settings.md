@@ -87,8 +87,8 @@ pitch the step means: highlighted, quantized and transposed.
   meet but **never cross**. [sidechain-ducking](sidechain-ducking.md)'s
   `Ducker.onDrumHit` drops `when < onset`, and the sequencer's mono release stays
   ordered against the next attack. Both get that for free. Swing's own bound is half
-  a 16th ([transport](transport.md) REQ-swing-offset-is-public). The two compose
-  additively without inverting, since swing delays only odd steps. Elektron's ±23/24
+  a 16th either way ([transport](transport.md) REQ-swing-offset-is-public). The two
+  compose additively, since swing moves only odd steps. Elektron's ±23/24
   was rejected because it can invert hits.
 - **REQ-micro-is-one-pure-offset** — `microOffset(step, cellDur)` in `step-hits.ts`
   is the single definition. It is applied in two places:

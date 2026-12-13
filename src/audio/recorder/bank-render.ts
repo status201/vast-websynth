@@ -123,7 +123,8 @@ export class BankRenderController {
             // `finish` awaits the recorder's flush (audio-export.md REQ-chunks-are-batched-then-flushed),
             // so it settles the promise rather than returning into it.
             this.finish(step0Time, sixteenthS).then(resolve, reject);
-          }, RENDER_TAIL_MS);
+            // A negative swing hands the last steps out further ahead, so they sound that much later.
+          }, RENDER_TAIL_MS + this.clock.swingReach() * 1000);
         });
         // Explicit 0: the crop is frame arithmetic off the absolute `step === 0`,
         // and a plain start() now resumes from the user's cue (transport.md REQ-the-cue-is-where-start-begins).
