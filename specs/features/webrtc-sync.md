@@ -23,6 +23,7 @@ source:
   - src/audio/transport/sync/webrtc-signaling.ts
   - src/utils/compression.ts             # shared deflate-raw helpers (also used by the zip codec)
   - src/audio/transport/sync/webrtc-diagnostics.ts
+  - src/audio/transport/sync/webrtc-diagnostics-state.ts  # the snapshot shape + emptyDiagnostics, all the boot-time facade holds
   - src/audio/transport/sync/sync-controller.ts
   - src/audio/engine.ts
   - src/ui/clipboard.ts
