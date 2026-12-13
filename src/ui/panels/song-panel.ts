@@ -253,7 +253,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // One load path for a name, whoever names it: the Load button and a song shortcut
   // on the dock (shortcut-dock.md REQ-the-catalogue).
   const loadByName = async (name: string): Promise<void> => {
-    const f = Song.loadSlot(name);
+    const f = await Song.loadSlot(name);
     if (f) {
       // Unsaved work is asked about first (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
       // `name`, not `dropdown.value`: the picker could change while the question is open.

@@ -100,13 +100,13 @@ describe('Song.planImportSave', () => {
     expect(Song.planImportSave(file)).toEqual(Song.planSlotSave(file, null));
   });
 
-  it('round-trips through storage: a re-parsed slot still compares equal', () => {
+  it('round-trips through storage: a re-parsed slot still compares equal', async () => {
     // The real path never compares two in-memory objects — the slot is a STRING
     // written by a previous import, and the incoming file has been through
     // Song.parse. Both sides must still land on the same canonical bytes.
     const file = songNamed('test-shared');
     Song.saveSlot('test-shared', file);
-    const reimported = Song.fromJSON(Song.toJSON(file))!;
+    const reimported = (await Song.fromJSON(Song.toJSON(file)))!;
     expect(Song.planImportSave(reimported).conflict).toBe(false);
   });
 });

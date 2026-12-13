@@ -39,31 +39,31 @@ describe('a slot named "index" cannot reach the name index', () => {
     expect(list).toContain('index');
   });
 
-  it('round-trips the slot called "index" as its own song', () => {
+  it('round-trips the slot called "index" as its own song', async () => {
     Song.saveSlot('Alpha', songNamed('Alpha'));
     Song.saveSlot('index', songNamed('index'));
 
     // Both are readable, and neither is the other.
-    expect(Song.loadSlot('index')?.name).toBe('index');
-    expect(Song.loadSlot('Alpha')?.name).toBe('Alpha');
+    expect((await Song.loadSlot('index'))?.name).toBe('index');
+    expect((await Song.loadSlot('Alpha'))?.name).toBe('Alpha');
   });
 
-  it('deletes only the slot, leaving the index intact', () => {
+  it('deletes only the slot, leaving the index intact', async () => {
     Song.saveSlot('Alpha', songNamed('Alpha'));
     Song.saveSlot('index', songNamed('index'));
 
     Song.deleteSlot('index');
 
-    expect(Song.loadSlot('index')).toBeNull();
+    expect(await Song.loadSlot('index')).toBeNull();
     expect(Song.list()).toContain('Alpha');
   });
 
-  it('keeps the escape injective, so "index" and "_index" stay distinct', () => {
+  it('keeps the escape injective, so "index" and "_index" stay distinct', async () => {
     Song.saveSlot('index', songNamed('index'));
     Song.saveSlot('_index', songNamed('_index'));
 
-    expect(Song.loadSlot('index')?.name).toBe('index');
-    expect(Song.loadSlot('_index')?.name).toBe('_index');
+    expect((await Song.loadSlot('index'))?.name).toBe('index');
+    expect((await Song.loadSlot('_index'))?.name).toBe('_index');
     const list = Song.list();
     expect(list).toContain('index');
     expect(list).toContain('_index');

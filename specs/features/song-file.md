@@ -3,7 +3,7 @@
 ```yaml
 id: song-file
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - song-mode              # captures and applies it
@@ -23,6 +23,7 @@ source:
   - src/state/song-version.ts                 # SONG_VERSION, KNOWN_SONG_VERSIONS
   - src/state/serialize.ts                    # compactSongForExport (round + default-sparse)
   - src/state/song-validate.ts                # validateSongFile (import validation)
+  - src/state/song-targets.ts                 # unresolvedTargets, apart so the apply path skips the validator
   - public/schema/websynth-song.schema.json   # machine-readable JSON Schema (shipped)
 ```
 
@@ -89,6 +90,19 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   `name` is the one field that is **shortened rather than refused**: at most
   50 characters, at every ingest door and in `Song.capture`
   ([untrusted-input](untrusted-input.md) REQ-names-are-capped).
+
+- **REQ-the-validator-loads-on-first-read** (v3) — **The validator is a lazy
+  chunk** ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request): every read goes through `Song.parse`,
+  `Song.fromJSON` or `Song.loadSlot`, all async, which fetch it once through
+  `loadSongValidator()` (memoized; a failed fetch is forgotten, so the next read
+  retries). A validator that will not load is a refused read with the reader-
+  unavailable message (`AUTHOR_READER_UNAVAILABLE`), reported by the flow that
+  made it ([lazy-load-failure](lazy-load-failure.md)
+  REQ-lazy-scope-is-surfaces-not-operations). Code that needs only
+  `unresolvedTargets` imports `song-targets.ts`, never the validator. Boot's
+  own read is [session-autosave](session-autosave.md)
+  REQ-the-validator-loads-only-with-a-stored-session.
 
 - **REQ-serialization-is-optimised-at-the-boundary** — Serialization is
   **optimized at the boundary** (`toJSON`), never in live state: numbers round

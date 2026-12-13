@@ -3,7 +3,7 @@
 ```yaml
 id: session-autosave
 status: implemented
-version: 10
+version: 11
 owner: websynth
 related:
   - architecture
@@ -91,6 +91,16 @@ happy path.
   construct reading restored values); the header label becomes the saved song
   name. Absent key → fresh boot. Corrupt/invalid payload → fresh boot and the
   key is cleared. First visit and onboarding are unaffected (no key exists).
+- **REQ-the-validator-loads-only-with-a-stored-session** (v11) — **The song
+  validator is not boot payload** ([runtime-performance](runtime-performance.md)
+  REQ-boot-cost-matches-the-request): it is a lazy chunk, requested at the top of
+  boot **only when a session key exists** (`SessionAutosave.hasStored()`), so its
+  fetch overlaps `engine.init()` and a first visit never downloads it. The restore
+  takes the validator as an argument (`loadSession(validate)`) and stays
+  synchronous once it has one. A validator that will not load is not a corrupt
+  session: **nothing is restored and nothing is removed** — no key cleared, no
+  clip swept, and this boot neither autosaves nor writes clips, so the next boot
+  restores the session untouched. A sticky toast says so.
 - **REQ-a-share-link-wins-over-the-autosave** — A `#song=`/`#songUrl` share link
   (and an OS-launched file) applies **over** the restored session — it routes
   through the import path, which itself stashes, so the toast's Undo returns the
@@ -380,6 +390,15 @@ Scenario: stats survives a payload it cannot scan (REQ-stats-never-parses-the-pa
   Then bytes is still its true length
   And savedAt is null
 # pinned by: tests/state/session-autosave.test.ts
+
+Scenario: A validator that will not load leaves the session alone (v11, REQ-the-validator-loads-only-with-a-stored-session, edge)
+  Given websynth.session.<tab> holds a valid session
+  And the song validator chunk fails to load
+  When the app boots
+  Then defaults load, a toast says the session was not restored
+  And every session key and stored clip is still there
+  And no edit made in this boot is autosaved over it
+# pinned by: e2e/session.spec.ts (the chunk is routed to fail), tests/state/session-autosave.test.ts (hasStored)
 
 Scenario: corrupt autosave falls back to a fresh boot
   Given websynth.session holds invalid JSON or a non-song payload

@@ -159,7 +159,7 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
       cancelLabel: 'Cancel',
     });
     if (choice === 'mine') {
-      const file = Song.loadSlot(name);
+      const file = await Song.loadSlot(name);
       // Vanished between the check and the answer (another tab, a delete) —
       // fall through to the demo rather than loading nothing.
       if (file) {

@@ -281,10 +281,10 @@ describe('Song.parse / fromJSON', () => {
     if (!res.ok) expect(res.errors.length).toBeGreaterThan(0);
   });
 
-  it('fromJSON() keeps its null contract', () => {
-    expect(Song.fromJSON('{ not json')).toBeNull();
-    expect(Song.fromJSON(JSON.stringify({ hello: 'world' }))).toBeNull();
-    expect(Song.fromJSON(Song.toJSON(captureValid()))).not.toBeNull();
+  it('fromJSON() keeps its null contract', async () => {
+    expect(await Song.fromJSON('{ not json')).toBeNull();
+    expect(await Song.fromJSON(JSON.stringify({ hello: 'world' }))).toBeNull();
+    expect(await Song.fromJSON(Song.toJSON(captureValid()))).not.toBeNull();
   });
 });
 
