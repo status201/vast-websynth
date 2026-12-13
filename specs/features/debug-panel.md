@@ -100,7 +100,9 @@ instead of transcribing it from a phone screen.
   ~500 ms interval (so values that change without an event — e.g. a media
   element's `currentTime` — visibly tick). The `statechange` listener and the
   interval are registered on open and **torn down in `close()`** (no leaks when
-  the modal is shut). Because the section is default-collapsed
+  the modal is shut). There is **one interval however many opens race the lazy
+  import** — a double click runs `open()` twice — so an open clears the interval
+  it may already hold before it sets one. Because the section is default-collapsed
   (REQ-a-debug-section-in-about), the interval and the `statechange` handler
   drive a **gated tick** that does nothing while collapsed: a reader who opens
   About for the credits must not pay for a readout that is not on screen.
@@ -386,6 +388,12 @@ Scenario: A destructive action asks first (REQ-a-debug-row-may-carry-one-action)
   When Clear is pressed and the confirm is cancelled
   Then the session is still stored
 # pinned by: tests/ui/about.test.ts, e2e/debug-panel.spec.ts
+
+Scenario: A double click leaves no refresh running after close (REQ-debug-refreshes-while-expanded, regression)
+  Given About is opened by two clicks that race its lazy import
+  When the modal is closed
+  Then no refresh interval is left running
+# pinned by: tests/ui/about.test.ts
 
 Scenario: A collapsed section does no work (REQ-debug-refreshes-while-expanded)
   Given the modal is open and the Debug section is collapsed

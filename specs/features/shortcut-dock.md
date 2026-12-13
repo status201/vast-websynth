@@ -28,6 +28,7 @@ source:
   - src/ui/components/dock.ts              # the tiles, edit mode, reorder, remove
   - src/ui/components/dock-picker.ts       # the "Add a shortcut" dialog, loaded on first +
   - src/ui/components/chip-reorder.ts      # the drag, with `axis: 'y'` for a column-major grid
+  - src/ui/components/tile-board.ts        # the board: order, edit mode, ✕, Undo — shared with widgets and playlists
   - src/ui/styles/dock.module.css
   - src/ui/shell/bottom.ts                 # mounts the dock at the scope row's right end
   - src/ui/ui-bridge.ts                    # loadSong / pickPreset seams
@@ -136,7 +137,17 @@ and a sound through the header's picker. A shortcut owns no state of its own.
   ([toast](toast.md)), which puts it back at the same place (law 3). An Undo
   that would take the dock past `DOCK_MAX_TILES` — the space was filled in the
   meantime — puts nothing back and says the dock is full, rather than show a tile
-  the stored layout would silently drop.
+  the stored layout would silently drop. The `write` an Undo makes names the tile
+  it put back (`write(ids, restored)`), so an owner that keeps more than an id per
+  tile — a playlist entry's passes — can put that back too.
+
+- **REQ-a-board-taken-down-leaves-nothing-behind** — An owner may take its
+  `TileBoard` down (`destroy()`) and build another on the same container, as the
+  playlist window does for each playlist it shows. Taking it down **ends its edit
+  mode** first, so the owner's edit button and the container's dashed outline go
+  with it. A removal's Undo pressed after that still writes its order through the
+  old board's `write` — the owner decides where it lands — but **builds nothing**:
+  the container is another board's now.
 
 - **REQ-a-dead-shortcut-offers-its-removal** — A song or sound shortcut whose name
   no longer resolves — no stored slot and no demo by that name; no stored or
@@ -207,6 +218,10 @@ dockName(id): string                 # the part after the colon
 
 # src/ui/components/dock.ts
 createDock(deps: DockDeps): { el: HTMLElement; board: TileBoard<DockId> }   # board: src/ui/components/tile-board.ts
+
+# src/ui/components/tile-board.ts
+TileBoardOptions.write(ids, restored?: Id): void   # restored: the tile an Undo put back (REQ-a-removal-can-be-undone)
+TileBoard.destroy(): void            # ends edit mode; a later Undo writes, builds nothing (REQ-a-board-taken-down-leaves-nothing-behind)
 DockDeps:
   bus: ParamBus
   engine: StudioApi                  # clock.onStart/onStop, recorder.onPhase
@@ -321,6 +336,14 @@ Scenario: A removal is undone from its toast (REQ-a-removal-can-be-undone)
   Then Mod is back in its old place
 # pinned by: tests/ui/dock.test.ts
 
+Scenario: A board taken down ends edit mode and builds nothing more (REQ-a-board-taken-down-leaves-nothing-behind, regression)
+  Given a board in edit mode, one of its tiles just removed
+  When the board is taken down and its removal's Undo is pressed
+  Then its owner was told edit mode ended
+  And the Undo's order was written, naming the tile it put back
+  And no tile was built into the container
+# pinned by: tests/ui/tile-board.test.ts
+
 Scenario: A dead song shortcut offers its removal (REQ-a-dead-shortcut-offers-its-removal)
   Given a song shortcut whose slot was deleted
   Then its tile is dimmed
@@ -352,7 +375,8 @@ Scenario: A shortcut presses under a held chord (REQ-a-shortcut-presses-under-a-
 
 - Unit: `tests/state/dock.test.ts` (the validator, the defaults),
   `tests/ui/dock.test.ts` (tiles, lit state, edit mode, remove/undo, dead tiles),
-  `tests/ui/dock-picker.test.ts` (the Add dialog) — `npm test`.
+  `tests/ui/dock-picker.test.ts` (the Add dialog), `tests/ui/tile-board.test.ts`
+  (the Undo's `restored`, a board taken down) — `npm test`.
 - E2E: `e2e/dock.spec.ts`, `e2e/multi-touch.spec.ts` — `npm run e2e`.
 - `npm run build && npm run check:bundle`: neither the dock nor its Add dialog
   is in the entry chunk; only the layout read that reserves the column is.

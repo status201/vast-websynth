@@ -283,15 +283,21 @@ export function buildPlaylistView(rt: PlaylistRuntime, opts: PlaylistViewOptions
       for (const key of keysOf(q)) list.appendChild(buildRow(key).el);
       return;
     }
+    // This board's playlist, never whichever is shown when a late Undo lands, and
+    // what it removed, so that Undo brings an entry back whole (REQ-the-list-is-a-tile-board).
+    const listId = q.id;
+    const removed = new Map<string, PlaylistEntry>();
     board = new TileBoard<string>({
       container: list,
       axis: 'y',
       initial: keysOf(q),
-      write: (ids) => {
-        if (!shown) return;
-        store.update(shown, (x) => {
+      write: (ids, restored) => {
+        store.update(listId, (x) => {
           const byKey = new Map(x.entries.map((e) => [entryKey(e.ref), e] as const));
-          return { ...x, entries: ids.map((k) => byKey.get(k) ?? refEntry(k)).filter((e): e is PlaylistEntry => !!e) };
+          const keep = new Set(ids);
+          for (const [k, e] of byKey) if (!keep.has(k)) removed.set(k, e);
+          const back = (k: string): PlaylistEntry | undefined => (k === restored ? removed.get(k) : undefined);
+          return { ...x, entries: ids.map((k) => byKey.get(k) ?? back(k) ?? refEntry(k)).filter((e): e is PlaylistEntry => !!e) };
         });
       },
       build: buildRow,

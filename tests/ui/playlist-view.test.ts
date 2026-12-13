@@ -75,6 +75,30 @@ describe('the playlist view', () => {
     expect(store.get(id)!.entries.map((e) => e.ref.name).sort()).toEqual(['A', 'B', 'C']);
   });
 
+  // REQ-the-list-is-a-tile-board (regression): Undo rebuilt the entry with one pass,
+  // and once the window showed another playlist it wrote the old list into that one.
+  it('Undo puts a removed entry back whole, into the playlist it left', () => {
+    const { store, id } = mount([demo('A'), { ...demo('B'), passes: 3 }, demo('C')]);
+    const other = { ...newPlaylist('Other', store.all()), entries: [demo('Z')] };
+    store.add(other);
+    press('playlist-edit');
+    press('playlist-remove-demo:B');
+    expect(store.get(id)!.entries.map((e) => e.ref.name)).toEqual(['A', 'C']);
+
+    // Show the other playlist: the list is rebuilt, and edit mode ends with it.
+    const picker = q('playlist-pick')!;
+    picker.querySelector('button')!.click();
+    [...picker.querySelectorAll('button')].find((b) => b.textContent === 'Other')!.click();
+    expect(q('playlist-row-demo:Z')).not.toBeNull();
+    expect(q('playlist-edit')!.getAttribute('aria-pressed')).toBe('false');
+    expect(q('playlist-remove-demo:Z')).toBeNull();
+
+    press('toast-action');
+    expect(store.get(id)!.entries).toEqual([demo('A'), { ...demo('B'), passes: 3 }, demo('C')]);
+    expect(store.get(other.id)!.entries).toEqual([demo('Z')]);
+    expect(q('playlist-row-demo:B')).toBeNull(); // nothing built into Other's list
+  });
+
   it('passes step with − and +, within 1..16', () => {
     const { store, id } = mount([demo('A')]);
     press('playlist-passes-demo:A-dec');

@@ -29,8 +29,11 @@ export interface TileBoardOptions<Id extends string> {
   /** `y` for a grid filled column by column, `x` for one filled row by row. */
   axis: 'x' | 'y';
   initial: readonly Id[];
-  /** Persist an order — called after every change, never during a drag. */
-  write(ids: readonly Id[]): void;
+  /**
+   * Persist an order — called after every change, never during a drag. `restored`
+   * is the tile a removal's Undo put back (shortcut-dock.md REQ-a-removal-can-be-undone).
+   */
+  write(ids: readonly Id[], restored?: Id): void;
   build(id: Id): BoardTile;
   /** The tile's name, for the ✕'s label and the toast. */
   label(id: Id): string;
@@ -51,6 +54,8 @@ export class TileBoard<Id extends string> {
   private readonly tiles = new Map<Id, BoardTile>();
   private editing = false;
   private detachReorder: (() => void) | null = null;
+  /** Taken down: an Undo still writes, but builds nothing (REQ-a-board-taken-down-leaves-nothing-behind). */
+  private destroyed = false;
 
   constructor(private readonly opts: TileBoardOptions<Id>) {
     this.order = [...opts.initial];
@@ -64,7 +69,7 @@ export class TileBoard<Id extends string> {
   tile(id: Id): BoardTile | undefined { return this.tiles.get(id); }
 
   setEditing(on: boolean): void {
-    if (on === this.editing) return;
+    if (on === this.editing || this.destroyed) return;
     this.editing = on;
     this.opts.container.classList.toggle(styles.editing!, on);
     for (const [id, t] of this.tiles) this.decorate(id, t);
@@ -107,7 +112,7 @@ export class TileBoard<Id extends string> {
         }
         const next = [...this.order];
         next.splice(Math.min(at, next.length), 0, id);
-        this.commit(next);
+        this.commit(next, id);
       },
     });
   }
@@ -125,16 +130,18 @@ export class TileBoard<Id extends string> {
     (this.tiles.get(id)?.focus ?? this.tiles.get(id)?.el)?.focus();
   }
 
+  /** Take the board down (shortcut-dock.md REQ-a-board-taken-down-leaves-nothing-behind). */
   destroy(): void {
-    this.detachReorder?.();
+    this.setEditing(false);
+    this.destroyed = true;
     for (const t of this.tiles.values()) t.destroy?.();
     this.tiles.clear();
   }
 
-  private commit(next: Id[]): void {
+  private commit(next: Id[], restored?: Id): void {
     this.order = next;
-    this.opts.write(next);
-    this.render();
+    this.opts.write(next, restored);
+    if (!this.destroyed) this.render();
   }
 
   /** Reuse every tile still on the board, build the new, destroy the gone. */

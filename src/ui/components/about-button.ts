@@ -98,7 +98,9 @@ export function createAboutButton(engine: StudioApi, deps: AboutDeps): HTMLButto
     engine.ctx.addEventListener('statechange', onState);
     // Poll while open so values that change without an event (e.g. the silent
     // loop's currentTime advancing) visibly tick. Cleared in close(), and a
-    // no-op whenever the Debug section is collapsed.
+    // no-op whenever the Debug section is collapsed. A double click runs open()
+    // twice, so the first interval is cleared, or close() would strand it.
+    window.clearInterval(refreshTimer);
     refreshTimer = window.setInterval(() => card?.refreshDebug(), 500);
   }
 

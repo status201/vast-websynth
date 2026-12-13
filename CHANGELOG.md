@@ -116,6 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Help & About no longer leaves work running after it closes.** Opened with a
+  double click, it kept refreshing its Debug readout twice a second, unseen,
+  until the page was reloaded.
 - **The Song tab's Record… button lights while its window is open**, as the
   other window buttons do. It still lights while a take is recording behind a
   closed window.

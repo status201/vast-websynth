@@ -108,7 +108,9 @@ transitions, the unsaved-work question — is [playlist-playback](playlist-playb
   (`TileBoard`, `axis: 'y'`), so it arranges exactly as the dock does: edit toggles
   a mode in which a row wears a ✕ (`playlist-remove-<key>`), drags to a new place
   past the shared slop, and takes Delete/⌫ and the arrows; a removal shows a toast
-  with Undo. Outside edit mode a tap on a row plays that entry
+  with Undo, which puts the entry back as it was — its passes with it — into the
+  playlist it left, even once the window shows another. Showing another playlist
+  ends edit mode. Outside edit mode a tap on a row plays that entry
   ([playlist-playback](playlist-playback.md) REQ-a-row-tap-plays-that-song).
 
 - **REQ-add-songs-lists-songs-and-demos** — **Add songs** opens the board picker
@@ -284,6 +286,14 @@ Scenario: The list reorders and removes like the dock (REQ-the-list-is-a-tile-bo
   Given a playlist A, B, C in edit mode
   When A is moved two places later and B is removed
   Then the list reads C, A and a toast offers Undo, which puts B back
+# pinned by: tests/ui/playlist-view.test.ts
+
+Scenario: Undo puts a removed entry back whole, where it was removed (REQ-the-list-is-a-tile-board, regression)
+  Given playlists X and Y, and X's entry B plays three passes
+  When B is removed in edit mode and the window is switched to Y
+  Then edit mode has ended
+  When the toast's Undo is pressed
+  Then B is back in X with three passes, and Y is unchanged
 # pinned by: tests/ui/playlist-view.test.ts
 
 Scenario: A dead entry is dimmed (REQ-a-dead-entry-is-dimmed-and-skipped)

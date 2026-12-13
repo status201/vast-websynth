@@ -228,6 +228,33 @@ describe('About modal — Debug section', () => {
     expect(document.querySelectorAll('[data-testid="debug-section"]')).toHaveLength(1);
   });
 
+  // debug-panel.md REQ-debug-refreshes-while-expanded (regression): each racing open
+  // set its own interval, and close() cleared only the last one.
+  it('leaves no refresh interval running after a double-click open is closed', async () => {
+    const live = new Set<number>();
+    let nextId = 1000;
+    const set = vi.spyOn(window, 'setInterval').mockImplementation((() => {
+      live.add(++nextId);
+      return nextId;
+    }) as unknown as typeof window.setInterval);
+    const clear = vi.spyOn(window, 'clearInterval').mockImplementation((id?: number) => { if (id !== undefined) live.delete(id); });
+    try {
+      const { engine } = stubEngine('running');
+      const btn = createAboutButton(engine, TOUR);
+      document.body.appendChild(btn);
+      btn.click();
+      btn.click();
+      await waitForCard();
+      await new Promise((r) => setTimeout(r, 0)); // the second open's continuation
+      expect(live.size).toBe(1);
+      closeOpenModal();
+      expect(live.size).toBe(0);
+    } finally {
+      set.mockRestore();
+      clear.mockRestore();
+    }
+  });
+
   it('keeps the readout live via the ctx statechange listener while open', async () => {
     const { engine, ctx } = stubEngine('suspended');
     const btn = createAboutButton(engine, TOUR);
