@@ -3,7 +3,7 @@
 ```yaml
 id: play-offline
 status: implemented
-version: 2
+version: 3
 owner: Gijs
 related:
   - pwa-install          # the service worker this drives (REQ-offline-cancel-and-takeover there)
@@ -16,6 +16,7 @@ related:
   - typography
   - iconography
   - testids
+  - debug-panel          # Offline copy ▸ Clear (REQ-the-copy-can-be-cleared)
 source:
   - scripts/lib/offline-manifest.mjs
   - vite.config.ts
@@ -27,6 +28,7 @@ source:
   - src/main.ts
   - src/ui/components/about-modal.ts
   - src/ui/components/about-button.ts
+  - src/ui/components/about-debug.ts
   - src/ui/styles/about-offline.module.css
 ```
 
@@ -224,6 +226,25 @@ the day it ships.
   deliberate: a reload mid-download must not restart it forever, and About still
   shows what is left.
 
+- **REQ-the-copy-can-be-cleared** (cleared on request, v3) — While this device
+  holds a **complete** copy, the About card's Debug panel offers **Offline copy ▸
+  Clear** (`debug-offline-clear`, [debug-panel](debug-panel.md)
+  REQ-a-debug-row-may-carry-one-action); in every other state the button is
+  hidden, because there is nothing whole to clear. Confirmed, it runs
+  `OfflineCopy.clear()`: every `websynth-*` cache is deleted (`deleteOfflineCopies`,
+  the factory reset's own step — the saved files, the marker and the worker's
+  runtime cache alike), then the device is re-read as `refresh()` would, landing
+  on `none` with the full size still to download, so the About section and the
+  Debug row both say so at once. It also drops a pending re-download intent
+  (`websynth.offline.redownload`, REQ-the-copy-is-fetched-again-after-a-reset),
+  the one offline setting the app stores, so a reset's intent cannot bring the
+  copy straight back. Nothing reloads: the page keeps running online, the worker
+  stays registered and caches afresh what the session fetches, and with no
+  marker left a release never refreshes the copy (REQ-the-copy-survives-a-release).
+  `clear()` is a no-op while downloading and where Cache Storage is absent. The
+  browser's persistent-storage grant (`persist()`) is the browser's to revoke,
+  not the app's; without a copy it protects nothing of ours.
+
 ## Technical design
 
 ### Contract / public interface
@@ -250,6 +271,7 @@ class OfflineCopy(deps: OfflineCopyDeps):
   refresh(): Promise<void>
   start(): Promise<void>        # resolves when the run ends; a second call joins it
   cancel(): void
+  clear(): Promise<void>        # REQ-the-copy-can-be-cleared; deletes every websynth-* cache, then re-reads
 getOfflineCopy(): OfflineCopy   # the page's one instance, real globals, enabled = PROD
 
 # src/ui/components/about-offline.ts
@@ -318,6 +340,8 @@ vite.config.ts: plugins -> offlineManifestPlugin(pkg.version)
 about-modal.ts buildModal: appends the section directly before the factory-reset button
   # the card's full order is written down once, in factory-reset.md "Layer touchpoints"
 about-modal.ts: returns refreshOffline
+about-debug.ts Offline copy row: Clear shown only in `complete`; confirm ->
+  takeOfflineRedownload() -> getOfflineCopy().clear()   # REQ-the-copy-can-be-cleared
 about-button.ts open(): refreshOffline() once per open   # not in the 500 ms debug poll
 about-offline.ts: renders the state; subscribes once for the card's lifetime (built once,
                   reused) and hands watchOfflineRuns its "inline view showing" test
@@ -486,6 +510,26 @@ Scenario: Deleting reports whether a complete copy existed (REQ-the-copy-is-fetc
   When deleteOfflineCopies runs
   Then every websynth-* cache is gone, the foreign cache is kept, and hadCopy is true
 # pinned by: tests/utils/offline-copy.test.ts
+
+Scenario: Clearing deletes the copy and lands on none (REQ-the-copy-can-be-cleared)
+  Given a complete copy in websynth-1.0.0, an older websynth-* cache and a foreign cache
+  When clear() runs
+  Then every websynth-* cache is gone, the foreign cache is kept
+   And the state is none with the whole manifest still to download
+# pinned by: tests/utils/offline-copy.test.ts
+
+Scenario: Clear does nothing mid-download (REQ-the-copy-can-be-cleared, edge)
+  Given a download is running
+  When clear() is called
+  Then no cache is deleted and the download carries on to complete
+# pinned by: tests/utils/offline-copy.test.ts
+
+Scenario: The Debug panel offers Clear only for a complete copy (REQ-the-copy-can-be-cleared)
+  Given the offline copy is not complete
+  Then the Offline copy row's Clear button is hidden
+  Given a complete copy, and the user confirms Clear
+  Then the re-download intent is dropped and clear() runs
+# pinned by: tests/ui/about.test.ts
 
 Scenario: The section renders each state (REQ-one-offline-state-machine-many-views)
   Given a stub OfflineCopy

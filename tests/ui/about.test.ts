@@ -7,6 +7,8 @@ import { setClipStatsSource } from '../../src/state/debug-sources';
 import { SampleAutosave, LEGACY_CLIP_SESSION } from '../../src/state/sample-autosave';
 import { SessionAutosave } from '../../src/state/session-autosave';
 import { restoreFactorySettings } from '../../src/state/factory-reset';
+import { requestOfflineRedownload, offlineRedownloadPending } from '../../src/state/offline-redownload';
+import { getOfflineCopy } from '../../src/utils/offline-copy';
 import { installLocalStorageMock } from '../storage-mock';
 import modalStyles from '../../src/ui/styles/modal.module.css';
 import { NOTE_ROWS } from '../../src/ui/shortcuts';
@@ -537,6 +539,44 @@ describe('About modal — Debug section', () => {
     expect(clear).not.toHaveBeenCalled();
     dropSession.mockRestore();
     clear.mockRestore();
+  });
+
+  // play-offline.md REQ-the-copy-can-be-cleared — nothing whole to clear, no button.
+  it('hides the offline Clear unless a complete copy is saved', async () => {
+    const { engine } = stubEngine('running');
+    await openAbout(engine);
+    expect(getOfflineCopy().state.kind).not.toBe('complete');
+    expect(byId<HTMLButtonElement>('debug-offline-clear').hidden).toBe(true);
+  });
+
+  it('clears the offline copy and its pending re-download once confirmed', async () => {
+    const copy = getOfflineCopy();
+    const state = vi.spyOn(copy, 'state', 'get')
+      .mockReturnValue({ kind: 'complete', files: 40, totalBytes: 2_500_000, persisted: true });
+    const clear = vi.spyOn(copy, 'clear').mockResolvedValue();
+    requestOfflineRedownload();
+    try {
+      const { engine } = stubEngine('running');
+      await openAbout(engine);
+      const btn = byId<HTMLButtonElement>('debug-offline-clear');
+      expect(btn.hidden).toBe(false);
+
+      btn.click();
+      byId<HTMLButtonElement>('dialog-cancel').click();
+      await Promise.resolve();
+      expect(clear).not.toHaveBeenCalled();
+      expect(offlineRedownloadPending()).toBe(true);
+
+      btn.click();
+      byId<HTMLButtonElement>('dialog-confirm').click();
+      await Promise.resolve();
+      expect(clear).toHaveBeenCalledTimes(1);
+      expect(offlineRedownloadPending()).toBe(false);
+    } finally {
+      state.mockRestore();
+      clear.mockRestore();
+      sessionStorage.clear();
+    }
   });
 
   it('reports storage, session and platform rows', async () => {

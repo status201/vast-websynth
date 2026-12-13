@@ -3,7 +3,7 @@
 ```yaml
 id: debug-panel
 status: implemented
-version: 16
+version: 17
 #      REQ-nothing-is-audible-before-the-first-start/REQ-the-gesture-is-required-only-when-required)
              #      universal statechange re-arm can tell a deliberate suspend from
              #      an OS one, and the ctx-state row shows when a resume is waiting
@@ -150,13 +150,18 @@ instead of transcribing it from a phone screen.
   `SampleAutosave.dropSession()` for this tab's session's orphans and for the
   `legacy` clips it would adopt; other tabs' clips stay, [sample-persistence](sample-persistence.md) REQ-debug-shows-the-clip-store-size), **Session autosave ▸ Clear** (`debug-session-clear`:
   `SessionAutosave.clear()` + reload) and **Service worker ▸ Unregister**
-  (`debug-sw-unregister`: unregister all + reload). It does **not** delete
-  the caches — the next registration of the same version reuses them — and its
-  confirm now says so; it used to promise "Drop the offline cache", which the
-  code never did. Deleting the caches is the factory reset's job
-  ([factory-reset](factory-reset.md) REQ-reset-redownloads-the-offline-copy),
-  which also brings a saved offline copy back. Each is the *small hammer* for
-  something that previously needed a factory reset.
+  (`debug-sw-unregister`: unregister all + reload) and **Offline copy ▸ Clear**
+  (`debug-offline-clear`: deletes the saved offline copy and its pending
+  re-download, no reload — [play-offline](play-offline.md)
+  REQ-the-copy-can-be-cleared). Unregister does **not** delete the caches — the
+  next registration of the same version reuses them — and its confirm says so;
+  Offline copy ▸ Clear is the action that does, without the factory reset's
+  re-download ([factory-reset](factory-reset.md)
+  REQ-reset-redownloads-the-offline-copy). Each is the *small hammer* for
+  something that previously needed a factory reset. An action whose subject is
+  absent may be **hidden** rather than disabled, when its row says so already:
+  Offline copy ▸ Clear shows only while the row reads a complete copy, and the
+  ~500 ms refresh shows or hides it with the row.
 - **REQ-a-panel-level-actions-block** — A panel-level **actions block**
   (`data-testid="debug-actions"`) of plain buttons sits under the grid:
   **Resume/Suspend** (`debug-ctx-toggle`, label follows `ctx.state`;
@@ -291,7 +296,7 @@ buildModal(close, engine, deps): { backdrop, refreshDebug, disposeDebug }
 #          debug-panic, debug-test-tone, debug-copy, debug-latency, debug-transport,
 #          debug-storage, debug-session(+-clear), debug-sw(+-unregister), debug-midi,
 #          debug-wake, debug-sampler-clips(+ debug-clips-clear), debug-perf-tier,
-#          debug-ios-*, debug-errors, debug-offline, debug-share (only where navigator.share exists)
+#          debug-ios-*, debug-errors, debug-offline(+ debug-offline-clear), debug-share (only where navigator.share exists)
 
 # what the rows read (owned by their own specs)
 SessionAutosave.stats(): { bytes, savedAt: number | null } | null   # session-autosave.ts

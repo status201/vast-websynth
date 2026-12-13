@@ -254,6 +254,23 @@ export class OfflineCopy {
     this.stop('cancel');
   }
 
+  /**
+   * Delete the saved copy — every `websynth-*` cache — then re-read the device,
+   * landing on `none` (REQ-the-copy-can-be-cleared). A no-op mid-download, and
+   * where there is no Cache Storage to clear.
+   */
+  async clear(): Promise<void> {
+    if (this.job) return;
+    if (!this.unsupportedReason()) {
+      try {
+        await deleteOfflineCopies(this.deps.caches!);
+      } catch {
+        /* storage blocked — the re-read below reports what is still there */
+      }
+    }
+    await this.refresh();
+  }
+
   private set(state: OfflineState): void {
     this.current = state;
     this.listeners.emit(state);

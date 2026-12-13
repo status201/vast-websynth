@@ -333,6 +333,42 @@ describe('start (REQ-the-offline-download-runs-in-order)', () => {
   });
 });
 
+describe('clear (REQ-the-copy-can-be-cleared)', () => {
+  it('deletes every app cache, keeps foreign ones, and lands on none', async () => {
+    const h = harness();
+    cacheAll(h.cache, MANIFEST.files.map((f) => f.url));
+    writeMarker(h.cache);
+    h.storage.cache(offlineCacheName('0.9.0')).store.set('/', new Response('old'));
+    h.storage.cache('not-ours').store.set('/x', new Response('x'));
+    await h.copy.refresh();
+    expect(h.copy.state.kind).toBe('complete');
+
+    await h.copy.clear();
+    // The re-read opens this version's cache again, which creates it empty — as
+    // the real caches.open does; nothing saved survives.
+    expect([...h.storage.caches.keys()].sort()).toEqual(['not-ours', offlineCacheName(VERSION)]);
+    expect(h.storage.cache(offlineCacheName(VERSION)).store.size).toBe(0);
+    expect(h.storage.delete).toHaveBeenCalledWith(offlineCacheName('0.9.0'));
+    expect(h.copy.state).toEqual({ kind: 'none', totalBytes: 1000, remainingBytes: 1000 });
+  });
+
+  it('does nothing mid-download, which carries on to complete', async () => {
+    const h = harness();
+    const run = h.copy.start();
+    await h.copy.clear();
+    expect(h.storage.delete).not.toHaveBeenCalled();
+    await run;
+    expect(h.copy.state.kind).toBe('complete');
+  });
+
+  it('deletes nothing where offline play is unsupported', async () => {
+    const h = harness({ enabled: false });
+    await h.copy.clear();
+    expect(h.storage.delete).not.toHaveBeenCalled();
+    expect(h.copy.state).toEqual({ kind: 'unsupported', reason: 'dev' });
+  });
+});
+
 /** Make one file's fetch hang until its signal aborts. */
 function hang(h: Harness, url: string): Promise<void> {
   return new Promise((reached) => {

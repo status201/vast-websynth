@@ -464,7 +464,7 @@ about → debug panel:                                # features/debug-panel.md
            -ios-loop · -media-session · -background · -errors · -offline
   actions: debug-ctx-toggle · debug-panic · debug-test-tone · debug-copy ·
            debug-share (only where navigator.share exists)
-  inline:  debug-clips-clear · debug-session-clear · debug-sw-unregister
+  inline:  debug-clips-clear · debug-session-clear · debug-sw-unregister · debug-offline-clear
 ```
 
 ### Layer touchpoints
