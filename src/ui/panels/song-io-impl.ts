@@ -98,7 +98,7 @@ export interface SongIo {
    */
   applyProjectBundle(
     bundle: { file: SongFile; clips: ProjectClipIn[] },
-    opts: { persist: boolean; name?: string },
+    opts: { persist: boolean; name?: string; stale?: () => boolean },
   ): Promise<void>;
   /** Sniff → parse → apply raw song/project bytes. Resolves to whether it applied. */
   importBytes(bytes: Uint8Array, name: string): Promise<boolean>;

@@ -481,10 +481,18 @@ export const Song = {
    * A stored slot, else a **built-in** demo. JSON-only (async only for the validator's chunk), so
    * the fetched demos (drop-in JSON and zip alike) are not reachable here —
    * `SongPanel.loadDemo` is the door that knows about all three (song-mode.md REQ-drop-in-demos-are-fetched-on-click).
+   *
+   * **Rejects** when a stored slot exists but the validator's chunk will not load,
+   * so "could not read" is never mistaken for "no such slot" — a null there sends
+   * the Load button to a demo, or to nothing, without a word
+   * (song-file.md REQ-the-validator-loads-on-first-read).
    */
   async loadSlot(name: string): Promise<SongFile | null> {
     const raw = store.readRaw(name);
-    if (raw) return Song.fromJSON(raw);
+    if (raw) {
+      await loadSongValidator();
+      return Song.fromJSON(raw);
+    }
     return DEMO_SONGS[name] ?? null;
   },
 

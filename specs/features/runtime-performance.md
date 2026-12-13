@@ -116,14 +116,6 @@ so a reviewer has something concrete to hold a new feature against.
     moves with it**, so a split is judged by the **boot set**, and the entry's CSS
     links must not change unless every class the moved sheet styles lives in the
     deferred body.
-  - **A boot read lives apart from the body**, and **the body imports leaves, not
-    its trigger**. What boot asks of a deferred module goes in a tiny module the
-    body re-exports (`song-link-hash.ts`, `empty-play-pref.ts`), since a module
-    both sides import lands whole in the entry. And a lazy body that imports a
-    *value* from a boot module can make rolldown re-split the modules the two
-    share into new boot-set siblings. So the body takes the leaf itself
-    (`file-drop-reader.ts` imports `showToast`, not `file-drop.ts`'s wrapper)
-    and holds only type imports from its trigger.
   - **Deferring makes a load fallible, and the trigger pays for it**: a trigger is
     not finished until it handles the rejection
     ([lazy-load-failure](lazy-load-failure.md)). A *warm* swallows its error,
@@ -134,6 +126,16 @@ so a reviewer has something concrete to hold a new feature against.
     `INEFFECTIVE_DYNAMIC_IMPORT`. When the entry holds the module and only part of
     it is deferred, the warm calls that module's own loader (`warmKnobSlide`,
     [knob-pager](knob-pager.md) REQ-a-page-turn-slides).
+
+- **REQ-a-deferred-body-shares-no-boot-module** (v15) — **A boot read lives apart
+  from the body, and the body imports leaves, not its trigger.** What boot asks
+  of a deferred module goes in a tiny module the body re-exports
+  (`song-link-hash.ts`, `empty-play-pref.ts`), since a module both sides import
+  lands whole in the entry. A lazy body that imports a *value* from a boot module
+  can make rolldown re-split the modules the two share into new boot-set
+  siblings, so the body takes the leaf itself (`file-drop-reader.ts` imports
+  `showToast`, not `file-drop.ts`'s wrapper) and holds only type imports from its
+  trigger. Judged by the boot set, as REQ-a-deferred-surface-keeps-its-edges says.
 
 - **REQ-immutable-artefacts-are-shared** — **Expensive immutable artefacts are
   shared, not rebuilt per instance.** An artefact that is a pure function of its

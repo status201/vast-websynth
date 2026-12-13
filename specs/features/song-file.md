@@ -3,7 +3,7 @@
 ```yaml
 id: song-file
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - song-mode              # captures and applies it
@@ -99,7 +99,11 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   retries). A validator that will not load is a refused read with the reader-
   unavailable message (`AUTHOR_READER_UNAVAILABLE`), reported by the flow that
   made it ([lazy-load-failure](lazy-load-failure.md)
-  REQ-lazy-scope-is-surfaces-not-operations). Code that needs only
+  REQ-lazy-scope-is-surfaces-not-operations). `Song.loadSlot` alone **rejects**
+  instead: its `null` means "no such slot", so the Load button and the
+  shadow question's *Load mine* must never get one for a slot they could not
+  read. Both fetch the validator first through `loadSurface`, whose Retry runs
+  the load again, and load nothing when it fails. Code that needs only
   `unresolvedTargets` imports `song-targets.ts`, never the validator. Boot's
   own read is [session-autosave](session-autosave.md)
   REQ-the-validator-loads-only-with-a-stored-session.
@@ -390,6 +394,14 @@ Scenario: Every shipped demo conforms to the validator (schema↔reality)
   When validateSongFile runs on it
   Then it returns { ok: true }
 # pinned by: tests/state/song-validate.test.ts
+
+Scenario: A saved song the validator cannot read is not taken for a missing one (v4, REQ-the-validator-loads-on-first-read, regression)
+  Given a stored slot, and a validator chunk that will not load (offline before it was warmed)
+  When Song.loadSlot reads it
+  Then it rejects rather than resolving null
+  And every caller of loadSlot fetches the validator through loadSurface first, so the Load button says the reader could not be loaded, offers Retry, and loads nothing
+  And a built-in demo name with no stored slot still loads without the validator
+# pinned by: tests/state/song-validator-lazy.test.ts, tests/ui/lazy-load-failure.test.ts (the loadSlot callers)
 ```
 
 ## Tests & verification

@@ -318,6 +318,21 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
     for (const f of callers) expect(reports(readFileSync(f, 'utf8')), `${f} does not report a failed load`).toBe(true);
   });
 
+  // song-file.md REQ-the-validator-loads-on-first-read: loadSlot rejects when the
+  // validator will not load, so every caller fetches it through loadSurface first.
+  it('reports wherever a saved song is read by name', async () => {
+    const { readFileSync, globSync } = await import('node:fs');
+    const callers = globSync('src/**/*.ts', { cwd: process.cwd() })
+      .map((f) => f.replace(/\\/g, '/'))
+      .filter((f) => f !== 'src/state/song.ts')
+      .filter((f) => readFileSync(f, 'utf8').includes('Song.loadSlot('));
+    expect(callers.length).toBeGreaterThanOrEqual(2);
+    for (const f of callers) {
+      const src = readFileSync(f, 'utf8');
+      expect(src.includes('loadSongValidator') && reports(src), `${f} reads a slot without reporting a validator that will not load`).toBe(true);
+    }
+  });
+
   it('still covers each trigger the spec names', async () => {
     const { readFileSync } = await import('node:fs');
     const TRIGGERS = [

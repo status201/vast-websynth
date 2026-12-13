@@ -31,7 +31,11 @@ export function createSongIo(deps: SongIoDeps): SongIo {
     async applyProjectBundle(bundle, opts) {
       // Thrown, not reported here: the zip demo that calls it already says
       // "Demo failed to load" for anything this throws.
-      return (await load()).applyProjectBundle(bundle, opts);
+      const b = await load();
+      // Asked after the load: the body applies at once, so the fetch is the only
+      // gap a newer load can open (session-autosave.md REQ-superseded-async-work-must-not-leak).
+      if (opts.stale?.()) return;
+      return b.applyProjectBundle(bundle, opts);
     },
     async importBytes(bytes, name) {
       const b = await loadSurface(SURFACE, load, () => void io.importBytes(bytes, name));

@@ -3,7 +3,7 @@
 ```yaml
 id: project-export
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - song-mode
@@ -82,7 +82,11 @@ so future demos can ship as zips with audio. The `.json` song format is untouche
   on an import or an export is reported through `loadSurface`, whose Retry re-runs
   that operation; `applyProjectBundle` and `makeShareUrl` throw instead, and their
   callers already report a throw (the zip demo's *Demo failed to load*, Copy
-  Link's failure flash). The zip demo imports `project.ts` itself, as part of the
+  Link's failure flash). `applyProjectBundle` takes a `stale` check, asked after
+  the body loads: the body applies at once, so its fetch is the only gap a
+  newer demo or load can open, and a superseded zip demo applies nothing
+  ([session-autosave](session-autosave.md)
+  REQ-superseded-async-work-must-not-leak). The zip demo imports `project.ts` itself, as part of the
   demo's load. The failure dialogs the demo loader shares live apart
   (`song-io-alerts.ts`). Warmed on idle ([pwa-install](pwa-install.md)
   REQ-deferred-chunks-are-warmed-on-idle).
@@ -317,6 +321,13 @@ Scenario: A mono clip is exported as one channel (v7, REQ-a-mono-clip-exports-as
   And exported as MP3 it is a one-channel MP3
   And a clip whose channels differ by a single sample is still written as stereo
 # pinned by: tests/state/project.test.ts, tests/audio/wav-encode.test.ts
+
+Scenario: A zip demo clicked past while the I/O body loads applies nothing (v9, REQ-file-io-loads-on-first-use, regression)
+  Given the song I/O body is not loaded yet, and a zip demo has been parsed
+  When a newer load supersedes it while the body is still being fetched
+  Then the facade asks the demo's stale check after the body lands
+  And the stale demo's song is never applied over the newer one
+# pinned by: tests/ui/song-io-stale.test.ts
 ```
 
 ## Tests & verification
