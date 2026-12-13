@@ -95,8 +95,9 @@ so a reviewer has something concrete to hold a new feature against.
   built the way REQ-a-deferred-surface-keeps-its-edges says.
 
   **The gate is `npm run build` + `npm run check:bundle`:** the entry chunk stays
-  under 500 kB and `scripts/check-bundle.mjs` (which prints the headroom) fails
-  past it. CI's `build` job runs both.
+  under 500 kB and `scripts/check-bundle.mjs` (which prints the headroom and the
+  boot set) fails past it, naming the entry's largest sources from its sourcemap
+  (`--why` lists them on a pass too). CI's `build` job runs both.
 
 - **REQ-a-deferred-surface-keeps-its-edges** — **A deferral holds only if no edge
   pulls the body back into the boot set**, and the patterns that keep it so:
@@ -525,10 +526,12 @@ Scenario: a worklet speed rewrite changes no samples
   `bench/`, `--compare a b` diffs two, and `--set id=value` writes a param under every
   scenario's own (one filter model's cost: `--only "8 voices" --set filter.model=2`). No web API reports render load, which is
   why this goes through tracing; compare runs from one machine.
-- Boot payload: `npm run build && npm run check:bundle` (prints the entry size and its
-  headroom). The gate reads `index-*.js` only, which understates the boot set by
-  whatever rolldown hoists into sibling chunks; a growth without a deliberate reason
-  is the signal to re-check what joined the boot path.
+- Boot payload: `npm run build && npm run check:bundle` (prints the entry size, its
+  headroom, and the boot set: every chunk and stylesheet `dist/index.html` loads).
+  The gate reads `index-*.js` only, which understates the boot set by whatever
+  rolldown hoists into sibling chunks; a boot set that grew without a deliberate
+  reason is the signal to re-check what joined the boot path. `-- --why` lists the
+  entry's 40 largest sources, which is where a hunt starts.
 - Profiling: a DevTools Performance trace of boot (REQ-boot-cost-matches-the-request/REQ-immutable-artefacts-are-shared) and a 10 s trace of a
   motion-heavy demo playing (REQ-automation-is-not-an-edit/REQ-no-allocation-in-a-hot-loop/REQ-dom-writes-are-guarded-on-what-is-rendered — watch the GC sawtooth).
 - REQ-no-viewport-scaled-compositing-on-hot-surfaces is a *frame-rate* rule that its unit test can only pin by proxy (the absence
