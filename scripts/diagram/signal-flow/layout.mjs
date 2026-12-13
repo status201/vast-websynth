@@ -18,6 +18,7 @@ import { R, Lf, T, Bt, Rl, oy, lineY } from './canvas.mjs';
 const IX = 60; // 1 · PLAY column
 const IW = 450;
 const NX = 640; // 2 · NOTES & TIME column
+const LABEL_GAP = 40; // between stacked blocks whose wire carries a label
 const NW = 510;
 const MX = 1270; // 3 · machines column
 const MW = 466;
@@ -143,7 +144,9 @@ function drawPlay({ stack }) {
 
 // ── 2 · NOTES & TIME ──────────────────────────────────────────────────────
 function drawNotes({ stack, mk }) {
-  stack(NX, 290, NW, 22, [
+  // KEY → ARP → CLOCK ← SYNC carry labelled wires in their gaps, so those gaps are
+  // wide enough for a label to sit clear of both blocks (and of the map's focus ring).
+  const below = stack(NX, 290, NW, LABEL_GAP, [
     ['key', { cat: 'time', title: 'KEY · CHORD', icon: 'chord', iconH: 36,
       lines: ['SCALE: 11 types · ROOT · EXTRA note', 'CHORD MEMORY: 8 voicings (poly only)', '~quantizes keys, arpeggiator and sequencer'] }],
     ['arp', { cat: 'time', title: 'ARPEGGIATOR', icon: 'arp', iconH: 36,
@@ -153,6 +156,8 @@ function drawNotes({ stack, mk }) {
       pills: [['C', '16ths → S&H RANDOM', 'clock']] }],
     ['sync', { cat: 'time', title: 'SYNC', icon: 'sync', iconH: 36,
       lines: ['OFF · MASTER · SLAVE', 'MIDI clock in / out, 24 PPQN', 'Wi-Fi peer clock', '~SEND NOTES: master keys play the slave'] }],
+  ]);
+  stack(NX, below - LABEL_GAP + 22, NW, 22, [
     ['arrange', { cat: 'time', title: 'ARRANGEMENT', icon: 'arrange', iconH: 36, tag: 'song mode',
       lines: ['4 chain lanes: SEQ · DRUM · SAMPLER · MOTION', 'banks A–P · one slot per bar', 'REST slots · transpose on the SEQ lane'] }],
     ['metro', { cat: 'time', title: 'METRONOME', icon: 'metro', iconH: 36,
@@ -387,7 +392,12 @@ function wireNotes({ B, wire }) {
   // clock bus
   const XK = 1200;
   const kEnd = B.sampler.y + 120;
-  wire('clock', [R(B.clock), [XK, oy(B.clock)], [XK, kEnd], Lf(B.sampler, 120)], { label: 'CLOCK · BANK', at: [XK, 1440], vertical: true });
+  // The bus runs from the sequencer's tap, its highest, down to the sampler, and the
+  // clock joins it like the arrangement does. It used to start at the clock, below
+  // the sequencer's tap, which was left hanging in the air.
+  const kTop = B.seq.y + 140;
+  wire('clock', [[XK, kTop], [XK, kEnd], Lf(B.sampler, 120)], { label: 'CLOCK · BANK', at: [XK, 1440], vertical: true });
+  wire('clock', [R(B.clock), [XK, oy(B.clock)]], { arrow: false, dot1: true });
   for (const [b, dy] of [[B.seq, 140], [B.motion, 60], [B.drums, 80]]) wire('clock', [[XK, b.y + dy], Lf(b, dy)], { from: 'bus' });
   wire('clock', [[XK, oy(B.metro)], R(B.metro)], { from: 'bus' });
   wire('clock', [R(B.arrange), [XK, oy(B.arrange)]], { arrow: false, dot1: true });
