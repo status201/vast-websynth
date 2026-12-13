@@ -1,7 +1,8 @@
 import type { ParamBus } from '../../state/params';
 import type { XyPadStore } from '../../state/xy-pad';
 import type { EffectiveXy } from '../../state/xy-effective';
-import { FloatingWindow } from './floating-window';
+import type { FloatingWindow } from './floating-window';
+import { loadFloatingWindow } from './floating-window-load';
 import { loadSurface } from './lazy-load-toast';
 import { createWindowController, type WindowController } from './window-controller';
 import {
@@ -27,11 +28,13 @@ export type XyPadWindowController = WindowController;
 
 export function createXyPadWindowController(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): XyPadWindowController {
   const ctl: WindowController = createWindowController(async (closed) => {
-    const m = await loadSurface('the XY Pad', () => import('./xy-pad'), () => void ctl.toggle());
-    if (!m) return null;
+    const loaded = await loadSurface('the XY Pad',
+      () => Promise.all([import('./xy-pad'), loadFloatingWindow()]), () => void ctl.toggle());
+    if (!loaded) return null;
+    const [m, fw] = loaded;
     // Build the pad first so its gear can seed the window's title-bar slot.
     const pad = m.createXyPad(bus, xy, effective);
-    const w: FloatingWindow = new FloatingWindow({
+    const w: FloatingWindow = new fw.FloatingWindow({
       title: 'XY Pad',
       testId: 'xypad-window',
       leading: pad.gear,

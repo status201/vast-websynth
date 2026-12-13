@@ -1,6 +1,8 @@
 import type { StudioApi } from '../studio-api';
 import type { UiBridge } from '../ui-bridge';
-import { FloatingWindow } from './floating-window';
+import type { FloatingWindow } from './floating-window';
+import { loadFloatingWindow } from './floating-window-load';
+import { loadSurface } from './lazy-load-toast';
 import { createDjButton, createPopOutButton } from './button';
 import { createWindowController, windowDoor, type WindowController } from './window-controller';
 import styles from '../styles/transport-controls.module.css';
@@ -338,9 +340,11 @@ export function createTransportWindowController(
   engine: StudioApi,
   bridge: UiBridge,
 ): WindowController {
-  return createWindowController((closed) => {
+  const ctl: WindowController = createWindowController(async (closed) => {
+    const fw = await loadSurface('the TRANSPORT window', loadFloatingWindow, () => void ctl.toggle());
+    if (!fw) return null;
     let controls: HTMLElement[] = [];
-    const w: FloatingWindow = new FloatingWindow({
+    const w: FloatingWindow = new fw.FloatingWindow({
       title: 'TRANSPORT',
       testId: 'transport-window',
       onClose: closed,
@@ -368,6 +372,7 @@ export function createTransportWindowController(
     bindSeekAvailability(engine, w.body);
     return w;
   });
+  return ctl;
 }
 
 /** The TRANSPORT launcher (Song panel) — `transport-open`, the row's section title. */

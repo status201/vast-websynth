@@ -305,7 +305,7 @@ describe('buildTransportControls', () => {
 });
 
 describe('createTransportWindowController', () => {
-  it('opens a TRANSPORT window carrying the full control set (REQ-transport-is-a-floating-window/REQ-the-transport-launcher-is-the-section-title)', () => {
+  it('opens a TRANSPORT window carrying the full control set (REQ-transport-is-a-floating-window/REQ-the-transport-launcher-is-the-section-title)', async () => {
     const { api, bridge } = harness();
     const b = transportLaunchButton(createTransportWindowController(api, bridge));
     expect(b.dataset.testid).toBe('transport-open');
@@ -313,8 +313,9 @@ describe('createTransportWindowController', () => {
     expect(b.querySelector('svg.ui-icon')).not.toBeNull(); // the "opens a window" glyph
 
     b.click();
+    // The shell is a lazy chunk (floating-window.md REQ-the-shell-loads-with-the-first-window).
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="transport-window"]')).toBeTruthy());
     const win = document.querySelector('[data-testid="transport-window"]') as HTMLElement;
-    expect(win).toBeTruthy();
     expect(win.querySelector('[data-testid="transportw-toggle"]')).toBeTruthy();
     expect(win.querySelector('[data-testid="transportw-scrub"]')).toBeTruthy();
     expect(win.querySelector('[data-testid="knob-transport.bpm"]')).toBeNull();

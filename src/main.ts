@@ -37,6 +37,7 @@ import { offlineRedownloadPending } from './state/offline-redownload';
 import { plural } from './utils/format';
 import type { Onboarding } from './ui/onboarding';
 import { pushModal, removeModal } from './ui/modal-stack';
+import { loadFloatingWindow } from './ui/components/floating-window-load';
 
 /** Bounded wait for a `#songUrl=` download, so a dead host can't hang boot. */
 const SONG_FETCH_TIMEOUT_MS = 15_000;
@@ -460,6 +461,8 @@ async function boot() {
       () => import('./ui/panels/song-io-impl'),
       // A dropped song or preset file's reader (paste-import.md REQ-the-drop-reader-loads-on-drop).
       () => import('./ui/file-drop-reader'),
+      // The floating window shell, which every shared window opens in (floating-window.md REQ-the-shell-loads-with-the-first-window).
+      loadFloatingWindow,
       () => import('./state/song-author'),
       () => import('./utils/zip'),
       () => import('./ui/components/paste-import'),
