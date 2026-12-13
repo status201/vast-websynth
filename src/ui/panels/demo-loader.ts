@@ -25,7 +25,7 @@ export interface DemoLoaderDeps {
   song: SongSession;
   picker: SlotPicker;
   io: Pick<SongIo, 'applyProjectBundle'>;
-  clips: Pick<SongClips, 'restore'>;
+  clips: Pick<SongClips, 'decode'>;
 }
 
 export interface DemoLoader {
@@ -38,8 +38,12 @@ export interface DemoLoader {
   loadDemo(name: string): Promise<void>;
   /** Apply a parsed demo and sync the picker — the tail every branch ends on. */
   applyDemo(name: string, file: SongFile): void;
-  /** Load a STORED slot: the Load button's main branch, and "Load mine". */
-  loadStoredSlot(name: string, file: SongFile): void;
+  /**
+   * Load a STORED slot: the Load button's main branch, and "Load mine". Its
+   * clips decode first and land with the apply, so this resolves once the song
+   * is applied — to `false` when a newer apply won while they decoded.
+   */
+  loadStoredSlot(name: string, file: SongFile): Promise<boolean>;
 }
 
 export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
@@ -83,13 +87,18 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
     bridge.cuePlay(); // nudge Play (play-button-blink.md REQ-silent-actions-arm-a-green-cue)
   };
 
-  const loadStoredSlot = (name: string, file: SongFile): void => {
-    song.applyWithUndo(file);
+  const loadStoredSlot = async (name: string, file: SongFile): Promise<boolean> => {
+    // Its sampler audio, decoded BEFORE the apply and installed with it, so a song
+    // loaded mid-play has its clips for bar 1; a newer apply while they decode
+    // wins and this one applies nothing (sample-persistence.md
+    // REQ-loading-a-saved-song-restores-its-clips, project-export.md REQ-a-load-lands-with-its-clips).
+    const token = song.applyToken;
+    const decoded = await clips.decode(name, file);
+    if (token !== song.applyToken) return false;
+    song.applyWithUndo(file, 'Loaded', decoded);
     song.slot = name; // the session now IS this slot — Save it back freely
     bridge.cuePlay();   // a loaded song is silent until Play (play-button-blink.md REQ-silent-actions-arm-a-green-cue)
-    // Its sampler audio, decoded after the apply; a newer apply stops it
-    // (sample-persistence.md REQ-loading-a-saved-song-restores-its-clips).
-    void clips.restore(name);
+    return true;
   };
 
   const loadZipDemo = async (name: string, url: string, req: DemoRequest): Promise<void> => {
@@ -171,8 +180,7 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
       // Vanished between the check and the answer (another tab, a delete) —
       // fall through to the demo rather than loading nothing.
       if (file) {
-        loadStoredSlot(name, file);
-        picker.select(name);
+        if (await loadStoredSlot(name, file)) picker.select(name);
         return false;
       }
     }

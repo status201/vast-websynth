@@ -186,6 +186,10 @@ never embedded) are [song-file](song-file.md)'s.
       which deliberately does not route through it (it restores the blank
       snapshot directly). Not in `Song.apply`: that is `state/`-layer and holds
       no clock, and pushing one in would move the refusal guard out of `Engine`.
+    - A song with clips is applied only once they have decoded, so bar 1 has its
+      audio ([project-export](project-export.md) REQ-a-load-lands-with-its-clips),
+      and the outgoing song's one-shots fade over a bar first ([sampler](sampler.md)
+      REQ-a-song-change-fades-outgoing-one-shots).
     - **It also clears the loop**, `engine.loop.clear()`, *before* the seek: a
       [loop](transport-loop.md) range is bars of the outgoing song, and the driver
       would otherwise cue a stopped transport back into it

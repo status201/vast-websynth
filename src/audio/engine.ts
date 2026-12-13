@@ -845,6 +845,15 @@ export class Engine {
   }
 
   /**
+   * The song hand-over (sampler.md REQ-a-song-change-fades-outgoing-one-shots):
+   * every sampler hit still sounding fades out over one bar. Called *before* the
+   * incoming song is applied, so the bar is the outgoing song's tempo and meter.
+   */
+  fadeOutOneShots(): void {
+    this.sampler.fadeOutAll(this.clock.sixteenthDuration() * this.barTicks);
+  }
+
+  /**
    * The bar length in 16th ticks, as `transport.beats` + `transport.beatUnit`
    * currently say it (meter.md REQ-bar-ticks-is-the-arrangement-bar-line). Read by the UI's ruler and readouts, so
    * they measure a bar the same way the transport does.

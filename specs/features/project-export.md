@@ -3,7 +3,7 @@
 ```yaml
 id: project-export
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - song-mode
@@ -23,6 +23,7 @@ source:
   - src/ui/panels/song-panel.ts         # opens the export modal + the demo-zip buttons
   - src/ui/panels/song-io.ts            # the facade the Song panel holds (REQ-file-io-loads-on-first-use)
   - src/ui/panels/song-io-impl.ts       # applyProjectBundle, the export and the zip import
+  - src/ui/panels/clip-decode.ts        # decodeClipsInOrder — every load decodes before it applies (REQ-a-load-lands-with-its-clips)
   - src/state/song.ts                   # ZIP_DEMOS (?url glob)
 ```
 
@@ -83,8 +84,8 @@ so future demos can ship as zips with audio. The `.json` song format is untouche
   that operation; `applyProjectBundle` and `makeShareUrl` throw instead, and their
   callers already report a throw (the zip demo's *Demo failed to load*, Copy
   Link's failure flash). `applyProjectBundle` takes a `stale` check, asked after
-  the body loads: the body applies at once, so its fetch is the only gap a
-  newer demo or load can open, and a superseded zip demo applies nothing
+  the body loads and again after the clips decode
+  (REQ-a-load-lands-with-its-clips): a superseded zip demo applies nothing
   ([session-autosave](session-autosave.md)
   REQ-superseded-async-work-must-not-leak). The zip demo imports `project.ts` itself, as part of the
   demo's load. The failure dialogs the demo loader shares live apart
@@ -130,6 +131,33 @@ so future demos can ship as zips with audio. The `.json` song format is untouche
   encoded/decoded **sequentially** (8 × multi-MB WAVs), and `decodeAudioData`
   gets a **copy** of the clip bytes (`.slice()`) because entries are subarray
   views of the whole zip buffer and `decodeAudioData` detaches its input.
+- **REQ-a-load-lands-with-its-clips** (v10) — **A song arrives with its audio,
+  never ahead of it.** Every load that brings clips — a zip demo, a project
+  import, and a saved song's stored clips ([sample-persistence](sample-persistence.md)
+  REQ-loading-a-saved-song-restores-its-clips) — decodes all of them first
+  (`decodeClipsInOrder`, one at a time per REQ-clip-codec-is-memory-aware) and only
+  then applies the song, handing the decoded buffers to
+  `SongSession.applyWithUndo(file, verb, clips)`, which installs them
+  (`setBuffer`, then `setSampleName`) in the **same synchronous call** as the
+  apply. Load-bearing details:
+    - **Why:** the apply returns a playing transport to bar 1
+      ([song-mode](song-mode.md) REQ-a-load-lands-on-bar-one), and step 0 is due
+      within the look-ahead. Applied first, bar 1's hits fired into slots that
+      were still decoding — and the apply had already evicted their old audio —
+      so a lane that fires one long clip per bar lost the whole bar (#213, Run
+      Away 2). No tick can run inside one synchronous call, so installed with
+      the apply, step 0 always finds its buffer.
+    - Until the apply, the outgoing song plays on untouched, tails and all: a
+      decode is a wait the player hears as the old song continuing, not as a gap.
+    - The superseded check is asked **after** the decodes: a newer apply of any
+      kind (the token moved) or a `stale()` caller drops the whole load, decoded
+      buffers and all ([session-autosave](session-autosave.md)
+      REQ-superseded-async-work-must-not-leak).
+    - A clip that fails to decode is left out and its slot keeps its
+      `.needs-reload` hint; the failures are reported in one alert **after** the
+      apply, as before.
+    - Peak memory does not grow: the incoming buffers coexist with the outgoing
+      ones only as long as the Undo stash would keep the outgoing ones anyway.
 - **REQ-a-mono-clip-exports-as-mono** (v7) — **A mono clip exports as mono.**
   `encodeClip` encodes through `encodeClipWav` / `encodeClipMp3`, which ask
   `clipChannels` which channels a clip actually has and write one channel when
@@ -225,12 +253,15 @@ export (song-panel opens the modal; song-io.ts builds the file):
 import (song-io.ts, behind the Song panel's Import):
   fileInput accepts .json,.zip; sniff first 4 bytes (sniffImportKind)
   zip -> parseProjectZip; errors reuse the alertDialog bullet-list idiom
-      -> applyProjectBundle: SongSession.applyWithUndo -> Song.saveSlot (JSON only — REQ-slots-stay-json-only)
-         -> decode clips sequentially with ctx.decodeAudioData(clip.data.slice().buffer)
-         -> sampler.setBuffer, then ALWAYS setSampleName (the song's own name, or the
+      -> applyProjectBundle (REQ-a-load-lands-with-its-clips):
+         decodeClipsInOrder: ctx.decodeAudioData(clip.data.slice().buffer), one at a time
+         -> superseded (applyToken moved, or stale())? apply nothing
+         -> SongSession.applyWithUndo(file, verb, decoded): apply, then in the same call
+            sampler.setBuffer and ALWAYS setSampleName (the song's own name, or the
             zip entry name as fallback) — its meta event is what tells the sampler
             panel to drop the .needs-reload hint now the buffer is live
-         per-clip decode failures collect into ONE alert; the song stays applied
+         -> Song.saveSlot (JSON only — REQ-slots-stay-json-only)
+         per-clip decode failures collect into ONE alert after the apply
 help copy (onboarding.md): the song.export / song.import topics in
   src/ui/onboarding/help-content.ts describe the chooser and the zip import
 demo zips (song.ts + the song-panel demo row + demo-loader.ts):
@@ -263,6 +294,19 @@ Scenario: Export a project and re-import it in one step
   When the user exports a Project (WAV) and re-imports the downloaded zip
   Then the song applies AND slot 0 is named without the needs-reload hint
 # pinned by: e2e/export-project.spec.ts, tests/state/project.test.ts
+
+Scenario: A zip demo clicked mid-play plays its first bar's clips (REQ-a-load-lands-with-its-clips, regression #213)
+  Given a playing transport and a zip demo whose sampler fires a clip on step 0
+  When the demo is clicked and its clips take longer to decode than the look-ahead
+  Then nothing is applied until every clip has decoded, and the apply installs the
+    buffers in the same call, so step 0 of bar 1 finds its slot filled
+# pinned by: tests/ui/song-io.test.ts
+
+Scenario: A newer load during the decodes applies nothing (REQ-a-load-lands-with-its-clips, edge)
+  Given a project bundle whose clips are still decoding
+  When another song is applied before the last decode resolves
+  Then the bundle's song is never applied and none of its buffers lands
+# pinned by: tests/ui/song-io.test.ts
 
 Scenario: Project row is disabled with no sampler audio
   Given a fresh boot with no sampler slots loaded

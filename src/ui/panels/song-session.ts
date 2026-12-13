@@ -31,6 +31,7 @@ import { unresolvedTargets } from '../../state/song-targets';
 import { SAMPLER_SLOT_COUNT, emptyPatternSnapshot } from '../../state/patterns';
 import { Song, type SongFile } from '../../state/song';
 import { plural } from '../../utils/format';
+import type { DecodedClip } from './clip-decode';
 
 /** The Song panel's slot picker, as the session sees it. */
 export interface SlotPicker {
@@ -88,8 +89,12 @@ export interface SongSession {
   onLoadedDemoChange(fn: (name: string | null) => void): void;
   /** Apply a song and land on bar one. No stash, no toast. */
   apply(file: SongFile): void;
-  /** Apply a song, stashing what it overwrites behind an Undo toast. */
-  applyWithUndo(file: SongFile, verb?: string): void;
+  /**
+   * Apply a song, stashing what it overwrites behind an Undo toast. `clips` are
+   * its decoded audio, installed in the same call so no tick can find a slot
+   * still empty (project-export.md REQ-a-load-lands-with-its-clips).
+   */
+  applyWithUndo(file: SongFile, verb?: string, clips?: readonly DecodedClip[]): void;
   /** Clear everything to a blank song, behind an Undo toast. */
   startBlank(): void;
   /** Capture the current session, for an Undo. */
@@ -145,6 +150,9 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
 
   const apply = (file: SongFile): void => {
     applyToken++;
+    // First, while the clock still runs at the outgoing song's tempo and meter: its
+    // one-shots fade over that song's bar (sampler.md REQ-a-song-change-fades-outgoing-one-shots).
+    engine.fadeOutOneShots();
     // `engine.sampler` lets apply evict audio the incoming song renames, so a
     // slot's label can never outlive the sound under it (song-mode.md REQ-stale-sampler-audio-is-evicted).
     Song.apply(file, bus, engine.patterns, engine.arrangement, xy, engine.sampler);
@@ -155,6 +163,31 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
     // What just loaded is the saved version (unsaved-changes.md
     // REQ-the-baseline-moves-on-load-save-and-export). Undo's restore sets its own after this.
     baseline.mark();
+  };
+
+  /**
+   * A load's decoded clips into their slots, straight after its apply
+   * (project-export.md REQ-a-load-lands-with-its-clips). The name is set every
+   * time: its meta event is what drops the slot's .needs-reload hint.
+   */
+  const install = (clips: readonly DecodedClip[]): void => {
+    for (const clip of clips) {
+      engine.sampler.setBuffer(clip.slot, clip.buf);
+      const named = engine.patterns.sampleNames[clip.slot];
+      if (named != null) engine.patterns.setSampleName(clip.slot, named);
+      // A name the song did not carry is still part of the load, not an edit
+      // (unsaved-changes.md REQ-late-clip-names-do-not-unsave-a-load).
+      else if (clip.fallbackName) {
+        const name = clip.fallbackName;
+        asPartOfLoad(() => engine.patterns.setSampleName(clip.slot, name));
+      }
+    }
+  };
+
+  const asPartOfLoad = (fn: () => void): void => {
+    const saved = !baseline.isUnsaved();
+    fn();
+    if (saved) baseline.mark();
   };
 
   const capture = (name: string): SongFile =>
@@ -221,15 +254,12 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
       baseline.set(songFingerprint(file));
     },
 
-    asPartOfLoad(fn: () => void): void {
-      const saved = !baseline.isUnsaved();
-      fn();
-      if (saved) baseline.mark();
-    },
+    asPartOfLoad,
 
-    applyWithUndo(file: SongFile, verb = 'Loaded'): void {
+    applyWithUndo(file: SongFile, verb = 'Loaded', clips: readonly DecodedClip[] = []): void {
       const s = stash();
       apply(file);
+      install(clips);
       // Whatever arrived, it is no longer the demo the ⓘ names; the two demo
       // paths set it again right after this returns.
       setLoadedDemo(null);
@@ -253,6 +283,7 @@ export function createSongSession(deps: SongSessionDeps): SongSession {
       // way back to a stash with its audio intact.
       const s = stash();
       applyToken++; // a New also supersedes any in-flight clip decodes
+      engine.fadeOutOneShots(); // the outgoing song's one-shots hand over (sampler.md REQ-a-song-change-fades-outgoing-one-shots)
       setLoadedDemo(null);
       // Same authoritative blank the load path uses (song-mode.md REQ-apply-resets-to-defaults-first).
       engine.patterns.restore(emptyPatternSnapshot());

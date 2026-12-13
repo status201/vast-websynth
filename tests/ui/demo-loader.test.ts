@@ -46,7 +46,7 @@ function harness() {
     song,
     picker: { value: '', refresh: vi.fn(), select: vi.fn() },
     io,
-    clips: { restore: vi.fn(async () => {}) },
+    clips: { decode: vi.fn(async (): Promise<unknown[]> => []) },
   } as unknown as DemoLoaderDeps;
   return {
     loader: createDemoLoader(deps),
@@ -128,12 +128,35 @@ describe('demo loading — the last demo asked for wins (regression)', () => {
 });
 
 describe('loading a stored slot (sample-persistence.md REQ-loading-a-saved-song-restores-its-clips)', () => {
-  it("brings the song's sampler audio back, after the apply", () => {
+  it("decodes the song's sampler audio first and applies it with the song (regression #213)", async () => {
     const { loader, deps } = harness();
     const file = anySong();
-    loader.loadStoredSlot('Mine', file);
-    expect(deps.song.applyWithUndo).toHaveBeenCalledWith(file);
-    expect(deps.clips.restore).toHaveBeenCalledWith('Mine');
+    const decoded = [{ slot: 0, buf: {} }];
+    let release!: () => void;
+    (deps.clips.decode as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise((r) => { release = () => r(decoded); }));
+    const done = loader.loadStoredSlot('Mine', file);
+    await settle();
+    expect(deps.clips.decode).toHaveBeenCalledWith('Mine', file);
+    expect(deps.song.applyWithUndo).not.toHaveBeenCalled(); // still decoding: nothing applied
+    release();
+    expect(await done).toBe(true);
+    expect(deps.song.applyWithUndo).toHaveBeenCalledWith(file, 'Loaded', decoded);
+    expect(deps.song.slot).toBe('Mine');
+  });
+
+  it('a newer apply while the clips decode leaves the song unapplied (edge)', async () => {
+    const { loader, deps, otherApply } = harness();
+    let release!: () => void;
+    (deps.clips.decode as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise((r) => { release = () => r([]); }));
+    const done = loader.loadStoredSlot('Mine', anySong());
+    await settle();
+    otherApply();
+    release();
+    expect(await done).toBe(false);
+    expect(deps.song.applyWithUndo).not.toHaveBeenCalled();
+    expect(deps.song.slot).toBeNull();
   });
 });
 

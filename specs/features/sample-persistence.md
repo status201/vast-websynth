@@ -3,7 +3,7 @@
 ```yaml
 id: sample-persistence
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - architecture
@@ -22,6 +22,7 @@ source:
   - src/state/slot-store.ts      # keyOf: the slot key a song's clips are filed under
   - src/ui/panels/song-clips.ts  # store / restore / drop a saved song's clips (the entry-side shell)
   - src/ui/panels/song-clips-impl.ts  # its body, a lazy chunk beside the clip store
+  - src/ui/panels/demo-loader.ts  # loadStoredSlot: decode a saved song's clips, then apply it
   - src/audio/transport/sampler-machine.ts
   - src/main.ts
 ```
@@ -185,14 +186,17 @@ keeps its audio too, filed under the song's own slot key in the same store.
   after loading it stores all of its audio.
 - **REQ-loading-a-saved-song-restores-its-clips** — Loading a stored slot
   (**Load**, or *Load mine* when a slot shadows a demo) reads that song's clips
-  and decodes them one at a time into the slots the loaded song names. A song's
+  and decodes them one at a time (`SongClips.decode`) for the slots the song
+  names, and **only then applies it**, the buffers landing in the same call
+  ([project-export](project-export.md) REQ-a-load-lands-with-its-clips) — so a
+  song loaded mid-play has its audio for bar 1. A song's
   own clip replaces whatever the slot held: a buffer kept because its name did
   not change ([song-mode](song-mode.md) REQ-stale-sampler-audio-is-evicted) is the
   session's audio, not this song's. The slot's name is set again, so it drops
   its `.needs-reload` hint. A slot with no stored clip behaves as before, and so
   does a song saved before v4, which has none until its next Save. A newer apply
-  of any kind (Load, Import, New, Undo, a demo) stops the restore: no clip lands
-  in a session that has moved on ([session-autosave](session-autosave.md)
+  of any kind (Load, Import, New, Undo, a demo) while the clips decode drops the
+  load: the song is not applied and no clip lands in a session that has moved on ([session-autosave](session-autosave.md)
   REQ-superseded-async-work-must-not-leak). An undecodable clip is skipped
   (REQ-an-undecodable-clip-is-skipped).
 - **REQ-a-deleted-song-takes-its-clips** — Deleting a saved song drops its
@@ -348,8 +352,9 @@ song-panel Delete: Song.deleteSlot(name) -> songClips.drop(name)
 song-io import:    saveImportedSlot -> project zip: songClips.storeBytes(name, clips)  # before its decodes
                                        same bytes as the slot: songClips.restore(name)  # it IS that song
                                        otherwise: songClips.store(name)                 # what the sampler holds
-demo-loader loadStoredSlot: song.applyWithUndo(file) -> songClips.restore(name)
-                   # token = song.applyToken; each decoded clip lands only while it is unchanged
+demo-loader loadStoredSlot: token = song.applyToken; clips = await songClips.decode(name, file)
+                   -> token unchanged? song.applyWithUndo(file, 'Loaded', clips)   # else nothing applies
+songClips.restore(name): decode for the names the session holds -> install while the token is unchanged
 ```
 
 ### Persistence
@@ -446,6 +451,13 @@ Scenario: a newer apply stops a restore (v4, REQ-loading-a-saved-song-restores-i
   When another apply happens (Undo, Load, Import, New, a demo)
   Then none of B's remaining clips lands in a slot
 # pinned by: tests/ui/song-clips.test.ts
+
+Scenario: a saved song loaded mid-play has its clips for bar 1 (v5, REQ-loading-a-saved-song-restores-its-clips, regression #213)
+  Given saved song B stores clips, and the transport is playing another song
+  When B is loaded
+  Then B is applied only after its clips have decoded, with the buffers installed in the same call
+  And a newer apply while they decode leaves B unapplied
+# pinned by: tests/ui/demo-loader.test.ts
 
 Scenario: saving a song replaces the clips it had (v4, REQ-a-song-save-stores-its-clips)
   Given song "Mine" is stored with clips in slots 0 and 1

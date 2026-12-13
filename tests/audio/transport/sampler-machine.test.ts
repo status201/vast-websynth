@@ -806,3 +806,57 @@ describe('the lane gate (REQ-a-lane-mute-silences-the-pattern-not-the-hands, reg
     expect(gate.gain.setTargetAtTime).toHaveBeenLastCalledWith(1, expect.any(Number), expect.any(Number));
   });
 });
+
+describe('the song hand-over fades outgoing one-shots (v22, REQ-a-song-change-fades-outgoing-one-shots)', () => {
+  /** A tied hit on slot 0 at `when`, so nothing but its buffer's end stops it. */
+  function playing(when = 0, buf = longBuf()) {
+    const rig = build();
+    rig.sm.setEnabled(true);
+    rig.sm.setBuffer(0, buf);
+    rig.patterns.setSamplerCell(0, 0, { on: true, velocity: 0.6, gate: 1, tie: true });
+    rig.clock.fireTick(when);
+    const src = rig.ctx.createBufferSource.mock.results[0]!.value;
+    const g = rig.ctx.createGain.mock.results.at(-1)!.value;
+    return { ...rig, src, g };
+  }
+
+  it('ramps a long clip from its level now to 0 over the given time, then stops it (regression #213)', () => {
+    const { ctx, sm, src, g } = playing();
+    ctx.currentTime = 1;
+    sm.fadeOutAll(2);
+    const now = 1 + 128 / ctx.sampleRate; // one render burst ahead
+    expect(g.gain.setValueAtTime).toHaveBeenLastCalledWith(0.6, now);
+    expect(g.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, now + 2);
+    expect(src.stop).toHaveBeenLastCalledWith(now + 2 + 0.03);
+    expect(src.stop.mock.calls.at(-1)![0]).toBeLessThan(LONG_S); // cut short of its natural end
+  });
+
+  it('leaves alone a hit that ends within the fade on its own (edge)', () => {
+    const { ctx, sm, src, g } = playing(0, makeStubBuffer(44100, 44100)); // a 1 s clip
+    const stops = src.stop.mock.calls.length;
+    ctx.currentTime = 0.5;
+    sm.fadeOutAll(2);
+    expect(src.stop.mock.calls.length).toBe(stops);
+    expect(g.gain.cancelScheduledValues).not.toHaveBeenCalled();
+  });
+
+  it('a cut inside the fade starts from the faded level, not back up at the velocity (edge)', () => {
+    const { ctx, sm, g } = playing();
+    ctx.currentTime = 1;
+    sm.fadeOutAll(2);
+    ctx.currentTime = 2;                  // halfway through the fade
+    sm.stopAll();
+    const [level] = g.gain.setValueAtTime.mock.calls.at(-1)! as [number, number];
+    expect(level).toBeCloseTo(0.3, 9);
+  });
+
+  it('a hit the look-ahead has not started yet still sounds, and fades from the end of its attack (edge)', () => {
+    const { ctx, sm, g } = playing(0.05);
+    ctx.currentTime = 0;
+    sm.fadeOutAll(2);
+    const now = 128 / ctx.sampleRate;
+    const from = 0.05 + 0.0005;           // its start plus SAMPLER_ATTACK
+    expect(g.gain.setValueAtTime).toHaveBeenLastCalledWith(0.6, from);
+    expect(g.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, now + 2);
+  });
+});

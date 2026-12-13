@@ -35,6 +35,7 @@ import { audioBufferView } from '../../audio/recorder/audio-buffer';
 import { SAMPLER_SLOT_COUNT } from '../../state/patterns';
 import type { SlotPicker, SongSession } from './song-session';
 import type { SongClips } from './song-clips';
+import { decodeClipsInOrder } from './clip-decode';
 
 const showImportErrors = (errors: string[], file?: string): Promise<void> =>
   failureAlert('Import failed', 'Could not import song', errors, file);
@@ -93,13 +94,14 @@ export interface SongIoDeps {
 
 export interface SongIo {
   /**
-   * Apply a parsed project bundle (import + zip demos), persist it if it is the
-   * user's, then decode the clips into the sampler.
+   * Decode a parsed project bundle's clips, then apply it with them (import + zip
+   * demos) and persist it if it is the user's. `stale` drops a load something
+   * newer has replaced while the clips decoded. Resolves to whether it applied.
    */
   applyProjectBundle(
     bundle: { file: SongFile; clips: ProjectClipIn[] },
     opts: { persist: boolean; name?: string; stale?: () => boolean },
-  ): Promise<void>;
+  ): Promise<boolean>;
   /** Sniff → parse → apply raw song/project bytes. Resolves to whether it applied. */
   importBytes(bytes: Uint8Array, name: string): Promise<boolean>;
   /** A song/project `File`, sized before it is read. Resolves to whether it applied. */
@@ -121,25 +123,33 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
   const exportName = (): string => picker.value || 'My Song';
 
   /**
-   * Apply the song, persist it if it is the user's, then decode the clips into
-   * the sampler — sequentially (8 × multi-MB WAVs, project-export.md
-   * REQ-clip-codec-is-memory-aware). A failed clip never aborts: the slot just
-   * keeps the .needs-reload hint; failures collect into ONE alert.
+   * Decode the clips — sequentially (8 × multi-MB WAVs, project-export.md
+   * REQ-clip-codec-is-memory-aware) — and only then apply the song with them, so
+   * a song loaded mid-play has its audio for bar 1 (REQ-a-load-lands-with-its-clips).
+   * Then persist it if it is the user's. A failed clip never aborts: the slot
+   * just keeps the .needs-reload hint; failures collect into ONE alert.
    *
    * `persist` is what separates the two callers (session-autosave.md
    * REQ-a-demo-click-never-writes-a-slot): an import is the user's work arriving
    * and earns a slot; a demo is read-only content and must not write one.
    */
   const applyProjectBundle: SongIo['applyProjectBundle'] = async (
-    { file, clips }, { persist, name = file.name },
+    { file, clips }, { persist, name = file.name, stale },
   ) => {
-    song.applyWithUndo(file, persist ? 'Imported' : 'Loaded');
-    // Synchronously, before the decodes: an Undo pressed while the clips are
-    // still decoding must not be followed by a late re-mark.
-    if (!persist) song.setLoadedDemo(name);
-    // Undo (or any newer apply) during the sequential decodes below must win:
-    // a late clip may not touch the restored session's slots
+    // Any newer apply (or a newer demo click, `stale`) while the clips decode
+    // wins: this load then applies nothing at all
     // (session-autosave.md REQ-superseded-async-work-must-not-leak).
+    const before = song.applyToken;
+    const live = (): boolean => before === song.applyToken && !stale?.();
+    const decoded = await decodeClipsInOrder(engine.ctx, clips.map((clip) => ({
+      slot: clip.slot,
+      data: clip.data,
+      label: clip.entryName,
+      fallbackName: clip.entryName.replace(/^.*\//, '').replace(/^\d+-/, ''),
+    })), live);
+    if (!decoded) return false;
+    song.applyWithUndo(file, persist ? 'Imported' : 'Loaded', decoded.clips);
+    if (!persist) song.setLoadedDemo(name);
     const token = song.applyToken;
     // A song file with no clips that matches its stored slot byte for byte (the
     // JSON every Save downloads) IS that saved song: it brings the song's audio
@@ -161,27 +171,7 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
     }
     song.slot = saved ? file.name : null;
     bridge.cuePlay(); // imports + zip demos are silent until Play (play-button-blink.md REQ-silent-actions-arm-a-green-cue)
-    const failures: string[] = [];
-    for (const clip of clips) {
-      if (token !== song.applyToken) return;
-      try {
-        // .slice() is mandatory: clip bytes are subarray views of the whole
-        // zip buffer, and decodeAudioData detaches the buffer it is given.
-        const buf = await engine.ctx.decodeAudioData(clip.data.slice().buffer);
-        engine.sampler.setBuffer(clip.slot, buf);
-        // Prefer the song's own sampleNames entry; fall back to the zip entry
-        // name. Always re-set it: setSampleName's meta event is what tells the
-        // sampler panel to drop the .needs-reload hint now the buffer is live.
-        const named = engine.patterns.sampleNames[clip.slot];
-        if (named != null) engine.patterns.setSampleName(clip.slot, named);
-        // A name the song did not carry is still part of the load, not an edit
-        // (unsaved-changes.md REQ-late-clip-names-do-not-unsave-a-load).
-        else song.asPartOfLoad(() => engine.patterns.setSampleName(
-          clip.slot, clip.entryName.replace(/^.*\//, '').replace(/^\d+-/, '')));
-      } catch {
-        failures.push(clip.entryName);
-      }
-    }
+    const failures = decoded.failed;
     if (failures.length > 0) {
       await alertDialog({
         title: 'Some clips failed',
@@ -191,6 +181,7 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
         copyLabel: failures.length === 1 ? 'Copy error' : 'Copy errors',
       });
     }
+    return true;
   };
 
   const importBytes: SongIo['importBytes'] = async (bytes, name) => {
@@ -214,8 +205,8 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
     // (unsaved-changes.md REQ-a-load-over-unsaved-work-asks-first).
     if (!await song.mayReplace(res.file.name)) return false;
     try {
-      await applyProjectBundle(res, { persist: true }); // the user's work — it earns a slot
-      return true;
+      // The user's work — it earns a slot. False when a newer load won during the decodes.
+      return await applyProjectBundle(res, { persist: true });
     } catch (e) {
       await thrownAlert('Import failed', 'Song imported but failed to apply: ', e, name);
       return false;
@@ -261,8 +252,7 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
           return false;
         }
         try {
-          await applyProjectBundle({ file: res.file, clips: [] }, { persist: true });
-          return true;
+          return await applyProjectBundle({ file: res.file, clips: [] }, { persist: true });
         } catch (e) {
           await thrownAlert('Import failed', 'Song imported but failed to apply: ', e, file.name);
           return false;

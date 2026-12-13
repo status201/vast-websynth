@@ -3,7 +3,7 @@
 ```yaml
 id: sampler
 status: implemented
-version: 21
+version: 22
 owner: core
 related:
   - architecture
@@ -34,6 +34,8 @@ source:
   - src/ui/panels/step-panel-scaffold.ts   # the Clear ▾ row
   - src/audio/recorder/audio-buffer.ts     # reverseBuffer
   - src/audio/param-utils.ts               # the shared toneCutoff
+  - src/audio/clip-fades.ts                # fadeOutAt — the cut and the hand-over fade share it
+  - src/ui/panels/song-session.ts          # asks for the hand-over fade on every song change
 ```
 
 An 8-slot one-shot sampler: structurally a sibling of the
@@ -86,6 +88,28 @@ and a [project zip](project-export.md) carries them.
   deliberately **not** `canSeek()`'s pair, which tests `isExporting()`. Drums need
   nothing like it: every drum voice schedules a finite `src.stop()` via
   `chokeRoute(...).stopAt(natural)`.
+- **REQ-a-song-change-fades-outgoing-one-shots** (v22) — A song change hands over
+  without dragging the old song's audio along. A slot plays audio of any length,
+  and before this a long clip (Rickroll's run about 20 s) kept playing into the
+  next song until it ended. Every whole-song replace (`SongSession.apply` and
+  New — the same paths as [song-mode](song-mode.md) REQ-a-load-lands-on-bar-one)
+  first calls **`StudioApi.fadeOutOneShots()`**, and Engine fades every in-flight
+  hit to zero over **one bar at the outgoing song's tempo and meter**
+  (`sixteenthDuration() × barTicks`, read *before* the apply changes them), through
+  `SamplerMachine.fadeOutAll(seconds)`. Load-bearing details:
+    - The fade is on the per-hit gain, upstream of `samplerBus`, so reverb and delay
+      tails ring on into the new song, as with REQ-a-stop-cuts-in-flight-one-shots.
+    - It starts one render burst ahead (`liveStartTime`), or after the hit's own
+      attack for a hit the look-ahead has not started yet, and goes linearly from the
+      level the envelope has there (`gainAt`, ADR-027) to 0.
+    - A hit already ending by the fade's end is **left alone**: it ends within the bar
+      on its own, and the fade would cancel its own click-free end.
+    - The hit remembers the fade, and `gainAt` follows it, so a later cut of a
+      fading hit (the new song's mono or choke group, a Stop) starts from the
+      faded level instead of jumping back up.
+    - It is unconditional: stopped, nothing is in flight but an audition, which
+      may fade too. Drums and synth voices need nothing like it — theirs are
+      finite, and a seek releases held notes ([sequencer](sequencer.md)).
 - **REQ-clear-ejects-the-slot** — `Clear ▾ → Clear <name>` is labelled with the
   filename ([step-grid-editing](step-grid-editing.md) REQ-clear-menu-clears-in-bulk),
   so it removes the slot's steps in the edit bank, **and** `sampleNames[slot] →
@@ -223,6 +247,9 @@ SamplerMachine:  # src/audio/transport/sampler-machine.ts
   onStep(fn) -> unsubscribe
   onBufferChange(fn) -> unsubscribe   # slot's buffer replaced/cleared
   stopAll()                        # fade + stop every in-flight hit (through cutHit)
+  fadeOutAll(seconds)              # the song hand-over: every hit that would outlast it fades to 0 over `seconds`
+engine:
+  fadeOutOneShots()                # StudioApi; sampler.fadeOutAll(one bar at the current tempo + meter)
 engine (init):                     # the POLICY, so the capture exception fits
   clock.onStop(() => { if (recorder.isCapturing() || bankRender.isRendering()) return;
                        sampler.stopAll(); })
@@ -354,6 +381,25 @@ Scenario: A song export keeps its final one-shot (REQ-a-stop-cuts-in-flight-one-
   When the export's own clock.stop ends the rendered pass
   Then the one-shot is NOT cut, so the render tail captures it
 # pinned by: engine.ts clock.onStop guard (recorder.isCapturing / bankRender.isRendering)
+
+Scenario: A long clip fades over one bar when the song changes (REQ-a-song-change-fades-outgoing-one-shots, regression #213)
+  Given a playing song whose slot is sounding a 20 s clip
+  When another song is loaded
+  Then the clip's gain ramps from its level now to 0 over one bar at the outgoing tempo
+  And its source is stopped once the fade is done, while the FX tails ring on
+# pinned by: tests/audio/transport/sampler-machine.test.ts, tests/ui/song-session.test.ts
+
+Scenario: A hit that ends within the bar is not touched by the hand-over (REQ-a-song-change-fades-outgoing-one-shots, edge)
+  Given a short hit already scheduled to end before one bar has passed
+  When the song changes
+  Then its own envelope and stop are left as they were
+# pinned by: tests/audio/transport/sampler-machine.test.ts
+
+Scenario: A cut during the hand-over starts from the faded level (REQ-a-song-change-fades-outgoing-one-shots, edge)
+  Given a hit halfway through its hand-over fade
+  When the transport stops
+  Then the cut's ramp starts from the faded level, not the hit's velocity
+# pinned by: tests/audio/transport/sampler-machine.test.ts
 
 Scenario: Clearing a slot that holds only a name empties it (REQ-clear-ejects-the-slot, regression)
   Given slot 0 is named "kick.wav" with no steps anywhere in the edit bank
