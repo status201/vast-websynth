@@ -456,6 +456,8 @@ async function boot() {
     for (const load of [
       // The song validator, behind every song read (song-file.md REQ-the-validator-loads-on-first-read).
       () => loadSongValidator(),
+      // Song import/export and the project codec (project-export.md REQ-file-io-loads-on-first-use).
+      () => import('./ui/panels/song-io-impl'),
       () => import('./state/song-author'),
       () => import('./utils/zip'),
       () => import('./ui/components/paste-import'),

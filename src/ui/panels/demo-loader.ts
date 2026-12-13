@@ -14,7 +14,7 @@ import type { UiBridge } from '../ui-bridge';
 import { chooseDialog } from '../components/dialog';
 import { reportIfNewerVersion } from '../components/version-skew-toast';
 import { Song, DEMO_SONGS, JSON_DEMOS, ZIP_DEMOS, resolveDemoName, type SongFile } from '../../state/song';
-import { parseProjectZip } from '../../state/project';
+import type { ProjectParse } from '../../state/project';
 import { failureAlert, thrownAlert, type SongIo } from './song-io';
 import type { SlotPicker, SongSession } from './song-session';
 import type { SongClips } from './song-clips';
@@ -92,9 +92,11 @@ export function createDemoLoader(deps: DemoLoaderDeps): DemoLoader {
   };
 
   const loadZipDemo = async (name: string, url: string, req: DemoRequest): Promise<void> => {
-    let res: Awaited<ReturnType<typeof parseProjectZip>>;
+    let res: ProjectParse;
     try {
-      const resp = await fetch(url);
+      // The project codec is a lazy chunk (project-export.md REQ-file-io-loads-on-first-use):
+      // a failed load is a failed demo, reported below like a failed fetch.
+      const [resp, { parseProjectZip }] = await Promise.all([fetch(url), import('../../state/project')]);
       if (!resp.ok) throw new Error(`fetch failed (${resp.status})`);
       res = await parseProjectZip(new Uint8Array(await resp.arrayBuffer()));
     } catch (e) {

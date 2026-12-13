@@ -280,6 +280,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
     ['src/state/preset.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the factory bank; the header\'s preset pick and the preset manager report through loadSurface, and the boot seed retries next boot (presets.md REQ-the-factory-bank-loads-after-boot)'],
     ['src/audio/transport/sync/sync-controller.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the sync roles when a mode is selected; a failure is logged, the selection stays armed and the next mode or port change retries (midi-clock-sync.md)'],
     ['src/ui/components/knob-pager.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the page-turn slide of the FX pager; until it loads, or if it fails, a page turns at once and the next turn retries (knob-pager.md)'],
+    ['src/ui/panels/demo-loader.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the project codec mid-demo-load; a failure is a failed demo, reported by its dialog (project-export.md REQ-file-io-loads-on-first-use)'],
     ['src/ui/panels/song-clips.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the clip store mid-Save/Load; a Save reports it as a storage failure, a Load leaves the slots on their hints (sample-persistence.md REQ-a-song-clip-failure-says-so)'],
   ]);
 
@@ -310,7 +311,8 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/onboarding/index.ts',
       'src/ui/shell/header.ts',
       'src/ui/panels/song-panel.ts',
-      'src/ui/panels/song-io.ts',     // the MIDI import review (midi-import.md REQ-the-importer-loads-on-demand)
+      'src/ui/panels/song-io.ts',     // the file I/O body behind its facade (project-export.md REQ-file-io-loads-on-first-use)
+      'src/ui/panels/song-io-impl.ts', // the MIDI import review (midi-import.md REQ-the-importer-loads-on-demand)
       'src/ui/panels/sampler-panel.ts',
       'src/ui/components/sync-section.ts',
       'src/ui/components/ai-prompt.ts',

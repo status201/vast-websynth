@@ -3,7 +3,7 @@
 ```yaml
 id: project-export
 status: implemented
-version: 7
+version: 8
 owner: core
 related:
   - song-mode
@@ -21,7 +21,8 @@ source:
   - src/audio/recorder/audio-buffer.ts  # audioBufferView — the uncopied read the export encodes from
   - src/ui/components/export-song-modal.ts
   - src/ui/panels/song-panel.ts         # opens the export modal + the demo-zip buttons
-  - src/ui/panels/song-io.ts            # applyProjectBundle, the export and the zip import
+  - src/ui/panels/song-io.ts            # the facade the Song panel holds (REQ-file-io-loads-on-first-use)
+  - src/ui/panels/song-io-impl.ts       # applyProjectBundle, the export and the zip import
   - src/state/song.ts                   # ZIP_DEMOS (?url glob)
 ```
 
@@ -61,8 +62,8 @@ so future demos can ship as zips with audio. The `.json` song format is untouche
   noticed.
 - **REQ-the-zip-codec-loads-with-the-first-zip** — **The zip codec loads with the
   first zip** ([runtime-performance](runtime-performance.md)
-  REQ-boot-cost-matches-the-request). `project.ts` stays on the boot path — it is
-  the import router — but `import()`s `utils/zip.ts` inside `parseProjectZip` and
+  REQ-boot-cost-matches-the-request). `project.ts` (the import router) is itself
+  off the boot path (REQ-file-io-loads-on-first-use), and `import()`s `utils/zip.ts` inside `parseProjectZip` and
   `buildProjectZip`, so a JSON import never fetches it. A codec that cannot load
   is an *operation's* failure, owned by the flow that asked
   ([lazy-load-failure](lazy-load-failure.md) REQ-lazy-scope-is-surfaces-not-operations):
@@ -71,6 +72,20 @@ so future demos can ship as zips with audio. The `.json` song format is untouche
   does nothing. The **Export** dialog itself is a surface and loads on its click
   through `loadSurface`. Both chunks are warmed on idle
   ([pwa-install](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
+- **REQ-file-io-loads-on-first-use** (v8) — **Song file I/O loads with the first
+  operation** ([runtime-performance](runtime-performance.md)
+  REQ-a-deferred-surface-keeps-its-edges). The Song panel holds `createSongIo`, a
+  synchronous facade (`song-io.ts`); its body (`song-io-impl.ts`), with
+  `project.ts` and the share-link encoder, is a lazy chunk the first Import,
+  Export, Copy Link, drop, launch, link or zip demo fetches. The import promise is
+  memoized and a failure forgotten, so the next operation retries. A failed load
+  on an import or an export is reported through `loadSurface`, whose Retry re-runs
+  that operation; `applyProjectBundle` and `makeShareUrl` throw instead, and their
+  callers already report a throw (the zip demo's *Demo failed to load*, Copy
+  Link's failure flash). The zip demo imports `project.ts` itself, as part of the
+  demo's load. The failure dialogs the demo loader shares live apart
+  (`song-io-alerts.ts`). Warmed on idle ([pwa-install](pwa-install.md)
+  REQ-deferred-chunks-are-warmed-on-idle).
 - **REQ-deflate-helpers-are-shared** — The shared deflate helpers live in
   `src/utils/compression.ts` (extracted from `webrtc-signaling.ts`, behaviour
   identical) so the zip module does not depend on an audio/signaling module.
