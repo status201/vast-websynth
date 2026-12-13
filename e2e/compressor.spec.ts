@@ -112,6 +112,8 @@ test.describe('master limiter (master-limiter.md)', () => {
   test('the LIMIT group is engaged by default, with its knobs and GR meter', async ({ page }) => {
     // On by default (ADR-029), so the group is not collapsed.
     expect(await busGet(page, 'fx.master.limit.on')).toBe(1);
+    // A true-peak ceiling at the streaming headroom (ADR-036).
+    expect(await busGet(page, 'fx.master.limit.ceiling')).toBe(-1);
     await expect(page.getByTestId('knob-fx.master.limit.drive')).toBeVisible();
     await expect(page.getByTestId('knob-fx.master.limit.ceiling')).toBeVisible();
     await expect(page.getByTestId('grmeter-fx.master.limit')).toBeVisible();

@@ -11,7 +11,7 @@ const engine = readFileSync(fileURLToPath(new URL('../../src/audio/engine.ts', i
  * No unit test builds a whole `Engine` (the mock context has no analysers), so
  * the wiring is pinned as a source rule, the way `engine-stereo.test.ts` pins
  * `forceStereo(this.synthPan)`. What is at stake is the default's meaning: a
- * 0 dBFS ceiling is only a no-op for in-range audio if it sits after the
+ * ceiling is only a no-op for in-range audio if it sits after the
  * master volume and before everything that hears the output. The real graph is
  * checked by rendering through it (`npm run bench:audio`).
  */

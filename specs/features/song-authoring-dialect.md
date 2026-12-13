@@ -3,7 +3,7 @@
 ```yaml
 id: song-authoring-dialect
 status: implemented
-version: 10
+version: 11
 owner: state
 related:
   - song-mode
@@ -129,12 +129,16 @@ exported — see ADR-013.
 
 - **REQ-the-emitted-version-is-the-lowest-that-fits** — **The emitted canonical
   version is the LOWEST that can hold what was authored**, never a bare
-  `SONG_VERSION`. The ladder, top rung first: **12** when `transport.swing` is
+  `SONG_VERSION`. The ladder, top rung first: **13** when `params` names
+  `fx.master.limit.ceiling`, so the value is read in dBTP and an authored 0 is not
+  moved to −1 on load (song-file.md REQ-song-file-v13-lowers-the-limiter-ceiling).
+  Else **12** when `transport.swing` is
   negative or any motion (a track's `param`, an XY axis) drives it, so the value
   is read on the bipolar range and is not rescaled on load (song-file.md
-  REQ-song-file-v12-makes-swing-bipolar). A file that would sit below 11 is moved
+  REQ-song-file-v12-makes-swing-bipolar). Under either stamp the dialect speaks the
+  current meaning of both, so a 13 is not rescaled either. A file that would sit below 11 is moved
   onto the channel strip first (`upgradeChannelStrips`), as its load would have
-  done, so the v12 stamp never changes what a `<lane>.master` means. Else **11** when `params` names a LEVEL
+  done, so neither stamp changes what a `<lane>.master` means. Else **11** when `params` names a LEVEL
   key (`mixer.level`, `drum.level`, `sampler.level`); a file that names only a
   `<lane>.master` stays below and is upgraded on load, so one authored before the
   split keeps its meaning ([channel-strip](channel-strip.md)
@@ -482,6 +486,15 @@ Scenario: Bipolar swing stamps v12 (REQ-the-emitted-version-is-the-lowest-that-f
   But one with transport.swing 0.3 alone stays at v3
   And a file naming only drum.master gets the same LEVEL and MASTER at -0.3 as at 0.3 (regression)
 # pinned by: tests/state/swing-motion.test.ts
+
+Scenario: A limiter ceiling stamps v13 (REQ-the-emitted-version-is-the-lowest-that-fits)
+  Given an author file whose params name fx.master.limit.ceiling 0
+  When it is expanded and loaded
+  Then the file is v13 and its ceiling stays 0
+  And with a motion track on transport.swing as well, its motion values are not rescaled
+  And a file naming only drum.master is still moved onto the channel strip
+  But an author file without the key stays at its lower version, and loads at the -1 default
+# pinned by: tests/state/limiter-ceiling.test.ts
 ```
 
 ## Tests & verification

@@ -258,7 +258,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.master.comp.makeup": number  // range 0..12, default 0
 - "fx.master.limit.on": number  // range 0..1, default 1, step 1, values 0=off 1=on
 - "fx.master.limit.drive": number  // range 0..12, default 0
-- "fx.master.limit.ceiling": number  // range -6..0, default 0
+- "fx.master.limit.ceiling": number  // range -6..0, default -1
 - "master.volume": number  // range 0..1, default 0.8
 - "master.pitchBend": number  // range -1..1, default 0
 - "master.modWheel": number  // range 0..1, default 0

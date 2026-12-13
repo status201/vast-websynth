@@ -17,6 +17,7 @@ import { SlotStore } from './slot-store';
 import { SONG_VERSION } from './song-version';
 import { upgradeChannelStrips } from './channel-strip';
 import { upgradeSwingMotion } from './swing-motion';
+import { upgradeLimiterCeiling } from './limiter-ceiling';
 import { cleanName } from './names';
 import { demoMetaOf, type DemoMeta } from './demo-meta';
 import { triggerDownload, safeFilename } from '../utils/download';
@@ -71,7 +72,7 @@ export interface SongFile {
   format: 'websynth-song';
   /** Hand-maintained alongside `SONG_VERSION` — TS cannot derive `1|…|N` from a
    *  number without recursive-type machinery this codebase doesn't use. */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
   name: string;
   params: Record<string, number>;
   /** v1-v5: one track per bank. Since v6 this is still **track 1** only —
@@ -189,12 +190,15 @@ function parseJsonText(text: string): { ok: true; value: unknown } | { ok: false
 
 /**
  * Every value-transforming rung, in version order: v11's channel strips
- * (channel-strip.md REQ-the-upgrade-runs-at-every-door), then v12's swing motion
- * (transport.md REQ-older-swing-motion-keeps-its-swing). Each returns a file it
- * has nothing to move as it was, so a current file passes through untouched.
+ * (channel-strip.md REQ-the-upgrade-runs-at-every-door), v12's swing motion
+ * (transport.md REQ-older-swing-motion-keeps-its-swing), then v13's limiter
+ * ceiling (master-limiter.md REQ-an-older-song-moves-to-minus-one-dbtp). Each
+ * returns a file it has nothing to move as it was, so a current file passes
+ * through untouched. Order matters: each rung checks the version the one before
+ * it left.
  */
 function upgradeSong(file: SongFile): SongFile {
-  return upgradeSwingMotion(upgradeChannelStrips(file));
+  return upgradeLimiterCeiling(upgradeSwingMotion(upgradeChannelStrips(file)));
 }
 
 /**
@@ -221,8 +225,9 @@ async function validateUntrusted(value: unknown, validate?: (v: unknown) => Song
     const res = validate(value);
     if (!res.ok) return res;
     res.file.name = cleanName(res.file.name);
-    // An older song's lane volumes mean "before the effects", and its swing motion
-    // was stored on the unipolar range; rewrite both (upgradeSong).
+    // An older song's lane volumes mean "before the effects", its swing motion
+    // was stored on the unipolar range, and its 0 dB limiter ceiling predates
+    // true peak; rewrite all three (upgradeSong).
     return { ...res, file: upgradeSong(res.file) };
   } catch (e) {
     return { ok: false, errors: ['This file could not be read: ' + (e as Error).message] };

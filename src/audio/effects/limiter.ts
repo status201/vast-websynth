@@ -18,7 +18,8 @@ export class Limiter extends WrappedEffect {
   private node: LimiterNode | null = null;
   private grCb: ((db: number) => void) | null = null;
   private drive = 0;
-  private ceiling = 0;
+  /** dBTP; the registry's default until `bind` replays the bus (master-limiter.md REQ-the-default-ceiling-is-minus-one-dbtp). */
+  private ceiling = -1;
   /** Mirrors the wrapper's state: posts from a draining worklet are dropped while true. */
   private bypassed = true;
 

@@ -44,6 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The master limiter now catches the peaks between samples, and leaves
+  1 dB of headroom.** It was a sample-peak limiter, so a loud mix could still
+  overshoot 0 dB where a speaker or an MP3 decoder rebuilds the waveform
+  between the samples. It now detects those **true peaks** too, and its
+  ceiling (CEIL) is measured in dBTP. The ceiling now starts at **−1 dB**, the
+  headroom streaming services ask for, so an MP3 export no longer clips when
+  it is decoded. A song saved with the old 0 dB ceiling moves to −1 dB when it
+  loads, so a song that hits the limiter is held about 1 dB lower. Turn CEIL
+  back to 0 if you want the old level. Songs now save as format v13. (#205)
 - **Play a demo picks a showcase.** The demo the empty-Play hint starts at
   random is never one of the Illusion experiments any more. They are still in
   the Song panel's demo shelf.

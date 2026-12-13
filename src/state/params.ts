@@ -558,12 +558,13 @@ export function registerDefaults(bus: ParamBus): void {
     { id: 'fx.master.comp.makeup', min: 0, max: 12, default: 0, format: fmtDbRaw },
 
     // ----- Master FX: Limiter (master-limiter.md) -----
-    // ON by default — the one `.on` that is. At a 0 dBFS ceiling after the volume
-    // it is an identity for every in-range sample, so a song that lacks the key
-    // still sounds as stored wherever it did not clip (ADR-029, consistent with ADR-006).
+    // ON by default — the one `.on` that is. After the volume it is an identity for
+    // audio whose true peak stays under its ceiling (ADR-029). The ceiling is in
+    // dBTP and defaults to −1, the streaming headroom (ADR-036); a pre-v13 song's
+    // stored 0 is moved to −1 on load (upgradeLimiterCeiling).
     { id: 'fx.master.limit.on', min: 0, max: 1, default: 1, step: 1, taper: 'discrete', labels: ['off', 'on'] },
     { id: 'fx.master.limit.drive', min: 0, max: 12, default: 0, format: fmtDbRaw },
-    { id: 'fx.master.limit.ceiling', min: -6, max: 0, default: 0, format: fmtDbRaw },
+    { id: 'fx.master.limit.ceiling', min: -6, max: 0, default: -1, format: fmtDbRaw },
 
     // ----- Master -----
     { id: 'master.volume', min: 0, max: 1, default: 0.8, format: fmtVolumeDb },

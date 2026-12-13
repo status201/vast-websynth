@@ -813,8 +813,8 @@ describe('SongFile v8/v9 — MIN..MAX_BANK_COUNT banks per machine (song-file.md
     registerDefaults(bus);
     const file = Song.capture(bus, new PatternStore(), fakeArr(), 'x', new XyPadStore());
     expect(file.version).toBe(SONG_VERSION);
-    // v12 made swing bipolar (song-file.md REQ-song-file-v12-makes-swing-bipolar).
-    expect(SONG_VERSION).toBe(12);
+    // v13 made the limiter true-peak (song-file.md REQ-song-file-v13-lowers-the-limiter-ceiling).
+    expect(SONG_VERSION).toBe(13);
     // v9's ceiling: sixteen banks, A..P (banks.md REQ-a-machine-owns-its-bank-count).
     expect(MAX_BANK_COUNT).toBe(16);
   });

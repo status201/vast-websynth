@@ -343,9 +343,9 @@ ${CUSTOM_WAVE_NOTE}
 - Two bus compressors are available: "fx.drum.comp.*" (1176 FET style — punchy drums; ratio index 4 = ALL,
   the crushed all-buttons-in sound) and "fx.master.comp.*" (SSL G bus style — mix glue; release index 4 = auto).
   Their "ratio"/"release" params are discrete INDICES — see the value maps in PARAMS.
-- "fx.master.limit.*" is the last stage, after master.volume: a brickwall limiter, ON by default at a 0 dB
-  ceiling, so it only touches what would clip. Leave it alone unless you want loudness: "drive" (0..12 dB)
-  pushes the mix into it. Don't use fx.master.comp.makeup as a volume boost; that is what drive is for.
+- "fx.master.limit.*" is the last stage, after master.volume: a true-peak brickwall limiter, ON by default
+  with "ceiling" at -1 (dBTP, the streaming headroom), so it only touches peaks above that. Leave it alone
+  unless you want loudness: "drive" (0..12 dB) pushes the mix into it. Don't use fx.master.comp.makeup as a volume boost; that is what drive is for.
 ${DUCK_NOTE} "fx.sampler.duck.*" is the same on the sampler channel.
 - Each drum track's VOICE is swappable via "drum.t{i}.model" (see its value map in PARAMS): models 8-12
   (Conga/Bongo/Cowbell/Clave/Shaker) turn tracks into a percussion section — great for latin/afro grooves.
@@ -390,7 +390,7 @@ or when editing a file the synth exported. Every grid must be written out to ful
 TOP-LEVEL SHAPE
 {
   "format": "websynth-song",          // literal, required
-  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (11 has its transport.swing motion rescaled on load; 10 also has its lane volumes moved on load; 9 also lacks the sampler step locks; 8 also caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
+  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (12 has a 0 limiter ceiling moved to -1 dBTP on load; 11 also has its transport.swing motion rescaled on load; 10 also has its lane volumes moved on load; 9 also lacks the sampler step locks; 8 also caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
   "name": "string",                   // up to ${MAX_NAME_CHARS} characters; a longer one is shortened on load
   "params": { "<id>": number, ... },
   "seqBanks":  SeqStep[${MIN_BANK_COUNT}..${MAX_BANK_COUNT}][${SEQ_LENGTH}],       // ${MIN_BANK_COUNT}-${MAX_BANK_COUNT} banks, ${SEQ_LENGTH} steps each

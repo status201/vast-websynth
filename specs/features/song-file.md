@@ -3,7 +3,7 @@
 ```yaml
 id: song-file
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - song-mode              # captures and applies it
@@ -38,7 +38,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
 ## Requirements
 
 - **REQ-song-file-is-a-versioned-union** — `SongFile` is a **versioned union**
-  (`version: 1 | … | 12`), and this spec owns the ladder:
+  (`version: 1 | … | 13`), and this spec owns the ladder:
 
   | v | adds (all optional, so every older file still loads) |
   | --- | --- |
@@ -53,6 +53,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   | 10 | sampler step `pitch` / `slice` locks (REQ-song-file-v10-adds-sampler-step-locks) |
 | 11 | no field: each lane's volume moves after its effects, and an older file is upgraded on load (REQ-song-file-v11-moves-the-lane-faders) |
 | 12 | no field: `transport.swing` widens to `-1..1`, and older swing motion is rescaled on load (REQ-song-file-v12-makes-swing-bipolar) |
+| 13 | no field: the master limiter holds true peak, and an older file's 0 dB ceiling moves to −1 dBTP on load (REQ-song-file-v13-lowers-the-limiter-ceiling) |
 
   `capture()` writes the exported **`SONG_VERSION`**, not a literal; the published
   schema and `llms.txt` are pinned to it by `tests/state/authoring-docs.test.ts`.
@@ -178,6 +179,15 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   `upgradeSwingMotion` ([transport](transport.md)
   REQ-older-swing-motion-keeps-its-swing, [ADR-035](../decisions/adr-035-swing-is-bipolar.md)).
   An older build refuses a v12 file as newer instead of playing early swing as straight.
+- **REQ-song-file-v13-lowers-the-limiter-ceiling** — v13 makes the master limiter's
+  CEILING a true-peak ceiling with a −1 dBTP default. A v12 or older file that stores
+  `fx.master.limit.ceiling` at 0, the old default, is rewritten on load by
+  `upgradeLimiterCeiling` to −1 ([master-limiter](master-limiter.md)
+  REQ-an-older-song-moves-to-minus-one-dbtp). It is the one value-transforming rung that is not exact:
+  a song that reaches its ceiling is limited about 1 dB harder, by the owner's
+  choice ([ADR-036](../decisions/adr-036-the-master-limiter-holds-true-peak.md)).
+  An older build refuses a v13 file as newer instead of reading its ceiling as a
+  sample peak.
 
 ## Technical design
 

@@ -204,7 +204,7 @@
     "fx.master.comp.makeup": 0,
     "fx.master.limit.on": 1,
     "fx.master.limit.drive": 0,
-    "fx.master.limit.ceiling": 0,
+    "fx.master.limit.ceiling": -1,
     "master.volume": 0.916,
     "master.modWheel": 0,
     "keyboard.transpose": 0,

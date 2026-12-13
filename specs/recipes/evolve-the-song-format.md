@@ -57,7 +57,11 @@ The contract: **additive, optional, defaulted** — never required, never repurp
 > validator *and* `Song.apply`, since built-in demos never pass the validator — and
 > it returns a file it has nothing to move as it was, so the authoring dialect's
 > lowest-version rule still holds. A change that no rewrite can make exact is not a
-> format bump; it is a new param.
+> format bump; it is a new param. The one exception is v13: it moves a stored
+> limiter ceiling of 0 to −1 dBTP (`upgradeLimiterCeiling`), which changes how a hot
+> song sounds. The owner chose it deliberately, and
+> [ADR-036](../decisions/adr-036-the-master-limiter-holds-true-peak.md) records why.
+> Any further inexact rung needs an ADR of its own.
 >
 > v9 proved it: raising the ceiling from 8 to 16 banks was `MAX_BANK_COUNT`, the
 > `SONG_VERSION` bump, the literals in both schemas and `llms.txt` that the
