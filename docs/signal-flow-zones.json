@@ -252,7 +252,7 @@
       "id": "master-chain",
       "parent": "master",
       "title": "Master chain",
-      "blurb": "PRE-MASTER sum → DJ FILTER → MASTER COMP → MASTER VOL → LIMITER → OUTPUT → L / R. The SCOPE taps before the volume and RECORD / EXPORT after the limiter; the metronome and clip preview go straight out.",
+      "blurb": "PRE-MASTER sum → DJ FILTER → MASTER COMP → MASTER VOL → LIMITER → OUTPUT → L / R. The SCOPE taps before the volume (its dB and the VU meter add it back) and RECORD / EXPORT after the limiter; the metronome and clip preview go straight out.",
       "x": 5740,
       "y": 1188,
       "w": 1512,

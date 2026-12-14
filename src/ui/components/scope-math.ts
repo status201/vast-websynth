@@ -55,12 +55,20 @@ export const SPECTRUM_DB_RANGE = 70;
 /**
  * The FFT bin a full-scale sine produces in the analyser's own dB: half its
  * amplitude, times the Blackman window's coherent gain (0.42) — about −13.56 dB.
- * The Scope tops its analysers' byte range here, so 0 dB on the graph is 0 dBFS
- * for a sine and the Spectrum agrees with the VU meter (REQ-zero-db-is-the-top-of-the-graph).
+ * The Scope tops its analysers' byte range here, less the output offset, so 0 dB
+ * on the graph is 0 dBFS at the output for a sine and the Spectrum agrees with
+ * the VU meter (REQ-zero-db-is-the-top-of-the-graph).
  */
 export const SINE_BIN_DB = 20 * Math.log10(0.5 * 0.42);
 export const SPECTRUM_MAX_DECIBELS = SINE_BIN_DB;
 export const SPECTRUM_MIN_DECIBELS = SINE_BIN_DB - SPECTRUM_DB_RANGE;
+
+/**
+ * Where the bars and the peak line turn hot (REQ-the-spectrum-warns-early). Well
+ * under 0: a mix's tallest bin reads several dB under its sample peak, so this is
+ * a "getting loud" hint, and the VU meter is the clip meter.
+ */
+export const SPECTRUM_HOT_DB = -12;
 
 /** Peak-hold fall rate. Deliberately very slow ("real slow"); single tunable knob. */
 export const PEAK_DECAY_DB_PER_SEC = 3;

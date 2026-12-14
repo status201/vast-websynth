@@ -32,7 +32,9 @@ source:
 ## Background / Why
 
 The bottom panel hosts a live oscilloscope / analyser (`Scope`), tapped
-**pre-master** so the display does not follow the master-volume knob. Two
+**pre-master** so the Wave view does not follow the master-volume knob; the
+Spectrum's dB add the master gain back and read the output
+([scope-spectrum](scope-spectrum.md) REQ-zero-db-is-the-top-of-the-graph). Two
 independent toggles pick what it shows: **Wave / Spectrum** (what is drawn) and
 **Mono / Stereo** (how many channels — Stereo splits the panel into LEFT and
 RIGHT, side by side or stacked, REQ-the-split-layout-is-pure), because a mono
@@ -40,8 +42,9 @@ down-mix hides the bus's stereo image.
 
 The rest of the design follows from what each view is for:
 
-- **Spectrum** is the honest level and frequency readout: a log axis, a peak
-  hold, zones and a hover readout ([scope-spectrum](scope-spectrum.md)).
+- **Spectrum** is the honest frequency readout, in dB at the output: a log axis,
+  a peak hold, zones and a hover readout ([scope-spectrum](scope-spectrum.md)).
+  The clip meter is the [VU meter](vu-meter.md).
 - **Wave** is for watching. It **auto-ranges** with a fractional exponent, so a
   quiet song is legible and a loud one still reads louder; it is not a calibrated
   meter (REQ-the-wave-view-auto-gains).
@@ -56,7 +59,8 @@ The rest of the design follows from what each view is for:
 - **REQ-two-extra-per-channel-analysers** — The `Engine` exposes two extra
   per-channel analysers, `analyserL` (left) and `analyserR` (right), tapped at
   the **same point** as the existing mono `analyser` (post-`masterComp`,
-  pre-`master`), so all three stay independent of the volume knob. The audio
+  pre-`master`), so what they carry is independent of the volume knob (the
+  Spectrum's dB put it back, ADR-038). The audio
   path to `master`/destination is unchanged (lossless split→merge), so every
   analyser sits in the live render path and is pulled.
 - **REQ-all-analysers-share-fft-settings** — All three analysers use the

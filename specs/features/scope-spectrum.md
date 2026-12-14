@@ -3,10 +3,12 @@
 ```yaml
 id: scope-spectrum
 status: implemented
-version: 3
+version: 4
 owner: status201
 related:
   - scope                             # the component; channels, layout, Wave, resize
+  - vu-meter                          # the clip meter; the two agree for a sine
+  - ../decisions/adr-038-the-meters-read-the-output
   - performance-mode                  # the perf tier's fftSize and peak-hold rate
   - equalizer                         # the zones the EQ's graph shares
 source:
@@ -14,13 +16,15 @@ source:
   - src/ui/components/scope-math.ts   # log mapping, ticks, column binning, zones, peak hold
   - src/ui/components/scope-render.ts
   - src/ui/components/canvas-text.ts  # haloText
+  - src/ui/shell/scope-panel.ts       # feeds the output offset
 ```
 
 ## Background / Why
 
-The [scope](scope.md)'s **Spectrum** view is the honest level and frequency
-readout. A peak-hold line marks the loudest level reached, with the top of the graph
-reading 0 dB. The axis is **logarithmic** over 20 Hz – 20 kHz, as every audio
+The [scope](scope.md)'s **Spectrum** view is the honest frequency readout, its
+levels in dB at the output, the volume included. A peak-hold line marks the loudest
+level reached, with the top of the graph reading 0 dB. It is not the clip meter: a
+mix spreads over many bins, and the [VU meter](vu-meter.md) reads the peaks. The axis is **logarithmic** over 20 Hz – 20 kHz, as every audio
 analyser's is, so the bands a mix is judged by (mud 100–200 Hz, boxy 300–500, nasal
 800–1 k, harsh 4–6 k) are areas you can point at; a tick scale, an opt-in Zones
 overlay and a hover readout name them. A log axis magnifies the bass bins'
@@ -38,19 +42,31 @@ coarseness, so the renderer interpolates where columns outnumber bins.
 - **REQ-zero-db-is-the-top-of-the-graph** (v3) — The displayed dB scale is **0
   dB at the top of the graph** down to `-SPECTRUM_DB_RANGE` (−70 dB) at the
   bottom, computed by a pure `byteToDisplayDb(byte)`. **0 dB is full scale for a
-  sine**: the Scope sets its analysers' byte range to `SPECTRUM_MIN_DECIBELS` …
-  `SPECTRUM_MAX_DECIBELS`, whose top is `SINE_BIN_DB` — the FFT bin a full-scale
-  sine produces, half its amplitude times the Blackman window's coherent gain
-  (0.42), about −13.6 dB. So a sine's bar and peak read its level in dBFS, within
-  the window's scalloping (up to about 1.1 dB between bins), and agree with the
-  [VU meter](vu-meter.md)'s sample peak for that sine. A mix spreads its energy
-  over many bins, so its tallest bar reads below the meter's peak, never above it.
+  sine at the output**: the analysers tap before the volume and the output trim,
+  so the Scope sets their byte range to `SPECTRUM_MIN_DECIBELS − offset` …
+  `SPECTRUM_MAX_DECIBELS − offset`, where `offset` is `outputOffsetDb(volume,
+  expression)`, the master stage's gain in dB, applied by `setOutputOffsetDb`
+  ([ADR-038](../decisions/adr-038-the-meters-read-the-output.md)). The top of that
+  range is `SINE_BIN_DB` — the FFT bin a full-scale sine produces, half its
+  amplitude times the Blackman window's coherent gain (0.42), about −13.6 dB. So a
+  sine's bar and peak read its level in dBFS at the output, within the window's
+  scalloping (up to about 1.1 dB between bins), and agree with the
+  [VU meter](vu-meter.md)'s sample peak for that sine
+  (vu-meter.md REQ-the-meter-reads-the-output). A mix spreads its energy over many
+  bins, so its tallest bar reads below the meter's peak, never above it.
+  An AnalyserNode throws if its minimum reaches its maximum, so a move up sets
+  the maximum first and a move down the minimum first.
   `dbToFrac(db)` is the inverse, clamped to `[0,1]`, used to place the line on the
   same vertical scale as the bars (so it rides on top of the tallest visible bar).
   Nothing else reads the analysers' frequency data, so the range is the Scope's
-  to set. The dB text turns the red accent as the peak approaches 0 dB
-  (full scale: the graph taps before the volume, so past it, at full volume, the
-  [master limiter](master-limiter.md) is what catches the peaks).
+  to set. The Wave view reads time-domain data, which the range does not touch.
+
+- **REQ-the-spectrum-warns-early** — Because a mix's tallest bar sits several dB
+  under its sample peak, by an amount that depends on the music, the Spectrum is
+  not the clip meter; the VU meter's peak marker is. It does turn hot early, as a
+  hint: the bars' gradient reaches the screen's `hot` at `SPECTRUM_HOT_DB`
+  (−12 dB), blending from `ink` at 60 % of the height (−28 dB), and the peak-hold
+  line and its dB text turn the red accent at or over `SPECTRUM_HOT_DB`.
 
 - **REQ-a-taller-bar-pins-the-peak** — A taller bar pushes the held value up
   instantly and **pins** it for `PEAK_HOLD_SEC` (a hold plateau, so the max is
@@ -220,8 +236,10 @@ function columnBinEdges(cols: number, fftSize: number, sampleRate: number): Floa
 const SPECTRUM_DB_TOP = 0;       // dB shown at the top of the graph (full scale for a sine)
 const SPECTRUM_DB_RANGE = 70;    // dB span to the bottom
 const SINE_BIN_DB = 20 * log10(0.5 * 0.42);           // a full-scale sine's bin, ~ -13.56 dB
-const SPECTRUM_MAX_DECIBELS = SINE_BIN_DB;            // the analysers' byte range, set by Scope
+const SPECTRUM_MAX_DECIBELS = SINE_BIN_DB;            // the analysers' byte range at offset 0
 const SPECTRUM_MIN_DECIBELS = SINE_BIN_DB - SPECTRUM_DB_RANGE;
+const SPECTRUM_HOT_DB = -12;     // where the bars and the peak line turn hot (REQ-the-spectrum-warns-early)
+// Scope.setOutputOffsetDb(db): the range becomes SPECTRUM_*_DECIBELS - db
 const PEAK_DECAY_DB_PER_SEC = …; // very slow fall rate (tuned by ear)
 const PEAK_HOLD_SEC = …;         // plateau the peak is pinned at a new max before it falls
 interface PeakState { db: number; holdS: number; }              // per-channel held peak
@@ -311,13 +329,27 @@ Scenario: The dB scale puts 0 dB at the top of the graph
 Scenario: The Scope calibrates its analysers so 0 dB is a full-scale sine (REQ-zero-db-is-the-top-of-the-graph)
   Given a Scope over three analysers
   Then each has maxDecibels SINE_BIN_DB and minDecibels SINE_BIN_DB - 70
+  When the output offset is set to +5 dB
+  Then each has maxDecibels SINE_BIN_DB - 5 and minDecibels SINE_BIN_DB - 75
 # pinned by: tests/ui/scope-regions.test.ts
 
-Scenario: A sine's peak reads its level in dBFS, as the meter does (REQ-zero-db-is-the-top-of-the-graph, regression)
-  Given a 1 kHz sine at -20 dBFS in the mix, in a real browser
+Scenario: An offset move never inverts the analysers' range (REQ-zero-db-is-the-top-of-the-graph, edge)
+  Given analysers that throw when minDecibels reaches maxDecibels
+  When the output offset moves by +100 dB and then by -100 dB
+  Then nothing throws, and the range is the offset one each time
+# pinned by: tests/ui/scope-regions.test.ts
+
+Scenario: A sine's peak reads its level in dBFS at the output, as the meter does (REQ-zero-db-is-the-top-of-the-graph, regression)
+  Given a 1 kHz sine at -20 dBFS in the mix, in a real browser, and an output offset of 0
   Then the Spectrum's held peak reads -20 dB within 1.5 dB
   And the analyser's sample peak, which the VU meter reads, is -20 dB
 # pinned by: e2e/scope.spec.ts
+
+Scenario: The Spectrum turns hot at -12 dB (REQ-the-spectrum-warns-early)
+  Given a held peak at -11 dB
+  Then its line and label draw in the hot colour, and at -13 dB they do not
+  And the bars' gradient reaches hot at dbToFrac(SPECTRUM_HOT_DB)
+# pinned by: tests/ui/scope-regions.test.ts
 
 Scenario: A taller bar pushes the held peak up, pins it, then it falls slowly
   Given a held peak and a current spectrum maximum

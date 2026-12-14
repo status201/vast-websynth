@@ -518,6 +518,7 @@ specs/
     adr-035-swing-is-bipolar.md  ·  swing runs -1..1 and reads signed; v12 rescales older swing motion, exactly
     adr-036-the-master-limiter-holds-true-peak.md  ·  4x true-peak detection, -1 dBTP default; v13 moves a stored 0 to -1 (not exact)
     adr-037-a-playlist-lands-its-next-song-inside-the-step-router.md  ·  the next song applies synchronously in the clock's router, on the bar line, not from a timer
+    adr-038-the-meters-read-the-output.md  ·  VU and Spectrum add the master gain in dB to what they tap, so 0 dB is the output's clip point
 ```
 
 > Coverage note: the feature set above documents the current system. New features

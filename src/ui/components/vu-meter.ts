@@ -62,6 +62,23 @@ export function peakNow(p: PeakState, now: number): number {
   return Math.max(VU_FLOOR_DB, p.db - falling * VU_PEAK_FALL_DB_S);
 }
 
+/**
+ * Where the limiter starts to act, in the meter's output dB, or null while it is
+ * off: DRIVE pushes the mix into it, so that is DRIVE under the ceiling
+ * (REQ-the-meter-reads-the-output).
+ */
+export function limitingStartsDb(on: boolean, ceilingDb: number, driveDb: number): number | null {
+  return on ? ceilingDb - driveDb : null;
+}
+
+/**
+ * Where the meter turns hot: the limiter's ceiling while it is on, where limiting
+ * starts; 0 dBFS with it off, where the output clips (REQ-the-meter-reads-the-output).
+ */
+export function hotDb(ceiling: number | null): number {
+  return ceiling ?? 0;
+}
+
 /** A new window's peak: it takes the marker if it reaches where the marker is now. */
 export function peakStep(p: PeakState, peakDb: number, now: number): PeakState {
   return peakDb >= peakNow(p, now) ? { db: peakDb, at: now } : p;
@@ -94,6 +111,10 @@ export class VuMeter {
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly chans: Channel[];
   private visible = false;
+  /** The master stage's gain, linear: readings are scaled by it (REQ-the-meter-reads-the-output). */
+  private gain = 1;
+  /** The limiter's ceiling in dB, or null while it is off. */
+  private ceiling: number | null = null;
   /** Has a box to draw in. Without a ResizeObserver (jsdom) there is no way to know, so assume one. */
   private sized = typeof ResizeObserver === 'undefined';
   /** In view. Without an IntersectionObserver (jsdom), assume so. */
@@ -151,6 +172,23 @@ export class VuMeter {
     this.sync();
   }
 
+  /** The master stage's gain in dB: the meter reads the output, not the mix it taps. */
+  setOffsetDb(db: number): void {
+    this.gain = 10 ** (db / 20);
+  }
+
+  /** The limiter's ceiling while it is on, null while it is off: the line and the hot threshold. */
+  setCeiling(db: number | null): void {
+    if (db === this.ceiling) return;
+    this.ceiling = db;
+    this.paint();
+  }
+
+  /** Each bar's smoothed level (linear) and its marker, L then R. For tests. */
+  get readings(): ReadonlyArray<{ readonly level: number; readonly peak: PeakState }> {
+    return this.chans.map((c) => ({ level: c.level, peak: c.peak }));
+  }
+
   /** Is a loop or a poll running? For tests and the debug readout. */
   get state(): 'off' | 'running' | 'asleep' {
     return this.rafId ? 'running' : this.poll ? 'asleep' : 'off';
@@ -203,8 +241,8 @@ export class VuMeter {
     let quiet = true;
     for (const c of this.chans) {
       const { rms, peak } = measureWindow(this.read(c));
-      c.level = vuSmooth(c.level, rms, dt);
-      c.peak = peakStep(c.peak, dbOf(peak), now);
+      c.level = vuSmooth(c.level, rms * this.gain, dt);
+      c.peak = peakStep(c.peak, dbOf(peak * this.gain), now);
       if (c.level > FLOOR_LINEAR || peakNow(c.peak, now) > VU_FLOOR_DB) quiet = false;
     }
     this.paint(now);
@@ -220,7 +258,7 @@ export class VuMeter {
   private readonly onPoll = (): void => {
     if (!this.active()) { this.halt(); return; }
     for (const c of this.chans) {
-      if (measureWindow(this.read(c)).peak > FLOOR_LINEAR) { this.start(); return; }
+      if (measureWindow(this.read(c)).peak * this.gain > FLOOR_LINEAR) { this.start(); return; }
     }
   };
 
@@ -261,7 +299,8 @@ export class VuMeter {
     const bottom = Math.max(top + 1, h - BOTTOM_PAD);
     const y = (db: number): number =>
       top + ((VU_TOP_DB - db) / (VU_TOP_DB - VU_FLOOR_DB)) * (bottom - top);
-    const y0 = y(0);
+    const hot = hotDb(this.ceiling);
+    const y0 = y(hot);
 
     // The scale, between the bars.
     ctx.font = LABEL_FONT;
@@ -284,7 +323,7 @@ export class VuMeter {
       const x = xs[i]!;
       ctx.fillStyle = col.well;
       ctx.fillRect(x, top, barW, bottom - top);
-      // The bar: trace up to 0 dBFS, hot above it.
+      // The bar: trace up to the hot threshold, hot above it.
       const ly = Math.max(top, y(dbOf(c.level))); // a level over the scale's top fills it, no further
       if (ly < bottom) {
         ctx.fillStyle = col.bar;
@@ -294,10 +333,15 @@ export class VuMeter {
           ctx.fillRect(x, ly, barW, y0 - ly);
         }
       }
+      // The limiter's ceiling: where limiting starts.
+      if (this.ceiling !== null) {
+        ctx.fillStyle = col.hot;
+        ctx.fillRect(x, Math.round(y0), barW, 1);
+      }
       // The held peak.
       const pdb = peakNow(c.peak, now);
       if (pdb > VU_FLOOR_DB) {
-        ctx.fillStyle = pdb >= 0 ? col.hot : col.peak;
+        ctx.fillStyle = pdb >= hot ? col.hot : col.peak;
         ctx.fillRect(x, Math.max(top, Math.round(y(pdb)) - 1), barW, 2);
       }
       ctx.fillStyle = col.label;

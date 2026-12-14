@@ -360,6 +360,16 @@ export class Scope {
     this.mirrorZones();
   }
 
+  /**
+   * The master stage's gain in dB: the analysers tap before it, so their byte
+   * range moves down by it and 0 dB on the graph is full scale at the output
+   * (scope-spectrum.md REQ-zero-db-is-the-top-of-the-graph, ADR-038).
+   */
+  setOutputOffsetDb(db: number): void {
+    this.ensureLive();   // REQ-every-public-mutator-is-a-recovery-path
+    for (const c of [this.mono, this.left, this.right]) if (c) calibrate(c.analyser, db);
+  }
+
   /** Whether the problem-band overlay is on. */
   get zonesOn(): boolean { return this.zones; }
 
@@ -995,11 +1005,26 @@ function makeCanvas(): HTMLCanvasElement {
   return el;
 }
 
+/**
+ * 0 dB at the top of the Spectrum is a full-scale sine at the output
+ * (scope-spectrum.md REQ-zero-db-is-the-top-of-the-graph). An AnalyserNode throws
+ * the moment min reaches max, so a move up sets the top first and a move down
+ * the bottom first.
+ */
+function calibrate(analyser: AnalyserNode, offsetDb: number): void {
+  const max = SPECTRUM_MAX_DECIBELS - offsetDb;
+  const min = SPECTRUM_MIN_DECIBELS - offsetDb;
+  if (max > analyser.maxDecibels) {
+    analyser.maxDecibels = max;
+    analyser.minDecibels = min;
+  } else {
+    analyser.minDecibels = min;
+    analyser.maxDecibels = max;
+  }
+}
+
 function makeChannel(analyser: AnalyserNode): Channel {
-  // 0 dB at the top of the Spectrum is a full-scale sine (scope-spectrum.md
-  // REQ-zero-db-is-the-top-of-the-graph). The top first: the range must stay min < max.
-  analyser.maxDecibels = SPECTRUM_MAX_DECIBELS;
-  analyser.minDecibels = SPECTRUM_MIN_DECIBELS;
+  calibrate(analyser, 0);
   return {
     analyser,
     wave: new Float32Array(analyser.fftSize),

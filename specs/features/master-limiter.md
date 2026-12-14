@@ -66,7 +66,9 @@ research, the cost, and why the default is −1 dBTP rather than 0.
   would act on overs that `master.volume` (≤ 1, a song can set it as low as 0.5)
   was about to bring back into range.
   The scope keeps its pre-master tap ([architecture](../architecture.md) "Audio
-  graph"), so it shows the mix and not the limiting. The GR meter shows the limiting.
+  graph"), so it shows the mix and not the limiting; its dB read the level the
+  limiter receives (ADR-038), and the VU meter marks the ceiling. The GR meter
+  shows the limiting.
 - **REQ-the-output-never-exceeds-the-ceiling** — For any input, at any setting,
   the output's **true peak** stays at or under `ceiling`, the CEILING in force when
   each sample **entered** the limiter. True peak is the BS.1770 4× reading, the one

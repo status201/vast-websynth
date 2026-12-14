@@ -35,3 +35,16 @@ const OUTPUT_TRIM = 10 ** (OUTPUT_TRIM_DB / 20);
 export function masterGain(volume: number, expression: number): number {
   return masterLevel(volume, expression) * OUTPUT_TRIM;
 }
+
+/** Where {@link outputOffsetDb} bottoms out, so VOL 0 stays a finite number. */
+export const OUTPUT_OFFSET_FLOOR_DB = -100;
+
+/**
+ * The master stage's gain in dB: what the meters add to the mix they tap, so
+ * their dB read the output, where the speakers and the export clip
+ * (vu-meter.md REQ-the-meter-reads-the-output, ADR-038).
+ */
+export function outputOffsetDb(volume: number, expression: number): number {
+  const g = masterGain(volume, expression);
+  return g > 0 ? Math.max(OUTPUT_OFFSET_FLOOR_DB, 20 * Math.log10(g)) : OUTPUT_OFFSET_FLOOR_DB;
+}

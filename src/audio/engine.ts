@@ -314,8 +314,9 @@ export class Engine {
     }
 
     // Sum bus where synth FX chain and drum bus meet before master volume.
-    // Tapping the analyser here (pre-master) keeps the scope amplitude
-    // independent of the master-volume knob.
+    // Tapping the analyser here (pre-master) keeps the scope's Wave view
+    // independent of the master-volume knob; the dB displays add the master gain
+    // back, so they read the output (ADR-038).
     this.preMaster = this.ctx.createGain();
     this.preMaster.gain.value = 1;
 

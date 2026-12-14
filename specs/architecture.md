@@ -381,9 +381,11 @@ voices ─(spread)→ voiceBus ─→ eq → dirt → wah → phaser → flanger
   [`features/lfo.md`](features/lfo.md) REQ-pan-sweeps-a-stereo-panner). The bank
   render ([`features/render-to-sampler.md`](features/render-to-sampler.md)) taps
   `synthPan`, so a rendered bank captures the pan movement.
-- The **analyser taps pre-master**, so the scope ignores the master volume; a
-  lossless `splitter → analyserL/analyserR → merger → analyser` gives it L/R
-  ([scope](features/scope.md)). The recorder taps `masterLimit`
+- The **analyser taps pre-master**, so the scope's Wave view ignores the master
+  volume; a lossless `splitter → analyserL/analyserR → merger → analyser` gives it
+  L/R ([scope](features/scope.md)). The two dB displays, the Spectrum and the VU
+  meter, add the master gain back (`outputOffsetDb`), so they read the output
+  level ([ADR-038](decisions/adr-038-the-meters-read-the-output.md)). The recorder taps `masterLimit`
   ([master-limiter](features/master-limiter.md)).
 - `drumComp` is a **FET**-mode compressor; `masterComp` is a **VCA**-mode
   compressor (see [`features/compressor.md`](features/compressor.md)).
