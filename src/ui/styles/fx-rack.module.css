@@ -159,6 +159,14 @@
     .fxPanel { min-width: auto; }
     .fxKnobs { flex-wrap: nowrap; }
   }
+  /* Where knob rows wrap, each panel is a size container, so the knob pager can
+     tell two rows of three from one row of four by the panel's own width
+     (knob-pager.md REQ-a-wrapped-panel-shows-what-two-rows-hold). Not at 1320px
+     and up: inline-size containment would zero the panel's min-content and void
+     the floors above. */
+  @container viewport (width < 1320px) {
+    .fxPanel { container: fx-panel / inline-size; }
+  }
   @container viewport (min-width: 1320px) and (max-width: 1409px) {
     .fxRow { --knob-size: 38px; }
   }

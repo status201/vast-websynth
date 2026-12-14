@@ -46,4 +46,50 @@
     text-align: center;
     user-select: none;
   }
+
+  /* A knob off the current page (REQ-a-hidden-knob-stays-live). A class, not
+     [hidden], which base.css makes unbeatable, so the band below can undo it. */
+  .offPage { display: none; }
+
+  /* Two rows of three hold six knobs, so a panel of five or six that lays out
+     three a row shows them all and drops its pager
+     (knob-pager.md REQ-a-wrapped-panel-shows-what-two-rows-hold). `fx-panel` is
+     the FX panel, a size container only below 1320px (fx-rack.module.css), and
+     the browser re-runs this on every layout: no script measures anything.
+     The band is a three-knob run up to a four-knob run, n·(k + 8) + (n − 1)·4 at
+     knob size k. A query cannot read var(--knob-size), so it is written once per
+     knob band of layout.css; tests/ui/knob-pager-css.test.ts recomputes the
+     widths from there. revert-layer hands the knob back its own display. */
+  @container viewport (1280px < width < 1320px) {
+    @container fx-panel (164px <= width < 220px) {
+      .wrapShowsAll > .offPage { display: revert-layer; }
+      .root.wrapShowsAll { display: none; }
+    }
+  }
+  @container viewport (992px < width <= 1280px) {
+    @container fx-panel (152px <= width < 204px) {
+      .wrapShowsAll > .offPage { display: revert-layer; }
+      .root.wrapShowsAll { display: none; }
+    }
+  }
+  @container viewport (720px < width <= 992px) {
+    @container fx-panel (140px <= width < 188px) {
+      .wrapShowsAll > .offPage { display: revert-layer; }
+      .root.wrapShowsAll { display: none; }
+    }
+  }
+  @container viewport (width <= 720px) {
+    @container fx-panel (122px <= width < 164px) {
+      .wrapShowsAll > .offPage { display: revert-layer; }
+      .root.wrapShowsAll { display: none; }
+    }
+  }
+
+  /* From 1900px six equal rack columns hold a five-knob run, so a panel of five
+     shows them in one row and drops its pager
+     (knob-pager.md REQ-a-wide-rack-shows-five-in-a-row). */
+  @container viewport (width >= 1900px) {
+    .wideShowsAll > .offPage { display: revert-layer; }
+    .root.wideShowsAll { display: none; }
+  }
 }

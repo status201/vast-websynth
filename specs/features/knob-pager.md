@@ -3,7 +3,7 @@
 ```yaml
 id: knob-pager
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - responsive-synth-panels   # REQ-fx-panels-fit-their-knob-run — why a panel may not grow a fifth column
@@ -16,6 +16,7 @@ source:
   - src/ui/components/knob-pager.ts
   - src/ui/components/knob-slide.ts      # the page-turn slide, loaded on demand
   - src/ui/styles/knob-pager.module.css
+  - src/ui/styles/fx-rack.module.css      # the panel is a size container where rows wrap
   - src/ui/panels/fx-rack.ts
 ```
 
@@ -37,7 +38,35 @@ the player reaches from the panel's header.
   page always ends on the last knob and is always full: five knobs page as 1–4 and
   2–5, six as 1–4 and 3–6, nine as 1–4, 5–8 and 6–9. The panel's width is always
   four knobs', which keeps the rack tiers unchanged. A panel with four knobs or
-  fewer gets no pager and is built exactly as before.
+  fewer gets no pager and is built exactly as before. Where the panel's rows wrap,
+  REQ-a-wrapped-panel-shows-what-two-rows-hold decides whether the pages apply.
+- **REQ-a-wrapped-panel-shows-what-two-rows-hold** — A paged panel is never taller
+  than a four-knob panel of the same width, and shows every knob that height
+  holds. Below 1320px the rack's knob rows wrap
+  ([responsive-synth-panels](responsive-synth-panels.md)
+  REQ-fx-panels-fit-their-knob-run), and a panel that holds three knobs a row (it
+  fits a three-knob run but not a four-knob one) lays a four-knob panel out on two
+  rows, room for six. There a panel of five or six knobs shows them all and its
+  pager is gone; seven or more keep paging by four. A panel that holds four or
+  more a row, or two or fewer, pages by four as above: one row of four, or two
+  rows of two. The browser decides this, not script: the panel is a size
+  container below 1320px and a container query on its width shows the off-page
+  knobs and hides the pager, so nothing listens for a resize and nothing is
+  rebuilt; a window resize or a rotation re-lays the panel at once. Container
+  query lengths cannot read `--knob-size`, so the query is written once per knob
+  size band of `layout.css`, and a test recomputes its widths from those sizes.
+  The page is kept across the change, so a panel that goes back to one row shows
+  the page it was on. At 1320px and up the panel is not a container: its rows
+  never wrap there, and inline-size containment would void the rack's
+  `min-content` floors.
+- **REQ-a-wide-rack-shows-five-in-a-row** — From a 1900px viewport, a paged panel
+  of five knobs shows all five in one row and its pager is gone; six or more keep
+  paging by four. 1900px is where six equal rack columns first hold a five-knob
+  run with the headroom the rack's tiers keep
+  ([responsive-synth-panels](responsive-synth-panels.md)
+  REQ-fx-panels-fit-their-knob-run), so the rack stays one even row. It is a
+  viewport query on the same `offPage` mark, with no container and no script, and
+  the page is kept across it as above.
 - **REQ-the-pager-sits-in-the-header** — The pager is `‹ k/n ›` in the panel's
   header, between the title and the on switch: a previous chevron, the page
   readout and a next chevron. The chevrons are `UI_ICONS.chevronLeft` /
@@ -47,11 +76,15 @@ the player reaches from the panel's header.
 - **REQ-paging-wraps-around** — Next on the last page goes to page 1, and previous
   on page 1 goes to the last page. With two pages both arrows therefore toggle,
   and neither is ever disabled.
-- **REQ-a-hidden-knob-stays-live** — A knob off the current page is `hidden`, not
-  removed: it stays subscribed to its param, so automation, the motion sequencer,
-  the mod matrix and a preset load move it unseen, and it shows the current value
-  when its page comes up. A hidden knob is not a tab stop; the keyboard reaches
-  it through the pager's buttons, which are native buttons.
+- **REQ-a-hidden-knob-stays-live** — A knob off the current page is marked with
+  the pager's `offPage` class, which hides it (`display: none`), not removed: it
+  stays subscribed to its param, so automation, the motion sequencer, the mod
+  matrix and a preset load move it unseen, and it shows the current value when
+  its page comes up. A hidden knob is not a tab stop; the keyboard reaches it
+  through the pager's buttons, which are native buttons. Deliberate: not the
+  `hidden` attribute, which nothing can show again
+  ([css-cascade-layers](css-cascade-layers.md) REQ-hidden-means-hidden), so
+  REQ-a-wrapped-panel-shows-what-two-rows-hold could not.
 - **REQ-the-page-is-not-saved** — The page is in memory only, per panel: not in a
   song, a preset or `localStorage`. Every boot opens on page 1, so page 1 holds
   the knobs a panel is played with most.
@@ -86,14 +119,26 @@ knob-pager.ts:  # src/ui/components/knob-pager.ts
   KNOBS_PER_PAGE: 4
   pageCount(n, perPage = KNOBS_PER_PAGE): number            # ceil(n / perPage), at least 1
   pageStart(n, page, perPage = KNOBS_PER_PAGE): number       # min(perPage * page, n - perPage), 0-based page; 0 when n <= perPage
+  WRAPPED_SHOWS_ALL_UP_TO: 6                                 # two rows of three — REQ-a-wrapped-panel-shows-what-two-rows-hold
+  WIDE_SHOWS_ALL_UP_TO: 5                                    # one row of five from 1900px — REQ-a-wide-rack-shows-five-in-a-row
   createKnobPager(knobs: HTMLElement[], prefix: string, title: string): HTMLElement | null
     # null when knobs.length <= KNOBS_PER_PAGE (nothing to page);
-    # otherwise the header control, with page 1 applied to the knobs (no slide)
+    # otherwise the header control, with page 1 applied to the knobs (no slide).
+    # Off-page knobs carry styles.offPage; with n <= WRAPPED_SHOWS_ALL_UP_TO the pager
+    # root and the knob row carry styles.wrapShowsAll, which the container query keys on,
+    # and with n <= WIDE_SHOWS_ALL_UP_TO also styles.wideShowsAll, which the 1900px query keys on
   warmKnobSlide(): Promise<void>                              # fetch the slide chunk; idempotent, a failure clears for a retry
 knob-slide.ts:  # src/ui/components/knob-slide.ts — REQ-a-page-turn-slides
   SLIDE_MS: 500
   canSlide(el): boolean                                      # Element.animate exists and motion is not reduced
-  slide(knobs, onPage, dir): () => void                      # starts the slide; returns the finish-now
+  slide(knobs, onPage, dir, offPage): () => void             # starts the slide; offPage is the class that hides a knob; returns the finish-now
+knob-pager.module.css:
+  .offPage                                                   # display: none, except where a wrapped panel shows all
+  .wrapShowsAll                                              # on the pager root and the knob row; inside the three-a-row band the
+                                                             # off-page knobs show (display: revert-layer) and the pager is display: none
+  .wideShowsAll                                              # the same, from a 1900px viewport
+fx-rack.module.css:
+  .fxPanel: "container: fx-panel / inline-size below 1320px only"
 ```
 
 ### Layer touchpoints
@@ -161,6 +206,39 @@ Scenario: A hidden knob follows its param (REQ-a-hidden-knob-stays-live)
   Then ATK shows the new value
 # pinned by: tests/ui/knob-pager.test.ts
 
+Scenario: Only a panel of six knobs or fewer is marked to show all when wrapped (REQ-a-wrapped-panel-shows-what-two-rows-hold)
+  Given panels of 5, 6 and 7 knobs
+  Then the pagers of five and six carry wrapShowsAll, as do their knob rows
+  And the pager of seven does not
+  And an off-page knob carries offPage, not the hidden attribute
+# pinned by: tests/ui/knob-pager.test.ts
+
+Scenario: The container query's widths follow the knob sizes (REQ-a-wrapped-panel-shows-what-two-rows-hold)
+  Given the knob size of each viewport band below 1320px in layout.css
+  Then knob-pager.module.css has one band query each, from a three-knob run's width up to a four-knob run's
+# pinned by: tests/ui/knob-pager-css.test.ts
+
+Scenario: A DUCK panel on two rows of three shows all five knobs (REQ-a-wrapped-panel-shows-what-two-rows-hold)
+  Given the DUCK panel engaged, at a width where it holds three knobs a row
+  Then all five knobs show on two rows and the pager is not shown
+  When the viewport widens to where the panel holds four a row
+  Then four knobs show on one row and the pager is back, on the page it was on
+  And where the panel holds two a row, four knobs show as two rows of two and the pager shows
+# pinned by: e2e/responsive-panels.spec.ts
+
+Scenario: Only a panel of five knobs is marked to show all on a wide rack (REQ-a-wide-rack-shows-five-in-a-row)
+  Given panels of 5 and 6 knobs
+  Then the pager and knob row of five carry wideShowsAll, and those of six do not
+# pinned by: tests/ui/knob-pager.test.ts
+
+Scenario: A wide rack shows the DUCK panel's five knobs in one row (REQ-a-wide-rack-shows-five-in-a-row)
+  Given the DUCK panel engaged on page 2
+  When the viewport is 1900px or wider
+  Then all five knobs show on one row, the pager is not shown, and the rack is one row inside the FX bar
+  When the viewport is 1899px
+  Then four knobs show with the pager, on page 2
+# pinned by: e2e/responsive-panels.spec.ts
+
 Scenario: The paged DUCK panel still fits the rack (REQ-a-panel-shows-four-knobs-at-a-time)
   Given every FX panel engaged, at every rack width tier
   Then no panel wraps its knob row and none spills past the FX bar
@@ -169,9 +247,15 @@ Scenario: The paged DUCK panel still fits the rack (REQ-a-panel-shows-four-knobs
 
 ## Tests & verification
 
-- Unit: `tests/ui/knob-pager.test.ts`. E2E: `e2e/responsive-panels.spec.ts`.
+- Unit: `tests/ui/knob-pager.test.ts`, `tests/ui/knob-pager-css.test.ts`. E2E:
+  `e2e/responsive-panels.spec.ts` (jsdom has no container queries, so the band
+  itself is pinned only there).
 
 ## Open questions / future
+
+- **Seven or more knobs on two rows of three** still page by four (3 + 1). Paging
+  by six there would need the page arithmetic to know the band, which only the
+  container query knows; no panel has more than five knobs today.
 
 - **The FX groups** of the drum and sampler panels (`fxGroup`) wrap their knobs
   instead, so they have no pager: [fx-group](fx-group.md) records the trade.

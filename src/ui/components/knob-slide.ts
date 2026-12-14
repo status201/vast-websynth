@@ -18,12 +18,15 @@ export function canSlide(el: HTMLElement): boolean {
  * Turn the page as a strip (knob-pager.md REQ-a-page-turn-slides): FLIP the knobs on
  * both pages to their new places, slide the leaving ones out and the arriving ones
  * in, `dir` = 1 when the row moves left. Layout pixels throughout (`offsetLeft`), so
- * the UI scale's zoom cannot skew them. Returns the finish-now, which a page turn
- * mid-slide calls first.
+ * the UI scale's zoom cannot skew them. `offPage` is the pager's class that hides
+ * a knob, passed in so this chunk carries no stylesheet of its own. Returns the
+ * finish-now, which a page turn mid-slide calls first.
  */
-export function slide(knobs: readonly HTMLElement[], onPage: (i: number) => boolean, dir: 1 | -1): () => void {
+export function slide(
+  knobs: readonly HTMLElement[], onPage: (i: number) => boolean, dir: 1 | -1, offPage: string,
+): () => void {
   const row = knobs[0]!.parentElement!;
-  const was = knobs.map((k) => !k.hidden);
+  const was = knobs.map((k) => !k.classList.contains(offPage));
   // Positioned so the leaving knobs can be laid over their old places, and clipped
   // so nothing slides across a neighbouring panel. Restored when the slide ends.
   const rowStyle = { position: row.style.position, overflow: row.style.overflow };
@@ -43,7 +46,7 @@ export function slide(knobs: readonly HTMLElement[], onPage: (i: number) => bool
       k.style.width = `${b.w}px`;
       k.style.pointerEvents = 'none';
     }
-    if (onPage(i)) k.hidden = false;
+    if (onPage(i)) k.classList.remove(offPage);
   });
 
   // How far one place is: what a knob on both pages travelled, else a knob's width.
@@ -88,7 +91,7 @@ export function slide(knobs: readonly HTMLElement[], onPage: (i: number) => bool
     done = true;
     for (const a of running) a.cancel();
     for (const k of leaving) {
-      k.hidden = true;
+      k.classList.add(offPage);
       k.style.removeProperty('position');
       k.style.removeProperty('left');
       k.style.removeProperty('top');

@@ -88,7 +88,9 @@ segmented control they were written to override.
   backwards, so this one outranks every component's `display` in every layer —
   the property means what it says without six components each restoring it
   (switch, dropdown, the scope's Zones toggle, the export progress, the file
-  drop overlay and the progress bar did, one by one).
+  drop overlay and the progress bar did, one by one). So an element that a CSS
+  query must be able to show again is hidden by a class of its own, never by
+  `hidden` (the knob pager's `offPage`, knob-pager.md REQ-a-hidden-knob-stays-live).
 
 - **REQ-a-cascade-refactor-is-proven-by-fingerprint** — a change meant to be
   invisible (moving imports, splitting a stylesheet, re-layering) is proven by

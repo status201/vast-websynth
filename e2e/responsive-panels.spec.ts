@@ -532,7 +532,8 @@ const RACK = {
   phaser: ['fx.phaser.rate', 'fx.phaser.depth', 'fx.phaser.feedback', 'fx.phaser.mix'],
   delay: ['fx.delay.time', 'fx.delay.feedback', 'fx.delay.char', 'fx.delay.mix'],
   reverb: ['fx.reverb.size', 'fx.reverb.damp', 'fx.reverb.mix'],
-  // Page 1 of five (knob-pager.md REQ-a-panel-shows-four-knobs-at-a-time): ATK is a page away, hidden.
+  // Page 1 of five (knob-pager.md REQ-a-panel-shows-four-knobs-at-a-time): ATK is a page
+  // away below 1900px, and shows from there (REQ-a-wide-rack-shows-five-in-a-row).
   duck: ['fx.duck.amount', 'fx.duck.src', 'fx.duck.vel', 'fx.duck.release'],
 } as const;
 
@@ -655,4 +656,112 @@ test('the FX bar joins its top row of panels', async ({ page }) => {
   const folded = await measure();
   expect(folded.collapsed, 'the FX section is folded').toBe(true);
   expect(folded.barRadius, 'the folded bar is fully rounded').toEqual(['6px', '6px']);
+});
+
+/** The DUCK panel's knobs in order: five, so the only paged FX panel (knob-pager.md). */
+const DUCK = ['amount', 'src', 'vel', 'release', 'attack'] as const;
+/** Page 2 of five: the last page ends on the last knob. */
+const DUCK_PAGE_2 = ['src', 'vel', 'release', 'attack'];
+
+/**
+ * The DUCK panel as laid out: which knobs show, on how many rows, whether the
+ * pager shows and what it reads, how many knob boxes fit across the row (with
+ * its 4px gap), and the rack's row count and spill past the FX bar.
+ */
+const readDuck = (page: Page) => page.evaluate((params) => {
+  const knobs = params.map((p) => document.querySelector<HTMLElement>(`[data-testid="knob-fx.duck.${p}"]`)!);
+  const shown = knobs.filter((k) => k.checkVisibility());
+  const pager = document.querySelector<HTMLElement>('[data-testid="fxpage-fx.duck"]')!;
+  const section = document.querySelector('[data-testid="fx"]')!;
+  const barRight = section.firstElementChild!.getBoundingClientRect().right;
+  const panels = [...section.lastElementChild!.children];
+  const box = shown[0]!.offsetWidth;
+  return {
+    shown: shown.map((k) => k.dataset.testid!.replace('knob-fx.duck.', '')),
+    rows: new Set(shown.map((k) => k.offsetTop)).size,
+    pager: pager.checkVisibility(),
+    readout: pager.textContent,
+    perRow: Math.floor((knobs[0]!.parentElement!.clientWidth + 4) / (box + 4)),
+    rackRows: new Set(panels.map((p) => Math.round(p.getBoundingClientRect().top))).size,
+    spill: Math.max(...panels.map((p) => p.getBoundingClientRect().right - barRight)),
+  };
+}, DUCK);
+
+/**
+ * knob-pager.md REQ-a-wrapped-panel-shows-what-two-rows-hold (issue #224). Below 1320px
+ * the rack's knob rows wrap. Where the DUCK panel holds three knobs a row, a
+ * four-knob panel takes two rows, room for six, so all five show and the pager
+ * goes; holding four or more a row, or two, it pages by four. A container query
+ * decides this, so it is only real in a browser: the expected mode is read off the
+ * rendered row (how many knob boxes fit across it), and the visible knobs and the
+ * pager must agree with it at every width, through resizes with no reload.
+ */
+test('a wrapped DUCK panel shows all five knobs only where it holds three a row', async ({ page }) => {
+  await gotoAndStart(page);
+  await busSet(page, 'fx.duck.on', 1);
+  const read = () => readDuck(page);
+
+  const seen = new Set<number>();
+  for (const width of [360, 412, 480, 600, 768, 820, 992, 1024, 1100, 1200, 1280, 1300, 1319]) {
+    await page.setViewportSize({ width, height: 900 });
+    const m = await read();
+    seen.add(Math.min(m.perRow, 4));
+    if (m.perRow === 3) {
+      expect(m.shown, `all five show on two rows of three at ${width}px`).toHaveLength(5);
+      expect(m.rows, `two rows at ${width}px`).toBe(2);
+      expect(m.pager, `no pager at ${width}px`).toBe(false);
+    } else {
+      expect(m.shown, `four show at ${width}px (${m.perRow} a row)`).toHaveLength(4);
+      expect(m.rows, `rows at ${width}px`).toBe(m.perRow >= 4 ? 1 : 2);
+      expect(m.pager, `the pager shows at ${width}px`).toBe(true);
+    }
+  }
+  // Every mode was crossed, so no band went untested.
+  expect([...seen].sort(), 'two, three and four a row were all seen').toEqual([2, 3, 4]);
+
+  // The page is kept across the change.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('[data-testid="fxpage-fx.duck-next"]').click();
+  // Let the 500ms slide land (REQ-a-page-turn-slides) before the next resize.
+  await expect.poll(async () => (await read()).shown).toEqual(DUCK_PAGE_2);
+  await page.setViewportSize({ width: 360, height: 900 });
+  expect((await read()).perRow, 'three a row at 360px').toBe(3);
+  expect((await read()).shown, 'all five on two rows').toHaveLength(5);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const back = await read();
+  expect(back.readout).toBe('2/2');
+  expect(back.shown).toEqual(DUCK_PAGE_2);
+});
+
+/**
+ * knob-pager.md REQ-a-wide-rack-shows-five-in-a-row: from 1900px six equal rack
+ * columns hold a five-knob run, so DUCK shows all five in one row with no pager,
+ * and the rack stays one row inside its bar. At 1899px it pages again, on the
+ * page it was on.
+ */
+test('a wide rack shows the DUCK panel\'s five knobs in one row', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoAndStart(page);
+  for (const name of ['dist', 'wah', 'phaser', 'delay', 'reverb', 'duck']) await busSet(page, `fx.${name}.on`, 1);
+  await page.locator('[data-testid="fxpage-fx.duck-next"]').click();
+  const read = () => readDuck(page);
+
+  // The 500ms slide lands before any measuring (REQ-a-page-turn-slides).
+  await expect.poll(async () => (await read()).shown).toEqual(DUCK_PAGE_2);
+
+  for (const width of [1900, 1920, 2560, 3440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const m = await read();
+    expect(m.shown, `all five show at ${width}px`).toEqual([...DUCK]);
+    expect(m.rows, `one row at ${width}px`).toBe(1);
+    expect(m.pager, `no pager at ${width}px`).toBe(false);
+    expect(m.rackRows, `the rack is one row at ${width}px`).toBe(1);
+    expect(m.spill, `the rack ends inside the FX bar at ${width}px`).toBeLessThanOrEqual(0.5);
+  }
+
+  await page.setViewportSize({ width: 1899, height: 900 });
+  const m = await read();
+  expect(m.pager, 'the pager is back at 1899px').toBe(true);
+  expect(m.readout).toBe('2/2');
+  expect(m.shown).toEqual(DUCK_PAGE_2);
 });
