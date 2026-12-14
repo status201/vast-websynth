@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
+### Fixed
 
 - **The meters read what comes out.** The level meter beside the Equalizer and
   the Spectrum's dB used to read the mix before the volume knob and the output
