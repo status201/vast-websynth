@@ -1,6 +1,7 @@
 import type { ParamBus } from '../../state/params';
 import type { StudioApi } from '../studio-api';
 import { readEqSettings, eqIsFlat, eqCurveParamIds } from '../../state/eq';
+import { outputOffsetDb } from '../../state/master-level';
 import {
   EQ_PRESET_CUSTOM, applyEqPreset, eqPresetNames, matchEqPreset, resetEq,
 } from '../../state/eq-presets';
@@ -127,8 +128,23 @@ export function buildEqPanel(bus: ParamBus, engine: StudioApi): EqPanel {
       graphs.set(lane.id, graph);
     }
     slots.clear();
-    meter = new v.VuMeter({ left: engine.analyserL, right: engine.analyserR });
-    meter.el.classList.add(styles.vu!);
+    const vu = new v.VuMeter({ left: engine.analyserL, right: engine.analyserR });
+    vu.el.classList.add(styles.vu!);
+    meter = vu;
+    // It reads the output, not the mix it taps (vu-meter.md REQ-the-meter-reads-the-output).
+    const offset = (): void => vu.setOffsetDb(outputOffsetDb(bus.get('master.volume'), bus.get('master.expression')));
+    const ceiling = (): void => vu.setCeiling(v.limitingStartsDb(
+      bus.get('fx.master.limit.on') >= 0.5,
+      bus.get('fx.master.limit.ceiling'),
+      bus.get('fx.master.limit.drive'),
+    ));
+    disposers.push(
+      bus.subscribe('master.volume', offset),
+      bus.subscribe('master.expression', offset),
+      bus.subscribe('fx.master.limit.on', ceiling),
+      bus.subscribe('fx.master.limit.ceiling', ceiling),
+      bus.subscribe('fx.master.limit.drive', ceiling),
+    );
     syncVisibility();
   };
   const syncVisibility = (): void => {

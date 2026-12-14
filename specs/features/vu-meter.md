@@ -3,10 +3,13 @@
 ```yaml
 id: vu-meter
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - equalizer            # it sits on the EQ page, in the column under the dock
+  - output-loudness      # the trim its offset includes
+  - master-limiter       # whose ceiling it marks
+  - ../decisions/adr-038-the-meters-read-the-output
   - shortcut-dock        # whose width it takes
   - scope                # the analysers it reads are the scope's
   - scope-health         # the sleep-on-silence pattern it follows
@@ -15,7 +18,7 @@ related:
   - ui-scale
 source:
   - src/ui/components/vu-meter.ts     # the meter, its ballistics and its loop — loaded with the EQ graphs
-  - src/ui/panels/eq-panel.ts         # mounts it in the visible lane's page
+  - src/ui/panels/eq-panel.ts         # mounts it in the visible lane's page, feeds it the offset and the ceiling
   - src/ui/shell/bottom.ts            # --dock-w, the column's width
   - src/ui/styles/eq.module.css       # .vuWrap, .vu
 ```
@@ -23,17 +26,34 @@ source:
 ## Background / Why
 
 Shaping a lane with the EQ changes its level as well as its tone, and the graph
-shows only the curve. A level meter beside it answers "how loud is the mix now"
-where the hands already are. The space for it exists: the graph lines up with the
+shows only the curve. A level meter beside it answers "how loud is the mix now,
+and is it near the clip point" where the hands already are. The space for it exists: the graph lines up with the
 scope, and the scope gives the shortcut dock the end of its row, which leaves the
 EQ page a column of the dock's width with nothing in it.
 
 ## Requirements
 
-- **REQ-the-meter-reads-the-mix** — The meter reads `analyserL` / `analyserR`
+- **REQ-the-meter-reads-the-output** — The meter reads `analyserL` / `analyserR`
   (`StudioApi`), the stereo mix the scope draws: after the bus compressor, before
-  the volume knob and the master limiter. So it reads the same on every EQ page
-  and does not move with the volume knob. It adds no node to the audio graph.
+  the volume knob, the output trim and the master limiter. It **shows the level
+  at the output**, which is where the speakers and the export clip
+  ([ADR-038](../decisions/adr-038-the-meters-read-the-output.md)): every reading
+  is scaled by `outputOffsetDb(master.volume, master.expression)`, the master
+  stage's gain in dB, before the ballistics. So it reads the same on every EQ
+  page, and turning VOL down by 6 dB lowers it by 6 dB. It adds no node to the
+  audio graph. A master fade (start, panic, suspend) is not shown: it is short,
+  and the offset follows the params, not the gain node.
+  - **Where limiting starts is marked**: while `fx.master.limit.on` is on, a line
+    in the screen's `hot` crosses both wells at `fx.master.limit.ceiling` less
+    `fx.master.limit.drive` (DRIVE pushes the mix into the limiter). The hot
+    threshold below is that line; with the limiter off it is 0 dBFS, where the
+    output clips. The meter reads sample peaks and the limiter detects true peak,
+    so it can start a fraction of a dB under the line.
+  - **Why the volume is included**: the Wave view's size stays independent of
+    VOL ([scope](scope.md) REQ-the-wave-view-auto-gains); the dB displays do not,
+    because VOL is the master. A player sets how loud they listen on the device,
+    and VOL sets the level the speakers *and the export* receive, so that is the
+    level worth reading ([ADR-038](../decisions/adr-038-the-meters-read-the-output.md)).
 
 - **REQ-the-meter-sits-under-the-dock** — There is one meter for the section, in
   the third column of the visible lane's page, as wide as the shortcut dock above
@@ -55,8 +75,9 @@ EQ page a column of the dock's width with nothing in it.
     (1500 ms), then falls at `VU_PEAK_FALL_DB_S` (20 dB/s). It is a sample peak of
     what each frame reads, not a true peak: at 30 frames a second the analyser's
     window covers most samples, not every one.
-  - **Above 0 dBFS reads hot**: the part of a bar over 0 dB, and a peak marker at
-    or over it, are drawn in the screen's `hot`. The bar is the screen's `trace`,
+  - **Over the threshold reads hot**: the part of a bar over the hot threshold
+    (REQ-the-meter-reads-the-output), and a peak marker at or over it, are drawn
+    in the screen's `hot`. The bar is the screen's `trace`,
     the marker its `highlight`, the scale its `ink` — the palette the graph uses,
     so every theme recolours it ([ui-themes](ui-themes.md)).
 
@@ -91,6 +112,8 @@ None: the meter is a display. It takes no pointer, wheel or key, and carries
 VuMeter(opts: { left: AnalyserNode; right: AnalyserNode })
   .el: HTMLCanvasElement           # testid eq-vu-canvas; the panel adds its screen class
   .setVisible(v: boolean): void    # off duty while false
+  .setOffsetDb(db: number): void   # the master stage's gain in dB; readings are scaled by it
+  .setCeiling(db: number | null): void  # where limiting starts (ceiling − DRIVE), or null with the limiter off
   .state: 'off' | 'running' | 'asleep'
   .destroy(): void
 measureWindow(buf: Float32Array): { rms: number; peak: number }   # linear, pure
@@ -98,6 +121,8 @@ vuSmooth(level: number, target: number, dtMs: number): number     # VU_TAU_MS ba
 peakStep(p: PeakState, peak: number, now: number): PeakState      # hold, then fall, pure
 dbOf(linear: number): number                                      # floored at VU_FLOOR_DB
 peakNow(p: PeakState, now: number): number                        # where the marker is drawn
+limitingStartsDb(on, ceilingDb, driveDb): number | null           # ceiling − DRIVE, null while off; pure
+hotDb(ceiling: number | null): number                             # that, or 0 dBFS with the limiter off
 ```
 
 ### Layer touchpoints & ordering
@@ -106,7 +131,11 @@ peakNow(p: PeakState, now: number): number                        # where the ma
 bottom: a ResizeObserver on the dock's column writes its width, whole px and only
   when it changes, as --dock-w on .bottom; the EQ page's grid reads it
 eq-panel: loadGraphs imports eq-graph and vu-meter together; syncVisibility
-  appends the meter's canvas to the visible lane's eq-vu box and sets it visible
+  appends the meter's canvas to the visible lane's eq-vu box and sets it visible;
+  it subscribes master.volume, master.expression, fx.master.limit.on,
+  fx.master.limit.ceiling and fx.master.limit.drive and passes them to
+  setOffsetDb / setCeiling
+state/master-level: outputOffsetDb(volume, expression), the offset both meters add
 ```
 
 ## Visual aids
@@ -126,6 +155,21 @@ eq-panel: loadGraphs imports eq-graph and vu-meter together; syncVisibility
 Scenario: A full-scale sine reads its RMS and its peak (REQ-two-bars-on-a-db-scale)
   Given a window holding a sine of amplitude 1
   Then measureWindow gives a peak of 1 and an RMS of about 0.707
+# pinned by: tests/ui/vu-meter.test.ts
+
+Scenario: The meter reads the level at the output (REQ-the-meter-reads-the-output)
+  Given a window holding a sine whose sample peak is -20 dBFS in the mix
+  And an output offset of +5 dB
+  Then the peak marker reads -15 dB, and the bar settles at the sine's RMS plus 5 dB
+# pinned by: tests/ui/vu-meter.test.ts
+
+Scenario: Where limiting starts is where the meter turns hot (REQ-the-meter-reads-the-output)
+  Given the limiter on with its ceiling at -1 dB and DRIVE at 0
+  Then a peak at -0.5 dB is hot and a peak at -2 dB is not
+  When DRIVE is raised to 3 dB
+  Then limiting starts at -4 dB
+  When the limiter is switched off
+  Then a peak at -0.5 dB is not hot, and one at 0 dB is
 # pinned by: tests/ui/vu-meter.test.ts
 
 Scenario: The bar settles like a VU needle (REQ-two-bars-on-a-db-scale)

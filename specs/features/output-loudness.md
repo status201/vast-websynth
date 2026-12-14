@@ -87,6 +87,7 @@ sounded too quiet. The master limiter is now on by default
 OUTPUT_TRIM_DB: 9
 masterLevel(volume, expression): number     # the knob law: volume² · expression²
 masterGain(volume, expression): number      # masterLevel · 10^(OUTPUT_TRIM_DB / 20)
+outputOffsetDb(volume, expression): number  # masterGain in dB, floored at -100: what the meters add
 ```
 
 ### Peak-bound demos
@@ -101,8 +102,9 @@ Measured in Chromium with `npm run survey:loudness`; the median demo is −16.6 
 ### Layer touchpoints & ordering
 
 `preMaster → … → analyser → master[masterGain] → masterLimit → destination`. The
-scope and the VU meter read the analyser, before the trim, so they show the mix and
-not the calibration ([vu-meter](vu-meter.md) REQ-the-meter-reads-the-mix).
+scope and the VU meter read the analyser, before the trim, and add `masterGain` in
+dB (`outputOffsetDb`) to what they print, so their dB read the output
+([vu-meter](vu-meter.md) REQ-the-meter-reads-the-output, ADR-038).
 
 ## Scenarios (BDD)
 

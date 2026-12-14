@@ -3,7 +3,7 @@
  * (midi-input.md REQ-cc11-is-expression, REQ-the-volume-knob-reads-the-gain-it-applies).
  */
 import { describe, it, expect } from 'vitest';
-import { masterLevel, masterGain, OUTPUT_TRIM_DB } from '../../src/state/master-level';
+import { masterLevel, masterGain, OUTPUT_TRIM_DB, OUTPUT_OFFSET_FLOOR_DB, outputOffsetDb } from '../../src/state/master-level';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 
 describe('masterLevel', () => {
@@ -53,5 +53,17 @@ describe('master.volume readout', () => {
 
   it('floors silence at -120 dB rather than printing -Infinity', () => {
     expect(fmt(0)).toBe('-120.0dB');
+  });
+});
+
+describe('outputOffsetDb (vu-meter.md REQ-the-meter-reads-the-output)', () => {
+  it('is the master gain in dB: the trim plus the volume law', () => {
+    expect(outputOffsetDb(0.8, 1)).toBeCloseTo(9 + 40 * Math.log10(0.8), 10);
+    expect(outputOffsetDb(1, 1)).toBeCloseTo(OUTPUT_TRIM_DB, 10);
+  });
+
+  it('stays finite at VOL 0', () => {
+    expect(outputOffsetDb(0, 1)).toBe(OUTPUT_OFFSET_FLOOR_DB);
+    expect(outputOffsetDb(1e-9, 1)).toBe(OUTPUT_OFFSET_FLOOR_DB);
   });
 });

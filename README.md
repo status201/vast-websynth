@@ -48,7 +48,7 @@ Vanilla TypeScript + Vite, zero runtime dependencies.
 </p>
 
 <p align="center">
-  A drawable 8-band EQ on each machine — sequencer, drum machine and sampler — with the problem zones the Spectrum names (mud, box, nasal, harsh) shaded on its graph, and a VU meter of the mix beside it.<br>
+  A drawable 8-band EQ on each machine — sequencer, drum machine and sampler — with the problem zones the Spectrum names (mud, box, nasal, harsh) shaded on its graph, and a VU meter of the output level beside it.<br>
   See the problem, then fix it in one click with De-Mud, De-Box, De-Nasal or De-Harsh.<br>
   Want it all on one screen? Scale the interface from 50% to 150% in Settings; the keyboard grows extra octaves to fill the width.
 </p>
@@ -159,7 +159,7 @@ click through it area by area.
   - **Flanger**: the jet sweep (RATE, DEPTH, FB, MIX)
   - **Chorus**: Juno-style, with fixed I / II / I+II modes; it shares the Phaser's panel with the flanger
   - **Delay** (synth, drums and sampler): DIGITAL, PING PONG, TAPE, BBD, SPACE ECHO or REVERSE, with a **CHAR** knob for each one's character; switching type lets the old echoes ring out
-- **Equalizer, one per machine** (Sequencer, Drum Machine, Sampler): eight bands you **draw straight onto the graph**, real HP/LP filters, a Q from broad tone shaping to a narrow notch, and presets from Low Pass and Telephone to **De-Mud**, **De-Box**, **De-Nasal** and **De-Harsh**. It sits on the Spectrum's frequency scale, so a bump you can see is under the band that fixes it, and a **VU meter** beside it shows the level of the whole mix, left and right, with a held peak
+- **Equalizer, one per machine** (Sequencer, Drum Machine, Sampler): eight bands you **draw straight onto the graph**, real HP/LP filters, a Q from broad tone shaping to a narrow notch, and presets from Low Pass and Telephone to **De-Mud**, **De-Box**, **De-Nasal** and **De-Harsh**. It sits on the Spectrum's frequency scale, so a bump you can see is under the band that fixes it, and a **VU meter** beside it shows the level of the whole mix as it comes out (the volume included, so 0 dB is where the speakers and an export clip), left and right, with a held peak and a line where the limiter starts working
 - **Sidechain ducking**: the synth (and the sampler channel) pump with the drums. Pick the drum that keys it (the **Kick** or any other track, or **Any**), how far, how fast and how long, and whether a softer hit pumps less; it follows the pattern, ratchets and fills included, and ducks the reverb tail too. No threshold to set
 - **Tempo lock**: every rate and delay-time knob (wah, phaser, flanger, delay and both LFOs, wherever they appear; the chorus stays free) has a **note glyph**; tap it and the knob becomes a division (`1/8`, `1/8 D`, `1/4 T`) that follows the BPM, or an incoming MIDI clock. Locking picks the nearest division, so the sound never jumps
 - **Bus compressors** with gain-reduction meters: a 1176-style FET on the drum bus ("all buttons in" included) and an SSL-G-style VCA glue compressor on the master
@@ -198,7 +198,7 @@ click through it area by area.
 - **Transport sync (MIDI + WiFi)**: one **Master**, one **Slave**, over MIDI clock (USB or any cable) or over **WiFi** with no cable and no server (pair by QR code or link). A slave joins mid-song at the right bar and rides out dropouts. With **Send notes** on, the master's keys play on the slave too. The **Ageispolis-1** and **-2** demos are a matched pair to try it with
 - **Playlists**: setlists of your songs and demos, each named and coloured, that change song on the bar line after a set number of passes, with a cut, a tempo sweep or a fade between songs; shuffle, repeat, and a shortcut or widget per playlist
 - **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs, sounds and playlists; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX, the Mod Matrix and your playlists, laid out in its place (wider screens only)
-- **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, on a dB scale where a tone reads its true level, with **Zones** shading mud, boxy, nasal and harsh
+- **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, on a dB scale where a tone reads its true output level and the bars turn red from −12 dB, with **Zones** shading mud, boxy, nasal and harsh
 - **Pitch-bend and mod wheels**
 
 ### Songs, sounds & sharing

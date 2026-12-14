@@ -13,6 +13,7 @@ import { paletteDerived, rgba, type ScreenPalette } from '../theme-colors';
 import {
   type ScopeRegion,
   dbToFrac,
+  SPECTRUM_HOT_DB,
   LABEL_FONT,
   ZONE_FONT,
   ZONE_NAME_MIN_W,
@@ -75,6 +76,8 @@ export class SpectrumCaches {
       grad = ctx.createLinearGradient(0, r.y + r.h, 0, r.y);
       grad.addColorStop(0, rgba(p.trace));
       grad.addColorStop(0.6, rgba(p.ink));
+      // Hot from SPECTRUM_HOT_DB up: an early hint (REQ-the-spectrum-warns-early).
+      grad.addColorStop(dbToFrac(SPECTRUM_HOT_DB), rgba(p.hot));
       grad.addColorStop(1, rgba(p.hot));
       this.gradients.set(key, grad);
     }
@@ -299,8 +302,8 @@ export function drawCursorLine(
 export function drawPeak(ctx: CanvasRenderingContext2D, r: ScopeRegion, peakDb: number): void {
   if (!Number.isFinite(peakDb)) return;
   const y = r.y + r.h - dbToFrac(peakDb) * (r.h - 2);
-  // Turn the red accent on as the peak approaches 0 dB (clip).
-  const color = peakDb >= -0.05 ? scopeInks().peakHot : scopeInks().peak;
+  // The red accent from SPECTRUM_HOT_DB up (REQ-the-spectrum-warns-early).
+  const color = peakDb >= SPECTRUM_HOT_DB ? scopeInks().peakHot : scopeInks().peak;
   ctx.save();
   ctx.setLineDash([4, 4]);
   ctx.lineWidth = 1;

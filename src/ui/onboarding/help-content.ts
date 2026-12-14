@@ -896,9 +896,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'the lane <strong>louder</strong> on purpose; bring it back down with that lane’s volume. ' +
       'There is no undo for a drawn curve: double-tap a band or press Reset.</p>' +
       // vu-meter.md
-      '<p>The <strong>meter</strong> beside the graph shows how loud the whole mix is, left and ' +
-      'right, before the volume knob. The bar moves like a VU needle and the line above it holds ' +
-      'the latest peak. Red means over 0 dB.</p>',
+      '<p>The <strong>meter</strong> beside the graph shows how loud the whole mix comes out, left ' +
+      'and right, the volume knob included: 0 dB is where the speakers and an exported WAV or MP3 ' +
+      'clip. The bar moves like a VU needle and the line above it holds the latest peak. The red ' +
+      'line is where the LIMITER starts working (its ceiling, less DRIVE): a peak past it is ' +
+      'being turned down, so to keep it clean, ' +
+      'lower a lane’s volume or the master volume until the peaks stay under it. With the ' +
+      'LIMITER off, red means over 0 dB.</p>',
   },
   'eq.graph.seq': EQ_GRAPH_HELP,
   'eq.graph.drums': EQ_GRAPH_HELP,
@@ -985,7 +989,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'a speaker or an MP3 rebuilds the waveform (a <em>true-peak</em> limiter). It is ' +
       '<strong>on from the start</strong>, at −1 dB. It leaves every sound that fits untouched, ' +
       'and turns what used to be a harsh digital clip into a quick, smooth dip in level. ' +
-      'Recordings and exports go through it too.</p>' +
+      'Recordings and exports go through it too. The meter beside the <strong>Equalizer</strong> ' +
+      'draws a red line where it starts working.</p>' +
       '<ul>' +
       '<li><strong>DRIVE</strong> — pushes the mix into the limiter for a louder, denser sound. ' +
       'Watch the bar: a few dB of reduction is loud, much more starts to flatten the beat.</li>' +
@@ -1727,20 +1732,21 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'sitting inside each of these zones.</p>' +
       '<p><strong>Wave</strong> auto-ranges like a scope’s volts/div knob, so a quiet song ' +
       'still draws a readable waveform instead of a flat line — a loud one still draws ' +
-      'taller, but the height is not a level meter. For actual level, read the ' +
-      '<strong>Spectrum</strong> max-dB line below.</p>' +
+      'taller, but the height is not a level meter. For actual level, read the meter beside ' +
+      'the <strong>Equalizer</strong>.</p>' +
       '<p>The <strong>Mono/Stereo</strong> button splits the view: <strong>Stereo</strong> shows ' +
       'the <strong>L</strong> and <strong>R</strong> channels separately, so you can see stereo ' +
       'effects (the reverb and the chorus) move the channels apart.</p>' +
       '<p>In <strong>Spectrum</strong> a dotted <strong>max-dB</strong> line is pushed up by the ' +
-      'bars to mark the loudest level reached. A single tone reads its true level: 0 dB at the top is ' +
-      'a full-scale tone, and past it, at full volume, the LIMITER has to catch the peaks. A full mix ' +
-      'spreads over many bars, so each reads lower than the whole; the meter beside the ' +
-      '<strong>Equalizer</strong> shows the mix’s level. Handy when riding the ' +
-      'compressors. It holds the peak briefly, then falls back very slowly; ' +
+      'bars to mark the loudest level reached, at the level that comes out, the volume knob ' +
+      'included. A single tone reads its true level: 0 dB at the top is a full-scale tone. A full ' +
+      'mix spreads over many bars, so each reads several dB lower than the whole, which is why ' +
+      'the bars and the line turn red from <strong>−12 dB</strong>: a sign the mix is getting ' +
+      'loud, not that it clips. The meter beside the <strong>Equalizer</strong> shows the mix’s ' +
+      'actual peaks. It holds the peak briefly, then falls back very slowly; ' +
       '<strong>click the graph</strong> to reset it.</p>' +
-      '<p>It taps the signal <em>before</em> the volume knob, so the display stays steady whatever ' +
-      'your volume.</p>' +
+      '<p>The <strong>Wave</strong> view taps the signal <em>before</em> the volume knob, so its ' +
+      'size stays steady whatever your volume.</p>' +
       // widget-area.md
       '<p>The button in the bottom-right corner swaps the view for <strong>Widgets</strong>: the ' +
       'Transport, Live FX and Mod Matrix windows, your playlists, and a big Play button, laid out in the ' +

@@ -17,7 +17,10 @@ import {
   Scope,
   type ScopeRegion,
 } from '../../src/ui/components/scope';
-import { SINE_BIN_DB, SPECTRUM_MAX_DECIBELS, SPECTRUM_MIN_DECIBELS } from '../../src/ui/components/scope-math';
+import {
+  SINE_BIN_DB, SPECTRUM_HOT_DB, SPECTRUM_MAX_DECIBELS, SPECTRUM_MIN_DECIBELS,
+} from '../../src/ui/components/scope-math';
+import { SpectrumCaches, drawPeak } from '../../src/ui/components/scope-render';
 
 /** Sum of region areas must equal the panel area when regions tile it exactly. */
 const area = (rs: ScopeRegion[]): number => rs.reduce((a, r) => a + r.w * r.h, 0);
@@ -235,6 +238,40 @@ describe('Scope.setChannels (defensive fallback)', () => {
       expect(a.minDecibels).toBe(SPECTRUM_MIN_DECIBELS);
       expect(a.maxDecibels - a.minDecibels).toBe(SPECTRUM_DB_RANGE);
     }
+    // The output offset moves the range down by itself (ADR-038).
+    scope.setOutputOffsetDb(5);
+    for (const a of all) {
+      expect(a.maxDecibels).toBeCloseTo(SPECTRUM_MAX_DECIBELS - 5, 10);
+      expect(a.minDecibels).toBeCloseTo(SPECTRUM_MIN_DECIBELS - 5, 10);
+    }
+    scope.destroy();
+  });
+
+  it('never inverts an analyser\'s range when the offset moves far (REQ-zero-db-is-the-top-of-the-graph)', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    // As the real node does: a min at or over the max (or the reverse) throws.
+    const strict = (): AnalyserNode => {
+      let min = -100;
+      let max = -30;
+      return {
+        ...fakeAnalyser(),
+        get minDecibels() { return min; },
+        set minDecibels(v: number) { if (v >= max) throw new Error('IndexSizeError'); min = v; },
+        get maxDecibels() { return max; },
+        set maxDecibels(v: number) { if (v <= min) throw new Error('IndexSizeError'); max = v; },
+      } as unknown as AnalyserNode;
+    };
+    const all = [strict(), strict(), strict()];
+    const scope = new Scope({ mono: all[0]!, left: all[1]!, right: all[2]! });
+    for (const db of [-100, 100, -100, 0]) {
+      expect(() => scope.setOutputOffsetDb(db)).not.toThrow();
+      for (const a of all) {
+        expect(a.maxDecibels).toBeCloseTo(SPECTRUM_MAX_DECIBELS - db, 10);
+        expect(a.minDecibels).toBeCloseTo(SPECTRUM_MIN_DECIBELS - db, 10);
+      }
+    }
     scope.destroy();
   });
 
@@ -298,5 +335,42 @@ describe('Scope.setChannels (defensive fallback)', () => {
     expect(scope.el.dataset.peakL).toBeUndefined();
     expect(scope.el.dataset.peakR).toBeUndefined();
     scope.destroy();
+  });
+});
+
+describe('the Spectrum warns early (scope-spectrum.md REQ-the-spectrum-warns-early)', () => {
+  /** A 2D context that records what it was asked to stroke and which stops a gradient got. */
+  const recorder = () => {
+    const strokes: string[] = [];
+    const stops: Array<[number, string]> = [];
+    const ctx = {
+      strokeStyle: '',
+      save() {}, restore() {}, setLineDash() {}, beginPath() {}, moveTo() {}, lineTo() {},
+      stroke() { strokes.push(ctx.strokeStyle); },
+      strokeText() {}, fillText() {},
+      createLinearGradient: () => ({ addColorStop: (o: number, c: string) => { stops.push([o, c]); } }),
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, strokes, stops };
+  };
+  const r: ScopeRegion = { x: 0, y: 0, w: 400, h: 100, tag: 'mono', label: '' };
+
+  it('the peak line turns hot at SPECTRUM_HOT_DB, not under it', () => {
+    const colour = (db: number): string => {
+      const rec = recorder();
+      drawPeak(rec.ctx, r, db);
+      return rec.strokes[0]!;
+    };
+    expect(SPECTRUM_HOT_DB).toBe(-12);
+    expect(colour(-11)).toBe(colour(0));
+    expect(colour(-13)).not.toBe(colour(0));
+  });
+
+  it('the bars\' gradient is hot from SPECTRUM_HOT_DB to the top', () => {
+    const rec = recorder();
+    new SpectrumCaches().gradient(rec.ctx, r);
+    const at = (o: number): string | undefined => rec.stops.find(([x]) => x === o)?.[1];
+    expect(at(dbToFrac(SPECTRUM_HOT_DB))).toBeDefined();
+    expect(at(dbToFrac(SPECTRUM_HOT_DB))).toBe(at(1));
+    expect(at(0.6)).not.toBe(at(1));
   });
 });

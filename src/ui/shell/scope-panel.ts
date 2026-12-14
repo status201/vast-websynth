@@ -15,6 +15,7 @@ import {
   readScopeHeight, writeScopeHeight,
 } from '../../state/scope-height';
 import { PERF_PROFILES, resolveTier } from '../../state/perf-mode';
+import { outputOffsetDb } from '../../state/master-level';
 import switchStyles from '../styles/switch.module.css';
 import bottomStyles from '../styles/bottom.module.css';
 
@@ -48,6 +49,14 @@ export function buildScopePanel(
     { fps: PERF_PROFILES[resolveTier()].fps },
   );
   scopeWrap.appendChild(scope.el);
+  // The Spectrum's dB read the output (scope-spectrum.md REQ-zero-db-is-the-top-of-the-graph,
+  // ADR-038). The panel lives as long as the page, as the scope does, so these stay.
+  const { bus } = widgets;
+  const offset = (): void => scope.setOutputOffsetDb(
+    outputOffsetDb(bus.get('master.volume'), bus.get('master.expression')),
+  );
+  bus.subscribe('master.volume', offset);
+  bus.subscribe('master.expression', offset);
   let isWave = true;
   const toggle = overlayButton(bottomStyles.scopeToggle!, 'scope-toggle', 'Wave', () => {
     isWave = !isWave;

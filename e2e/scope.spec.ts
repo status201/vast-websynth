@@ -362,15 +362,19 @@ test.describe('scope resize', () => {
   });
 });
 
-// scope-spectrum.md REQ-zero-db-is-the-top-of-the-graph — 0 dB at the top is a full-scale sine, so a sine's
-// held peak reads its level in dBFS and agrees with the VU meter's sample peak
-// (vu-meter.md). It read about 16 dB high when the scale was the analyser's
-// default range relabelled.
+// scope-spectrum.md REQ-zero-db-is-the-top-of-the-graph — 0 dB at the top is a full-scale sine at the
+// output, so a sine's held peak reads its level in dBFS and agrees with the VU meter's
+// sample peak (vu-meter.md). It read about 16 dB high when the scale was the analyser's
+// default range relabelled. At an output offset of 0 the output is the mix; at VOL 0.8
+// it is the mix plus the trim plus the volume law (ADR-038).
 test('a sine reads its level in dBFS on the Spectrum, as the meter does', async ({ page }) => {
   await gotoAndStart(page);
   await page.getByTestId('scope-toggle').click(); // Spectrum
   const read = await page.evaluate(async () => {
     const e = (window as any).__synth.engine;
+    const bus = (window as any).__synth.bus;
+    // masterGain = volume² · 10^(9/20) = 1: an output offset of 0.
+    bus.set('master.volume', 10 ** (-9 / 40));
     const ctx: AudioContext = e.ctx;
     const osc = ctx.createOscillator();
     osc.frequency.value = 1000;
@@ -383,10 +387,17 @@ test('a sine reads its level in dBFS on the Spectrum, as the meter does', async 
     e.analyserL.getFloatTimeDomainData(buf);
     let peak = 0;
     for (const v of buf) peak = Math.max(peak, Math.abs(v));
-    const label = (document.querySelector('[data-testid="scope-canvas"]') as HTMLElement).dataset.peak;
+    const canvas = document.querySelector('[data-testid="scope-canvas"]') as HTMLElement;
+    const label = canvas.dataset.peak;
+    // Turned up, the held peak snaps up by the new offset.
+    bus.set('master.volume', 0.8);
+    await new Promise((r) => setTimeout(r, 500));
+    const louder = canvas.dataset.peak;
     osc.stop();
-    return { sample: 20 * Math.log10(peak), spectrum: Number(label) };
+    return { sample: 20 * Math.log10(peak), spectrum: Number(label), louder: Number(louder) };
   });
   expect(read.sample).toBeCloseTo(-20, 1);
   expect(Math.abs(read.spectrum - -20), `spectrum read ${read.spectrum} dB`).toBeLessThanOrEqual(1.5);
+  const offset = 9 + 40 * Math.log10(0.8); // outputOffsetDb(0.8, 1), about +5.1
+  expect(read.louder - read.spectrum, `louder read ${read.louder} dB`).toBeCloseTo(offset, 0);
 });

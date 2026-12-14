@@ -16,6 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The meters read what comes out.** The level meter beside the Equalizer and
+  the Spectrum's dB used to read the mix before the volume knob and the output
+  calibration, so they showed 4–9 dB less than what reached the speakers and an
+  exported WAV or MP3. Both now include the volume, so 0 dB is where the output
+  clips, and turning the volume down lowers them. The meter draws a red line
+  where the LIMITER starts working (its ceiling, less DRIVE): a peak past it is
+  being turned down. The Wave view still keeps its size whatever the volume. The
+  Spectrum turns red from −12 dB, a sign the mix is getting loud; for the real
+  peaks, read the meter.
+
 ## [2.26.0] - 2026-12-14
 
 ### Added

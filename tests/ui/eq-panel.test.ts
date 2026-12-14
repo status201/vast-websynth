@@ -16,7 +16,7 @@ import { readSource as read, cssDecl as decl } from '../css-source';
  */
 
 /** The panel reads exactly one thing off the facade — the context's rate. */
-/** A silent analyser: the meter reads it (vu-meter.md REQ-the-meter-reads-the-mix). */
+/** A silent analyser: the meter reads it (vu-meter.md REQ-the-meter-reads-the-output). */
 const silent = (): AnalyserNode => ({ fftSize: 32, getFloatTimeDomainData: (b: Float32Array) => b.fill(0) }) as unknown as AnalyserNode;
 const studio = { ctx: { sampleRate: 48000 }, analyserL: silent(), analyserR: silent() } as unknown as StudioApi;
 

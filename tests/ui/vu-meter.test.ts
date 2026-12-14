@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   VU_FLOOR_DB, VU_FRAME_MS, VU_PEAK_FALL_DB_S, VU_PEAK_HOLD_MS, VU_WAKE_POLL_MS,
-  VuMeter, dbOf, measureWindow, peakNow, peakStep, vuSmooth,
+  VuMeter, dbOf, hotDb, limitingStartsDb, measureWindow, peakNow, peakStep, vuSmooth,
 } from '../../src/ui/components/vu-meter';
 
 describe('the readings (REQ-two-bars-on-a-db-scale)', () => {
@@ -38,6 +38,18 @@ describe('the readings (REQ-two-bars-on-a-db-scale)', () => {
     // A lower peak does not take a held marker; a higher one does.
     expect(peakStep(p, -12, 1500)).toBe(p);
     expect(peakStep(p, -3, 1500).db).toBe(-3);
+  });
+
+  it('the limiter\'s ceiling is where it turns hot; 0 dB with the limiter off (REQ-the-meter-reads-the-output)', () => {
+    const hot = (db: number, ceiling: number | null): boolean => db >= hotDb(ceiling);
+    expect(hot(-0.5, -1)).toBe(true);
+    expect(hot(-2, -1)).toBe(false);
+    expect(hot(-0.5, null)).toBe(false);
+    expect(hot(0, null)).toBe(true);
+    // DRIVE pushes the mix in, so limiting starts DRIVE under the ceiling.
+    expect(limitingStartsDb(true, -1, 0)).toBe(-1);
+    expect(limitingStartsDb(true, -1, 3)).toBe(-4);
+    expect(limitingStartsDb(false, -1, 3)).toBeNull();
   });
 
   it('dB is floored', () => {
@@ -140,6 +152,40 @@ describe('the meter works only when seen (REQ-the-meter-works-only-when-seen)', 
     a.set(10 ** ((VU_FLOOR_DB - 3) / 20));
     vi.advanceTimersByTime(VU_WAKE_POLL_MS * 4);
     expect(meter.state).toBe('asleep');
+    meter.destroy();
+  });
+
+  it('reads the level at the output: the offset scales the peak and the bar (REQ-the-meter-reads-the-output)', () => {
+    // A sine whose sample peak is -20 dBFS in the mix, over a whole number of periods.
+    const amp = 10 ** (-20 / 20);
+    const sine = (): AnalyserNode => ({
+      fftSize: 1024,
+      getFloatTimeDomainData: (b: Float32Array) => {
+        for (let i = 0; i < b.length; i++) b[i] = amp * Math.sin((2 * Math.PI * i) / 64);
+      },
+    }) as unknown as AnalyserNode;
+    const meter = new VuMeter({ left: sine(), right: sine() });
+    meter.setOffsetDb(5);
+    meter.setVisible(true);
+    frames(Math.ceil(600 / VU_FRAME_MS));
+    for (const r of meter.readings) {
+      expect(r.peak.db).toBeCloseTo(-15, 3);
+      expect(dbOf(r.level)).toBeCloseTo(-15 + 20 * Math.log10(Math.SQRT1_2), 1);
+    }
+    meter.destroy();
+  });
+
+  it('wakes on a signal the offset lifts over the floor', () => {
+    const a = analysers();
+    const meter = new VuMeter({ left: a.left, right: a.right });
+    meter.setVisible(true);
+    frames(1);
+    a.set(10 ** ((VU_FLOOR_DB - 3) / 20));
+    vi.advanceTimersByTime(VU_WAKE_POLL_MS * 2);
+    expect(meter.state).toBe('asleep');
+    meter.setOffsetDb(6);
+    vi.advanceTimersByTime(VU_WAKE_POLL_MS);
+    expect(meter.state).toBe('running');
     meter.destroy();
   });
 
