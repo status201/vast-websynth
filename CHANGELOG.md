@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.26.1] - 2026-12-14
+
 ### Fixed
 
 - **The meters read what comes out.** The level meter beside the Equalizer and
@@ -4153,7 +4155,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   in-app sample recorder/editor. See the git history prior to this changelog
   for the detailed evolution.
 
-[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.26.0...HEAD
+[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.26.1...HEAD
+[2.26.1]: https://github.com/status201/vast-websynth/compare/v2.26.0...v2.26.1
 [2.26.0]: https://github.com/status201/vast-websynth/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/status201/vast-websynth/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/status201/vast-websynth/compare/v2.23.0...v2.24.0
