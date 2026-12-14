@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { buildEqPanel } from '../../src/ui/panels/eq-panel';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import type { StudioApi } from '../../src/ui/studio-api';
@@ -20,10 +20,15 @@ import { readSource as read, cssDecl as decl } from '../css-source';
 const silent = (): AnalyserNode => ({ fftSize: 32, getFloatTimeDomainData: (b: Float32Array) => b.fill(0) }) as unknown as AnalyserNode;
 const studio = { ctx: { sampleRate: 48000 }, analyserL: silent(), analyserR: silent() } as unknown as StudioApi;
 
+/** Every panel a test builds. Destroyed after it, or an unfolded panel's meter keeps
+ *  its wake-up poll running past the file's teardown and throws on a missing `document`. */
+const built: Array<{ destroy(): void }> = [];
+
 function build() {
   const bus = new ParamBus();
   registerDefaults(bus);
   const panel = buildEqPanel(bus, studio);
+  built.push(panel);
   document.body.appendChild(panel.el);
   return { bus, panel };
 }
@@ -46,6 +51,11 @@ function lamp(root: HTMLElement, tabId: string): HTMLElement {
 beforeEach(() => {
   document.body.innerHTML = '';
   localStorage.clear();
+});
+
+afterEach(() => {
+  // destroy() is idempotent, so a test that already tore its panel down is fine.
+  for (const p of built.splice(0)) p.destroy();
 });
 
 describe('the section header (REQ-the-eq-section-is-a-folded-tab-container)', () => {
