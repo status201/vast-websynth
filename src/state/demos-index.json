@@ -317,6 +317,16 @@
       "motion"
     ]
   },
+  "Pink_Panther.websynth.json": {
+    "name": "Pink Panther",
+    "bpm": 120,
+    "bars": 78,
+    "uses": [
+      "seq",
+      "drums",
+      "motion"
+    ]
+  },
   "Playing_Ground.websynth.json": {
     "name": "Playing Ground",
     "bpm": 122,

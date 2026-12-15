@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **New demo: Pink Panther.** The theme, played live by the sequencer and the
+  drum machine. The slides at the ends of the long notes are step bends, so the
+  lead falls away while the bass holds its pitch. Bars 41 to 54 are the rhythm
+  section alone, left open for you to solo over in E minor.
+
 ### Fixed
 
 - **The Duck panel shows all five knobs when there is room.** On a narrower
