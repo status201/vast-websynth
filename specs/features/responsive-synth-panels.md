@@ -265,7 +265,9 @@ count changes.
   DUCK) needs 242px at the 44px knob, a three-knob one (WAH, REVERB) 186px; at
   knob size k they are 66 + 4k and 54 + 3k. No panel shows more
   than four: a longer run is paged ([knob-pager](knob-pager.md)
-  REQ-a-panel-shows-four-knobs-at-a-time). So above the
+  REQ-a-panel-shows-four-knobs-at-a-time), except a five-knob run from 1900px,
+  where six equal columns already hold it (knob-pager.md
+  REQ-a-wide-rack-shows-five-in-a-row). So above the
   step the tracks are `minmax(min-content, 1fr)`, an equal share with a floor,
   and `.fxKnobs` is `nowrap`. A wrapping row's min-content is one knob, which
   would void the floor. Nowrap is safe there because the track is ≥ the run.
@@ -280,7 +282,9 @@ count changes.
     floor reads cramped, so lowering the steps to the fit is not a free win. A
     knob added to any panel moves these sums; shrinking the knobs a step keeps
     the tiers where common screens are, which moving them would not. Below 1320px the equal-column
-    fallback lets knob rows wrap. A floor that does not fit is not a fallback:
+    fallback lets knob rows wrap, and each panel is a size container there, for
+    the pager's band ([knob-pager](knob-pager.md)
+    REQ-a-wrapped-panel-shows-what-two-rows-hold). A floor that does not fit is not a fallback:
     a grid cannot wrap, so it spills past the bar.
   - **Not cosmetic.** A wrapped knob row costs the rack a second row (177px →
     255px), and the faceplate does not scroll, so the step-settings row and its

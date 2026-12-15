@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createKnobPager, pageCount, pageStart, warmKnobSlide } from '../../src/ui/components/knob-pager';
+import styles from '../../src/ui/styles/knob-pager.module.css';
 import { buildFxRack } from '../../src/ui/panels/fx-rack';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 
@@ -8,7 +9,8 @@ const knobs = (n: number): HTMLElement[] => Array.from({ length: n }, (_, i) => 
   el.textContent = `k${i + 1}`;
   return el;
 });
-const shown = (ks: HTMLElement[]): string[] => ks.filter((k) => !k.hidden).map((k) => k.textContent!);
+const off = (k: HTMLElement): boolean => k.classList.contains(styles.offPage!);
+const shown = (ks: HTMLElement[]): string[] => ks.filter((k) => !off(k)).map((k) => k.textContent!);
 const press = (el: Element): void => { (el as HTMLButtonElement).click(); };
 
 describe('knob pager (knob-pager.md)', () => {
@@ -53,6 +55,32 @@ describe('knob pager (knob-pager.md)', () => {
     expect(readout.textContent).toBe('2/2');
   });
 
+  // REQ-a-wrapped-panel-shows-what-two-rows-hold: script only marks; the band is CSS's.
+  it('marks a pager of six knobs or fewer, and its row, to show all on two rows of three', () => {
+    for (const [n, marked] of [[5, true], [6, true], [7, false]] as const) {
+      const row = document.createElement('div');
+      const ks = knobs(n);
+      row.append(...ks);
+      const pager = createKnobPager(ks, 'fx.x', 'X')!;
+      expect(pager.classList.contains(styles.wrapShowsAll!), `pager of ${n}`).toBe(marked);
+      expect(row.classList.contains(styles.wrapShowsAll!), `row of ${n}`).toBe(marked);
+      expect(ks.some((k) => k.hidden), 'never the hidden attribute').toBe(false);
+      expect(ks.filter(off)).toHaveLength(n - 4);
+    }
+  });
+
+  // REQ-a-wide-rack-shows-five-in-a-row: five in a row from 1900px, six or more page.
+  it('marks only a pager of five knobs, and its row, to show all on a wide rack', () => {
+    for (const [n, marked] of [[5, true], [6, false]] as const) {
+      const row = document.createElement('div');
+      const ks = knobs(n);
+      row.append(...ks);
+      const pager = createKnobPager(ks, 'fx.x', 'X')!;
+      expect(pager.classList.contains(styles.wideShowsAll!), `pager of ${n}`).toBe(marked);
+      expect(row.classList.contains(styles.wideShowsAll!), `row of ${n}`).toBe(marked);
+    }
+  });
+
   it('three pages of nine', () => {
     const ks = knobs(9);
     const pager = createKnobPager(ks, 'fx.x', 'X')!;
@@ -71,12 +99,13 @@ describe('knob pager (knob-pager.md)', () => {
     document.body.appendChild(rack);
     const atk = rack.querySelector<HTMLElement>('[data-testid="knob-fx.duck.attack"]')!;
     const amt = rack.querySelector<HTMLElement>('[data-testid="knob-fx.duck.amount"]')!;
-    expect(atk.hidden).toBe(true);
-    expect(amt.hidden).toBe(false);
+    expect(off(atk)).toBe(true);
+    expect(atk.hidden).toBe(false);
+    expect(off(amt)).toBe(false);
     bus.set('fx.duck.attack', 0.05);
     press(rack.querySelector('[data-testid="fxpage-fx.duck-next"]')!);
-    expect(atk.hidden).toBe(false);
-    expect(amt.hidden).toBe(true);
+    expect(off(atk)).toBe(false);
+    expect(off(amt)).toBe(true);
     expect(atk.textContent).toContain('50');
     // A four-knob panel has no pager.
     expect(rack.querySelector('[data-testid="fxpage-fx.delay"]')).toBeNull();
@@ -106,7 +135,7 @@ describe('a page turn slides (knob-pager.md REQ-a-page-turn-slides)', () => {
       Object.defineProperty(k, 'offsetLeft', {
         get: () => (k.style.position === 'absolute'
           ? parseFloat(k.style.left)
-          : ks.filter((o) => !o.hidden && o.style.position !== 'absolute').indexOf(k) * 50),
+          : ks.filter((o) => !off(o) && o.style.position !== 'absolute').indexOf(k) * 50),
       });
       Object.defineProperty(k, 'offsetTop', { get: () => 0 });
       Object.defineProperty(k, 'offsetWidth', { get: () => 44 });
@@ -134,7 +163,7 @@ describe('a page turn slides (knob-pager.md REQ-a-page-turn-slides)', () => {
     expect(frameOf(ks[1]!)![0]!.transform).toBe('translate(50px, 0px)');
     expect(frameOf(ks[4]!)![0]).toMatchObject({ transform: 'translateX(50px)', opacity: 0 });
     expect(frameOf(ks[0]!)!.at(-1)).toMatchObject({ transform: 'translateX(-50px)', opacity: 0 });
-    expect(ks[0]!.hidden).toBe(false); // still sliding out
+    expect(off(ks[0]!)).toBe(false); // still sliding out
     expect(row.style.overflow).toBe('hidden');
     await end();
     expect(shown(ks)).toEqual(['k2', 'k3', 'k4', 'k5']);
@@ -159,7 +188,7 @@ describe('a page turn slides (knob-pager.md REQ-a-page-turn-slides)', () => {
     press(next);
     press(next);
     expect(ks[0]!.style.position).toBe('');
-    expect(ks[4]!.hidden).toBe(false); // sliding out now, on its way back to hidden
+    expect(off(ks[4]!)).toBe(false); // sliding out now, on its way back to hidden
     expect(ks[4]!.style.position).toBe('absolute');
   });
 

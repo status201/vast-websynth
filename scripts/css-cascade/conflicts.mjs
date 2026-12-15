@@ -138,7 +138,11 @@ async function auditState(browser, url, item) {
 
 /** A short, readable handle on a node: its testid, else tag + first class. */
 async function describe(cdp, nodeId) {
-  const { node } = await cdp.send('DOM.describeNode', { nodeId });
+  // The app keeps running while a state is audited, so a node can be gone by the
+  // time its contest is named; that is a lost label, not a failed audit.
+  const res = await cdp.send('DOM.describeNode', { nodeId }).catch(() => null);
+  if (!res) return '(node removed mid-audit)';
+  const { node } = res;
   const attrs = node.attributes ?? [];
   const get = (n) => { const i = attrs.indexOf(n); return i >= 0 ? attrs[i + 1] : undefined; };
   const testid = get('data-testid');

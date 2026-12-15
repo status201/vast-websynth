@@ -142,6 +142,9 @@ Add controls in `panels/fx-rack.ts` (or the drum/sampler panel for a bus variant
 - A panel with more than four knobs keeps the width of four and pages the rest
   ([knob-pager](../features/knob-pager.md) REQ-a-panel-shows-four-knobs-at-a-time), so
   order the knobs by how often they are played: the last page holds the least-played.
+  Up to six show on a panel laid out three a row, and five on a 1900px rack
+  (knob-pager.md REQ-a-wrapped-panel-shows-what-two-rows-hold,
+  REQ-a-wide-rack-shows-five-in-a-row); a knob past those counts pages there too.
 - **Another character of an existing effect is a TYPE, not a new effect.** Dirt and
   the delay each keep one `<id>.type` param over an append-only table (`DIRT_TYPES`,
   `DELAY_TYPES`), and each type is one entry in a voicing or core table

@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Duck panel shows all five knobs when there is room.** On a narrower
+  screen, where the FX panels already lay their knobs out on two rows, Duck now
+  shows all five on those two rows instead of hiding ATK behind the pager. On a
+  screen 1900px or wider it shows all five in one row. Elsewhere it still pages
+  four at a time (#224).
+
 ## [2.26.1] - 2026-12-14
 
 ### Fixed

@@ -108,7 +108,10 @@ rather than program-dependent, the LFOTool/Kickstart choice.
   They form a panel last in the synth rack and a group last on the Sampler panel,
   in chain order (ADR-014 law 4). The synth panel pages them
   ([knob-pager](knob-pager.md)): page 1 is AMT · SRC · VEL · REL, page 2 ends on
-  ATK, the knob played least, which keeps REL beside it. Panel sizing is [responsive-synth-panels](responsive-synth-panels.md)
+  ATK, the knob played least, which keeps REL beside it. Where the panel lays out
+  three knobs a row, or the rack is 1900px wide, all five show and there is no
+  pager (knob-pager.md REQ-a-wrapped-panel-shows-what-two-rows-hold,
+  REQ-a-wide-rack-shows-five-in-a-row). Panel sizing is [responsive-synth-panels](responsive-synth-panels.md)
   REQ-fx-panels-fit-their-knob-run's. With an even panel count, the patch-cable
   scenery is dormant ([fx-patch-decoration](fx-patch-decoration.md)
   REQ-decoration-is-parity-keyed).
