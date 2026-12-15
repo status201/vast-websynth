@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   lead falls away while the bass holds its pitch. Bars 41 to 54 are the rhythm
   section alone, left open for you to solo over in E minor.
 
+### Changed
+
+- **A knob's arc starts where the knob does nothing.** Pan, swing, modulation
+  amounts and every other knob that turns both ways now light from the top, so 0
+  shows no arc and -20% reaches left. The EQ's LP and a compressor's THRESHOLD
+  light from the right, so LP no longer looks full while it is off (#226).
+
 ### Fixed
 
 - **The Duck panel shows all five knobs when there is room.** On a narrower
