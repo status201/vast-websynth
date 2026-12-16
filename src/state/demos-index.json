@@ -388,7 +388,7 @@
   "Sample_Madness.websynth.zip": {
     "name": "Sample Madness",
     "bpm": 120,
-    "bars": 1,
+    "bars": 4,
     "uses": [
       "seq",
       "drums",
