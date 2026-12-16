@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   shows all five on those two rows instead of hiding ATK behind the pager. On a
   screen 1900px or wider it shows all five in one row. Elsewhere it still pages
   four at a time (#224).
+- **A demo's description names only the machines you will hear.** Patterns left
+  behind in a machine that is switched off no longer count, so Sample Madness
+  says "sampler" instead of "seq + drums + sampler".
 
 ## [2.26.1] - 2026-12-14
 

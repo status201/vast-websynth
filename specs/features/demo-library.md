@@ -88,8 +88,11 @@ what a demo owes the shelf.
   `armed` is what you can play.** The two are separate lists because they answer
   different questions, and conflating them is what made an armed arp look like a
   bug:
-  - `uses` — a machine with steps that will sound on playback: `seq`, `drums`,
-    `sampler`, `motion`.
+  - `uses` — a machine that is **switched on** (`seq.on`, `drum.on`,
+    `sampler.on`, `motion.on`; a missing switch is off, its default) *and* has
+    steps: `seq`, `drums`, `sampler`, `motion`. Steps behind a switch that is off
+    make no sound, so they are not listed. Except for motion they are not
+    `armed` either: they are usually patterns left over from making the song.
   - `armed` — set up and waiting for a hand: `arp` (the arpeggiator follows the
     keyboard, never the sequencer, so it is **always** armed and never "used")
     and `motion` (banks present but `motion.on: 0`).
@@ -367,7 +370,7 @@ Scenario: Every machine is used by some demo (v2, REQ-every-machine-has-a-demo)
 # pinned by: tests/state/demo-index.test.ts
 
 Scenario: The index carries a demo's tempo, length and machines
-  Given a demo with transport.bpm 124, a 16-bar seq chain and drum steps
+  Given a demo with transport.bpm 124, a 16-bar seq chain and drum steps, both machines on
   When clean:demos runs
   Then its index entry reads bpm 124, bars 16 and uses [seq, drums]
 # pinned by: tests/state/demo-meta.test.ts
@@ -376,6 +379,12 @@ Scenario: An armed arp is reported as armed, not as used (REQ-uses-is-heard-arme
   Given a demo with arp.on 1 and no arp notes of its own
   Then `armed` contains 'arp' and `uses` does not
   # the arp follows the keyboard, never the sequencer (arpeggiator.md REQ-saved-arp-on-is-armed-not-broken)
+# pinned by: tests/state/demo-meta.test.ts
+
+Scenario: A machine that is switched off is not listed (REQ-uses-is-heard-armed-is-playable, regression)
+  Given a demo with steps in its seq, drum and sampler banks
+    And only sampler.on is 1 (seq.on is 0, drum.on is missing)
+  Then `uses` is [sampler] and `armed` is omitted
 # pinned by: tests/state/demo-meta.test.ts
 
 Scenario: A motion bank behind motion.on 0 is armed, not missing (REQ-uses-is-heard-armed-is-playable)

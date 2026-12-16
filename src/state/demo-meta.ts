@@ -80,12 +80,13 @@ export function demoMetaOf(file: SongFile): DemoMeta {
   // Track 1 lives in seqBanks, tracks 2-4 in the additive seqTracks (v6).
   const seqSounds = anyOn(file.seqBanks)
     || !!file.seqTracks?.some((bank) => bank?.some((t) => t?.some((s) => s.on === true)));
-  if (seqSounds) uses.push('seq');
-  if (anyOn3(file.drumBanks)) uses.push('drums');
-  if (anyOn3(file.samplerBanks)) uses.push('sampler');
+  // Steps behind a switch that is off are silent: leftovers, not something heard.
+  if (seqSounds && on(params['seq.on'])) uses.push('seq');
+  if (anyOn3(file.drumBanks) && on(params['drum.on'])) uses.push('drums');
+  if (anyOn3(file.samplerBanks) && on(params['sampler.on'])) uses.push('sampler');
 
-  // Motion is the one machine that can be present but switched off, and that is
-  // a legitimate way to stage it for the player rather than a mistake.
+  // Motion is the one machine whose switched-off data is still reported: that is
+  // a legitimate way to stage it for the player rather than a leftover.
   const motion = hasMotionData(file);
   if (motion && on(params['motion.on'])) uses.push('motion');
   else if (motion) armed.push('motion');

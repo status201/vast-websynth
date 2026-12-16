@@ -31,7 +31,7 @@ function song(over: Partial<SongFile> = {}): SongFile {
 
 describe('demoMetaOf — the facts (REQ-demo-facts-are-generated)', () => {
   it('reads tempo, length and the machines that will sound', () => {
-    const f = song({ params: { 'transport.bpm': 124 } });
+    const f = song({ params: { 'transport.bpm': 124, 'seq.on': 1, 'drum.on': 1 } });
     f.seqBanks[0]![0]!.on = true;
     f.drumBanks[0]![0]![0]!.on = true;
     f.seqChain = { enabled: true, steps: [0, 0, 1, 0] };
@@ -54,7 +54,7 @@ describe('demoMetaOf — the facts (REQ-demo-facts-are-generated)', () => {
   });
 
   it('counts a sequencer track 2-4 as seq, not as nothing (v6 seqTracks)', () => {
-    const f = song();
+    const f = song({ params: { 'seq.on': 1 } });
     const track = offSeq();
     track[0]!.on = true;
     f.seqTracks = [[null, track, null, null], [], [], []];
@@ -62,7 +62,7 @@ describe('demoMetaOf — the facts (REQ-demo-facts-are-generated)', () => {
   });
 
   it('lists machines in a stable order regardless of which are present', () => {
-    const f = song({ params: { 'motion.on': 1 } });
+    const f = song({ params: { 'drum.on': 1, 'sampler.on': 1, 'motion.on': 1 } });
     f.drumBanks[0]![0]![0]!.on = true;
     f.samplerBanks = Array.from({ length: MIN_BANK_COUNT }, () => Array.from({ length: 8 }, offTrig));
     f.samplerBanks[0]![0]![0]!.on = true;
@@ -80,6 +80,17 @@ describe('demoMetaOf — armed vs used (REQ-uses-is-heard-armed-is-playable)', (
     const meta = demoMetaOf(song({ params: { 'arp.on': 1 } }));
     expect(meta.armed).toEqual(['arp']);
     expect(meta.uses).not.toContain('arp');
+  });
+
+  it('leaves out a machine whose steps sit behind a switch that is off or missing', () => {
+    const f = song({ params: { 'seq.on': 0, 'sampler.on': 1 } });
+    f.seqBanks[0]![0]!.on = true;
+    f.drumBanks[0]![0]![0]!.on = true;
+    f.samplerBanks = Array.from({ length: MIN_BANK_COUNT }, () => Array.from({ length: 8 }, offTrig));
+    f.samplerBanks[0]![0]![0]!.on = true;
+    const meta = demoMetaOf(f);
+    expect(meta.uses).toEqual(['sampler']);
+    expect(meta.armed).toBeUndefined();
   });
 
   it('reports motion data behind motion.on 0 as armed, not as missing', () => {
