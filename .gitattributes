@@ -6,3 +6,7 @@ src/state/demos/*.json text eol=lf
 # `npm run gen:params` output (LF) — see `npm run check:params`.
 public/params.json text eol=lf
 public/params.md text eol=lf
+
+# Same rule for the signal-flow posters and zones: `npm run docs:diagram` writes LF,
+# so a CRLF checkout showed them as modified after every run.
+docs/signal-flow* text eol=lf
