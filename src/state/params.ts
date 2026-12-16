@@ -41,6 +41,9 @@ export interface ParamDef {
   /** What a motion lane and the XY pad span instead of `max`: the end of the list as it
    *  was when songs stored positions on it (custom-waves.md REQ-automation-keeps-its-range). */
   autoMax?: number;
+  /** The maximum is where this param does nothing, so its knob's arc grows leftwards
+   *  from there (knob-arc-origin.md REQ-a-param-can-rest-at-its-maximum). Display only. */
+  restsAtMax?: boolean;
 }
 
 /**
@@ -515,7 +518,7 @@ export function registerDefaults(bus: ParamBus): void {
 
     // ----- Drum FX: Compressor (1176 FET style; ratio is an index) -----
     { id: 'fx.drum.comp.on', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['off', 'on'] },
-    { id: 'fx.drum.comp.threshold', min: -40, max: 0, default: -18, format: fmtDbRaw },
+    { id: 'fx.drum.comp.threshold', min: -40, max: 0, default: -18, format: fmtDbRaw, restsAtMax: true },
     { id: 'fx.drum.comp.ratio', min: 0, max: 4, default: 0, step: 1, taper: 'discrete', labels: ['4:1', '8:1', '12:1', '20:1', 'ALL'] },
     { id: 'fx.drum.comp.attack', min: 0.00002, max: 0.0008, default: 0.0002, taper: 'exp', format: fmtUs },
     { id: 'fx.drum.comp.release', min: 0.05, max: 1.1, default: 0.25, taper: 'exp', format: fmtMs },
@@ -551,7 +554,7 @@ export function registerDefaults(bus: ParamBus): void {
 
     // ----- Master FX: Compressor (SSL G bus VCA style; ratio/release are indices) -----
     { id: 'fx.master.comp.on', min: 0, max: 1, default: 0, step: 1, taper: 'discrete', labels: ['off', 'on'] },
-    { id: 'fx.master.comp.threshold', min: -40, max: 0, default: -12, format: fmtDbRaw },
+    { id: 'fx.master.comp.threshold', min: -40, max: 0, default: -12, format: fmtDbRaw, restsAtMax: true },
     { id: 'fx.master.comp.ratio', min: 0, max: 2, default: 1, step: 1, taper: 'discrete', labels: ['2:1', '4:1', '10:1'] },
     { id: 'fx.master.comp.attack', min: 0.0001, max: 0.03, default: 0.01, taper: 'exp', format: fmtMs },
     { id: 'fx.master.comp.release', min: 0, max: 4, default: 4, step: 1, taper: 'discrete', labels: ['0.1s', '0.3s', '0.6s', '1.2s', 'auto'] },
@@ -921,7 +924,7 @@ function eqParams(prefix: string): ParamDef[] {
     },
     ...bands,
     {
-      id: `${prefix}.lp`, min: 200, max: EQ_LP_REF, default: EQ_LP_REF, taper: 'exp',
+      id: `${prefix}.lp`, min: 200, max: EQ_LP_REF, default: EQ_LP_REF, taper: 'exp', restsAtMax: true,
       format: (v) => (v >= EQ_LP_REF - 1 ? 'off' : fmtHz(v)),
     },
     // Q on the six peaking bands. The shelves ignore it (Web Audio fixes their

@@ -56,6 +56,17 @@ const MOD_ARC_R = 21;
 /** Angular width of the live-position tick, in degrees of the knob's sweep. */
 const MARKER_DEG = 7;
 
+/**
+ * Where a param's value arc starts, as a normalized position: the point where the
+ * control does nothing (knob-arc-origin.md REQ-the-arc-runs-from-the-origin). Zero for
+ * a range symmetric around it, the right end for a param that rests at its maximum,
+ * the left end for everything else.
+ */
+export function arcOrigin(def: ParamDef): number {
+  if (def.restsAtMax) return 1;
+  return def.min === -def.max ? toNorm(def, 0) : 0;
+}
+
 export class Knob {
   readonly el: HTMLElement;
   private readonly indicator: HTMLElement;
@@ -87,6 +98,8 @@ export class Knob {
   /** Soft ceiling as a normalized position — converted once on set, not per
    *  frame. `1` (the default) means no ceiling. See `setUiMax`. */
   private uiMaxNorm = 1;
+  /** Where the value arc starts — see `arcOrigin`. */
+  private readonly origin: number;
   /** The dead-travel marker, built on demand — see `paintDead`. */
   private dead: SVGCircleElement | null = null;
   /**
@@ -115,6 +128,7 @@ export class Knob {
   /** Last values actually written to the DOM — see `render`. */
   private lastDeg = '';
   private lastDash = '';
+  private lastDashOffset = '';
   private lastLabel = '';
   /** The label as built, and the text node that shows it — `setFace` swaps the
    *  text without touching a tempo-lock glyph that may sit beside it. */
@@ -128,6 +142,7 @@ export class Knob {
     const def = bus.def(opts.paramId);
     if (!def) throw new Error(`Unknown param: ${opts.paramId}`);
     this.def = def;
+    this.origin = arcOrigin(def);
 
     this.el = document.createElement('div');
     this.el.className = styles.root!;
@@ -290,16 +305,26 @@ export class Knob {
       this.indicator.style.transform = `translateX(-50%) rotate(${deg}deg)`;
     }
 
-    // The arc — and only the arc — stops at the soft ceiling
+    // The arc runs between the origin and the value, whichever side that is
+    // (knob-arc-origin.md REQ-the-arc-runs-from-the-origin).
+    // It — and only it — stops at the soft ceiling
     // (knob-soft-ceiling.md REQ-soft-ceiling-is-paint-only). Capping *before* the `lastDash` guard means a
     // value moving around above the ceiling writes nothing at all, so a capped
     // knob is cheaper to automate than an uncapped one, never dearer (REQ-ceiling-applies-before-repaint-guard).
     const dashOn = (this.circumference * SWEEP_DEG) / 360;
-    const visible = dashOn * Math.min(norm, this.uiMaxNorm);
+    const from = Math.min(this.origin, norm);
+    const to = Math.min(Math.max(this.origin, norm), this.uiMaxNorm);
+    const visible = dashOn * Math.max(0, to - from);
     const dash = `${visible.toFixed(ARC_PRECISION)} ${(this.circumference - visible).toFixed(ARC_PRECISION)}`;
     if (dash !== this.lastDash) {
       this.lastDash = dash;
       this.arc.setAttribute('stroke-dasharray', dash);
+    }
+    // `0 -` keeps a left-filling arc at "0.00" rather than "-0.00".
+    const offset = (0 - dashOn * from).toFixed(ARC_PRECISION);
+    if (offset !== this.lastDashOffset) {
+      this.lastDashOffset = offset;
+      this.arc.setAttribute('stroke-dashoffset', offset);
     }
 
     // While tempo-locked the knob is not what sets the value, so the readout

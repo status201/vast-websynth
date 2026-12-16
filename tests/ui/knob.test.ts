@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { Knob, KNOB_DRAG_PX, KNOB_FINE_DRAG_PX } from '../../src/ui/components/knob';
+import { Knob, arcOrigin, KNOB_DRAG_PX, KNOB_FINE_DRAG_PX } from '../../src/ui/components/knob';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import styles from '../../src/ui/styles/knob.module.css';
 import { toNorm, fromNorm } from '../../src/utils/taper';
@@ -771,5 +771,85 @@ describe('Knob drag vs a second finger (regression)', () => {
     expect(b.get('filter.cutoff')).toBe(80);
     window.dispatchEvent(finger('pointerup', 1, { clientY: 100 }));
     knob.destroy();
+  });
+});
+
+// The value arc starts where the control does nothing (knob-arc-origin.md).
+describe('Knob arc origin', () => {
+  const SWEEP = (2 * Math.PI * 26 * 280) / 360;
+
+  function build(paramId: string) {
+    const b = bus();
+    const knob = new Knob({ bus: b, paramId });
+    const arc = knob.el.querySelector('.' + styles.value!)!;
+    const def = b.def(paramId)!;
+    /** The lit part as [start, end] positions along the sweep. */
+    const lit = (): [number, number] => {
+      const from = -Number(arc.getAttribute('stroke-dashoffset')) / SWEEP;
+      const len = Number(arc.getAttribute('stroke-dasharray')!.split(' ')[0]) / SWEEP;
+      return [from, from + len];
+    };
+    const expectLit = (from: number, to: number): void => {
+      const [a, z] = lit();
+      expect(a).toBeCloseTo(from, 3);
+      expect(z).toBeCloseTo(to, 3);
+    };
+    return { b, arc, def, expectLit };
+  }
+
+  it('a bipolar knob at zero shows no arc', () => {
+    const { b, expectLit } = build('mod.0.amt');
+    b.set('mod.0.amt', 0);
+    expectLit(0.5, 0.5);
+  });
+
+  it('a bipolar knob fills away from the top, either way', () => {
+    const { b, expectLit } = build('mod.0.amt');
+    b.set('mod.0.amt', -0.2);
+    expectLit(0.4, 0.5);
+    b.set('mod.0.amt', 0.2);
+    expectLit(0.5, 0.6);
+  });
+
+  it("the EQ's LP reads empty when off, and fills leftwards", () => {
+    const { b, def, expectLit } = build('fx.eq.lp');
+    b.set('fx.eq.lp', 20000);
+    expectLit(1, 1);
+    b.set('fx.eq.lp', 2000);
+    expectLit(toNorm(def, 2000), 1);
+  });
+
+  it("a compressor's threshold fills as it is turned down", () => {
+    const { b, expectLit } = build('fx.master.comp.threshold');
+    b.set('fx.master.comp.threshold', 0);
+    expectLit(1, 1);
+    b.set('fx.master.comp.threshold', -12);
+    expectLit(0.7, 1);
+  });
+
+  it('an amount, and a dB level that crosses zero, still fill from the left', () => {
+    const amount = build('lfo.amount');
+    amount.b.set('lfo.amount', 0.3);
+    amount.expectLit(0, 0.3);
+    const level = build('mixer.level');
+    level.b.set('mixer.level', 0);
+    level.expectLit(0, 0.6);
+  });
+
+  it('only LP and THRESHOLD rest at their maximum', () => {
+    const b = bus();
+    const resting = [...b.ids()].filter((id) => arcOrigin(b.def(id)!) === 1);
+    expect(resting.sort()).toEqual([
+      'fx.drum.comp.threshold', 'fx.drum.eq.lp', 'fx.eq.lp',
+      'fx.master.comp.threshold', 'fx.sampler.eq.lp',
+    ]);
+  });
+
+  it("an ordinary knob's arc start is written once", () => {
+    const { b, arc } = build('filter.cutoff');
+    const write = vi.spyOn(arc, 'setAttribute');
+    for (const v of [40, 70, 100, 130]) b.set('filter.cutoff', v);
+    expect(write.mock.calls.length).toBeGreaterThan(0);
+    expect(write.mock.calls.filter(([name]) => name === 'stroke-dashoffset')).toHaveLength(0);
   });
 });

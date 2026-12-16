@@ -419,6 +419,7 @@ specs/
     responsive-machine-header.md ·  pattern panel control row: wrap + FX cluster
     responsive-synth-panels.md ·  4-knob panels: 2x2 desktop, single row on tablets
     knob-soft-ceiling.md ·  per-knob arc cap: stop drawing where the engine stops acting
+    knob-arc-origin.md ·  the value arc starts where the knob does nothing: left, top or right
     knob-keyboard-access.md ·  every knob is a focusable slider: arrows, Page, Home/End, Delete
     knob-drag.md ·  the knob's pointer gestures: coarse/fine drag, a second finger = fine, no jumps
     wheel-steps.md ·  a scroll gesture moves a stepped value by notches, not per event
