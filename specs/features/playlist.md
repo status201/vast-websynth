@@ -3,7 +3,7 @@
 ```yaml
 id: playlist
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - playlist-playback    # what Play, Next and the transitions do; this spec is the model and the surfaces
@@ -90,7 +90,9 @@ transitions, the unsaved-work question — is [playlist-playback](playlist-playb
   - **Transition row**: Cut / Sweep / Fade (`playlist-transition-<kind>`) and the
     bars it takes, 1 · 2 · 4 · 8 (`playlist-bars-<n>`), both segmented groups; the
     bars are hidden for Cut.
-  - **The list**: one row per entry (`playlist-row-<key>`), showing the name, its
+  - **The list**: one row per entry (`playlist-row-<key>`), showing its number in the
+    list (the MIDI program that selects it,
+    [midi-program-change](midi-program-change.md)), the name, its
     source as a small tag (`demo`), and its passes: `× N` between − and +
     (`playlist-passes-<key>-dec` / `-inc`), which also steps on the wheel
     ([wheel-steps](wheel-steps.md)).
@@ -279,6 +281,7 @@ Scenario: Add songs appends and survives a reload (REQ-add-songs-lists-songs-and
   Given an empty playlist "Set"
   When the player presses Add songs and picks two demos
   Then both rows are checked, the list holds them in order with one pass each
+  And each new row shows its number and its × 1 at once (regression)
   And after a reload the list still holds them
 # pinned by: tests/ui/playlist-view.test.ts, e2e/playlist.spec.ts
 
@@ -294,6 +297,13 @@ Scenario: Undo puts a removed entry back whole, where it was removed (REQ-the-li
   Then edit mode has ended
   When the toast's Undo is pressed
   Then B is back in X with three passes, and Y is unchanged
+# pinned by: tests/ui/playlist-view.test.ts
+
+Scenario: A row shows its place, and keeps it true (REQ-the-playlist-window)
+  Given a playlist A, B, C
+  Then its rows are numbered 1, 2, 3
+  When A is moved to the end
+  Then B is 1, C is 2 and A is 3
 # pinned by: tests/ui/playlist-view.test.ts
 
 Scenario: A dead entry is dimmed (REQ-a-dead-entry-is-dimmed-and-skipped)

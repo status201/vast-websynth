@@ -346,6 +346,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/shell/play-button.ts',  // empty-play-hint.md REQ-the-hint-loads-on-the-press
       'src/ui/file-drop.ts',          // the dropped text's reader (paste-import.md REQ-the-drop-reader-loads-on-drop)
       'src/ui/components/sync-section.ts',
+      'src/ui/midi-program-door.ts',   // midi-program-change.md REQ-programs-cost-nothing-until-a-keyboard-is-there
       'src/ui/components/ai-prompt.ts',
       'src/ui/components/perf-settings.ts',
       'src/ui/components/draw-wave-button.ts',

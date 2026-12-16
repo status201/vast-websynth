@@ -41,6 +41,8 @@ export interface PlaylistPlayer {
   prev(id: string): Promise<void>;
   /** A row tap (REQ-a-row-tap-plays-that-song). */
   playEntry(id: string, key: string): Promise<void>;
+  /** A MIDI program change (REQ-a-program-selects-a-row): never starts the transport. */
+  select(id: string, key: string): Promise<void>;
   /** Told whenever any of the above may have changed. Returns an unsubscribe. */
   onChange(cb: () => void): () => void;
   /**
@@ -83,6 +85,10 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
   let asking = false;
   /** Keep editing: no auto-advance until a press (REQ-unsaved-work-is-asked-before-the-change). */
   let held = false;
+  /** The song a press or a program asked for, until it lands or falls through. */
+  let moving: string | null = null;
+  /** Unsaved-work questions on screen: a program waits for none of them, it does nothing. */
+  let questions = 0;
   /** The landing in progress is ours, so its apply does not disengage us. */
   let landingMine = false;
   let ramp: Ramp | null = null;
@@ -102,6 +108,11 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
    * every caller that asks gets the same answer (REQ-shuffle-and-repeat).
    */
   let nextPass: string[] | null = null;
+
+  const mayReplace = async (name: string): Promise<boolean> => {
+    questions++;
+    try { return await bridge.mayReplaceSong(name); } finally { questions--; }
+  };
 
   const playlist = (): Playlist | undefined => (engaged ? store.get(engaged) : undefined);
   const entryOf = (key: string | null): PlaylistEntry | undefined =>
@@ -195,6 +206,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     approved = false;
     asking = false;
     held = false;
+    moving = null;
     order = [];
     shuffled = false;
     disarm();
@@ -224,6 +236,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     current = entryKey(p.ref);
     if (nextPass && current === nextPass[0]) { order = nextPass; nextPass = null; }
     prepared = null;
+    moving = null;
     approved = false;
     asking = false;
     // The next song comes up from silence (REQ-three-transitions).
@@ -270,6 +283,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
   const prepareNext = async (): Promise<void> => {
     const token = ++prepareToken;
     prepared = null;
+    moving = null; // a move still preparing is superseded with it
     let key = step(current, 1, true);
     const tried = new Set<string>();
     while (key && key !== current && !tried.has(key)) {
@@ -320,7 +334,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
       if (asking) return;
       asking = true;
       const token = prepareToken;
-      void bridge.mayReplaceSong(prepared.ref.name).then((ok) => {
+      void mayReplace(prepared.ref.name).then((ok) => {
         if (token !== prepareToken) return;
         asking = false;
         if (ok) { approved = true; return; }
@@ -353,23 +367,36 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     offTick = clock.onTick(onTick);
   };
 
-  /** Prepare `key` now, ask, and land it at once (a press while stopped, or the first song). */
-  const landAt = async (key: string, autoplay: boolean): Promise<void> => {
+  /** A move that fell through: the auto-advance goes on, or there was nothing to go on with. */
+  const stay = (): void => {
+    moving = null;
+    if (current === null) disengage();
+    else if (!prepared) void prepareNext();
+  };
+
+  /**
+   * Prepare `key` now, ask, and land it at once (a press while stopped, or the first
+   * song). `only`: a song that will not load is not stepped over.
+   */
+  const landAt = async (key: string, autoplay: boolean, only = false): Promise<void> => {
     const token = ++prepareToken;
+    moving = key;
     let k: string | null = key;
     const tried = new Set<string>();
     while (k && !tried.has(k)) {
       tried.add(k);
       const entry = entryOf(k);
-      if (!entry) return;
+      if (!entry) { moving = null; return; }
       const res = await bridge.prepareSong(entry.ref);
       if (token !== prepareToken) return;
       if (isFailure(res)) {
         deps.notify(`Skipped “${entry.ref.name}”: ${res.failed}`);
+        if (only) { stay(); return; }
         k = step(k, 1, false);
         continue;
       }
-      if (!await bridge.mayReplaceSong(res.ref.name) || token !== prepareToken) {
+      if (!await mayReplace(res.ref.name) || token !== prepareToken) {
+        if (token === prepareToken) moving = null;
         if (current === null) disengage();
         return;
       }
@@ -380,6 +407,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
       return;
     }
     deps.notify('Nothing in this playlist would load');
+    moving = null;
     if (current === null) disengage();
   };
 
@@ -387,11 +415,12 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
    * Move to `key` while the transport runs: the transition starts now and the song
    * changes on the bar line `bars` ahead (REQ-next-and-prev-start-the-transition-now).
    */
-  const moveTo = async (key: string): Promise<void> => {
-    if (!clock.playing || !engine.canSeek()) return landAt(key, false);
+  const moveTo = async (key: string, only = false): Promise<void> => {
+    if (!clock.playing || !engine.canSeek()) return landAt(key, false, only);
     const entry = entryOf(key);
     if (!entry) return;
     const token = ++prepareToken;
+    moving = key;
     cancelRamp();
     const res = prepared && entryKey(prepared.ref) === key ? prepared : await bridge.prepareSong(entry.ref);
     if (token !== prepareToken) return;
@@ -399,11 +428,11 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     // preparing it cut short starts again.
     if (isFailure(res)) {
       deps.notify(`Skipped “${entry.ref.name}”: ${res.failed}`);
-      if (!prepared) void prepareNext();
+      stay();
       return;
     }
-    if (!await bridge.mayReplaceSong(res.ref.name)) {
-      if (token === prepareToken && !prepared) void prepareNext();
+    if (!await mayReplace(res.ref.name)) {
+      if (token === prepareToken) stay();
       return;
     }
     if (token !== prepareToken) return;
@@ -430,6 +459,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     // (REQ-next-and-prev-start-the-transition-now).
     if (manual) {
       manual = false;
+      moving = null;
       if (prepared && approved) landNow(prepared);
       else armAuto();
     }
@@ -483,6 +513,24 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
       if (engaged === id && current !== null) return moveTo(key);
       engage(id);
       await landAt(key, true);
+    },
+    async select(id, key) {
+      if (questions > 0) return;
+      if (engaged === id && key === (moving ?? current)) return;
+      if (engaged === id && key === current) {
+        // The song playing, called back while another was on its way.
+        moving = null;
+        manual = false;
+        approved = false;
+        prepared = null;
+        cancelRamp();
+        armAuto();
+        void prepareNext();
+        emit();
+        return;
+      }
+      engage(id);
+      await moveTo(key, true);
     },
     onChange(cb) {
       listeners.add(cb);

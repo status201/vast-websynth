@@ -1642,6 +1642,13 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>MIDI in</strong> (shown once a MIDI input is connected) chooses which channel ' +
       'plays the synth. <em>Omni</em>, the ' +
       'default, listens on every channel but 10, which always plays the sampler.</p>' +
+      '<p><strong>Programs</strong> (shown beside it; off by default) decides what a program change ' +
+      'from your keyboard, foot controller or DAW brings up. Choose a <strong>playlist</strong> and ' +
+      'program 1 is its first song, program 2 its second: while you play, the song changes on the ' +
+      'bar line; stopped, it loads and waits for Play. Choose <strong>Sounds</strong> and press ' +
+      '<strong>Assign…</strong> to teach it: pick a sound, then send the program you want it on. ' +
+      'Some devices count programs from 0, so their 0 is program 1 here. As a Slave, a song changes ' +
+      'as soon as it is ready instead of on the bar line.</p>' +
       '<p><strong>Send notes</strong> (shown once you pick Master; off by default) lets a Master play the other device too: ' +
       'what you play on its keys — on screen, on the computer keys or from a MIDI keyboard — ' +
       'is sent on MIDI channel 1 and over the WiFi link, and the Slave plays it through its ' +
@@ -1789,7 +1796,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'as its <strong>× N</strong> says, and the next one starts on the bar line where it ' +
       'would have started again — so the beat never stumbles. <strong>Next</strong> and ' +
       '<strong>Previous</strong> start the transition at once, so a Cut changes song on the next ' +
-      'bar line; tapping a song plays it.</p>' +
+      'bar line; tapping a song plays it. The number in front of a song is the MIDI program ' +
+      'that brings it up, once you choose this playlist under <strong>Programs</strong> in the ' +
+      'Sync row (shown with a MIDI keyboard connected).</p>' +
       '<p>The transition decides how one song hands over to the next: <strong>Cut</strong> ' +
       'just changes, <strong>Sweep</strong> moves the tempo to the next song\'s over the last ' +
       'bars, and <strong>Fade</strong> fades out and brings the next song back in. Move the ' +

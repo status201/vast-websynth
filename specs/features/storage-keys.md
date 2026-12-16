@@ -52,6 +52,8 @@ localStorage:
   websynth.midisync   : sync mode (off|master|slave)   # state/sync-mode.ts — device-scoped, NOT a patch param
   websynth.sync.notes : Send notes switch, '1' = on; absent = off  # state/sync-mode.ts — features/sync-note-forwarding.md
   websynth.midi.channel : MIDI input channel, 0 = omni, else 1..16 except 10  # state/midi-channel.ts — device-scoped, NOT a patch param
+  websynth.midi.program : what a program change picks, 'sounds' | 'list:<id>'; absent = Off  # state/midi-program.ts (features/midi-program-change.md)
+  websynth.midi.sounds  : program → preset name, JSON; absent = none  # state/midi-sounds.ts (features/midi-program-change.md)
   websynth.onboarding.done : guided-tour completed flag        # ui/onboarding
   websynth.hint.emptyplay  : "pressed Play on an empty song" hint dismissed  # ui/components/empty-play-pref.ts
   websynth.debug.about     : About-modal Debug section open    # ui/components/about-debug.ts

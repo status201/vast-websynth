@@ -22,7 +22,11 @@ const MODES: Array<[label: string, mode: SyncMode]> = [
   ['Slave', 'slave'],
 ];
 
-export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLElement {
+/** `programs` builds the Programs picker on demand (midi-program-change.md
+ *  REQ-the-programs-picker-sits-by-midi-in); null when it would not load. */
+export function buildSyncSection(
+  sync: SyncController, rtc: WifiLink, programs?: () => Promise<HTMLElement | null>,
+): HTMLElement {
   const root = document.createElement('div');
   root.className = styles.io!;
 
@@ -66,10 +70,25 @@ export function buildSyncSection(sync: SyncController, rtc: WifiLink): HTMLEleme
   root.appendChild(chDd.el);
   // Only while a MIDI input is connected, in any sync mode: with no input there is
   // nothing to filter (midi-input.md REQ-the-midi-input-channel-is-selectable).
+  let programsEl: HTMLElement | null = null;
+  let asked = false;
   const paintChannel = (s: SyncStatus): void => {
-    const ins = s.links.find((l) => l.id === 'midi')?.ins ?? 0;
-    chLabel.hidden = ins === 0;
-    chDd.el.hidden = ins === 0;
+    const none = (s.links.find((l) => l.id === 'midi')?.ins ?? 0) === 0;
+    chLabel.hidden = none;
+    chDd.el.hidden = none;
+    if (programsEl) programsEl.hidden = none;
+    // The Programs picker shows with it, and loads with the first input: once per
+    // connection, so a failed load waits for the next one.
+    if (none) asked = false;
+    else if (programs && !programsEl && !asked) {
+      asked = true;
+      void programs().then((el) => {
+        if (!el) return;
+        programsEl = el;
+        el.hidden = chDd.el.hidden;
+        chDd.el.after(el);
+      });
+    }
   };
 
   // WiFi pairing (WebRTC) — coexists with MIDI; opens the serverless pair modal.

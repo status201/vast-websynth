@@ -155,6 +155,7 @@ shell (ui/shell/*, panels/fx-rack.ts):
   playlist-prev · playlist-play · playlist-next · playlist-shuffle · playlist-repeat-off|all|one
   playlist-transition-cut|sweep|fade · playlist-bars-<n> · playlist-list · playlist-empty
   playlist-row-<key> · playlist-remove-<key> · playlist-passes-<key>(-dec|-inc)   # <key> is slot:<name> | demo:<name>; a row's data-state is playing | next | ''
+  playlist-number-<key>              # the row's place in the list
   playlist-add · playlist-edit · playlist-clear · playlist-add-picker · playlist-add-pick-<key> · playlist-add-picker-done
   playlistwd-<id>-…                  # a playlist widget's content: the same suffixes under its own prefix
   eq-section                         # features/equalizer.md — the whole folded section
@@ -297,6 +298,9 @@ song panel — lanes, chains & live FX:
     prefix                                          # features/live-fx-window.md
   sync-mode-<off|master|slave> · sync-status · sync-wifi-link   # features/midi-clock-sync.md
   sync-midi-channel                                 # features/midi-input.md
+  sync-programs · sync-programs-assign              # features/midi-program-change.md
+  midi-sounds-pick · midi-sounds-status · midi-sounds-list · midi-sounds-close · midi-program-toast
+  midi-sounds-row-<n> · midi-sounds-forget-<n>      #   <n> is the program as shown, 1..128
   sync-send-notes                                   # features/sync-note-forwarding.md
   sync-pair-<create|join|generate|scan|next|back|apply|close|qr|status|error|insecure|debug>
   sync-pair-<offer|answer> · sync-pair-<offer|answer>-copy   # the blob textareas +

@@ -44,6 +44,8 @@ interface MidiInState {
   /** Whether pressure is what `master.modWheel` last followed, so a pressure route
    *  can take the push off it once and then leave the wheel alone. */
   pushing: boolean;
+  /** A program change, 0..127 (midi-program-change.md). What it picks is the UI's. */
+  onProgram: (program: number) => void;
 }
 
 const holdKey = (channel: number, note: number): number => channel * 128 + note;
@@ -55,9 +57,11 @@ const isHolder = (h: Holder | null, port: string, channel: number): boolean =>
  * Request Web MIDI and wire it up. Resolves the `MIDIAccess` on success (and
  * `null` when unavailable or denied) so `main.ts` can expose live port counts
  * to the Debug panel — the audio layer must never import UI, and this module
- * stays the sole owner of the handle.
+ * stays the sole owner of the handle. `onProgram` is a callback for the same reason.
  */
-export async function initMIDI(engine: Engine, bus: ParamBus): Promise<MIDIAccess | null> {
+export async function initMIDI(
+  engine: Engine, bus: ParamBus, onProgram: (program: number) => void = () => {},
+): Promise<MIDIAccess | null> {
   const nav = navigator as unknown as {
     requestMIDIAccess?: (options?: { sysex?: boolean }) => Promise<MIDIAccess>;
   };
@@ -81,6 +85,7 @@ export async function initMIDI(engine: Engine, bus: ParamBus): Promise<MIDIAcces
       pressure: new KeyPressure(),
       wheel: 0,
       pushing: false,
+      onProgram,
     };
     const wire = (input: MIDIInput) => {
       input.onmidimessage = (ev: MIDIMessageEvent) => handleMessage(ev, input.id, m);
@@ -280,6 +285,9 @@ function handleMessage(ev: MIDIMessageEvent, portId: string, m: MidiInState): vo
     case 0xb0: // CC
       if (d1 === 64) holds.pedal = d2 >= 64 ? { port: portId, channel } : null;
       handleCC(d1, d2, m);
+      break;
+    case 0xc0: // Program change (REQ-a-program-follows-the-midi-in-channel)
+      m.onProgram(d1);
       break;
     case 0xd0: // Channel aftertouch: every key this channel holds
       m.pressure.setChannel(portId, channel, d1 / 127);

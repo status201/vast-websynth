@@ -428,6 +428,7 @@ specs/
     machine-status.md  ·  on/muted/off LEDs in the tab bar + Song-tab title links
     input-control.md   ·  on-screen keyboard, computer-key shortcuts, the note funnel
     midi-input.md      ·  Web MIDI: notes, sustain pedal, channels (10 = sampler), CC11 expression, aftertouch per key, controller resets
+    midi-program-change.md ·  a program change picks a playlist's row or a sound you taught it; Off by default
     keyboard-layout.md ·  QWERTY/AZERTY/QWERTZ/Dvorak note-key mapping + picker
     keyboard-range.md  ·  on-screen keyboard size: octaves follow its width, key height is bounded by key width
     testids.md         ·  the stable `data-testid` contract + full catalogue

@@ -72,6 +72,36 @@ describe('sync-section', () => {
     expect(dd.hidden).toBe(false);
   });
 
+  // midi-program-change.md REQ-the-programs-picker-sits-by-midi-in
+  it('asks for the Programs picker with the first MIDI input, and hides it with the last', async () => {
+    const { ctrl, push } = stubController();
+    const el = document.createElement('span');
+    let ready = false; // the first load fails, quietly
+    const programs = vi.fn(async () => (ready ? el : null));
+    const root = buildSyncSection(ctrl, rtcStub, programs);
+    const base = ctrl.status;
+    const ins = async (n: number): Promise<void> => {
+      push({ ...base, links: [{ id: 'midi', ins: n, outs: 0 }] });
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+    await ins(0);
+    expect(programs).not.toHaveBeenCalled();
+    await ins(1);
+    await ins(1);
+    expect(programs).toHaveBeenCalledTimes(1);
+    ready = true;
+    await ins(0);
+    await ins(1);
+    expect(q(root, 'sync-midi-channel').nextElementSibling).toBe(el);
+    expect(el.hidden).toBe(false);
+    await ins(0);
+    expect(el.hidden).toBe(true);
+    await ins(1);
+    expect(el.hidden).toBe(false);
+    expect(programs).toHaveBeenCalledTimes(2);
+  });
+
   // sync-note-forwarding.md REQ-a-master-can-send-its-notes
   it('the Send notes switch shows only with Master selected', () => {
     const { ctrl } = stubController();
