@@ -79,7 +79,7 @@ at the factory level so E2E can select it (CSS Module class names are hashed).
 
 ```ts
 el.addEventListener('pointerdown', (e) => { /* one path for mouse + touch */ });
-el.setPointerCapture?.(e.pointerId);   // optional-call: jsdom has no capture
+el.setPointerCapture?.(e.pointerId);   // optional-call: unit tests run without capture
 ```
 
 ### 4. Give it the discoverability triple
@@ -152,9 +152,10 @@ npm run e2e         # the gesture on the real panel
 - **A gesture that reads positions converts them first** when the UI scale is not
   100% ([ui-scale](../features/ui-scale.md)
   REQ-coordinates-are-converted-at-the-read).
-- **jsdom has no `setPointerCapture`, no layout, and no `PointerEvent` in older
-  versions.** Call it optionally (`?.`), and in tests stub
-  `getBoundingClientRect` when geometry matters.
+- **Unit tests run without `setPointerCapture` and without layout.** jsdom's own
+  capture throws for a dispatched event, so `tests/jsdom-setup.ts` removes it. Call
+  it optionally (`?.`), and in tests stub `getBoundingClientRect` when geometry
+  matters.
 - **A mode must die with its context** (law 5) — scope it to panel visibility
   and to `PatternStore.onBulkRestore`, the way `Step Input` does
   ([sequencer](../features/sequencer.md) REQ-step-input-arms-only-on-screen). A mode that outlives its screen

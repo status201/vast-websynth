@@ -33,7 +33,7 @@ describe('the panels name their section', () => {
   });
 
   it('tints every FX group "fx"', () => {
-    // jsdom has no matchMedia; the rack's fold asks it whether the viewport is compact.
+    // No matchMedia by default (tests/jsdom-setup.ts); the rack's fold asks it whether the viewport is compact.
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     const { el } = buildFxRack(bus());
     const groups = [...el.querySelectorAll<HTMLElement>(`.${fxStyles.fxPanel!}`)];
