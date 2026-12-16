@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   follows. In a sound that routes pressure, pressing drives that route only. In
   every other sound it works the mod wheel as before, and polyphonic aftertouch
   now does too (#178).
+- **Program changes.** A foot controller, keyboard or DAW can now bring up songs or
+  sounds. With a MIDI input connected, **Programs** in the Song tab's Sync row
+  chooses what a program change picks. Choose a playlist and program 3 is its third
+  song: it changes on the bar line while you play, and loads without starting when
+  stopped. Choose **Sounds** and press **Assign…** to teach each number a preset, your
+  own included. Off until you choose. Playlist rows show their number (#178).
 - **New demo: Pink Panther.** The theme, played live by the sequencer and the
   drum machine. The slides at the ends of the long notes are step bends, so the
   lead falls away while the bass holds its pitch. Bars 41 to 54 are the rhythm
@@ -42,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   follows All Notes Off, All Sound Off and Reset All Controllers (CC123, CC120
   and CC121): they release that device's own notes and put its pedal, bend, wheel
   and expression back. The transport and the sequencer play on (#178).
+- **A song just added to a playlist shows its `× 1` straight away**, instead of a blank
+  until something else in the list changed.
 - **The Duck panel shows all five knobs when there is room.** On a narrower
   screen, where the FX panels already lay their knobs out on two rows, Duck now
   shows all five on those two rows instead of hiding ATK behind the pager. On a

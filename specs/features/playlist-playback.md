@@ -3,7 +3,7 @@
 ```yaml
 id: playlist-playback
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - playlist             # the model and the surfaces this drives
@@ -14,6 +14,7 @@ related:
   - project-export       # REQ-a-load-lands-with-its-clips: a prepared song carries its decoded clips
   - sampler              # REQ-a-song-change-fades-outgoing-one-shots
   - midi-input           # REQ-cc11-is-expression: the fade rides master.expression
+  - midi-program-change  # what selects a row from a MIDI device
   - ../decisions/adr-037-a-playlist-lands-its-next-song-inside-the-step-router.md
 source:
   - src/audio/transport/song-handover.ts       # the engine half: count passes, land on the wrap
@@ -134,6 +135,21 @@ song's last bar line, through the same apply every load uses.
   Next to that entry; on any other playlist's row it engages that playlist on that
   entry and starts the transport.
 
+- **REQ-a-program-selects-a-row** — A MIDI program change
+  ([midi-program-change](midi-program-change.md)) selects a row. It brings the song up
+  and leaves the transport as it is:
+  - **playing**, the transition starts now and the song changes on the bar line, as for
+    Next, even when this playlist was not engaged yet;
+  - **stopped**, the song loads and waits for Play. So it does while a seek is refused
+    by a slaved clock, transport running or not.
+  - The row already playing, or already on its way, is left alone: a DAW sends its
+    program again on every start. The playing row called while another is on its way
+    calls that one off.
+  - A row that will not load is named in a toast and nothing else is loaded in its
+    place: the player asked for that song, not for the next one.
+  - While the unsaved-work question is open, a program does nothing, so one press
+    cannot stack a second question on the first.
+
 - **REQ-shuffle-and-repeat** — **Shuffle** draws a fresh random order of the
   entries when the playlist is engaged with it on, or when it is switched on while
   engaged; the song playing stays first. **Repeat**:
@@ -207,6 +223,7 @@ PlaylistPlayer:
   passesLeft(): number | null
   nextKey(): string | null             # the entry that plays next, prepared ahead
   toggle(id) / next(id) / prev(id) / playEntry(id, key): Promise<void>
+  select(id, key): Promise<void>       # a program change: never starts the transport
   onChange(cb): () => void             # engaged, playing row, transition state; after a landing, outside the drain
   onBar(cb): () => void                # each bar line as heard (ui/audible.ts): the passes-left count only
 ```
@@ -327,6 +344,38 @@ Scenario: Next while playing lands on the next bar line (REQ-next-and-prev-start
   When Next is pressed
   Then B lands as the clock reaches the next bar line
 # pinned by: tests/ui/playlist-player.test.ts, e2e/playlist.spec.ts
+
+Scenario: A program loads a song without starting it (REQ-a-program-selects-a-row)
+  Given a playlist A, B with nothing engaged and the transport stopped
+  When B is selected
+  Then B lands, the playlist is engaged and the transport is still stopped
+# pinned by: tests/ui/playlist-player.test.ts, e2e/midi-program.spec.ts
+
+Scenario: A program changes song on the bar line (REQ-a-program-selects-a-row)
+  Given the transport plays mid-bar, with this playlist engaged on A or with none engaged
+  When B is selected
+  Then B lands as the clock reaches the next bar line, and the transport never stopped
+# pinned by: tests/ui/playlist-player.test.ts
+
+Scenario: The same program again changes nothing (REQ-a-program-selects-a-row)
+  Given the engaged playlist plays A
+  When A is selected
+  Then nothing lands before A's own wrap
+  When B is selected, and A again before the bar line
+  Then A keeps playing
+# pinned by: tests/ui/playlist-player.test.ts
+
+Scenario: A program whose song is gone loads nothing else (REQ-a-program-selects-a-row)
+  Given a playlist A, B, C whose B will not load, stopped
+  When B is selected
+  Then a toast names B and nothing lands
+# pinned by: tests/ui/playlist-player.test.ts
+
+Scenario: One question at a time (REQ-a-program-selects-a-row)
+  Given unsaved work, and B selected with the question open
+  When C is selected
+  Then no second question is asked, and Load anyway lands B
+# pinned by: tests/ui/playlist-player.test.ts
 
 Scenario: Repeat off stops at the end (REQ-shuffle-and-repeat)
   Given a one-song playlist with Repeat off, playing

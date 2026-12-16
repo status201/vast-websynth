@@ -85,6 +85,9 @@ export class UiBridge {
   /** Pick a sound by name through the header's picker, so the selector shows it
    *  (shortcut-dock.md REQ-the-catalogue). Assigned in buildHeader. */
   pickPreset = (_name: string): void => {};
+  /** A MIDI program change, 0..127 (midi-program-change.md): the audio layer's
+   *  callback ends here. Assigned by the Song panel. */
+  midiProgram = (_program: number): void => {};
   /** Read a song and decode its clips without applying it (playlist-playback.md
    *  REQ-the-next-song-is-prepared-ahead). Assigned by the Song panel. */
   prepareSong = async (_ref: SongRef): Promise<PreparedSong | PrepareFailure> => ({ failed: 'the Song panel is not ready' });

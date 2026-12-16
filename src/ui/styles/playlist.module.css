@@ -129,6 +129,14 @@
     opacity: 0.45;
   }
 
+  .number {
+    min-width: 1.8em;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 10px;
+    text-align: right;
+  }
+
   .name {
     flex: 1;
     min-width: 0;

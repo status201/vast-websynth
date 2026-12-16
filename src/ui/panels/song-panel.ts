@@ -15,6 +15,7 @@ import { buildLiveFxControls, xyPadLaunchButton, modMatrixLaunchButton, liveFxLa
 import type { AppWindows } from '../shell/windows';
 import { createAiPromptButton } from '../components/ai-prompt';
 import { buildSyncSection } from '../components/sync-section';
+import { createMidiProgramDoor } from '../midi-program-door';
 import {
   buildTransportControls, transportLaunchButton, bindSeekAvailability, transportRowClass,
 } from '../components/transport-controls';
@@ -588,7 +589,9 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   aio.appendChild(recLauncher.el);
 
   // ---- Transport sync (MIDI master/slave + WiFi) ----
-  ioPair.appendChild(buildSyncSection(engine.sync, engine.rtcSync));
+  const programs = createMidiProgramDoor({ engine, bus, bridge, session });
+  bridge.midiProgram = programs.pick;
+  ioPair.appendChild(buildSyncSection(engine.sync, engine.rtcSync, programs.controls));
   ioPair.appendChild(aio);
   root.appendChild(ioPair);
 

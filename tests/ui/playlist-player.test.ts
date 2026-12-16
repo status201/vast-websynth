@@ -392,4 +392,88 @@ describe('PlaylistPlayer', () => {
     expect(r.notes.some((n) => n.includes('C'))).toBe(true);
     expect(r.player.nextKey()).toBe('demo:B');
   });
+
+  // REQ-a-program-selects-a-row
+  const bars8 = { A: { bars: 8, bpm: 120 }, B: { bars: 8, bpm: 120 }, C: { bars: 8, bpm: 120 } };
+
+  it('a program loads its song without starting the transport', async () => {
+    const r = rig(bars8, { names: ['A', 'B'] });
+    await r.player.select(r.id, 'demo:B');
+    expect(r.landed).toEqual(['B']);
+    expect(r.player.engagedId()).toBe(r.id);
+    expect(r.clock.playing).toBe(false);
+    await r.player.toggle(r.id); // Play starts the song it holds
+    expect(r.landed).toEqual(['B']);
+    expect(r.clock.playing).toBe(true);
+  });
+
+  for (const engaged of [true, false]) {
+    it(`a program changes song on the bar line, with the playlist ${engaged ? '' : 'not yet '}engaged`, async () => {
+      const r = rig(bars8, { names: ['A', 'B'] });
+      if (engaged) await r.player.toggle(r.id);
+      else r.clock.start();
+      await r.flush();
+      await r.play(5);
+      r.landed.length = 0;
+      await r.player.select(r.id, 'demo:B');
+      await r.flush();
+      expect(r.landed).toEqual([]);
+      while (r.landed.length === 0) await r.play(1);
+      expect(r.landed).toEqual(['B']);
+      await r.play(2);
+      expect(r.ev.lastIndexOf(0)).toBe(16); // step 0 of B where step 16 would have been
+      expect(r.clock.playing).toBe(true);
+    });
+  }
+
+  it('the program of the song playing changes nothing, and calls off one on its way', async () => {
+    const r = rig(bars8, { names: ['A', 'B', 'C'] });
+    await r.player.toggle(r.id);
+    await r.flush();
+    await r.play(3);
+    await r.player.select(r.id, 'demo:A');
+    await r.player.select(r.id, 'demo:C');
+    await r.player.select(r.id, 'demo:A');
+    await r.flush();
+    await r.play(40);
+    expect(r.landed).toEqual(['A']);
+    expect(r.player.nextKey()).toBe('demo:B'); // the auto-advance goes on
+  });
+
+  it('the same program again does not put its song off to a later bar', async () => {
+    const r = rig(bars8, { names: ['A', 'B'], transition: { kind: 'sweep', bars: 2 } });
+    await r.player.toggle(r.id);
+    await r.flush();
+    await r.play(3);
+    await r.player.select(r.id, 'demo:B');
+    while (r.clock.step < 20) await r.play(1);
+    await r.player.select(r.id, 'demo:B');
+    while (r.landed.length < 2) await r.play(1);
+    await r.play(2);
+    expect(r.ev.lastIndexOf(0)).toBe(32);
+  });
+
+  it('a program whose song will not load loads nothing else', async () => {
+    const r = rig({ ...bars8, B: { bars: 1, bpm: 120, fail: 'gone' } }, { names: ['A', 'B', 'C'] });
+    await r.player.select(r.id, 'demo:B');
+    await r.flush();
+    expect(r.notes.at(-1)).toContain('B');
+    expect(r.landed).toEqual([]);
+    expect(r.player.engagedId()).toBeNull();
+    await r.player.select(r.id, 'demo:A'); // and the next program still works
+    expect(r.landed).toEqual(['A']);
+  });
+
+  it('a program asks nothing while the unsaved-work question is open', async () => {
+    const r = rig(bars8, { names: ['A', 'B', 'C'] });
+    let answer = (_ok: boolean): void => {};
+    r.bridge.mayReplaceSong.mockImplementation(() => new Promise<boolean>((done) => { answer = done; }));
+    const first = r.player.select(r.id, 'demo:B');
+    await r.flush();
+    await r.player.select(r.id, 'demo:C');
+    expect(r.bridge.mayReplaceSong).toHaveBeenCalledTimes(1);
+    answer(true);
+    await first;
+    expect(r.landed).toEqual(['B']);
+  });
 });

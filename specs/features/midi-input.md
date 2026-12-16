@@ -3,7 +3,7 @@
 ```yaml
 id: midi-input
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - architecture
@@ -14,6 +14,7 @@ related:
   - presets
   - song-file
   - mod-matrix         # the `pressure` source
+  - midi-program-change  # what a program change picks
 source:
   - src/audio/midi.ts
   - src/audio/sustain-pedal.ts
@@ -204,7 +205,7 @@ performer's hands, not to a sound, which is why they are never saved.
 ### Contract / public interface
 
 ```yaml
-initMIDI(engine, bus): Promise<void>                    # src/audio/midi.ts
+initMIDI(engine, bus, onProgram?): Promise<MIDIAccess | null>   # src/audio/midi.ts
   requestMIDIAccess({ sysex: false })  # explicit; called post-gesture (REQ-midi-access-follows-a-gesture)
   status >= 0xF8 -> MidiSyncTransport.handleRealtimeByte(byte, ev.timeStamp)  # REQ-one-module-owns-the-midi-access, before the mask
   data[0] === 0xF2 -> MidiSyncTransport.handleSongPosition(((d2)<<7)|d1, ev.timeStamp)  # before the mask
@@ -214,6 +215,7 @@ initMIDI(engine, bus): Promise<void>                    # src/audio/midi.ts
   builds MidiSyncTransport(access) -> engine.sync.addTransport('midi', ...)  # midi-clock-sync
   0xA0 | 0xD0 -> KeyPressure, then engine.setKeyPressure(note, v) per key it reaches
                  and engine.setPoolPressure(strongest), only while engine.pressureRouted
+  0xC0 -> onProgram(d1)                                 # midi-program-change
 KeyPressure                                             # src/audio/key-pressure.ts (pure, REQ-pressure-belongs-to-its-keys)
   setChannel(port, channel, v) / setKey(port, key, v): void
   of(port, key): number       # the larger of the key's own and its channel's
@@ -443,7 +445,6 @@ Scenario: CC64 63/64 boundary (edge)
 
 ## Open questions / future
 
-- Unmapped MIDI: program change. What it will do is decided in issue #178.
 - Half-pedalling stays out: CC64 is a switch. It needs a continuous pedal, suits a
   piano more than this synth, and would retime releases that are already running.
 - MPE: a per-note bend and slide need per-channel handling (issue #232).

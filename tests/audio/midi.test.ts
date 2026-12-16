@@ -627,4 +627,20 @@ describe('a pressure route (REQ-a-pressure-route-takes-over-from-the-wheel, REQ-
     r.input.receive([0xd0, 90]);
     expect(r.pool()).toBe(0);
   });
+
+  // midi-program-change.md REQ-a-program-follows-the-midi-in-channel
+  it('hands a program change on through the channel filter, never from channel 10', async () => {
+    const midi = makeFakeMidiAccess(1, 0);
+    stubRequest(async () => midi.access);
+    const programs: number[] = [];
+    await initMIDI({ sync: { addTransport: vi.fn() } } as unknown as Engine, newBus(), (n) => programs.push(n));
+    const send = (channel: number, program: number) => midi.inputs[0]!.receive([0xc0 | (channel - 1), program]);
+    send(1, 0);
+    send(10, 5);
+    expect(programs).toEqual([0]);
+    setMidiInputChannel(2);
+    send(1, 7);
+    send(2, 127);
+    expect(programs).toEqual([0, 127]);
+  });
 });

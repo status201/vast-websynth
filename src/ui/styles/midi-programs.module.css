@@ -1,0 +1,88 @@
+/* The Programs picker in the Sync section and its Assign… dialog
+   (midi-program-change.md). */
+
+@layer components {
+  .controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sound {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .label,
+  .status {
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+
+  /* Two lines kept, so the list below does not jump when a sentence wraps. */
+  .status {
+    min-height: 3em;
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: calc(40vh / var(--ui-zoom, 1));
+    overflow-y: auto;
+  }
+
+  .row {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 4px 0 8px;
+    border: 1px solid var(--panel-border-dim);
+    border-radius: 4px;
+    background: var(--well);
+  }
+
+  .dead {
+    opacity: 0.45;
+  }
+
+  .number {
+    min-width: 2em;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: right;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .forget {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .forget:hover {
+    color: var(--text-bad);
+  }
+}

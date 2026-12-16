@@ -206,7 +206,8 @@ export function buildPlaylistView(rt: PlaylistRuntime, opts: PlaylistViewOptions
   empty.className = styles.empty!;
   empty.dataset.testid = `${p}-empty`;
 
-  const rows = new Map<string, { row: HTMLElement; passes: HTMLElement; left: HTMLElement; name: HTMLButtonElement }>();
+  interface Row { row: HTMLElement; number: HTMLElement; passes: HTMLElement; left: HTMLElement; name: HTMLButtonElement }
+  const rows = new Map<string, Row>();
   const setPasses = (key: string, n: number): void => {
     if (!shown) return;
     const clamped = Math.max(1, Math.min(MAX_PLAYLIST_PASSES, n));
@@ -222,6 +223,11 @@ export function buildPlaylistView(rt: PlaylistRuntime, opts: PlaylistViewOptions
     const r = document.createElement('div');
     r.className = styles.entry!;
     r.dataset.testid = `${p}-row-${key}`;
+    // Its place in the list, which is the MIDI program that selects it (midi-program-change.md).
+    const number = document.createElement('span');
+    number.className = styles.number!;
+    number.dataset.testid = `${p}-number-${key}`;
+    r.appendChild(number);
     const name = document.createElement('button');
     name.type = 'button';
     name.className = styles.name!;
@@ -258,7 +264,10 @@ export function buildPlaylistView(rt: PlaylistRuntime, opts: PlaylistViewOptions
     } else {
       r.appendChild(passes);
     }
-    rows.set(key, { row: r, passes, left, name });
+    const built: Row = { row: r, number, passes, left, name };
+    rows.set(key, built);
+    // The board writes the store, and so repaints, before it builds a row it was just given.
+    paintRow(key, built);
     return { el: r, focus: name, destroy: () => { rows.delete(key); } };
   };
 
@@ -415,23 +424,29 @@ export function buildPlaylistView(rt: PlaylistRuntime, opts: PlaylistViewOptions
     playBtn.classList.toggle('on', playing);
     playBtn.setAttribute('aria-label', playing ? 'Stop' : 'Play');
     playBtn.title = playing ? 'Stop' : 'Play';
-    const playingKey = engaged ? player.playingKey() : null;
-    for (const [key, r] of rows) {
-      const entry = entryFor(key);
-      const on = key === playingKey;
-      const isNext = engaged && key === player.nextKey() && !on;
-      r.row.classList.toggle(styles.playing!, on);
-      r.row.classList.toggle(styles.next!, isNext);
-      // The row's role for assistive tech, and a stable hook for tests (testids.md).
-      if (on) r.row.setAttribute('aria-current', 'true'); else r.row.removeAttribute('aria-current');
-      r.row.dataset.state = on ? 'playing' : isNext ? 'next' : '';
-      const dead = entry ? !songRefExists(entry.ref) : true;
-      r.row.classList.toggle(styles.dead!, dead);
-      r.name.title = dead ? `“${entry?.ref.name ?? key}” is no longer there — it is skipped` : 'Play this song';
-      const passes = `× ${entry?.passes ?? 1}`;
-      if (r.passes.textContent !== passes) r.passes.textContent = passes;
-    }
+    for (const [key, r] of rows) paintRow(key, r);
     paintLeft();
+  };
+
+  const paintRow = (key: string, r: Row): void => {
+    const q = current();
+    const at = keysOf(q).indexOf(key);
+    const entry = q?.entries[at];
+    const engaged = q !== undefined && player.engagedId() === q.id;
+    const on = engaged && key === player.playingKey();
+    const isNext = engaged && key === player.nextKey() && !on;
+    const place = at < 0 ? '' : String(at + 1);
+    if (r.number.textContent !== place) r.number.textContent = place;
+    r.row.classList.toggle(styles.playing!, on);
+    r.row.classList.toggle(styles.next!, isNext);
+    // The row's role for assistive tech, and a stable hook for tests (testids.md).
+    if (on) r.row.setAttribute('aria-current', 'true'); else r.row.removeAttribute('aria-current');
+    r.row.dataset.state = on ? 'playing' : isNext ? 'next' : '';
+    const dead = entry ? !songRefExists(entry.ref) : true;
+    r.row.classList.toggle(styles.dead!, dead);
+    r.name.title = dead ? `“${entry?.ref.name ?? key}” is no longer there — it is skipped` : 'Play this song';
+    const passes = `× ${entry?.passes ?? 1}`;
+    if (r.passes.textContent !== passes) r.passes.textContent = passes;
   };
 
   /**

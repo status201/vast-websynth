@@ -23,7 +23,7 @@ function mount(entries: Playlist['entries'] = []) {
   const player = {
     engagedId: () => null, playingKey: () => null, passesLeft: () => null, nextKey: () => null,
     toggle: vi.fn(async () => {}), next: vi.fn(async () => {}), prev: vi.fn(async () => {}),
-    playEntry: vi.fn(async () => {}), onChange: () => () => {}, onBar: () => () => {},
+    playEntry: vi.fn(async () => {}), select: vi.fn(async () => {}), onChange: () => () => {}, onBar: () => () => {},
   } satisfies PlaylistPlayer;
   const engine = { clock: { playing: false, onStart: () => () => {}, onStop: () => () => {} } } as unknown as StudioApi;
   const rt = { store, player, engine } as unknown as PlaylistRuntime;
@@ -59,6 +59,10 @@ describe('the playlist view', () => {
     expect(store.get(id)!.entries).toEqual([demo(a!), demo(b!)]);
     expect(JSON.parse(localStorage.getItem(PLAYLISTS_KEY)!)[0].entries).toHaveLength(2);
     expect(q(`playlist-row-demo:${a}`)).not.toBeNull();
+    // Regression: the new row was built after the repaint its own add caused, so it
+    // showed neither its passes nor its number until something else repainted.
+    expect(q(`playlist-passes-demo:${b}`)!.textContent).toBe('× 1');
+    expect(q(`playlist-number-demo:${b}`)!.textContent).toBe('2');
     expect(q(`playlistwd-${id}-row-demo:${b}`)).not.toBeNull();
   });
 
@@ -130,5 +134,16 @@ describe('the playlist view', () => {
     await vi.waitFor(() => expect(store.get(id)!.entries).toEqual([]), { timeout: 5000 });
     press('toast-action');
     expect(store.get(id)!.entries).toHaveLength(2);
+  });
+
+  // REQ-the-playlist-window: the number is the MIDI program that selects the row
+  it('numbers the rows, and keeps the numbers true after a move', () => {
+    const { store, id } = mount([demo('A'), demo('B'), demo('C')]);
+    const numbers = (prefix: string): string[] =>
+      ['A', 'B', 'C'].map((n) => q(`${prefix}-number-demo:${n}`)!.textContent!);
+    expect(numbers('playlist')).toEqual(['1', '2', '3']);
+    store.update(id, (p) => ({ ...p, entries: [p.entries[1]!, p.entries[2]!, p.entries[0]!] }));
+    expect(numbers('playlist')).toEqual(['3', '1', '2']);
+    expect(numbers(`playlistwd-${id}`)).toEqual(['3', '1', '2']);
   });
 });

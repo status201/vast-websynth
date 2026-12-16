@@ -368,7 +368,7 @@ async function boot() {
     // visitors. The resolved access handle feeds the Debug panel's port counts;
     // it stays "n/a" until here, which is exactly when MIDI first exists.
     const platform = (): void => {
-      void initMIDI(engine, bus).then((access) => {
+      void initMIDI(engine, bus, (program) => bridge.midiProgram(program)).then((access) => {
         if (access) setMidiStatsSource(() => ({ inputs: access.inputs.size, outputs: access.outputs.size }));
       });
       // The Android keep-alive wants a gesture too, and an auto-start's own call
