@@ -401,6 +401,82 @@ describe('a MIDI note is always released', () => {
   });
 });
 
+describe('channel mode messages (REQ-channel-mode-messages-release-and-reset)', () => {
+  const offs = (r: Rig): number[] => r.notes.filter((n) => !n.on).map((n) => n.note);
+
+  it.each([123, 124, 125, 126, 127])('CC%i releases only its sender\'s notes', async (cc) => {
+    const r = await makeRig(2);
+    r.input.receive([0x90, 60, 100]);             // port 1, channel 1
+    r.input.receive([0x91, 62, 100]);             // port 1, channel 2
+    r.midi.inputs[1]!.receive([0x90, 64, 100]);   // port 2, channel 1
+    r.input.receive([0xb0, cc, 0]);
+    expect(offs(r)).toEqual([60]);
+  });
+
+  it('CC123 obeys the pedal', async () => {
+    const r = await makeRig();
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0xb0, 64, 127]);
+    r.input.receive([0xb0, 123, 0]);
+    expect(offs(r)).toEqual([]);
+    r.input.receive([0xb0, 64, 0]);
+    expect(offs(r)).toEqual([60]);
+  });
+
+  it('CC120 lifts the pedal and releases held and sustained notes once each', async () => {
+    const r = await makeRig();
+    r.input.receive([0x90, 60, 100]);             // still down
+    r.input.receive([0xb0, 64, 127]);
+    r.input.receive([0x90, 62, 100]);
+    r.input.receive([0x80, 62, 0]);               // sustained
+    r.input.receive([0xb0, 120, 0]);
+    expect(offs(r).sort()).toEqual([60, 62]);
+    r.input.receive([0xb0, 64, 0]);
+    expect(offs(r)).toHaveLength(2);
+  });
+
+  it('CC121 resets the gestures and leaves the settings and held keys', async () => {
+    const r = await makeRig();
+    r.input.receive([0x90, 60, 100]);             // a key still down
+    r.input.receive([0xb0, 64, 127]);
+    r.input.receive([0x90, 62, 100]);
+    r.input.receive([0x80, 62, 0]);               // sustained
+    r.input.receive([0xb0, 1, 100]);
+    r.input.receive([0xd0, 127]);
+    r.input.receive([0xb0, 11, 40]);
+    r.input.receive([0xe0, 0, 127]);
+    for (const [cc, v] of [[7, 90], [71, 50], [74, 70]]) r.input.receive([0xb0, cc!, v!]);
+    const settings = ['master.volume', 'filter.resonance', 'filter.cutoff'];
+    const before = settings.map((id) => r.bus.get(id));
+
+    r.input.receive([0xb0, 121, 0]);
+    expect(r.bus.get('master.modWheel')).toBe(0);
+    expect(r.bus.get('master.expression')).toBe(1);
+    expect(r.bus.get('master.pitchBend')).toBe(0);
+    expect(settings.map((id) => r.bus.get(id))).toEqual(before);
+    expect(offs(r)).toEqual([62]);                // the pedal came up; the held key stays
+
+    r.input.receive([0xb0, 1, 32]);               // the old pressure is forgotten
+    expect(r.bus.get('master.modWheel')).toBeCloseTo(32 / 127, 6);
+  });
+
+  it('a dropped channel can still let go, but resets nothing it does not hold', async () => {
+    setMidiInputChannel(1);
+    const r = await makeRig();
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0xe0, 0, 127]);
+    setMidiInputChannel(2);
+    r.input.receive([0xb1, 1, 64]);               // channel 2's wheel and expression
+    r.input.receive([0xb1, 11, 64]);
+    r.input.receive([0xb0, 123, 0]);
+    r.input.receive([0xb0, 121, 0]);
+    expect(offs(r)).toEqual([60]);
+    expect(r.bus.get('master.pitchBend')).toBe(0);
+    expect(r.bus.get('master.modWheel')).toBeCloseTo(64 / 127, 6);
+    expect(r.bus.get('master.expression')).toBeCloseTo(64 / 127, 6);
+  });
+});
+
 describe('CC11 and aftertouch', () => {
   it('CC11 writes expression and leaves the volume alone (REQ-cc11-is-expression)', async () => {
     const r = await makeRig();

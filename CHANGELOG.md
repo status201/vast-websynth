@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A DAW that stops mid-note no longer leaves MIDI notes hanging.** VAST now
+  follows All Notes Off, All Sound Off and Reset All Controllers (CC123, CC120
+  and CC121): they release that device's own notes and put its pedal, bend, wheel
+  and expression back. The transport and the sequencer play on (#178).
 - **The Duck panel shows all five knobs when there is room.** On a narrower
   screen, where the FX panels already lay their knobs out on two rows, Duck now
   shows all five on those two rows instead of hiding ATK behind the pager. On a

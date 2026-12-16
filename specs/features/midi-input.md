@@ -3,7 +3,7 @@
 ```yaml
 id: midi-input
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - architecture
@@ -118,6 +118,23 @@ performer's hands, not to a sound, which is why they are never saved.
     remembered. Their pedal-up (CC64 below 64) and their bend messages pass the
     channel filter until the pedal is up and the bend is back at centre, so a
     channel change with the pedal down cannot strand it.
+- **REQ-channel-mode-messages-release-and-reset** — **A sender can say "let go".**
+  A DAW that stops mid-note may send these channel mode messages instead of the
+  note-offs. Each acts for the (port, channel) that sent it, whatever its value byte:
+  - **CC123 All Notes Off**, and CC124–127, which MIDI defines as implying it:
+    the notes that pair sounded are released as their note-offs would be, so a
+    pedal that is down still sustains them.
+  - **CC120 All Sound Off**: the pair's pedal is lifted first, then its notes are
+    released. They end on their own release; nothing is cut.
+  - **CC121 Reset All Controllers**: the pair's pedal comes up and its bend goes
+    back to centre; the mod wheel and pressure go to 0 and expression to 1. Volume,
+    cutoff and resonance stay, since they are settings rather than gestures.
+
+  What a pair is holding is let go even on a channel the filter has since dropped.
+  The wheel, pressure and expression have no holder, so they follow the filter. None
+  of the three is a Panic: the transport runs on, and the sequencer's notes, another
+  port's and another channel's keep sounding. On channel 10 they do nothing
+  (REQ-channel-ten-plays-the-sampler).
 
 ### Expression, pressure and the master controls
 
@@ -173,6 +190,7 @@ initMIDI(engine, bus): Promise<void>                    # src/audio/midi.ts
   data[0] === 0xF2 -> MidiSyncTransport.handleSongPosition(((d2)<<7)|d1, ev.timeStamp)  # before the mask
   0x90 Note On (d2==0 -> noteOff) ; 0x80 Note Off  -> bus.noteOn/noteOff
   note on/off route through SustainPedal first (REQ-the-sustain-pedal-is-midi-layer); CC64 -> pedal.setPedal(v>=64)
+  CC120 | CC121 | CC123..127 -> release / reset for (port, channel), before the channel filter  # REQ-channel-mode-messages-release-and-reset
   builds MidiSyncTransport(access) -> engine.sync.addTransport('midi', ...)  # midi-clock-sync
 SustainPedal                                            # src/audio/sustain-pedal.ts (pure, REQ-the-sustain-pedal-is-midi-layer)
   noteOn(note): void          # marks held; un-sustains a retriggered note
@@ -254,6 +272,35 @@ Scenario: Unplugging a keyboard releases its notes, pedal and bend (REQ-a-midi-n
   And a pedal held down on a second, still-connected port stays down
 # pinned by: tests/audio/midi.test.ts
 
+Scenario: All Notes Off releases only its sender's notes (REQ-channel-mode-messages-release-and-reset)
+  Given a key held on channel 1, one on channel 2 and one on a second port's channel 1
+  When CC123 arrives on the first port's channel 1
+  Then only the first key is released
+  And CC124 to CC127 do the same
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: All Notes Off obeys the pedal, All Sound Off lifts it (REQ-channel-mode-messages-release-and-reset)
+  Given a held key and the sustain pedal down on the same channel
+  When CC123 arrives
+  Then the key keeps sounding until the pedal comes up
+  And with CC120 instead, it is released at once, exactly once
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: Reset All Controllers puts the gestures back (REQ-channel-mode-messages-release-and-reset)
+  Given the wheel, pressure, expression, bend and pedal moved, and the volume, cutoff and resonance set
+  When CC121 arrives
+  Then the wheel and the bend are 0, expression is 1 and the pedal is up
+  And the volume, cutoff and resonance are unchanged, and a key still down keeps sounding
+  And a wheel moved afterwards reads its own value, not the old pressure
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: The resets reach a dropped channel's holds, and nothing else there (REQ-channel-mode-messages-release-and-reset, edge)
+  Given a key held and the bend up on channel 1, and the input channel then set to 2
+  When CC123 and CC121 arrive on channel 1
+  Then the key is released and the bend is centred
+  And the mod wheel and expression are unchanged
+# pinned by: tests/audio/midi.test.ts
+
 Scenario: MIDI Note On with velocity 0 is a Note Off (edge)
   Given a MIDI device sends 0x90 note 60 velocity 0
   Then bus.noteOff(60) is called
@@ -323,6 +370,8 @@ Scenario: CC64 63/64 boundary (edge)
 
 ## Open questions / future
 
-- Unmapped MIDI: CC64 half-pedalling (treated as a switch), polyphonic
-  aftertouch, and program change — which first needs a decision about what a
-  program number names (a factory preset by index? a saved slot?). (issue #178)
+- Unmapped MIDI: polyphonic aftertouch, and program change. What each will do is
+  decided in issue #178.
+- Half-pedalling stays out: CC64 is a switch. It needs a continuous pedal, suits a
+  piano more than this synth, and would retime releases that are already running.
+- MPE: a per-note bend and slide need per-channel handling (issue #232).
