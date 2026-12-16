@@ -94,17 +94,50 @@ function releaseVanishedPorts(access: MIDIAccess, bus: ParamBus, pedal: SustainP
     // If its pedal is the one down, lift it first, flushing what it deferred, so
     // the keys below are released once rather than deferred again. A pedal held
     // on a device still plugged in stays down, and goes on sustaining them.
-    if (holds.pedal?.port === portId) {
-      holds.pedal = null;
-      for (const note of pedal.setPedal(false)) bus.noteOff(note, MIDI_SOURCE);
-    }
-    for (const key of keys) {
-      if (pedal.noteOff(key % 128)) bus.noteOff(key % 128, MIDI_SOURCE);
-    }
-    if (holds.bend?.port === portId) {
-      holds.bend = null;
-      bus.set('master.pitchBend', 0);
-    }
+    if (holds.pedal?.port === portId) liftPedal(bus, pedal, holds);
+    for (const key of keys) noteOff(key % 128, bus, pedal);
+    if (holds.bend?.port === portId) centreBend(bus, holds);
+  }
+}
+
+function liftPedal(bus: ParamBus, pedal: SustainPedal, holds: PortHolds): void {
+  holds.pedal = null;
+  for (const note of pedal.setPedal(false)) bus.noteOff(note, MIDI_SOURCE);
+}
+
+function centreBend(bus: ParamBus, holds: PortHolds): void {
+  holds.bend = null;
+  bus.set('master.pitchBend', 0);
+}
+
+/** The channel mode messages a sender lets go with; CC124–127 imply All Notes Off. */
+const ALL_SOUND_OFF = 120;
+const RESET_CONTROLLERS = 121;
+const ALL_NOTES_OFF = 123;
+
+const isChannelMode = (cc: number): boolean =>
+  cc === ALL_SOUND_OFF || cc === RESET_CONTROLLERS || cc >= ALL_NOTES_OFF;
+
+/**
+ * Let go of what one (port, channel) holds (midi-input.md
+ * REQ-channel-mode-messages-release-and-reset). Never `engine.panic()`: that would
+ * stop the transport and take the sequencer's notes along.
+ */
+function letGo(
+  cc: number, portId: string, channel: number, bus: ParamBus, pedal: SustainPedal, holds: PortHolds,
+): void {
+  // The pedal first, as for an unplugged port: the keys are then released, not deferred.
+  if (cc < ALL_NOTES_OFF && isHolder(holds.pedal, portId, channel)) liftPedal(bus, pedal, holds);
+  if (cc === RESET_CONTROLLERS) {
+    if (isHolder(holds.bend, portId, channel)) centreBend(bus, holds);
+    return;
+  }
+  const keys = holds.sounding.get(portId);
+  if (!keys) return;
+  for (const key of keys) {
+    if (Math.floor(key / 128) !== channel) continue;
+    keys.delete(key);
+    noteOff(key % 128, bus, pedal);
   }
 }
 
@@ -159,6 +192,8 @@ function handleMessage(
     noteOff(d1, bus, pedal);
     return;
   }
+  // So is a "let go" from a pair that holds something, before the filter for the same reason.
+  if (status === 0xb0 && isChannelMode(d1)) letGo(d1, portId, channel, bus, pedal, holds);
   // Likewise the pedal's and the bend's holder, until they let go: a pedal-up or
   // a bend back to centre from a channel the filter has since dropped.
   const lettingGo = (status === 0xb0 && d1 === 64 && isHolder(holds.pedal, portId, channel))
@@ -217,5 +252,11 @@ function handleCC(cc: number, value: number, bus: ParamBus, pedal: SustainPedal,
       break;
     case 71: bus.set('filter.resonance', n * 4.2); break;
     case 74: bus.set('filter.cutoff', 30 + n * 100); break;
+    case RESET_CONTROLLERS: // the gestures without a holder; `letGo` did the pedal and the bend
+      mod.wheel = 0;
+      mod.pressure = 0;
+      bus.set('master.modWheel', 0);
+      bus.set('master.expression', 1);
+      break;
   }
 }
