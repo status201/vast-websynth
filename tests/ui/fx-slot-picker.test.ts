@@ -29,7 +29,7 @@ function rack(b: ParamBus) {
   };
 }
 
-// jsdom has no matchMedia; the rack's fold asks it whether the viewport is compact.
+// No matchMedia by default (tests/jsdom-setup.ts); the rack's fold asks it whether the viewport is compact.
 beforeEach(() => {
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
 });

@@ -75,6 +75,8 @@ export default defineConfig({
     // list in src/state/song.ts) replays the files it matched when it was cached, and
     // a newly added demo is invisible to local runs until `vitest --clearCache`.
     fsModuleCache: false,
+    // Takes out the jsdom APIs a unit test cannot use as they stand.
+    setupFiles: ['tests/jsdom-setup.ts'],
     //
     // Tests live outside `src/` so `tsc` / `npm run typecheck` are unaffected
     // (tsconfig include is `src` only).

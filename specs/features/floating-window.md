@@ -45,7 +45,7 @@ matrix) reuse it.
 - **REQ-dragged-by-its-title-bar** — Draggable by its title bar: a pointerdown
   on the title bar (but not on the close button) drags the whole window,
   updating `style.left`/`style.top`, clamped so it stays within the viewport.
-  Uses `setPointerCapture?.()` (optional-chained — jsdom has no capture).
+  Uses `setPointerCapture?.()` (optional-chained — the unit suite runs without capture).
 - **REQ-escape-does-not-close-a-window** — No Escape binding: pressing Escape
   does **not** close it (that key is owned by the global panic handler; a
   non-modal tool must not steal it). Closing is via the window's own × button or

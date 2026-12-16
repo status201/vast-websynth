@@ -200,7 +200,7 @@ describe('the loaded entry scrolls into view under the UI scale (ui-scale.md REQ
   afterEach(() => applyUiScale(100));
 
   it('converts the viewport-px rect delta into the card’s own px before adding it to scrollTop', () => {
-    // jsdom has no matchMedia, so this is the zoom engine: 150% puts zoom 1.5 on <html>.
+    // No matchMedia here (tests/jsdom-setup.ts), so this is the zoom engine: 150% puts zoom 1.5 on <html>.
     applyUiScale(150);
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));

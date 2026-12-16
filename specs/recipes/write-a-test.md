@@ -43,7 +43,10 @@ graph code is tested against mocks so no real audio runs.
 - **Worklet DSP**: stub the worklet globals and import `public/worklets/<x>.js`
   directly (see `tests/audio/compressor-worklet.test.ts`).
 - **DOM components**: build the component in jsdom and assert DOM + `bus`
-  interactions (mirror `tests/ui/switch.test.ts`).
+  interactions (mirror `tests/ui/switch.test.ts`). `tests/jsdom-setup.ts` removes
+  jsdom's pointer capture and `matchMedia` before every file, since neither answers
+  usefully for a dispatched event or an unnamed device; a test about either one
+  supplies its own stand-in.
 
 ### A DOM is opt-in
 
