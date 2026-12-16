@@ -14,6 +14,7 @@
  */
 export const MOD_SOURCE_LABELS = [
   'off', 'lfo 1', 'lfo 2', 'mod wheel', 'random', 'filter env', 'amp env', 'velocity', 'key',
+  'pressure',
 ];
 
 /** APPEND-ONLY, same reason. Index 0 must stay `none`. */
@@ -28,7 +29,7 @@ export const MOD_ROWS = 6;
 /** Source indices, named so the rules below read as prose. */
 export const MOD_SRC = {
   off: 0, lfo1: 1, lfo2: 2, modWheel: 3, random: 4,
-  filEnv: 5, ampEnv: 6, velocity: 7, key: 8,
+  filEnv: 5, ampEnv: 6, velocity: 7, key: 8, pressure: 9,
 } as const;
 
 /** Destination indices. */
@@ -63,7 +64,7 @@ export const MOD_DEST_SCALE: Record<number, number> = {
 
 /** Sources that exist once per voice, so their route chain must be per-voice too. */
 const PER_VOICE_SOURCES: ReadonlySet<number> = new Set([
-  MOD_SRC.filEnv, MOD_SRC.ampEnv, MOD_SRC.velocity, MOD_SRC.key,
+  MOD_SRC.filEnv, MOD_SRC.ampEnv, MOD_SRC.velocity, MOD_SRC.key, MOD_SRC.pressure,
 ]);
 
 /** Destinations that exist once for the whole synth. */

@@ -607,3 +607,70 @@ describe('Polyphony', () => {
     });
   });
 });
+
+// mod-matrix.md REQ-pressure-is-a-per-voice-source.
+describe('Polyphony key pressure', () => {
+  /** Voices that remember their pressure as the real one does: a note-on sets it. */
+  function pressable(n = 4) {
+    const b = build(n);
+    const at = b.voices.map((v, i) => {
+      v.noteOn.mockImplementation((_n, _v, _t, o) => {
+        v.state = 'playing';
+        at[i] = (o as { pressure?: number } | undefined)?.pressure ?? 0;
+      });
+      (v as unknown as { setPressure(x: number): void }).setPressure = (x) => { at[i] = x; };
+      return 0;
+    });
+    return { ...b, at };
+  }
+
+  it('one key of a chord moves one voice, and its unison copies with it', () => {
+    const { poly, at } = pressable();
+    poly.setUnisonCount(2);
+    poly.pressKey(60, 0.8);
+    poly.pressKey(64, 0.8);
+    poly.setNotePressure([64], 0.5);
+    expect(at).toEqual([0, 0, 0.5, 0.5]);
+  });
+
+  it('a voice taken by another note starts at that note\'s pressure', () => {
+    const { poly, at } = pressable(1);
+    poly.pressKey(60, 0.8);
+    poly.setNotePressure([60], 0.9);
+    poly.playNote(48, 0.8, 1);
+    expect(at).toEqual([0]);
+  });
+
+  it('a mono fallback restores the older key\'s own pressure', () => {
+    const { poly, at } = pressable(1);
+    poly.setPoly(false);
+    poly.pressKey(60, 0.8);
+    poly.setNotePressure([60], 0.3);
+    poly.pressKey(64, 0.8);
+    poly.setNotePressure([64], 0.9);
+    expect(at).toEqual([0.9]);
+    poly.releaseKeys([64]);
+    expect(at).toEqual([0.3]);
+  });
+
+  it('a released key is forgotten, its tail keeping the value', () => {
+    const { poly, at } = pressable(1);
+    poly.pressKey(60, 0.8);
+    poly.setNotePressure([60], 0.7);
+    poly.releaseKeys([60]);
+    expect(at).toEqual([0.7]);
+    poly.pressKey(60, 0.8);
+    expect(at).toEqual([0]);
+  });
+
+  it('the pool pressure reaches sounding voices and the next note, until it is taken back', () => {
+    const { poly, at } = pressable(3);
+    poly.playNote(60, 0.8, 0);
+    poly.setPoolPressure(0.6);
+    poly.playNote(64, 0.8, 0);
+    expect(at).toEqual([0.6, 0.6, 0]);
+    poly.setPoolPressure(0);
+    poly.playNote(67, 0.8, 0);
+    expect(at).toEqual([0, 0, 0]);
+  });
+});

@@ -32,6 +32,11 @@ export class Polyphony {
   /** The key the stack last sounded; null when none has. */
   private keySounding: number | null = null;
   private readonly heldNotes = new Map<number, Voice[]>();
+  /** How hard the key behind each sounded note is pressed (mod-matrix.md
+   *  REQ-pressure-is-a-per-voice-source). Held keys only: `releaseKeys` forgets. */
+  private readonly pressures = new Map<number, number>();
+  /** The pressure every voice has at least — the arp's, whose notes are not the keys'. */
+  private poolPressure = 0;
   /** Voices notes have taken, longest ago first: the order a tie on time is stolen in. */
   private readonly byTaken = new Set<Voice>();
 
@@ -99,6 +104,7 @@ export class Polyphony {
       pan: opts?.pan ?? 0,
       panGroup: opts?.panGroup,
       bend: opts?.bend,
+      pressure: this.pressureOf(note),
     };
 
     const from = opts?.legatoFrom;
@@ -254,6 +260,7 @@ export class Polyphony {
    * any note is.
    */
   releaseKeys(notes: readonly number[]): void {
+    for (const n of notes) this.pressures.delete(n);
     if (this.polyMode) {
       for (const n of notes) this.releaseNote(n);
       return;
@@ -272,6 +279,29 @@ export class Polyphony {
     const last = this.keySounding!;
     this.keySounding = null;
     this.releaseNote(last);
+  }
+
+  /** The key behind these notes is pressed this hard, 0..1. */
+  setNotePressure(notes: readonly number[], v: number): void {
+    for (const n of notes) {
+      if (v > 0) this.pressures.set(n, v);
+      else this.pressures.delete(n);
+      this.applyPressure(n);
+    }
+  }
+
+  setPoolPressure(v: number): void {
+    if (v === this.poolPressure) return;
+    this.poolPressure = v;
+    for (const n of this.heldNotes.keys()) this.applyPressure(n);
+  }
+
+  private pressureOf(note: number): number {
+    return Math.max(this.poolPressure, this.pressures.get(note) ?? 0);
+  }
+
+  private applyPressure(note: number): void {
+    for (const v of this.heldNotes.get(note) ?? []) v.setPressure(this.pressureOf(note));
   }
 
   /** The held key `voicing.priority` sounds, or null with none held. The stack is
@@ -304,6 +334,8 @@ export class Polyphony {
     this.heldNotes.clear();
     this.keys.clear();
     this.keySounding = null;
+    this.pressures.clear();
+    this.poolPressure = 0;
   }
 
   // ---------- Internals ----------

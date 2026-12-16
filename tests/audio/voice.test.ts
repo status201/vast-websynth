@@ -580,3 +580,44 @@ describe('Voice noteOn without a retrigger (REQ-a-legato-note-takes-over-the-hel
     expect(vel.cancelScheduledValues).not.toHaveBeenCalled();
   });
 });
+
+// mod-matrix.md REQ-pressure-is-a-per-voice-source.
+describe('Voice key pressure', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    installMockAudioWorkletNode();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('builds no source and schedules nothing until a route reads it', async () => {
+    const ctx = makeMockAudioContext();
+    const voice = await Voice.create(ctx as unknown as AudioContext);
+    const made = ctx.createConstantSource.mock.calls.length;
+    voice.noteOn(60, 0.8, 0);
+    voice.setPressure(0.6);
+    expect(ctx.createConstantSource.mock.calls.length).toBe(made);
+
+    const source = voice.pressureSource();        // mid-press: it starts where the key is
+    expect(source.offset.value).toBe(0.6);
+    expect(voice.pressureSource()).toBe(source);
+    expect(ctx.createConstantSource.mock.calls.length).toBe(made + 1);
+  });
+
+  it('glides to each new value once, and a new note starts at its own', async () => {
+    const ctx = makeMockAudioContext();
+    const voice = await Voice.create(ctx as unknown as AudioContext);
+    const glide = voice.pressureSource().offset.setTargetAtTime as unknown as ReturnType<typeof vi.fn>;
+    voice.noteOn(60, 0.8, 0);
+    expect(glide).not.toHaveBeenCalled();          // 0 to 0
+    voice.setPressure(0.6);
+    voice.setPressure(0.6);
+    expect(glide.mock.calls.map((c) => c[0])).toEqual([0.6]);
+    voice.noteOn(62, 0.8, 1);                      // taken by a note nobody presses
+    expect(glide.mock.calls.map((c) => c[0])).toEqual([0.6, 0]);
+    voice.noteOn(64, 0.8, 2, { pressure: 0.3 });
+    expect(glide.mock.calls.map((c) => c[0])).toEqual([0.6, 0, 0.3]);
+  });
+});

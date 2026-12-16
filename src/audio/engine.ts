@@ -780,6 +780,25 @@ export class Engine {
     this.releaseKeys(notes);
   }
 
+  /** Whether a sound reads key pressure at all (midi-input.md
+   *  REQ-a-pressure-route-takes-over-from-the-wheel). */
+  get pressureRouted(): boolean {
+    return this.modMatrix.usesSource(MOD_SRC.pressure);
+  }
+
+  /** A held key is pressed this hard, 0..1: it reaches the notes that key sounded,
+   *  like its note-off (mod-matrix.md REQ-pressure-is-a-per-voice-source). */
+  setKeyPressure(note: number, v: number): void {
+    const held = this.heldIn.get(note);
+    if (held) this.polyphony.setNotePressure(held.notes, v);
+  }
+
+  /** The strongest pressure of all the keys. Only the arp uses it: its notes are
+   *  not the keys', so it goes to every voice. */
+  setPoolPressure(v: number): void {
+    this.polyphony.setPoolPressure(this.arpPassthroughSuppressed ? v : 0);
+  }
+
   /**
    * Apply `arp.on`, handing the held keys over between the passthrough and the
    * arp rather than dropping them (arpeggiator.md REQ-a-held-chord-changes-hands).

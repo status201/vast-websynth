@@ -245,6 +245,7 @@ function voiceSource(v: Voice, src: number): AudioNode | null {
     case MOD_SRC.ampEnv: return v.ampEnv.out;
     case MOD_SRC.velocity: return v.velocitySource;
     case MOD_SRC.key: return v.keySource;
+    case MOD_SRC.pressure: return v.pressureSource();
     default: return null;
   }
 }

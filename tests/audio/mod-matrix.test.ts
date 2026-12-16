@@ -24,6 +24,7 @@ function makeVoice() {
   // The FM index junction (cross-modulation.md REQ-fm-is-a-modulation-destination).
   const fmTarget = makeParam(0);
   const morphs = [makeParam(0), makeParam(0)];
+  const pressure = node();
   return {
     filter: {
       cutoffNote: makeParam(90), resonance: makeParam(0),
@@ -36,6 +37,7 @@ function makeVoice() {
     ampEnv: { out: node() },
     velocitySource: node(),
     keySource: node(),
+    pressureSource: vi.fn(() => pressure),
   };
 }
 
@@ -74,6 +76,17 @@ function lastRamp(param: { setTargetAtTime: ReturnType<typeof vi.fn> }): number 
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
+describe('pressure (REQ-pressure-is-a-per-voice-source)', () => {
+  it('asks each voice for its source only once a route reads it', () => {
+    const { m, voices } = build();
+    route(m, 0, MOD_SRC.velocity, MOD_DST.cutoff, 1);
+    for (const v of voices) expect(v.pressureSource).not.toHaveBeenCalled();
+    route(m, 0, MOD_SRC.pressure, MOD_DST.cutoff, 1);
+    for (const v of voices) expect(v.pressureSource().connect).toHaveBeenCalledTimes(1);
+    expect(m.usesSource(MOD_SRC.pressure)).toBe(true);
+  });
+});
 
 describe('ModMatrix defaults (REQ-routes-are-inert-by-default)', () => {
   it('wires nothing at all while every row is off', () => {
@@ -295,7 +308,7 @@ describe('ModMatrix per-voice sources (REQ-per-voice-sources-cannot-drive-bus-de
 
 describe('the routing rule is pure and shared (REQ-per-voice-sources-cannot-drive-bus-destinations)', () => {
   it('names exactly the per-voice sources', () => {
-    for (const s of [MOD_SRC.filEnv, MOD_SRC.ampEnv, MOD_SRC.velocity, MOD_SRC.key]) {
+    for (const s of [MOD_SRC.filEnv, MOD_SRC.ampEnv, MOD_SRC.velocity, MOD_SRC.key, MOD_SRC.pressure]) {
       expect(isPerVoiceSource(s), String(s)).toBe(true);
     }
     for (const s of [MOD_SRC.off, MOD_SRC.lfo1, MOD_SRC.lfo2, MOD_SRC.modWheel, MOD_SRC.random]) {

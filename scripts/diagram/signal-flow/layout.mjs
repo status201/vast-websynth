@@ -215,7 +215,7 @@ function drawSynth({ P, L, B, mk, st, note, frame }) {
     lines: ['SINE · TRI · SAW · SQUARE', 'RATE 0.05–20 Hz or SYNC', 'AMOUNT'] });
   mk('route', { x: 2460, y: 1096, w: 380, cat: 'mod', title: 'MOD ROUTING', icon: 'matrix', iconH: 40, tag: 'LFO DEST + MATRIX',
     lines: ['**LFO 1 / LFO 2 → one destination each', 'CUTOFF · PITCH · AMP · PULSE (PWM)', 'PAN · SHAPE · SYNC',
-      '**MOD MATRIX · 6 rows · SRC → DST × AMT ±1', 'SRC  LFO 1 · LFO 2 · MOD WHEEL · RANDOM', '        FILTER ENV · AMP ENV · VELOCITY · KEY',
+      '**MOD MATRIX · 6 rows · SRC → DST × AMT ±1', 'SRC  LFO 1 · LFO 2 · MOD WHEEL · RANDOM', '        FILTER ENV · AMP ENV · VELOCITY · KEY', '        PRESSURE (aftertouch, per note)',
       'DST  CUTOFF · RES · PITCH · SHAPE · AMP', '        DRIVE · PAN · SYNC · FM',
       '**always on:  BEND ±2 st · DRIFT ±12¢ → PITCH'] });
   mk('rand', { x: 2880, y: 1096, w: 250, cat: 'mod', title: 'RANDOM', icon: 'random', iconH: 32, tag: 'S&H',

@@ -3,7 +3,7 @@
 ```yaml
 id: mod-matrix
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - architecture
@@ -14,6 +14,7 @@ related:
   - runtime-performance
   - floating-window
   - cross-modulation             # the `fm` destination
+  - midi-input                   # what presses: aftertouch, per key
 source:
   - src/audio/mod-matrix.ts        # route table, fan-out, source/dest wiring
   - src/audio/engine.ts            # builds the matrix in the voice loop; subscribes mod.*
@@ -72,7 +73,7 @@ So this feature adds gains and lets the player address them.
   `AudioParam` nothing else addresses, is a destination.
 - **REQ-per-voice-sources-cannot-drive-bus-destinations** — Sources are **global**
   (LFO 1/2, mod wheel, random) or **per-voice** (filter env, amp env, velocity,
-  key). Eight voices' envelopes into one `StereoPannerNode` is mush. So a bus-wide
+  key, pressure). Eight voices' envelopes into one `StereoPannerNode` is mush. So a bus-wide
   destination under a per-voice source is **greyed with the reason shown, never
   removed** (`Dropdown.setDisabledOptions`), and the audio layer holds that route at
   zero. `pan` (the one `synthPan`) is the only bus-wide destination. The
@@ -102,6 +103,20 @@ So this feature adds gains and lets the player address them.
   per-voice into bus-wide), read from the rows at tick time, so no cache needs
   invalidating ([runtime-performance](runtime-performance.md)
   REQ-boot-cost-matches-the-request).
+- **REQ-pressure-is-a-per-voice-source** — `pressure` is how hard a held key is
+  pressed, 0 to 1, from MIDI aftertouch ([midi-input](midi-input.md)
+  REQ-pressure-belongs-to-its-keys). It is per voice, so on a keyboard with
+  polyphonic aftertouch one note of a chord opens up and the others stay.
+  - It follows the **key** to the notes it sounds, through the key and chord memory
+    ([voicing](voicing.md) REQ-passthrough-remembers-what-it-played), unison copies
+    included; in mono it is the sounding key's.
+  - With the arp on, keys and notes no longer match, so the strongest pressure
+    reaches every voice.
+  - A new note starts at its key's own pressure: 0 for a sequenced note, and never
+    the value of the note its voice was taken from.
+  - A value moves with the app's standard ramp, so MIDI's 127 steps do not zipper.
+  - A voice builds the source when a route first reads it. Until then pressing
+    writes no automation and renders no node (REQ-an-unselected-source-costs-nothing).
 - **REQ-random-steps-are-smoothed** — The sample-&-hold's steps reach the matrix
   through the same control smoother as the LFO taps ([lfo](lfo.md)
   REQ-amplitude-destinations-are-smoothed), so a new value arrives as a ~3 ms
@@ -221,7 +236,8 @@ engine (subscribeParams):
   mod.<n>.dst -> matrix.setDest(n, round(x))
   mod.<n>.amt -> matrix.setAmount(n, x)
 per-voice sources: Voice exposes filEnv.out, ampEnv.out, and two ConstantSourceNodes
-  (velocity, key) whose offsets are set at noteOn.
+  (velocity, key) whose offsets are set at noteOn; pressureSource() builds a third on
+  first use, moved by Polyphony.setNotePressure / setPoolPressure.
 ui: src/ui/components/mod-matrix-window.ts, launched from the LFO panel + Live FX row;
   one controller, so every launcher toggles the same window.
 ```
@@ -263,6 +279,31 @@ Scenario: A route the matrix refuses does not wake the source (REQ-an-unselected
   Then the route is held at zero gain (REQ-per-voice-sources-cannot-drive-bus-destinations)
   And the source counts as unused, because nothing can hear it
 # pinned by: tests/audio/mod-matrix.test.ts
+
+Scenario: Pressing one key of a chord moves one voice (REQ-pressure-is-a-per-voice-source)
+  Given a pressure route and two held keys
+  When one key is pressed
+  Then only its voices' pressure source moves
+# pinned by: tests/audio/polyphony.test.ts, tests/audio/voice.test.ts
+
+Scenario: A voice taken by another note forgets its pressure (REQ-pressure-is-a-per-voice-source, edge)
+  Given a pressed key whose voice is taken by a sequenced note
+  Then that note starts at pressure 0
+  And in mono, falling back to a held key restores that key's own pressure
+# pinned by: tests/audio/polyphony.test.ts, tests/audio/voice.test.ts
+
+Scenario: With the arp on, the strongest pressure reaches every voice (REQ-pressure-is-a-per-voice-source)
+  Given the arp playing a held chord
+  When one key is pressed
+  Then every sounding voice, and the next note the arp plays, has that pressure
+  And with the arp off again it does not linger
+# pinned by: tests/audio/polyphony.test.ts, tests/audio/engine-pressure.test.ts
+
+Scenario: Unrouted pressure builds nothing (REQ-pressure-is-a-per-voice-source)
+  Given no route reads pressure
+  When notes play and pressure is set
+  Then no voice has a pressure source and nothing is scheduled
+# pinned by: tests/audio/voice.test.ts
 
 Scenario: Two rows on one destination sum (REQ-two-rows-may-share-a-destination)
   Given row 2 and row 3 both target cutoff
