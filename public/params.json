@@ -2759,7 +2759,7 @@
     {
       "id": "mod.0.src",
       "min": 0,
-      "max": 8,
+      "max": 9,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2773,7 +2773,8 @@
         "filter env",
         "amp env",
         "velocity",
-        "key"
+        "key",
+        "pressure"
       ]
     },
     {
@@ -2809,7 +2810,7 @@
     {
       "id": "mod.1.src",
       "min": 0,
-      "max": 8,
+      "max": 9,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2823,7 +2824,8 @@
         "filter env",
         "amp env",
         "velocity",
-        "key"
+        "key",
+        "pressure"
       ]
     },
     {
@@ -2859,7 +2861,7 @@
     {
       "id": "mod.2.src",
       "min": 0,
-      "max": 8,
+      "max": 9,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2873,7 +2875,8 @@
         "filter env",
         "amp env",
         "velocity",
-        "key"
+        "key",
+        "pressure"
       ]
     },
     {
@@ -2909,7 +2912,7 @@
     {
       "id": "mod.3.src",
       "min": 0,
-      "max": 8,
+      "max": 9,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2923,7 +2926,8 @@
         "filter env",
         "amp env",
         "velocity",
-        "key"
+        "key",
+        "pressure"
       ]
     },
     {
@@ -2959,7 +2963,7 @@
     {
       "id": "mod.4.src",
       "min": 0,
-      "max": 8,
+      "max": 9,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2973,7 +2977,8 @@
         "filter env",
         "amp env",
         "velocity",
-        "key"
+        "key",
+        "pressure"
       ]
     },
     {
@@ -3009,7 +3014,7 @@
     {
       "id": "mod.5.src",
       "min": 0,
-      "max": 8,
+      "max": 9,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -3023,7 +3028,8 @@
         "filter env",
         "amp env",
         "velocity",
-        "key"
+        "key",
+        "pressure"
       ]
     },
     {

@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Aftertouch, per note.** The Mod matrix has a new source, **pressure**: how hard
+  you press a held key. On a keyboard with polyphonic aftertouch, pressing one key
+  of a chord opens up that note alone; with channel aftertouch the whole chord
+  follows. In a sound that routes pressure, pressing drives that route only. In
+  every other sound it works the mod wheel as before, and polyphonic aftertouch
+  now does too (#178).
 - **New demo: Pink Panther.** The theme, played live by the sequencer and the
   drum machine. The slides at the ends of the long notes are step bends, so the
   lead falls away while the bass holds its pitch. Bars 41 to 54 are the rhythm

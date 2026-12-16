@@ -1477,9 +1477,12 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
     title: 'Mod Matrix',
     body:
       '<p>Where movement comes from. Each row sends one <strong>source</strong> — an LFO, an ' +
-      'envelope, the mod wheel, velocity, the note you played, or a random value — into one ' +
+      'envelope, the mod wheel, velocity, the note you played, how hard you press it, or a ' +
+      'random value — into one ' +
       '<strong>destination</strong>, by as much as you set. Eight rows, so several things can ' +
       'move at once, and two rows may share a destination: they simply add.</p>' +
+      '<p><strong>Pressure</strong> is MIDI aftertouch. On a keyboard with polyphonic ' +
+      'aftertouch, pressing one key of a chord moves that note alone.</p>' +
       '<p>The first two rows are <strong>LFO 1</strong> and <strong>LFO 2</strong>. They are ' +
       'the same controls that live on the LFO panel, shown here beside the rest.</p>' +
       '<p><strong>Amount is bipolar.</strong> Past zero the route inverts — the source pushes ' +
@@ -1708,8 +1711,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '(pitch), <strong>tremolo</strong> (amp), <strong>PWM movement</strong> (pulse), ' +
       '<strong>auto-pan</strong> (pan), a <strong>filter-shape sweep</strong> (shape) or a ' +
       '<strong>sync sweep</strong> (sync).</p>' +
-      '<p>On a MIDI keyboard, <strong>channel aftertouch</strong> (pressing harder on a held key) ' +
-      'drives it too; the higher of the two wins.</p>' +
+      '<p>On a MIDI keyboard, <strong>aftertouch</strong> (pressing harder on a held key) ' +
+      'drives it too; the higher of the two wins. A sound that routes <strong>pressure</strong> ' +
+      'in the Mod matrix uses your aftertouch there instead, and the wheel stays put.</p>' +
       '<p>It is also a source in the <strong>Mod matrix</strong>: route it there to drive any ' +
       'other destination. With LFO 1 off and no matrix route using it, the wheel does nothing.</p>',
   },

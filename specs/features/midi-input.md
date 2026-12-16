@@ -3,7 +3,7 @@
 ```yaml
 id: midi-input
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - architecture
@@ -13,9 +13,11 @@ related:
   - audio-lifecycle    # the gesture MIDI access waits for
   - presets
   - song-file
+  - mod-matrix         # the `pressure` source
 source:
   - src/audio/midi.ts
   - src/audio/sustain-pedal.ts
+  - src/audio/key-pressure.ts     # KeyPressure — who is pressing, and how hard
   - src/state/midi-channel.ts
   - src/state/master-level.ts     # masterLevel — the one volume law, read by the engine and the knob
   - src/ui/components/sync-section.ts
@@ -126,12 +128,12 @@ performer's hands, not to a sound, which is why they are never saved.
     pedal that is down still sustains them.
   - **CC120 All Sound Off**: the pair's pedal is lifted first, then its notes are
     released. They end on their own release; nothing is cut.
-  - **CC121 Reset All Controllers**: the pair's pedal comes up and its bend goes
-    back to centre; the mod wheel and pressure go to 0 and expression to 1. Volume,
-    cutoff and resonance stay, since they are settings rather than gestures.
+  - **CC121 Reset All Controllers**: the pair's pedal comes up, its bend goes back
+    to centre and its pressure to 0; the mod wheel goes to 0 and expression to 1.
+    Volume, cutoff and resonance stay, since they are settings rather than gestures.
 
   What a pair is holding is let go even on a channel the filter has since dropped.
-  The wheel, pressure and expression have no holder, so they follow the filter. None
+  The wheel and expression have no holder, so they follow the filter. None
   of the three is a Panic: the transport runs on, and the sequencer's notes, another
   port's and another channel's keep sounding. On channel 10 they do nothing
   (REQ-channel-ten-plays-the-sampler).
@@ -170,14 +172,32 @@ performer's hands, not to a sound, which is why they are never saved.
   the knob's text both build on `masterLevel` in `src/state/master-level.ts`,
   so the number and the sound cannot disagree (the role `src/state/eq.ts` plays
   for the EQ's filters and its drawn curve).
-- **REQ-aftertouch-joins-the-mod-wheel** — **Channel aftertouch joins the
-  mod wheel.** Pressing into the keys (0xD0) is the most common expressive
-  gesture a keyboard offers. It drives the same destination as the mod wheel —
-  LFO 1 depth and the matrix's mod-wheel source — so it means something on every
-  patch with no new routing. The two do not fight: `master.modWheel` takes the
-  **larger** of the last CC1 and the last pressure, so letting go of the keys
-  falls back to wherever the wheel was left. Polyphonic aftertouch (0xA0) stays
-  unmapped.
+- **REQ-aftertouch-joins-the-mod-wheel** — **Aftertouch joins the mod wheel
+  unless the sound routes it.** Pressing into the keys is the most common expressive
+  gesture a keyboard offers. Channel (0xD0) and polyphonic (0xA0) aftertouch drive
+  the same destination as the mod wheel — LFO 1 depth and the matrix's mod-wheel
+  source — so pressing means something on every patch with no new routing. The two
+  do not fight: `master.modWheel` takes the **larger** of the last CC1 and the
+  strongest pressure, so letting go of the keys falls back to wherever the wheel
+  was left.
+- **REQ-a-pressure-route-takes-over-from-the-wheel** — While a live matrix route
+  reads `pressure` ([mod-matrix](mod-matrix.md) REQ-pressure-is-a-per-voice-source),
+  pressing drives that route only. Pressure → cutoff would otherwise also bring in
+  LFO 1's vibrato on every sound that has one. Pressure then leaves `master.modWheel`
+  alone; if a route goes live while the keys are pressed, the next pressure message
+  takes the push off the wheel once.
+- **REQ-pressure-belongs-to-its-keys** — Pressure is remembered per port, channel and
+  key, and a key's pressure is the larger of its own (0xA0) and its channel's (0xD0).
+  So a channel's pressure reaches only the keys held on that channel, which also
+  makes an MPE controller's press per note in Omni. Four consequences:
+  - 0xA0 for a key that is not down is ignored.
+  - A key struck while its channel is pressed starts at that pressure.
+  - A key let go under the pedal is no longer pressed, so its pressure goes to 0.
+    Let go without the pedal, its tail keeps the last value: dropping it there would
+    be heard as a jump.
+  - Pressure is let go as a bend is (REQ-a-midi-note-is-released-by-whatever-ended-it):
+    its messages pass a changed channel filter until it is back at 0, and a port that
+    leaves takes its pressure with it.
 
 ## Technical design
 
@@ -192,6 +212,12 @@ initMIDI(engine, bus): Promise<void>                    # src/audio/midi.ts
   note on/off route through SustainPedal first (REQ-the-sustain-pedal-is-midi-layer); CC64 -> pedal.setPedal(v>=64)
   CC120 | CC121 | CC123..127 -> release / reset for (port, channel), before the channel filter  # REQ-channel-mode-messages-release-and-reset
   builds MidiSyncTransport(access) -> engine.sync.addTransport('midi', ...)  # midi-clock-sync
+  0xA0 | 0xD0 -> KeyPressure, then engine.setKeyPressure(note, v) per key it reaches
+                 and engine.setPoolPressure(strongest), only while engine.pressureRouted
+KeyPressure                                             # src/audio/key-pressure.ts (pure, REQ-pressure-belongs-to-its-keys)
+  setChannel(port, channel, v) / setKey(port, key, v): void
+  of(port, key): number       # the larger of the key's own and its channel's
+  strongest(): number         # over everything held, for the wheel and the arp
 SustainPedal                                            # src/audio/sustain-pedal.ts (pure, REQ-the-sustain-pedal-is-midi-layer)
   noteOn(note): void          # marks held; un-sustains a retriggered note
   noteOff(note): boolean      # false = deferred (pedal down); true = pass to bus.noteOff
@@ -254,6 +280,52 @@ Scenario: Aftertouch and the mod wheel take the larger (REQ-aftertouch-joins-the
   Given the mod wheel at 0.25
   When channel pressure rises to 1 and falls back to 0
   Then master.modWheel goes to 1 and returns to 0.25
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: Polyphonic aftertouch pushes the wheel too (REQ-aftertouch-joins-the-mod-wheel)
+  Given two held keys, no pressure route and the wheel at 0
+  When one key is pressed to 64 and the other to 100
+  Then master.modWheel is 100/127
+  And releasing the harder key leaves it at 64/127
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: A pressure route leaves the wheel alone (REQ-a-pressure-route-takes-over-from-the-wheel)
+  Given a live route reads pressure, and the wheel strip on screen is at 0.4
+  When channel pressure rises to 1
+  Then the held keys are sent pressure 1 and master.modWheel is still 0.4
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: A route going live mid-press takes the push off the wheel (REQ-a-pressure-route-takes-over-from-the-wheel, edge)
+  Given no pressure route, CC1 at 0.25 and the keys pressed to 1
+  When a route goes live and the next pressure message arrives
+  Then master.modWheel is 0.25
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: Channel pressure reaches its own channel's keys (REQ-pressure-belongs-to-its-keys)
+  Given a live pressure route, key 60 held on channel 1 and key 64 on channel 2
+  When channel 2 is pressed
+  Then only key 64 is sent the pressure
+  And a key then struck on channel 2 starts at it
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: A key's pressure is the larger of its own and its channel's (REQ-pressure-belongs-to-its-keys)
+  Given a held key whose channel is pressed to 40
+  When its own pressure goes to 90 and back to 10
+  Then the key reads 90 and then 40
+  And 0xA0 for a key that is not down changes nothing
+# pinned by: tests/audio/key-pressure.test.ts, tests/audio/midi.test.ts
+
+Scenario: A pedalled key is no longer pressed (REQ-pressure-belongs-to-its-keys, edge)
+  Given a live pressure route and a pressed key with the pedal down
+  When the key is let go
+  Then it is sent pressure 0 and keeps sounding
+# pinned by: tests/audio/midi.test.ts
+
+Scenario: Pressure never sticks (REQ-pressure-belongs-to-its-keys, regression)
+  Given channel 1 pressed with no route
+  When the input channel is switched to 2 and channel 1's pressure falls to 0
+  Then master.modWheel is back at the wheel
+  And the same when the port is unplugged instead
 # pinned by: tests/audio/midi.test.ts
 
 Scenario: Changing the MIDI channel with a key down still releases it (REQ-a-midi-note-is-released-by-whatever-ended-it, regression)
@@ -365,13 +437,13 @@ Scenario: CC64 63/64 boundary (edge)
 - `tests/audio/sustain-pedal.test.ts` (the CC64 deferral state machine, REQ-the-sustain-pedal-is-midi-layer).
 - `tests/state/midi-channel.test.ts` (the stored channel, untrusted),
   `tests/state/master-level.test.ts` (the volume law and its readout),
-  `tests/state/song.test.ts` (expression is never saved). **By ear, with a
-  pedal**: sweep CC11 during a demo — a smooth swell, no zipper or click.
+  `tests/state/song.test.ts` (expression is never saved),
+  `tests/audio/key-pressure.test.ts` (who is pressing, and how hard). **By ear, with
+  a pedal**: sweep CC11 during a demo — a smooth swell, no zipper or click.
 
 ## Open questions / future
 
-- Unmapped MIDI: polyphonic aftertouch, and program change. What each will do is
-  decided in issue #178.
+- Unmapped MIDI: program change. What it will do is decided in issue #178.
 - Half-pedalling stays out: CC64 is a switch. It needs a continuous pedal, suits a
   piano more than this synth, and would retime releases that are already running.
 - MPE: a per-note bend and slide need per-channel handling (issue #232).

@@ -30,6 +30,12 @@ interface Rig {
   addTransport: ReturnType<typeof vi.fn>;
   /** Sampler slot triggers from channel 10 (midi-input.md REQ-channel-ten-plays-the-sampler). */
   pads: Array<[slot: number, velocity: number]>;
+  /** Pressure sent to the engine: [note, value, rounded back to 0..127]. */
+  pressed: Array<[note: number, value: number]>;
+  /** The last pool pressure, in 0..127. */
+  pool: () => number;
+  /** Whether a matrix route reads `pressure`. */
+  route(on: boolean): void;
 }
 
 /** A bus with the real catalogue, so the CC map meets the real param ranges. */
@@ -58,9 +64,15 @@ async function makeRig(ins = 1): Promise<Rig> {
 
   const addTransport = vi.fn();
   const pads: Rig['pads'] = [];
+  const pressed: Rig['pressed'] = [];
+  let routed = false;
+  let pool = 0;
   const engine = {
     sync: { addTransport },
     sampler: { triggerSlot: (slot: number, v: number) => pads.push([slot, v]) },
+    get pressureRouted() { return routed; },
+    setKeyPressure: (note: number, v: number) => pressed.push([note, Math.round(v * 127)]),
+    setPoolPressure: (v: number) => { pool = Math.round(v * 127); },
   } as unknown as Engine;
   const access = await initMIDI(engine, bus);
   expect(access).toBe(midi.access);
@@ -71,7 +83,8 @@ async function makeRig(ins = 1): Promise<Rig> {
   let ports = 0;
   sync.onPortsChange(() => { ports++; });
 
-  return { bus, notes, sync, syncMsgs, portChanges: () => ports, midi, input: midi.inputs[0]!, addTransport, pads };
+  return { bus, notes, sync, syncMsgs, portChanges: () => ports, midi, input: midi.inputs[0]!, addTransport, pads,
+    pressed, pool: () => pool, route: (on) => { routed = on; } };
 }
 
 beforeEach(() => {
@@ -494,5 +507,124 @@ describe('CC11 and aftertouch', () => {
     expect(r.bus.get('master.modWheel')).toBe(1);
     r.input.receive([0xd0, 0]);         // let go: back to the wheel
     expect(r.bus.get('master.modWheel')).toBeCloseTo(wheel, 6);
+  });
+});
+
+describe('aftertouch on the wheel, with no pressure route (REQ-aftertouch-joins-the-mod-wheel)', () => {
+  const wheel = (r: Rig): number => Math.round(r.bus.get('master.modWheel') * 127);
+
+  it('polyphonic aftertouch pushes it, the hardest key winning', async () => {
+    const r = await makeRig();
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0x90, 64, 100]);
+    r.input.receive([0xa0, 60, 64]);
+    r.input.receive([0xa0, 64, 100]);
+    expect(wheel(r)).toBe(100);
+    r.input.receive([0x80, 64, 0]);     // no 0xA0 back to 0 first
+    expect(wheel(r)).toBe(64);
+    expect(r.pressed).toEqual([]);      // unrouted: the voices are told nothing
+  });
+
+  it('ignores 0xA0 for a key that is not down', async () => {
+    const r = await makeRig();
+    r.input.receive([0xa0, 60, 100]);
+    expect(wheel(r)).toBe(0);
+  });
+
+  it('never sticks: not after a channel change, not after an unplug, not after CC121', async () => {
+    setMidiInputChannel(1);
+    const r = await makeRig();
+    r.input.receive([0xd0, 100]);
+    expect(wheel(r)).toBe(100);
+    setMidiInputChannel(2);
+    r.input.receive([0xd0, 0]);
+    expect(wheel(r)).toBe(0);
+    r.input.receive([0xd0, 90]);        // a fresh press on channel 1 is filtered
+    expect(wheel(r)).toBe(0);
+    r.input.receive([0xd1, 80]);
+    expect(wheel(r)).toBe(80);
+    setMidiInputChannel(3);
+    r.input.receive([0xb1, 121, 0]);    // the holder resets from a dropped channel
+    expect(wheel(r)).toBe(0);
+    r.input.receive([0xd2, 70]);
+    r.midi.unplugInput(r.input.id);
+    expect(wheel(r)).toBe(0);
+  });
+});
+
+describe('a pressure route (REQ-a-pressure-route-takes-over-from-the-wheel, REQ-pressure-belongs-to-its-keys)', () => {
+  it('leaves the wheel where the player put it', async () => {
+    const r = await makeRig();
+    r.route(true);
+    r.bus.set('master.modWheel', 0.4);  // the strip on screen
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0xd0, 127]);
+    r.input.receive([0xd0, 0]);
+    expect(r.pressed).toEqual([[60, 127], [60, 0]]);
+    expect(r.bus.get('master.modWheel')).toBe(0.4);
+  });
+
+  it('going live mid-press takes the push off the wheel', async () => {
+    const r = await makeRig();
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0xb0, 1, 32]);
+    r.input.receive([0xd0, 127]);
+    expect(r.bus.get('master.modWheel')).toBe(1);
+    r.route(true);
+    r.input.receive([0xd0, 120]);
+    expect(r.bus.get('master.modWheel')).toBeCloseTo(32 / 127, 6);
+  });
+
+  it('channel pressure reaches its own channel\'s keys, and one struck later', async () => {
+    const r = await makeRig();
+    r.route(true);
+    r.input.receive([0x90, 60, 100]);   // channel 1
+    r.input.receive([0x91, 64, 100]);   // channel 2
+    r.input.receive([0xd1, 50]);
+    expect(r.pressed).toEqual([[64, 50]]);
+    r.input.receive([0x91, 67, 100]);
+    expect(r.pressed).toContainEqual([67, 50]);
+    expect(r.pressed.map(([n]) => n)).not.toContain(60);
+  });
+
+  it('a key reads the larger of its own pressure and its channel\'s', async () => {
+    const r = await makeRig();
+    r.route(true);
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0xd0, 40]);
+    r.input.receive([0xa0, 60, 90]);
+    expect(r.pressed.at(-1)).toEqual([60, 90]);
+    expect(r.pool()).toBe(90);
+    r.input.receive([0xa0, 60, 10]);
+    expect(r.pressed.at(-1)).toEqual([60, 40]);
+  });
+
+  it('a key let go under the pedal is no longer pressed; without it the tail keeps the value', async () => {
+    const r = await makeRig();
+    r.route(true);
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0xa0, 60, 90]);
+    r.input.receive([0xb0, 64, 127]);
+    r.input.receive([0x80, 60, 0]);
+    expect(r.pressed.at(-1)).toEqual([60, 0]);
+    expect(r.notes.filter((n) => !n.on)).toEqual([]);
+    r.input.receive([0xb0, 64, 0]);
+
+    r.input.receive([0x90, 62, 100]);
+    r.input.receive([0xa0, 62, 90]);
+    r.input.receive([0x80, 62, 0]);
+    expect(r.pressed.at(-1)).toEqual([62, 90]);
+    expect(r.pool()).toBe(0);
+  });
+
+  it('a route that goes away does not leave the arp\'s voices pressed', async () => {
+    const r = await makeRig();
+    r.route(true);
+    r.input.receive([0x90, 60, 100]);
+    r.input.receive([0xd0, 100]);
+    expect(r.pool()).toBe(100);
+    r.route(false);
+    r.input.receive([0xd0, 90]);
+    expect(r.pool()).toBe(0);
   });
 });

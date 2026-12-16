@@ -59,8 +59,9 @@ describe('the label arrays are append-only (REQ-label-arrays-are-append-only)', 
   // Spelled out, not derived: the point is that changing the source must break this
   // test, so it cannot be written in terms of the thing it guards.
   it('keeps the known source prefix in order', () => {
-    expect(MOD_SOURCE_LABELS.slice(0, 9)).toEqual([
+    expect(MOD_SOURCE_LABELS.slice(0, 10)).toEqual([
       'off', 'lfo 1', 'lfo 2', 'mod wheel', 'random', 'filter env', 'amp env', 'velocity', 'key',
+      'pressure',
     ]);
   });
 

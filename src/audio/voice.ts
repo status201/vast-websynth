@@ -48,6 +48,9 @@ export interface VoiceNoteOptions {
    *  REQ-a-tie-continues-the-note-without-retriggering). Absent = the first
    *  strike's level stands, as for a single-trigger overlap. */
   levelGlide?: number;
+  /** How hard the note's key is pressed, 0..1 (mod-matrix.md
+   *  REQ-pressure-is-a-per-voice-source). Absent = not pressed. */
+  pressure?: number;
 }
 
 export class Voice {
@@ -135,6 +138,9 @@ export class Voice {
   /** The morph junctions, and the pair they reach once there is one (`morphTarget`). */
   private readonly morphMod: Array<ConstantSourceNode | undefined> = [];
   private pair: SyncOscNode | null = null;
+  /** The key's pressure, and the source carrying it once a route reads it (`pressureSource`). */
+  private pressure = 0;
+  private pressureNode: ConstantSourceNode | null = null;
   /** Native oscillators or the sync pair, and the crossfade between them. */
   private readonly sync: SyncEngagement;
   /** Ring mod and linear FM, OSC 1 modulating OSC 2 (cross-modulation.md). */
@@ -318,6 +324,26 @@ export class Voice {
     return m.offset;
   }
 
+  /**
+   * This voice's key pressure, 0..1, as a matrix source. Built when a route first
+   * reads it, so a sound that never routes it runs no extra source (mod-matrix.md
+   * REQ-pressure-is-a-per-voice-source).
+   */
+  pressureSource(): ConstantSourceNode {
+    if (!this.pressureNode) {
+      this.pressureNode = this.ctx.createConstantSource();
+      this.pressureNode.offset.value = this.pressure;
+      this.pressureNode.start();
+    }
+    return this.pressureNode;
+  }
+
+  setPressure(v: number): void {
+    if (v === this.pressure) return;
+    this.pressure = v;
+    if (this.pressureNode) rampTo(this.pressureNode.offset, v, this.ctx, RAMP_MEDIUM);
+  }
+
   setMorph(osc: 0 | 1, x: number): void {
     if (x < 1 || this.morphMod[osc]) rampTo(this.morphTarget(osc), x - 1, this.ctx, RAMP_FAST);
   }
@@ -459,6 +485,8 @@ export class Voice {
     this.wake();
     this.currentNote = note;
     this.state = 'playing';
+    // The new key's pressure, never the one the voice was taken with.
+    this.setPressure(opts?.pressure ?? 0);
     // A continued note keeps its age, so the pool's oldest-first stealing still
     // sees the long-held tie as the oldest note it is.
     if (retriggerAmp) this.noteOnAt = when;
