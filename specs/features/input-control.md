@@ -3,7 +3,7 @@
 ```yaml
 id: input-control
 status: implemented
-version: 26
+version: 27
 owner: core
 related:
   - architecture
@@ -34,7 +34,9 @@ to *repaint* the on-screen keyboard (highlight the matching key). The bridge mus
 stay visual-only — if it also fired the bus, a computer key would emit **two**
 note-ons, which the funnel forwards to every consumer: a voice double-triggers and
 the sequencer's Step-Input cursor advances by two. MIDI is the third source;
-its own rules (pedal, channels, expression) are [midi-input](midi-input.md).
+its own rules (pedal, channels, expression) are [midi-input](midi-input.md). It has
+no bridge: the keyboard lights MIDI notes, and a sync master's forwarded ones, by
+reading them off the funnel (REQ-midi-and-peer-notes-light-their-keys).
 
 The funnel stays deliberately **undiscriminating** — it cannot know a note was meant
 for one particular consumer — so a consumer that *captures* rather than plays notes
@@ -58,6 +60,20 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   `UiBridge.pressKey/releaseKey` only repaints the on-screen keyboard in
   lock-step (`keyboard.highlight`, a visual toggle); it never calls the bus, so
   no source double-fires the note funnel.
+
+- **REQ-midi-and-peer-notes-light-their-keys** — **A note played from outside the
+  page lights its key too.** The on-screen keyboard lights every `midi` and `peer`
+  note while it **sounds**, read off the funnel (`keyboard.showNotesFrom`, wired in
+  `shell/bottom.ts`), so a note the sustain pedal holds stays lit until pedal-up
+  ([midi-input](midi-input.md) REQ-the-sustain-pedal-is-midi-layer defers its
+  note-off). It keeps **one set of held notes per source**: within one source a
+  repeated note-on adds no hold ([voicing](voicing.md)
+  REQ-a-note-sounds-while-any-source-holds-it), so it adds no light either, and the
+  single note-off that ends the note leaves no key lit; a note-off for a note the
+  source never lit does nothing. The light goes through `highlight`, so it shares
+  REQ-a-lit-key-is-remembered-as-an-element's refcount with the other sources. The
+  `pointer:<id>` and `keys` sources are **not** read this way: they light their own
+  keys, and reading them again would count each press twice.
 
 - **REQ-two-key-rows-an-octave-apart** — Two key rows (lower from C, upper one
   octave higher); a base octave is shiftable; auto-repeat is ignored. The
@@ -285,11 +301,14 @@ note funnel: bus.onNote -> Engine.playNote/releaseNote (unless passthroughSuppre
 boot (main.ts): builds the UiBridge, installShortcuts(...)
 on-screen keyboard: src/ui/components/keyboard.ts -> bus.noteOn/noteOff directly
   keyboard.highlight(note, on): visual-only key toggle (the UiBridge target; no bus call)
+  keyboard.showNotesFrom(sources): () => void   # bus.onNote -> highlight, one held set per source
+                                                # (REQ-midi-and-peer-notes-light-their-keys)
   keyFor(note) = keys.get(note - transpose * 12)   # the ONE resolver (REQ-a-lit-key-is-remembered-as-an-element)
   litActive / litSeq: Map<note, {el, count}>       # refcounted; clearSeqHighlights() on clock.onStop
   activeByPointer: Map<pointerId, {key, sounding}> # release `sounding` (REQ-a-note-off-names-the-pressed-note)
   setKeyRoles(state|null): el.dataset.role per key # REQ-a-third-highlight-layer — keyed by midi % 12, no refcount
 shell/bottom.ts wiring: bridge.pressKey/releaseKey -> keyboard.highlight(note, true/false)
+  keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE])  # state/midi-channel.ts, sync/sync-types.ts
   onKeyChange(bus, ...) -> keyboard.setKeyRoles(...)  # src/ui/key-roles.ts owns the vocabulary
 arp ownership: when the arp's passthroughSuppressed is set, the engine gates raw note
   passthrough (Engine.arpPassthroughSuppressed); the sequencer never does
@@ -303,6 +322,21 @@ Scenario: A computer key plays a note and lights the on-screen key
   When the user presses 'z'
   Then bus.noteOn fires for C at the base octave and the on-screen C lights up
 # pinned by: e2e/controls.spec.ts (keyboard interaction), e2e/smoke.spec.ts
+
+Scenario: A MIDI key lights the on-screen key while its note sounds (REQ-midi-and-peer-notes-light-their-keys, regression #237)
+  Given a MIDI keyboard is connected
+  When it plays C4 and then lets go
+  Then the on-screen C4 lights on the note-on and goes dark on the note-off
+  And a note forwarded by a sync master (source peer) lights its key the same way
+  And a note from a finger or a computer key is not lit a second time
+# pinned by: tests/ui/keyboard.test.ts
+
+Scenario: A retriggered MIDI note leaves no key lit (REQ-midi-and-peer-notes-light-their-keys, edge)
+  Given the sustain pedal is down and C4 was struck and let go
+  When C4 is struck again, let go, and the pedal comes up
+  Then the single note-off that ends the note leaves the on-screen C4 dark
+  And C4 held by both MIDI and a computer key stays lit until both let go
+# pinned by: tests/ui/keyboard.test.ts
 
 Scenario: A single computer key fires exactly one note-on (regression, no double-trigger)
   Given the Sequencer's Step Input is armed with the cursor at step 0

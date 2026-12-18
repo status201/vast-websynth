@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Keys played on a MIDI keyboard light up on screen.** The on-screen key now
+  lights while the note sounds, so one held by the sustain pedal stays lit until
+  the pedal comes up. A Slave's keyboard also lights the notes its Master sends
+  (#237).
 - **A DAW that stops mid-note no longer leaves MIDI notes hanging.** VAST now
   follows All Notes Off, All Sound Off and Reset All Controllers (CC123, CC120
   and CC121): they release that device's own notes and put its pedal, bend, wheel

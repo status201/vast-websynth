@@ -1652,7 +1652,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Send notes</strong> (shown once you pick Master; off by default) lets a Master play the other device too: ' +
       'what you play on its keys — on screen, on the computer keys or from a MIDI keyboard — ' +
       'is sent on MIDI channel 1 and over the WiFi link, and the Slave plays it through its ' +
-      'own sound, scale and arpeggiator. The sequencer is not sent; each device plays its own.</p>' +
+      'own sound, scale and arpeggiator, lighting the keys it plays. The sequencer is not sent; ' +
+      'each device plays its own.</p>' +
       '<p>No cable? Use <strong>WiFi link…</strong> instead (see its own badge).</p>',
   },
   'sync.wifi': {

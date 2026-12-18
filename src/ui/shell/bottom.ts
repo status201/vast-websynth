@@ -16,6 +16,8 @@ import { Song, isDemoName } from '../../state/song';
 import { Presets } from '../../state/preset';
 import bottomStyles from '../styles/bottom.module.css';
 import { audibleTimeline } from '../audible';
+import { MIDI_NOTE_SOURCE } from '../../state/midi-channel';
+import { PEER_NOTE_SOURCE } from '../../audio/transport/sync/sync-types';
 
 /**
  * The bottom column: the wheels box (PITCH/OCT/MOD and note priority) beside the scope, the EQUALIZER
@@ -142,6 +144,9 @@ export function buildBottom(
   // not also touch the bus or a single key double-fires. See input-control.md REQ-a-key-emits-exactly-one-note-on.
   bridge.pressKey = (n) => keyboard.highlight(n, true);
   bridge.releaseKey = (n) => keyboard.highlight(n, false);
+  // MIDI and a sync master's forwarded notes have no bridge: the keyboard reads
+  // them off the funnel (input-control.md REQ-midi-and-peer-notes-light-their-keys).
+  keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE]);
 
   // Wear the current key, so which notes are in play is legible from where the fingers
   // already are rather than only on the KEY tab (scale-quantization.md REQ-the-key-is-shown-where-you-play). Wired

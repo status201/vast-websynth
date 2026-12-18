@@ -6,6 +6,12 @@
 // and the Sync section (UI) both reach it without reaching each other.
 import { readPref, writePref } from './prefs';
 
+/** The note source every MIDI note-on and note-off carries (input-control.md
+ *  REQ-all-input-goes-through-the-bus). Here rather than in `midi.ts` so the
+ *  keyboard can light MIDI notes without importing audio code
+ *  (input-control.md REQ-midi-and-peer-notes-light-their-keys). */
+export const MIDI_NOTE_SOURCE = 'midi';
+
 /** MIDI channel 10 (1-based) — the General MIDI drum channel; it plays the sampler. */
 export const DRUM_CHANNEL = 10;
 
