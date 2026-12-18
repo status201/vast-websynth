@@ -4,11 +4,11 @@ import { MidiSyncTransport } from './transport/sync/midi-sync-transport';
 import { SustainPedal } from './sustain-pedal';
 import { KeyPressure } from './key-pressure';
 import { SAMPLER_SLOT_COUNT } from '../state/patterns';
-import { DRUM_CHANNEL, midiInputChannel } from '../state/midi-channel';
+import { DRUM_CHANNEL, MIDI_NOTE_SOURCE, midiInputChannel } from '../state/midi-channel';
 
-/** Every MIDI note-on and note-off is one source (voicing.md REQ-a-note-sounds-while-any-source-holds-it):
- *  a retriggered note-on adds no hold, so its single note-off — or the pedal's — still ends it. */
-const MIDI_SOURCE = 'midi';
+// Every MIDI note-on and note-off is one source, MIDI_NOTE_SOURCE (voicing.md
+// REQ-a-note-sounds-while-any-source-holds-it): a retriggered note-on adds no hold,
+// so its single note-off — or the pedal's — still ends it.
 
 /** The note that plays sampler slot 1 on channel 10 — C1, where GM kicks and pad banks start. */
 const PAD_BASE_NOTE = 36;
@@ -131,7 +131,7 @@ function liftPedal(m: MidiInState): void {
 }
 
 function setPedal(m: MidiInState, down: boolean): void {
-  for (const note of m.pedal.setPedal(down)) m.bus.noteOff(note, MIDI_SOURCE);
+  for (const note of m.pedal.setPedal(down)) m.bus.noteOff(note, MIDI_NOTE_SOURCE);
 }
 
 function centreBend(m: MidiInState): void {
@@ -268,7 +268,7 @@ function handleMessage(ev: MIDIMessageEvent, portId: string, m: MidiInState): vo
       else {
         held.add(key);
         m.pedal.noteOn(d1);
-        bus.noteOn(d1, d2 / 127, MIDI_SOURCE);
+        bus.noteOn(d1, d2 / 127, MIDI_NOTE_SOURCE);
         // Struck on a channel already pressed: it starts at that pressure.
         if (m.pressure.of(portId, key) > 0) pressKeys(m, portId, channel);
       }
@@ -308,7 +308,7 @@ function handleMessage(ev: MIDIMessageEvent, portId: string, m: MidiInState): vo
  *  deferred while the pedal is down (false), delivered otherwise (true). */
 function noteOff(note: number, m: MidiInState): boolean {
   if (!m.pedal.noteOff(note)) return false;
-  m.bus.noteOff(note, MIDI_SOURCE);
+  m.bus.noteOff(note, MIDI_NOTE_SOURCE);
   return true;
 }
 

@@ -42,6 +42,8 @@ performer's hands, not to a sound, which is why they are never saved.
 
 - **REQ-midi-maps-note-on-and-off** — MIDI (Web MIDI) maps Note On (vel 0 = off)
   / Note Off to the bus; absence of Web MIDI is a no-op (logged), not an error.
+  The on-screen keyboard lights the notes it plays ([input-control](input-control.md)
+  REQ-midi-and-peer-notes-light-their-keys).
 
 - **REQ-midi-access-follows-a-gesture** — MIDI access is requested only after a
   **user gesture** — the "Tap to start" click where there is one, and otherwise

@@ -1,6 +1,6 @@
 import styles from '../styles/keyboard.module.css';
 import { type KeyState, keyRole } from '../key-roles';
-import type { ParamBus } from '../../state/params';
+import type { NoteSource, ParamBus } from '../../state/params';
 import { type KeyboardRange, WHITES_PER_OCTAVE } from '../keyboard-range';
 
 /** One note source per finger or mouse (input-control.md REQ-all-input-goes-through-the-bus). */
@@ -235,13 +235,37 @@ export class Keyboard {
 
   /**
    * Visual-only key highlight — the target of `UiBridge.pressKey/releaseKey`, so
-   * the on-screen keyboard repaints in lock-step with computer-keyboard / MIDI
-   * input. It must NOT touch the bus: the note-on/off itself is owned by the
-   * input source (`installShortcuts` for the computer keyboard), so highlighting
-   * here would double-fire the note funnel. See input-control.md REQ-a-key-emits-exactly-one-note-on.
+   * the on-screen keyboard repaints in lock-step with computer-keyboard input, and
+   * of `showNotesFrom` for MIDI and peer notes. It must NOT touch the bus: the
+   * note-on/off itself is owned by the input source (`installShortcuts` for the
+   * computer keyboard), so highlighting here would double-fire the note funnel.
+   * See input-control.md REQ-a-key-emits-exactly-one-note-on.
    */
   highlight(note: number, on: boolean): void {
     this.setLit(this.litActive, 'active', note, on);
+  }
+
+  /**
+   * Light the keys that `sources` play, for as long as each note sounds, read off
+   * the note funnel (input-control.md REQ-midi-and-peer-notes-light-their-keys).
+   * One held set per source: within a source a repeated note-on adds no hold
+   * (voicing.md REQ-a-note-sounds-while-any-source-holds-it), so it must add no
+   * light, or the one note-off that ends the note would leave the key lit. Never
+   * pass a source that lights its own keys (`pointer:<id>`, `keys`). Returns the
+   * unsubscribe.
+   */
+  showNotesFrom(sources: readonly NoteSource[]): () => void {
+    const held = new Map<NoteSource, Set<number>>();
+    return this.bus.onNote((on, note, _velocity, source) => {
+      if (!sources.includes(source)) return;
+      let notes = held.get(source);
+      if (!notes) held.set(source, (notes = new Set()));
+      // A retrigger adds no light; an off for a note never lit takes none away.
+      if (on === notes.has(note)) return;
+      if (on) notes.add(note);
+      else notes.delete(note);
+      this.highlight(note, on);
+    });
   }
 
   /**

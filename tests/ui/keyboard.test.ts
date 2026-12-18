@@ -3,6 +3,10 @@ import { Keyboard } from '../../src/ui/components/keyboard';
 import { readKeyState } from '../../src/ui/key-roles';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { SCALE_LABELS, CHORD_LABELS, EXTRA_LABELS } from '../../src/utils/music';
+import { MIDI_NOTE_SOURCE } from '../../src/state/midi-channel';
+import { PEER_NOTE_SOURCE } from '../../src/audio/transport/sync/sync-types';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 function mount(): { bus: ParamBus; kb: Keyboard; keyEl: (note: number) => HTMLElement } {
   const bus = new ParamBus();
@@ -15,8 +19,99 @@ function mount(): { bus: ParamBus; kb: Keyboard; keyEl: (note: number) => HTMLEl
   };
 }
 
+/**
+ * input-control.md REQ-midi-and-peer-notes-light-their-keys (regression #237): a MIDI
+ * keyboard sounded notes but never lit the on-screen keys, because only the computer
+ * keyboard reached `highlight`. MIDI and peer notes are now read off the funnel.
+ */
+describe('Keyboard.showNotesFrom', () => {
+  const lit = (el: HTMLElement): boolean => el.classList.contains('active');
+
+  it('lights a MIDI note while it sounds', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi', 'peer']);
+    bus.noteOn(60, 0.8, 'midi');
+    expect(lit(keyEl(60))).toBe(true);
+    bus.noteOff(60, 'midi');
+    expect(lit(keyEl(60))).toBe(false);
+  });
+
+  it('lights a note a sync master forwards', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi', 'peer']);
+    bus.noteOn(62, 0.8, 'peer');
+    expect(lit(keyEl(62))).toBe(true);
+    bus.noteOff(62, 'peer');
+    expect(lit(keyEl(62))).toBe(false);
+  });
+
+  it('leaves no key lit after a retrigger and its single note-off (the pedal case)', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi']);
+    bus.noteOn(60, 0.8, 'midi');
+    bus.noteOn(60, 0.8, 'midi'); // struck again under the pedal: no new hold
+    bus.noteOff(60, 'midi');     // pedal-up ends it once
+    expect(lit(keyEl(60))).toBe(false);
+  });
+
+  it('ignores a note-off for a note it never lit', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi']);
+    kb.highlight(60, true); // a computer key holds C4
+    bus.noteOff(60, 'midi');
+    expect(lit(keyEl(60))).toBe(true);
+  });
+
+  it('does not light the sources that light their own keys', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi', 'peer']);
+    for (const source of ['pointer:1', 'keys', 'default']) bus.noteOn(60, 0.8, source);
+    expect(lit(keyEl(60))).toBe(false);
+  });
+
+  it('keeps a key held by MIDI and a computer key lit until both let go', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi']);
+    bus.noteOn(60, 0.8, 'midi');
+    kb.highlight(60, true);
+    bus.noteOff(60, 'midi');
+    expect(lit(keyEl(60))).toBe(true);
+    kb.highlight(60, false);
+    expect(lit(keyEl(60))).toBe(false);
+  });
+
+  it('clears the key it lit after an OCT change', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi']);
+    bus.noteOn(60, 0.8, 'midi');
+    bus.set('keyboard.transpose', -1);
+    bus.noteOff(60, 'midi');
+    expect(kb.el.querySelectorAll('.active')).toHaveLength(0);
+    expect(lit(keyEl(60))).toBe(false);
+  });
+
+  it('stops lighting once unsubscribed', () => {
+    const { bus, kb, keyEl } = mount();
+    const off = kb.showNotesFrom(['midi']);
+    off();
+    bus.noteOn(60, 0.8, 'midi');
+    expect(lit(keyEl(60))).toBe(false);
+  });
+
+  // The bug was a missing wire, not a wrong method, and no test mounts the whole
+  // bottom shell — so pin the one line, and the names it reads, at the source.
+  it('is wired in the bottom shell for the sources midi.ts and the sync controller use', () => {
+    expect(MIDI_NOTE_SOURCE).toBe('midi');
+    expect(PEER_NOTE_SOURCE).toBe('peer');
+    const shell = readFileSync(resolve(process.cwd(), 'src/ui/shell/bottom.ts'), 'utf8');
+    expect(shell).toContain('keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE])');
+    const midi = readFileSync(resolve(process.cwd(), 'src/audio/midi.ts'), 'utf8');
+    expect(midi).toContain('bus.noteOn(d1, d2 / 127, MIDI_NOTE_SOURCE)');
+  });
+});
+
 // Regression guard for input-control.md REQ-a-key-emits-exactly-one-note-on: the on-screen keyboard's
-// `highlight` is the UiBridge target for computer-keyboard / MIDI input, so it
+// `highlight` is the UiBridge target for computer-keyboard input, so it
 // must repaint the key WITHOUT firing the note funnel. The note-on itself is the
 // input source's job (installShortcuts) — if highlight also called the bus, a
 // single computer key would double-fire (two voices / two Step-Input steps).
