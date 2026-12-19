@@ -48,7 +48,8 @@ const ROWS = [
   { id: 'smp', y: 2712, cells: ['eq', 'dirt', null, 'phaser', 'flanger', 'chorus', 'delay', 'reverb', 'duck', null] },
 ];
 const PAN_X = CX(9) + CW / 2;
-const DUCK_X = CX(8) + CW / 2;
+// Right of centre, so the drum hits pass the drum row's empty slot clear of its text.
+const DUCK_X = CX(8) + CW - 24;
 
 // The three buses, each feeding its rack row.
 const VB = { x: 3745, y: 620, r: 28 };
@@ -123,7 +124,7 @@ function drawPlay({ stack }) {
     ['qwerty', { cat: 'input', title: 'COMPUTER KEYBOARD', icon: 'qwerty', iconW: 250, iconH: 62,
       lines: ['Z S X D C V G B H N J M ,  →  C4 – C5', 'Q 2 W 3 E R 5 T 6 Y 7 U I  →  C5 – C6', '−  /  =  octave  ·  P  /  L  pitch bend', 'Space play · F fill · Esc panic'] }],
     ['midi', { cat: 'input', title: 'MIDI IN', icon: 'din', iconW: 60, iconH: 52, tag: 'Web MIDI',
-      lines: ['NOTES · velocity · chosen channel (not 10)', 'PITCH BEND · CC1 MOD · aftertouch', 'CC7 VOLUME · CC11 EXPRESSION', 'CC64 SUSTAIN · CC71 RES · CC74 CUTOFF', 'CHANNEL 10 · notes 36–43 → S1–S8', 'CLOCK · START / STOP · SONG POSITION'] }],
+      lines: ['NOTES · velocity · chosen channel (not 10)', 'PITCH BEND · CC1 MOD · aftertouch', 'CC7 VOLUME · CC11 EXPRESSION', 'CC64 SUSTAIN · CC71 RES · CC74 CUTOFF', 'CHANNEL 10 · notes 36–43 → S1–S8', 'CLOCK · START / STOP · SONG POSITION', 'PROGRAM CHANGE → a playlist song or a sound'] }],
     ['wheels', { cat: 'input', title: 'BEND & MOD WHEELS', icon: 'wheels', iconW: 66, iconH: 46,
       lines: ['on-screen strips beside the keys', 'BEND springs back · MOD stays'] }],
     ['xy', { cat: 'input', title: 'XY PAD', icon: 'xy', iconW: 66, iconH: 48,
@@ -152,14 +153,14 @@ function drawNotes({ stack, mk }) {
     ['arp', { cat: 'time', title: 'ARPEGGIATOR', icon: 'arp', iconH: 36,
       lines: ['UP · DOWN · UP/DOWN · RANDOM · AS PLAYED', 'RATE 1/4 – 1/32 · OCTAVES 1–4 · GATE', 'owns the live keys while it is on', '~a held key starts the transport'] }],
     ['clock', { cat: 'time', title: 'CLOCK', icon: 'clock', iconH: 36, tag: 'transport',
-      lines: ['BPM 40–240 · SWING', 'METER 2–12 beats of ¼ or ⅛', '~16th ticks, scheduled 100 ms ahead'],
+      lines: ['BPM 40–240 · SWING ±100%', 'METER 2–12 beats of ¼ or ⅛', '~16th ticks, scheduled 100 ms ahead'],
       pills: [['C', '16ths → S&H RANDOM', 'clock']] }],
     ['sync', { cat: 'time', title: 'SYNC', icon: 'sync', iconH: 36,
       lines: ['OFF · MASTER · SLAVE', 'MIDI clock in / out, 24 PPQN', 'Wi-Fi peer clock', '~SEND NOTES: master keys play the slave'] }],
   ]);
   stack(NX, below - LABEL_GAP + 22, NW, 22, [
     ['arrange', { cat: 'time', title: 'ARRANGEMENT', icon: 'arrange', iconH: 36, tag: 'song mode',
-      lines: ['4 chain lanes: SEQ · DRUM · SAMPLER · MOTION', 'banks A–P · one slot per bar', 'REST slots · transpose on the SEQ lane'] }],
+      lines: ['4 chain lanes: SEQ · DRUM · SAMPLER · MOTION', 'one bank per bar · REST · SEQ transpose', 'PLAYLISTS change song on the bar line'] }],
     ['metro', { cat: 'time', title: 'METRONOME', icon: 'metro', iconH: 36,
       lines: ['clicks while the studio records', 'count-in · bypasses the master'],
       pills: [['D', 'CLICK → DIRECT OUT', 'audio']] }],
@@ -189,7 +190,7 @@ function drawSynth({ P, L, B, mk, st, note, frame }) {
   note(VF.x + VF.w - 266, VF.y + VF.h - 26, 'one per voice · mono from oscillator to VCA', 'nt', 'end');
 
   mk('pitch', { x: 2170, y: 300, w: 120, h: 490, cat: 'mod', title: 'PITCH',
-    lines: ['note', '+ glide', '+ unison', '+ bend', '+ drift', '+ LFO', '+ matrix', '+ step', '  bend', '', 'Σ → every', 'oscillator', '+ sync pair'] });
+    lines: ['note', '+ glide', '+ unison', '+ bend', '+ drift', '+ LFO', '+ matrix', '+ step bend', '', 'Σ → every', 'oscillator', '+ sync pair'] });
   mk('osc1', { x: OX, y: 300, w: OW, h: 154, cat: 'voice', title: 'OSC 1', icon: 'waves4', iconW: 200, iconH: 40,
     lines: ['13 waves, one drawn · MORPH', 'OCTAVE ±2 · TUNE ±50¢ · WIDTH', '~FM and RING source'] });
   mk('osc2', { x: OX, y: 500, w: OW, h: 172, cat: 'voice', title: 'OSC 2', icon: 'waves4', iconW: 200, iconH: 40, tag: 'sync worklet',
@@ -216,7 +217,7 @@ function drawSynth({ P, L, B, mk, st, note, frame }) {
   mk('route', { x: 2460, y: 1096, w: 380, cat: 'mod', title: 'MOD ROUTING', icon: 'matrix', iconH: 40, tag: 'LFO DEST + MATRIX',
     lines: ['**LFO 1 / LFO 2 → one destination each', 'CUTOFF · PITCH · AMP · PULSE (PWM)', 'PAN · SHAPE · SYNC',
       '**MOD MATRIX · 6 rows · SRC → DST × AMT ±1', 'SRC  LFO 1 · LFO 2 · MOD WHEEL · RANDOM', '        FILTER ENV · AMP ENV · VELOCITY · KEY', '        PRESSURE (aftertouch, per note)',
-      'DST  CUTOFF · RES · PITCH · SHAPE · AMP', '        DRIVE · PAN · SYNC · FM',
+      'DST  CUTOFF · RES · PITCH · SHAPE · AMP', '        DRIVE · PAN · SYNC · FM · MORPH 1 / 2',
       '**always on:  BEND ±2 st · DRIFT ±12¢ → PITCH'] });
   mk('rand', { x: 2880, y: 1096, w: 250, cat: 'mod', title: 'RANDOM', icon: 'random', iconH: 32, tag: 'S&H',
     lines: ['new value every 16th', 'smoothed'], pills: [['C', 'CLOCK 16ths', 'clock']] });
@@ -283,11 +284,12 @@ function drawSampler(c) {
 // ── 4 · FX RACK ───────────────────────────────────────────────────────────
 const FX = {
   eq: { title: 'EQ', icon: 'eq', lines: ['HP 20 Hz – 2 kHz', '8 BANDS ±18 dB', 'LP 200 Hz – 20 kHz', 'WIDTH (Q)', '~off by default'] },
-  dirt: { title: 'DIRT', icon: 'dirt', lines: ['DISTORTION', 'OVERDRIVE · FUZZ', 'DRIVE · TONE · MIX', '~4× oversampled'] },
+  dirt: { title: 'DIRT', icon: 'dirt', lines: ['DISTORTION', 'OVERDRIVE · FUZZ', 'DRIVE · TONE', 'MIX · LEVEL', '~4× oversampled'] },
   comp: { title: 'COMP', icon: 'comp', tag: 'FET', lines: ['1176-style', 'RATIO 4 · 8 · 12', '20 · ALL', 'THR · ATK · REL', 'MAKEUP'] },
   wah: { title: 'WAH', icon: 'wah', lines: ['auto-wah', 'RATE or SYNC', 'DEPTH · Q'] },
   phaser: { title: 'PHASER', icon: 'phaser', lines: ['4 all-pass stages', 'RATE or SYNC', 'DEPTH · FEEDBACK', 'MIX'] },
-  flanger: { title: 'FLANGER', icon: 'flanger', tag: 'worklet', lines: ['RATE or SYNC', 'DEPTH · FEEDBACK', 'MIX'] },
+  // No 'worklet' tag: a 156-wide cell has no room beside the title, so it reads as a note.
+  flanger: { title: 'FLANGER', icon: 'flanger', lines: ['RATE or SYNC', 'DEPTH · FEEDBACK', 'MIX', '~worklet'] },
   chorus: { title: 'CHORUS', icon: 'chorus', lines: ['Juno-style', 'FREE · I · II · I+II', 'RATE · DEPTH · MIX'], badge: '→ STEREO' },
   delay: { title: 'DELAY', icon: 'delay', lines: ['DIGITAL', 'PING PONG ⇄', 'TAPE · BBD', 'SPACE ECHO', 'REVERSE', 'TIME · FDBK · CHAR'] },
   reverb: { title: 'REVERB', icon: 'reverb', lines: ['convolution', 'stereo impulse', 'SIZE · DAMP · MIX'], badge: '→ STEREO' },
@@ -323,9 +325,9 @@ function drawMaster({ mk }) {
   mk('vol', { x: 6342, y: MY - 110, w: 180, h: 220, cat: 'master', title: 'MASTER VOL', icon: 'fader', iconH: 40,
     lines: ['VOLUME²', '× EXPRESSION²', '× +9 dB OUTPUT TRIM', 'MIDI CC7 · CC11', '~fades in at start-up'] });
   mk('mlimit', { x: 6557, y: MY - 110, w: 180, h: 220, cat: 'master', title: 'LIMITER', icon: 'limit', iconH: 40, tag: 'ON',
-    lines: ['lookahead brickwall', 'DRIVE 0 – +12 dB', 'CEILING −6 – 0 dB', '~holds the output under it'] });
-  mk('scope', { x: 6195, y: 1270, w: 260, cat: 'master', title: 'SCOPE', icon: 'scope', iconH: 40,
-    lines: ['L / R analysers', 'before the master volume'] });
+    lines: ['true-peak · lookahead', 'DRIVE 0 – +12 dB', 'CEILING −6 – 0 dBTP', '~−1 dBTP by default'] });
+  mk('scope', { x: 6195, y: 1270, w: 260, cat: 'master', title: 'SCOPE · METERS', icon: 'scope', iconH: 40,
+    lines: ['WAVE · SPECTRUM · VU', 'L / R, before MASTER VOL', '~the dB add the volume back'] });
   mk('direct', { x: 6620, y: 1200, w: 280, cat: 'master', title: 'DIRECT OUT',
     lines: ['straight to the output:', 'no FX, no master, not exported'],
     pills: [['D', 'METRONOME click', 'audio'], ['D', 'CLIP PREVIEW (studio)', 'audio']] });
@@ -450,7 +452,7 @@ function wireVoice({ P, L, B, wire, label, note, sum, st }) {
   wire('cv', [[B.pitch.x + 60, BUSY], [B.pitch.x + 60, B.pitch.y + B.pitch.h]], { from: 'bus', h0: 0 });
   wire('cv', [[RAIL, BUSY], [RAIL, B.osc1.y + 125], [OX + OW, B.osc1.y + 125]], { from: 'bus' });
   wire('cv', [[RAIL, B.osc2.y + 140], [OX + OW, B.osc2.y + 140]], { from: 'bus' });
-  label(RAIL + 2, 1012, 'WIDTH · FM · SYNC', 'cv', 'end');
+  label(RAIL + 2, 1012, 'WIDTH · FM · SYNC · MORPH', 'cv', 'end');
   wire('cv', [[2920, BUSY], [2920, B.filter.y + B.filter.h]], { from: 'bus' });
   label(2920, 1012, 'CUTOFF · RES · DRIVE · SHAPE', 'cv', 'end');
   wire('cv', [[AMOD.x, BUSY], [AMOD.x, AMOD.y + AMOD.r]], { from: 'bus', label: 'AMP', at: [AMOD.x, 990] });
@@ -599,7 +601,7 @@ function drawCards({ card }) {
     'The MICROPHONE only reaches the sample studio — it is never monitored.',
     'RENDER TO SAMPLER records the synth or the drums after their FX, before their MASTER, into a sampler slot.',
     'RECORD / EXPORT taps after the LIMITER, so a take is what you heard.',
-    'SCOPE reads the signal before MASTER VOL, so it does not shrink with the volume.',
+    'SCOPE taps before MASTER VOL: the Wave keeps its size; SPECTRUM and VU add the volume back.',
   ], 'master');
   return { inserts, stereo, offpath };
 }
