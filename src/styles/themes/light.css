@@ -133,9 +133,9 @@
     /* ===== Screens — dark, like hardware ===== */
     --screen: radial-gradient(ellipse at center, #0a0604 0%, #050302 100%);
     --screen-border: #5a4a38;
-    --screen-warn: #ff8c1a;
     --screen-ink: #f4cd5e;
     --screen-trace: #e8742e;
+    --screen-warn: #ff8c1a;
     --screen-hot: #ff3a20;
     --screen-highlight: #ffe9a8;
     --screen-cue: #7fd6ff;
