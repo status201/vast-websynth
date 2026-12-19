@@ -309,6 +309,7 @@ onPaletteChange: "(fn) => () => void — fn runs after each invalidation; the re
 screenPalette: "() => ScreenPalette — cached; re-resolved on a theme change"
 ScreenPalette_ink: the screen's grid, labels, curves (Dark's amber)               # --screen-ink
 ScreenPalette_trace: the main trace / curve                                       # --screen-trace
+ScreenPalette_warn: a warning short of hot (the Spectrum's orange)                # --screen-warn
 ScreenPalette_hot: clip and cut marks                                             # --screen-hot
 ScreenPalette_highlight: a grabbed handle                                         # --screen-highlight
 ScreenPalette_cue: a cue point                                                    # --screen-cue

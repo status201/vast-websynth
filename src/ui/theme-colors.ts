@@ -17,6 +17,8 @@ export interface ScreenPalette {
   ink: Rgb;
   /** The main trace or curve. */
   trace: Rgb;
+  /** A warning short of hot — the Spectrum's orange. */
+  warn: Rgb;
   /** Clip and cut marks. */
   hot: Rgb;
   /** A grabbed handle. */
@@ -28,6 +30,7 @@ export interface ScreenPalette {
 const TOKENS: Record<keyof ScreenPalette, string> = {
   ink: '--screen-ink',
   trace: '--screen-trace',
+  warn: '--screen-warn',
   hot: '--screen-hot',
   highlight: '--screen-highlight',
   cue: '--screen-cue',
@@ -41,6 +44,7 @@ const TOKENS: Record<keyof ScreenPalette, string> = {
 export const DARK_SCREEN: ScreenPalette = {
   ink: [244, 205, 94],
   trace: [232, 116, 46],
+  warn: [255, 140, 26],
   hot: [255, 58, 32],
   highlight: [255, 233, 168],
   cue: [127, 214, 255],

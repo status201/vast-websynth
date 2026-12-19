@@ -239,6 +239,7 @@
     --screen-border: #2a1c10;
     --screen-ink: var(--accent-secondary);
     --screen-trace: var(--accent);
+    --screen-warn: #ff8c1a;
     --screen-hot: var(--led-on);
     --screen-highlight: #ffe9a8;
     --screen-cue: #7fd6ff;

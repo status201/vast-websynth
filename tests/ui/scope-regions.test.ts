@@ -18,7 +18,7 @@ import {
   type ScopeRegion,
 } from '../../src/ui/components/scope';
 import {
-  SINE_BIN_DB, SPECTRUM_HOT_DB, SPECTRUM_MAX_DECIBELS, SPECTRUM_MIN_DECIBELS,
+  SINE_BIN_DB, SPECTRUM_HOT_DB, SPECTRUM_WARN_DB, SPECTRUM_MAX_DECIBELS, SPECTRUM_MIN_DECIBELS,
 } from '../../src/ui/components/scope-math';
 import { SpectrumCaches, drawPeak } from '../../src/ui/components/scope-render';
 
@@ -354,23 +354,29 @@ describe('the Spectrum warns early (scope-spectrum.md REQ-the-spectrum-warns-ear
   };
   const r: ScopeRegion = { x: 0, y: 0, w: 400, h: 100, tag: 'mono', label: '' };
 
-  it('the peak line turns hot at SPECTRUM_HOT_DB, not under it', () => {
+  it('the peak line turns warn at SPECTRUM_WARN_DB and hot at SPECTRUM_HOT_DB', () => {
     const colour = (db: number): string => {
       const rec = recorder();
       drawPeak(rec.ctx, r, db);
       return rec.strokes[0]!;
     };
-    expect(SPECTRUM_HOT_DB).toBe(-12);
-    expect(colour(-11)).toBe(colour(0));
-    expect(colour(-13)).not.toBe(colour(0));
+    expect(SPECTRUM_WARN_DB).toBe(-12);
+    expect(SPECTRUM_HOT_DB).toBe(-10);
+    const plain = colour(-13), warn = colour(-11), hot = colour(-9);
+    expect(new Set([plain, warn, hot]).size).toBe(3);
+    expect(colour(-12)).toBe(warn);
+    expect(colour(-10)).toBe(hot);
+    expect(colour(0)).toBe(hot);
   });
 
-  it('the bars\' gradient is hot from SPECTRUM_HOT_DB to the top', () => {
+  it('the bars\' gradient is warn at SPECTRUM_WARN_DB and hot from SPECTRUM_HOT_DB to the top', () => {
     const rec = recorder();
     new SpectrumCaches().gradient(rec.ctx, r);
     const at = (o: number): string | undefined => rec.stops.find(([x]) => x === o)?.[1];
+    expect(at(dbToFrac(SPECTRUM_WARN_DB))).toBeDefined();
     expect(at(dbToFrac(SPECTRUM_HOT_DB))).toBeDefined();
     expect(at(dbToFrac(SPECTRUM_HOT_DB))).toBe(at(1));
-    expect(at(0.6)).not.toBe(at(1));
+    expect(at(dbToFrac(SPECTRUM_WARN_DB))).not.toBe(at(1));
+    expect(at(0.6)).not.toBe(at(dbToFrac(SPECTRUM_WARN_DB)));
   });
 });

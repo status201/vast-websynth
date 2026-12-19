@@ -13,6 +13,7 @@ import { paletteDerived, rgba, type ScreenPalette } from '../theme-colors';
 import {
   type ScopeRegion,
   dbToFrac,
+  SPECTRUM_WARN_DB,
   SPECTRUM_HOT_DB,
   LABEL_FONT,
   ZONE_FONT,
@@ -38,6 +39,7 @@ export const scopeInks = paletteDerived((p) => ({
   cursor: rgba(p.ink, 0.55),
   cursorLabel: rgba(p.ink),
   peak: rgba(p.ink, 0.9),
+  peakWarn: rgba(p.warn),
   peakHot: rgba(p.hot),
   wave: rgba(p.trace),
 }));
@@ -76,7 +78,9 @@ export class SpectrumCaches {
       grad = ctx.createLinearGradient(0, r.y + r.h, 0, r.y);
       grad.addColorStop(0, rgba(p.trace));
       grad.addColorStop(0.6, rgba(p.ink));
-      // Hot from SPECTRUM_HOT_DB up: an early hint (REQ-the-spectrum-warns-early).
+      // Warn from SPECTRUM_WARN_DB, hot from SPECTRUM_HOT_DB up: early hints
+      // (REQ-the-spectrum-warns-early).
+      grad.addColorStop(dbToFrac(SPECTRUM_WARN_DB), rgba(p.warn));
       grad.addColorStop(dbToFrac(SPECTRUM_HOT_DB), rgba(p.hot));
       grad.addColorStop(1, rgba(p.hot));
       this.gradients.set(key, grad);
@@ -302,8 +306,11 @@ export function drawCursorLine(
 export function drawPeak(ctx: CanvasRenderingContext2D, r: ScopeRegion, peakDb: number): void {
   if (!Number.isFinite(peakDb)) return;
   const y = r.y + r.h - dbToFrac(peakDb) * (r.h - 2);
-  // The red accent from SPECTRUM_HOT_DB up (REQ-the-spectrum-warns-early).
-  const color = peakDb >= SPECTRUM_HOT_DB ? scopeInks().peakHot : scopeInks().peak;
+  // Orange from SPECTRUM_WARN_DB, red from SPECTRUM_HOT_DB up (REQ-the-spectrum-warns-early).
+  const inks = scopeInks();
+  const color = peakDb >= SPECTRUM_HOT_DB ? inks.peakHot
+    : peakDb >= SPECTRUM_WARN_DB ? inks.peakWarn
+    : inks.peak;
   ctx.save();
   ctx.setLineDash([4, 4]);
   ctx.lineWidth = 1;
