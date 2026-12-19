@@ -59,7 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its −1 dBTP ceiling, the Spectrum and VU meters, MORPH as a Mod matrix
   destination, Dirt's LEVEL, program changes, playlists and the bipolar swing.
   FLANGER's label no longer runs into its tag, and the DUCK wire no longer
-  crosses the drum row's text.
+  crosses the drum row's text. The Spectrum and VU now have their own METERS
+  block, with dotted lines to the two settings they read: the master volume and
+  the limiter's ceiling less DRIVE. RENDER TO SAMPLER now leaves each bus before
+  its MASTER, and the effects card says plainly that the drums duck the synth
+  and the sampler, and are never ducked themselves.
 - **A song just added to a playlist shows its `× 1` straight away**, instead of a blank
   until something else in the list changed.
 - **The Duck panel shows all five knobs when there is room.** On a narrower

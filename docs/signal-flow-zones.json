@@ -126,7 +126,7 @@
       "x": 628,
       "y": 684,
       "w": 534,
-      "h": 984
+      "h": 966
     },
     {
       "id": "notes-studio",
@@ -232,7 +232,7 @@
       "id": "fx-drum",
       "parent": "fx",
       "title": "Drum effects",
-      "blurb": "EQ, the FET COMP, PHASER, DELAY and REVERB. The drums are never ducked.",
+      "blurb": "EQ, the FET COMP, PHASER, DELAY and REVERB. No DUCK: the drum hits are what duck the synth and the sampler.",
       "x": 3850,
       "y": 1852,
       "w": 1836,
@@ -252,7 +252,7 @@
       "id": "master-chain",
       "parent": "master",
       "title": "Master chain",
-      "blurb": "PRE-MASTER sum → DJ FILTER → MASTER COMP → MASTER VOL → LIMITER → OUTPUT → L / R. The SCOPE taps before the volume (its dB and the VU meter add it back) and RECORD / EXPORT after the limiter; the metronome and clip preview go straight out.",
+      "blurb": "PRE-MASTER sum → DJ FILTER → MASTER COMP → MASTER VOL → LIMITER → OUTPUT → L / R. The SCOPE and the METERS tap before the volume (the meters add it back, so they read the output level) and RECORD / EXPORT after the limiter; the metronome and clip preview go straight out.",
       "x": 5740,
       "y": 1188,
       "w": 1512,
@@ -291,10 +291,10 @@
       "id": "legend-wires",
       "parent": "legend",
       "title": "Wires",
-      "blurb": "The colour and line of a wire say what travels on it: audio (single = mono, double = stereo), notes, velocity, modulation, clock, drum hits, automation and sample data.",
+      "blurb": "The colour and line of a wire say what travels on it: audio (single = mono, double = stereo), notes, velocity, modulation, clock, drum hits, automation, sample data and the settings a meter reads.",
       "x": 40,
       "y": 3310,
-      "w": 1760,
+      "w": 2320,
       "h": 410
     },
     {
@@ -302,7 +302,7 @@
       "parent": "legend",
       "title": "Symbols",
       "blurb": "Σ adds signals, × multiplies them, the triangle is the VCA. Dashed frames repeat per voice or track; a lettered tag continues a wire elsewhere.",
-      "x": 1810,
+      "x": 2370,
       "y": 3310,
       "w": 1720,
       "h": 410
@@ -312,7 +312,7 @@
       "parent": "legend",
       "title": "Section colours",
       "blurb": "The colour strip on every block says which section it belongs to.",
-      "x": 3530,
+      "x": 4090,
       "y": 3310,
       "w": 840,
       "h": 410
@@ -486,7 +486,7 @@
       "x": 640,
       "y": 1474,
       "w": 510,
-      "h": 182
+      "h": 164
     },
     {
       "id": "studio",
@@ -1012,10 +1012,19 @@
     },
     {
       "id": "scope",
-      "title": "SCOPE · METERS",
+      "title": "SCOPE",
       "zone": "master-chain",
       "x": 6195,
       "y": 1270,
+      "w": 260,
+      "h": 158
+    },
+    {
+      "id": "meters",
+      "title": "METERS",
+      "zone": "master-chain",
+      "x": 6195,
+      "y": 1930,
       "w": 260,
       "h": 158
     },

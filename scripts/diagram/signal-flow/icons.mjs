@@ -50,6 +50,9 @@ export function iconSymbols() {
     + `<path ${ST} d="${fpath((t) => [4 + 72 * t, 24 - 16 * Math.min(1, 0.15 + 1.9 * t) * Math.sin(2 * Math.PI * 2.5 * t)], 80)}"/>`];
   s.dj = ['0 0 80 48', `<path ${STT} d="M4 45 H76"/><path ${ST} d="M4 12 H38 C48 12 50 34 56 44"/><path ${ST} stroke-opacity="0.55" d="M24 44 C30 34 32 12 42 12 H76"/>`];
   s.scope = ['0 0 80 48', `<rect x="3" y="3" width="74" height="42" rx="5" ${STT}/><path ${STT} stroke-opacity="0.4" d="M3 24 H77 M40 3 V45"/><path ${ST} d="${sine(8, 64, 24, 13, 2)}"/>`];
+  // Two VU bars, then spectrum bars falling off to the right, under the red line.
+  s.meters = ['0 0 80 48', `<rect x="3" y="3" width="74" height="42" rx="5" ${STT}/><path ${STT} stroke-dasharray="3 3" d="M8 11 H72"/>`
+    + [[9, 16], [16, 20], [30, 18], [37, 22], [44, 20], [51, 27], [58, 31], [65, 35]].map(([x, y]) => `<rect x="${x}" y="${y}" width="${x < 30 ? 5 : 4}" height="${41 - y}" rx="1" ${FILL}/>`).join('')];
   s.speaker = ['0 0 64 64', `<path ${FILL} d="M8 22 H20 L36 8 V56 L20 42 H8 Z"/><path ${ST} d="M44 24 A12 12 0 0 1 44 40 M50 16 A22 22 0 0 1 50 48 M56 9 A32 32 0 0 1 56 55"/>`];
   s.piano = ['0 0 214 60', (() => {
     let g = '';

@@ -20,7 +20,7 @@ export const PALETTES = {
     },
     wire: {
       audio: '#1565c0', stereo: '#1565c0', note: '#a87700', vel: '#8d6e3f', cv: '#e0570f',
-      clock: '#2e7d32', trig: '#d32f2f', auto: '#7b3fbf', buf: '#7a7166',
+      clock: '#2e7d32', trig: '#d32f2f', auto: '#7b3fbf', buf: '#7a7166', read: '#5b7a8c',
     },
   },
   dark: {
@@ -33,7 +33,7 @@ export const PALETTES = {
     },
     wire: {
       audio: '#5ab0ff', stereo: '#5ab0ff', note: '#f4cd5e', vel: '#d6c09a', cv: '#ff8a3d',
-      clock: '#6fcf7f', trig: '#ff5a4a', auto: '#c58cff', buf: '#a89372',
+      clock: '#6fcf7f', trig: '#ff5a4a', auto: '#c58cff', buf: '#a89372', read: '#9db8c8',
     },
   },
 };
@@ -50,6 +50,7 @@ export const WIRE_TYPES = {
   trig: { w: 2.6, dash: '6 5', name: 'DRUM HIT → DUCK' },
   auto: { w: 2.4, dash: '12 5 2 5', name: 'PARAMETER AUTOMATION' },
   buf: { w: 5, dash: '', name: 'SAMPLE DATA (offline)' },
+  read: { w: 2, dash: '3 4', name: 'SETTING READ — not audio' },
 };
 
 // Text and block styles, as presentation attributes rather than a <style> sheet:
