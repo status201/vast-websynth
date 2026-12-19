@@ -3,7 +3,7 @@
 ```yaml
 id: scope-spectrum
 status: implemented
-version: 4
+version: 5
 owner: status201
 related:
   - scope                             # the component; channels, layout, Wave, resize
@@ -63,10 +63,13 @@ coarseness, so the renderer interpolates where columns outnumber bins.
 
 - **REQ-the-spectrum-warns-early** — Because a mix's tallest bar sits several dB
   under its sample peak, by an amount that depends on the music, the Spectrum is
-  not the clip meter; the VU meter's peak marker is. It does turn hot early, as a
-  hint: the bars' gradient reaches the screen's `hot` at `SPECTRUM_HOT_DB`
-  (−12 dB), blending from `ink` at 60 % of the height (−28 dB), and the peak-hold
-  line and its dB text turn the red accent at or over `SPECTRUM_HOT_DB`.
+  not the clip meter; the VU meter's peak marker is. It does warn early, as a
+  hint, in two steps, because red alone claimed more certainty about clipping than
+  the Spectrum has: the bars' gradient blends from `ink` at 60 % of the height
+  (−28 dB) to the screen's `warn` (orange) at `SPECTRUM_WARN_DB` (−12 dB) and to its
+  `hot` (red) at `SPECTRUM_HOT_DB` (−10 dB), staying `hot` to the top. The peak-hold
+  line and its dB text draw `warn` at or over `SPECTRUM_WARN_DB` and `hot` at or
+  over `SPECTRUM_HOT_DB`.
 
 - **REQ-a-taller-bar-pins-the-peak** — A taller bar pushes the held value up
   instantly and **pins** it for `PEAK_HOLD_SEC` (a hold plateau, so the max is
@@ -238,7 +241,8 @@ const SPECTRUM_DB_RANGE = 70;    // dB span to the bottom
 const SINE_BIN_DB = 20 * log10(0.5 * 0.42);           // a full-scale sine's bin, ~ -13.56 dB
 const SPECTRUM_MAX_DECIBELS = SINE_BIN_DB;            // the analysers' byte range at offset 0
 const SPECTRUM_MIN_DECIBELS = SINE_BIN_DB - SPECTRUM_DB_RANGE;
-const SPECTRUM_HOT_DB = -12;     // where the bars and the peak line turn hot (REQ-the-spectrum-warns-early)
+const SPECTRUM_WARN_DB = -12;    // where the bars and the peak line turn warn, orange (REQ-the-spectrum-warns-early)
+const SPECTRUM_HOT_DB = -10;     // where they turn hot, red (REQ-the-spectrum-warns-early)
 // Scope.setOutputOffsetDb(db): the range becomes SPECTRUM_*_DECIBELS - db
 const PEAK_DECAY_DB_PER_SEC = …; // very slow fall rate (tuned by ear)
 const PEAK_HOLD_SEC = …;         // plateau the peak is pinned at a new max before it falls
@@ -345,10 +349,14 @@ Scenario: A sine's peak reads its level in dBFS at the output, as the meter does
   And the analyser's sample peak, which the VU meter reads, is -20 dB
 # pinned by: e2e/scope.spec.ts
 
-Scenario: The Spectrum turns hot at -12 dB (REQ-the-spectrum-warns-early)
-  Given a held peak at -11 dB
-  Then its line and label draw in the hot colour, and at -13 dB they do not
-  And the bars' gradient reaches hot at dbToFrac(SPECTRUM_HOT_DB)
+Scenario: The Spectrum turns orange at -12 dB and red at -10 dB (REQ-the-spectrum-warns-early)
+  Given a held peak at -13 dB
+  Then its line and label draw in the plain peak colour
+  When it is at -11 dB
+  Then they draw in the warn colour
+  When it is at -9 dB
+  Then they draw in the hot colour
+  And the bars' gradient reaches warn at dbToFrac(SPECTRUM_WARN_DB) and hot at dbToFrac(SPECTRUM_HOT_DB), hot to the top
 # pinned by: tests/ui/scope-regions.test.ts
 
 Scenario: A taller bar pushes the held peak up, pins it, then it falls slowly

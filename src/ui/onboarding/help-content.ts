@@ -1753,7 +1753,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'bars to mark the loudest level reached, at the level that comes out, the volume knob ' +
       'included. A single tone reads its true level: 0 dB at the top is a full-scale tone. A full ' +
       'mix spreads over many bars, so each reads several dB lower than the whole, which is why ' +
-      'the bars and the line turn red from <strong>−12 dB</strong>: a sign the mix is getting ' +
+      'the bars and the line turn orange from <strong>−12 dB</strong> and red from <strong>−10 dB</strong>: a sign the mix is getting ' +
       'loud, not that it clips. The meter beside the <strong>Equalizer</strong> shows the mix’s ' +
       'actual peaks. It holds the peak briefly, then falls back very slowly; ' +
       '<strong>click the graph</strong> to reset it.</p>' +

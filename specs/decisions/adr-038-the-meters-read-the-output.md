@@ -43,8 +43,8 @@ the export clip. The VU meter marks where limiting starts: the ceiling less DRIV
 
 The Spectrum's bars are per-bin levels, so a mix's tallest bar reads several dB
 under its sample peak, by an amount that depends on the music. Its colour turns
-hot from `SPECTRUM_HOT_DB` (−12 dB), as a "getting loud" hint. The clip meter is
-the VU meter's peak marker.
+orange from `SPECTRUM_WARN_DB` (−12 dB) and red from `SPECTRUM_HOT_DB` (−10 dB),
+as a "getting loud" hint. The clip meter is the VU meter's peak marker.
 
 ## Alternatives considered
 

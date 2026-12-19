@@ -64,11 +64,13 @@ export const SPECTRUM_MAX_DECIBELS = SINE_BIN_DB;
 export const SPECTRUM_MIN_DECIBELS = SINE_BIN_DB - SPECTRUM_DB_RANGE;
 
 /**
- * Where the bars and the peak line turn hot (REQ-the-spectrum-warns-early). Well
- * under 0: a mix's tallest bin reads several dB under its sample peak, so this is
- * a "getting loud" hint, and the VU meter is the clip meter.
+ * Where the bars and the peak line turn warn, orange, then hot, red
+ * (REQ-the-spectrum-warns-early). Well under 0: a mix's tallest bin reads several
+ * dB under its sample peak, so these are "getting loud" hints, and the VU meter is
+ * the clip meter.
  */
-export const SPECTRUM_HOT_DB = -12;
+export const SPECTRUM_WARN_DB = -12;
+export const SPECTRUM_HOT_DB = -10;
 
 /** Peak-hold fall rate. Deliberately very slow ("real slow"); single tunable knob. */
 export const PEAK_DECAY_DB_PER_SEC = 3;

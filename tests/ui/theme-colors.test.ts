@@ -35,7 +35,7 @@ describe('screenPalette (REQ-canvas-reads-the-screen-tokens)', () => {
 
   it('keeps its Dark fallback equal to theme.css (no drift)', () => {
     const names: Record<keyof ScreenPalette, string> = {
-      ink: '--screen-ink', trace: '--screen-trace', hot: '--screen-hot',
+      ink: '--screen-ink', trace: '--screen-trace', warn: '--screen-warn', hot: '--screen-hot',
       highlight: '--screen-highlight', cue: '--screen-cue',
     };
     for (const [key, token] of Object.entries(names) as [keyof ScreenPalette, string][]) {

@@ -121,6 +121,7 @@
     /* ===== Screens ===== */
     --screen: radial-gradient(ellipse at center, #06140f 0%, #010806 100%);
     --screen-border: #3e505b;
+    --screen-warn: #e0a050;
     --screen-highlight: #e6f2f0;
     --screen-cue: #a9d6e8;
     --badge-bed: #010a07;

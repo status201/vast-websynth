@@ -237,6 +237,7 @@
        canvases read the --screen-* inks through src/ui/theme-colors.ts. */
     --screen: radial-gradient(ellipse at center, #0a0604 0%, #050302 100%);
     --screen-border: #2a1c10;
+    --screen-warn: #ff8c1a;
     --screen-ink: var(--accent-secondary);
     --screen-trace: var(--accent);
     --screen-hot: var(--led-on);

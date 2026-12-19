@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   amounts and every other knob that turns both ways now light from the top, so 0
   shows no arc and -20% reaches left. The EQ's LP and a compressor's THRESHOLD
   light from the right, so LP no longer looks full while it is off (#226).
+- **The Spectrum warns in two steps.** Its bars and peak line now turn orange from
+  −12 dB and red only from −10 dB, so a loud mix no longer looks like it is
+  clipping. The meter beside the Equalizer is still the one that shows the peaks.
 
 ### Fixed
 

@@ -122,6 +122,7 @@
     /* ===== Screens ===== */
     --screen: #000000;
     --screen-border: #ffffff;
+    --screen-warn: #ff9a00;
     --screen-highlight: #ffffff;
     --screen-cue: #00e5ff;
     --badge-bed: #000000;
