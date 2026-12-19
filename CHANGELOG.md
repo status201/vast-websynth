@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   follows All Notes Off, All Sound Off and Reset All Controllers (CC123, CC120
   and CC121): they release that device's own notes and put its pedal, bend, wheel
   and expression back. The transport and the sequencer play on (#178).
+- **The signal-flow map is up to date.** It now shows the true-peak limiter and
+  its −1 dBTP ceiling, the Spectrum and VU meters, MORPH as a Mod matrix
+  destination, Dirt's LEVEL, program changes, playlists and the bipolar swing.
+  FLANGER's label no longer runs into its tag, and the DUCK wire no longer
+  crosses the drum row's text.
 - **A song just added to a playlist shows its `× 1` straight away**, instead of a blank
   until something else in the list changed.
 - **The Duck panel shows all five knobs when there is room.** On a narrower

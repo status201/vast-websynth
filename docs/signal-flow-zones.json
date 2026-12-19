@@ -86,7 +86,7 @@
       "x": 48,
       "y": 278,
       "w": 474,
-      "h": 674
+      "h": 692
     },
     {
       "id": "play-ctl",
@@ -94,7 +94,7 @@
       "title": "Controllers & sync",
       "blurb": "The wheels bend the pitch and add modulation. The XY pad and Live FX turn knobs for you (purple wires). Wi-Fi sync locks the clock to another device.",
       "x": 48,
-      "y": 952,
+      "y": 970,
       "w": 474,
       "h": 744
     },
@@ -369,14 +369,14 @@
       "x": 60,
       "y": 716,
       "w": 450,
-      "h": 224
+      "h": 242
     },
     {
       "id": "wheels",
       "title": "BEND & MOD WHEELS",
       "zone": "play-ctl",
       "x": 60,
-      "y": 964,
+      "y": 982,
       "w": 450,
       "h": 146
     },
@@ -385,7 +385,7 @@
       "title": "XY PAD",
       "zone": "play-ctl",
       "x": 60,
-      "y": 1134,
+      "y": 1152,
       "w": 450,
       "h": 166
     },
@@ -394,7 +394,7 @@
       "title": "LIVE FX",
       "zone": "play-ctl",
       "x": 60,
-      "y": 1324,
+      "y": 1342,
       "w": 450,
       "h": 192
     },
@@ -403,7 +403,7 @@
       "title": "WI-FI SYNC",
       "zone": "play-ctl",
       "x": 60,
-      "y": 1540,
+      "y": 1558,
       "w": 450,
       "h": 144
     },
@@ -1012,12 +1012,12 @@
     },
     {
       "id": "scope",
-      "title": "SCOPE",
+      "title": "SCOPE · METERS",
       "zone": "master-chain",
       "x": 6195,
       "y": 1270,
       "w": 260,
-      "h": 140
+      "h": 158
     },
     {
       "id": "direct",
