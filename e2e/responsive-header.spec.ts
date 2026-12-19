@@ -235,4 +235,27 @@ test.describe('responsive header (mobile menu)', () => {
       expect(Number(brand.zoom), `logo zoom at ${width}px`).toBe(width < 1680 ? 0.6 : 1);
     }
   });
+
+  // REQ-the-header-is-screwed-at-its-top-corners: the screws are background
+  // layers, so the header keeps its sticky place. A short viewport, so the page
+  // has room to scroll the header up against the top edge.
+  test('the header is screwed on and still sticks', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await gotoAndStart(page);
+    const header = page.getByTestId('app-header');
+    // One `url("data:…")` layer per screw (each screw's SVG has a url() of its own inside).
+    const screws = () => header.evaluate((el) => getComputedStyle(el).backgroundImage.split('url("data:').length - 1);
+
+    expect(await screws()).toBe(2);
+
+    // The body is the scroller (base.css), so scroll whichever of the two scrolls.
+    await page.evaluate(() => { document.body.scrollTop = 400; document.documentElement.scrollTop = 400; });
+    await expect.poll(() => page.evaluate(() => document.body.scrollTop + document.documentElement.scrollTop))
+      .toBeGreaterThan(100);
+    const top = await header.evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeCloseTo(0, 0);
+
+    await page.setViewportSize(PHONE);
+    await expect.poll(screws).toBe(0);
+  });
 });
