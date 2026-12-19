@@ -1,8 +1,7 @@
 /*
  * The header's time-signature picker (meter.md REQ-meter-is-two-bus-scalars). Sized to sit in the
- * transport cluster beside the BPM and SWING knobs, so the caption matches
- * knob.module.css's `.label` exactly — a different weight or tracking there
- * reads as a different KIND of control, which it is not.
+ * transport cluster beside the BPM and SWING knobs. It has no caption: the
+ * picker says what it is (meter-picker.ts).
  */
 
 @layer components {
@@ -27,14 +26,5 @@
    */
   .root :global(.dropdown) > button {
     min-width: 0;
-  }
-
-  .label {
-    font-size: 9px;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    text-align: center;
-    font-weight: 600;
   }
 }

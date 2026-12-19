@@ -3,7 +3,7 @@
 ```yaml
 id: responsive-header
 status: implemented
-version: 8
+version: 9
 owner: ui
 related:
   - architecture
@@ -14,6 +14,7 @@ related:
 source:
   - src/ui/shell/header.ts             # buildHeader: hamburger toggle + preset cluster
   - src/ui/styles/header.module.css    # .menuToggle / .presetGroup / .menuOpen rules
+  - src/ui/styles/panel.module.css     # the faceplate screws the header wears
   - src/ui/styles/dropdown.module.css  # .label ellipsis truncation
   - src/ui/components/header-icons.ts  # inline-SVG glyphs for the utility buttons
   - src/ui/components/button.ts        # createButton icon/title/ariaLabel options
@@ -51,6 +52,9 @@ end of the row.
   **inline** as its own full-width header row; tapping again hides it. The
   button's `aria-expanded` reflects the open state, and it shows a visible
   active (gold "on") style while the menu is open.
+  Picking a preset leaves the menu open; only ☰ closes it. Closing on a pick
+  would make browsing sounds a toggle per preset, and would hide the state the
+  utility buttons show (the ⓘ badges, the Perf tier) the moment it changed.
 - **REQ-above-720-there-is-no-hamburger** — At **≥721px** there is no hamburger
   and the preset cluster is shown inline (desktop/tablet behaviour unchanged).
   Crossing the breakpoint needs no JS: the CSS shows the cluster / hides the
@@ -122,6 +126,12 @@ end of the row.
   fill the row (the cluster itself grows to fill the remaining first-row width).
   The same split applies to the expanded hamburger row below 720px. At ≥1141px
   the cluster stays a single content-sized run, unchanged.
+- **REQ-the-header-is-screwed-at-its-top-corners** — Above **992px** the header
+  wears two faceplate screws at its top corners, the synth panels' own
+  `--screw-tl` / `--screw-tr` drawn as background layers over `--panel`, the face
+  staying the last layer. Nothing is positioned, so no layout moves and the header
+  still sticks to the top of the viewport. From **992px** down the side padding
+  drops to 10px and a screw would sit on the brand and the ☰, so there are none.
 - **REQ-below-720-the-dropdown-drops-its-min-width** — Below **720px** the
   preset dropdown drops its 120px min-width and is capped at `max-width: 90px`;
   a longer selected name truncates with an ellipsis. The clipping is visual only
@@ -309,6 +319,14 @@ Scenario: A very long preset name breaks nothing at any width
   And the selector's label and hover title still hold the full name
 # pinned by: e2e/responsive-header.spec.ts (a very long preset name never overflows at any width)
 
+Scenario: The header is screwed on and still sticks (REQ-the-header-is-screwed-at-its-top-corners)
+  Given the app is open at a 1280px-wide viewport
+  Then the header shows two screws at its top corners
+  When the page is scrolled well down
+  Then the header sits at the top edge of the viewport
+  And at a 390px-wide viewport it shows no screws
+# pinned by: tests/ui/header-screws.test.ts, e2e/responsive-header.spec.ts (the header is screwed on and still sticks)
+
 Scenario: Utility buttons are icon buttons with accessible names
   Given the app header is built
   Then Save, Perf, Info, Help and Fullscreen render an svg.hdr-icon glyph
@@ -323,8 +341,3 @@ Scenario: Utility buttons are icon buttons with accessible names
 - Typecheck: `npm run typecheck`
 - Manual: dev server at a 390px viewport — collapse/expand round-trip; widen
   past 720px to confirm the inline cluster returns and the toggle disappears.
-
-## Open questions / future
-
-- Auto-close the menu after a preset is chosen (currently the user closes it with
-  the toggle). (issue #180)

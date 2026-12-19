@@ -28,13 +28,8 @@ export class MeterPicker {
     this.el = document.createElement('div');
     this.el.className = styles.root!;
 
-    // No label for the meter, it's obvious what it is, and the label makes vertical alignment ugly.
-/*
-    const label = document.createElement('div');
-    label.className = styles.label!;
-    label.textContent = 'METER';
-    this.el.appendChild(label);
-*/
+    // No METER label: the picker says what it is, and a label throws off the
+    // header row's vertical alignment.
 
     this.dd = new Dropdown(METER_PRESETS.map((m) => m.label));
     this.dd.el.classList.add(dropdownStyles.compact!);

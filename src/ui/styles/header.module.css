@@ -10,7 +10,12 @@
     gap: 14px;
     padding: 0 16px;
     margin: 0 var(--side-margin);
-    background: var(--panel);
+    /* Screwed to the faceplate at its two top corners, like the synth panels
+       (the screws are panel.module.css's, laid over the face as background
+       layers, so nothing is positioned and the header still sticks) —
+       responsive-header.md REQ-the-header-is-screwed-at-its-top-corners. The
+       ≤992px block takes them out again. */
+    background: var(--screw-tl), var(--screw-tr), var(--panel);
     border: 1px solid var(--panel-border);
     /* Square on top: stuck to the viewport's edge, rounded top corners left two
        notches the page scrolled through them. */
@@ -193,6 +198,8 @@
     .header {
       gap: 8px 10px;
       padding: 8px 10px;
+      /* No screws: the 10px padding would put them on the brand and the ☰. */
+      background: var(--panel);
       min-height: 0;
     }
     .headerGroup { gap: 8px 10px; }

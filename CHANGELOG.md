@@ -515,6 +515,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The synth and effect panels are screwed to the faceplate**, two small
   Phillips screws each: at the top corners of the synth panels and the bottom
   corners of the effects. The WAH has lost one.
+- **The header is screwed on too**, at its two top corners like the synth
+  panels, and it still follows you to the top of the page as you scroll. A
+  phone's header has no room for screws and does without (#241).
 
 ### Fixed
 
