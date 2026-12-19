@@ -63,7 +63,9 @@ the diagram, and the viewer knows nothing about synths.
   block's text stays inside its box, and every wire label's text stays on its
   plate. No label sits on a block, a Σ / × node or its caption, another label or
   a note, or straddles a dashed frame or band, or covers a wire of another kind.
-  A note may sit wholly inside a block (the MIXER's Σ) but not half over one.
+  A note may sit wholly inside a block (the MIXER's Σ) but not half over one,
+  and no wire runs through a note's text. A free-standing pill (a lettered tag)
+  may sit on the wire it names, never on a wire of another kind.
   The generator has no font metrics, so this is measured in a real browser, as
   shipped and again in Arial: viewers without Segoe UI, CI's Linux among them,
   get Arial's metrics, and a line can fit one face and not the other. Where a
@@ -225,6 +227,7 @@ Scenario: The posters' text fits and their labels sit clear (regression, REQ-the
   When every block's text, wire label, note and node is measured
   Then no text leaves its block or its label plate
   And no label sits on a block, a node, another label or a note, across a dashed frame, or over a wire of another kind
+  And no wire runs through a note, and no free-standing pill sits on a wire of another kind
 # pinned by: e2e/signal-flow-poster.spec.ts
 
 Scenario: Opening shows the overview (REQ-the-map-opens-on-the-overview)

@@ -15,8 +15,10 @@
 //   - a wire label over a block, a Σ / × node (or its caption), another label or
 //     a note, across a dashed frame or band, or over a wire of another colour;
 //   - a note half over a block (one wholly inside is that block's own
-//     annotation, like the MIXER's Σ).
-// A pill (lettered tag) is not a wire label: it may sit on a wire it names.
+//     annotation, like the MIXER's Σ);
+//   - a wire of any kind through a note's text;
+//   - a free-standing pill (lettered tag) on a wire of another colour.
+// A pill is not a wire label: it may sit on the wire it names.
 
 export const ARIAL = 'Arial, sans-serif';
 
@@ -62,9 +64,14 @@ export function auditPoster({ font } = {}) {
   // Wire labels: a plate and its text, nothing else. Notes: bare text.
   const labels = [];
   const notes = [];
+  const pills = [];
   for (const el of svg.querySelectorAll('#sf-labels > *')) {
     const kids = [...el.children].map((k) => k.tagName).join();
-    if (el.tagName === 'g' && kids === 'rect,text') {
+    const lead = el.firstElementChild;
+    if (el.tagName === 'g' && lead?.tagName === 'rect' && lead.getAttribute('rx') === '11') {
+      // A pill: its round-ended plate, outlined in its wire's colour.
+      pills.push({ b: box(lead), name: el.lastElementChild.textContent, colour: lead.getAttribute('stroke') });
+    } else if (el.tagName === 'g' && kids === 'rect,text') {
       const plate = el.children[0];
       const text = el.children[1];
       // In the label's own frame, so a vertical label compares like a level one.
@@ -106,8 +113,15 @@ export function auditPoster({ font } = {}) {
     const hit = wires.some((wi) => wi.colour !== l.colour && wi.pts.some(([px, py]) => px > x && px < x + w && py > y && py < y + h));
     if (hit) out.push(`${what} covers a wire of another kind`);
   });
+  const pierces = (b, pts) => pts.some(([px, py]) => px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h);
   for (const nt of notes) {
     for (const b of blocks) if (overlap(nt.b, b.b) > 0 && !inside(nt.b, b.b)) out.push(`note "${nt.name}" half over block ${b.name}`);
+    // Inset a pixel: a wire may pass right beside a note, not through it.
+    const ib = { x: nt.b.x + 1, y: nt.b.y + 1, w: nt.b.w - 2, h: nt.b.h - 2 };
+    if (wires.some((wi) => pierces(ib, wi.pts))) out.push(`a wire crosses note "${nt.name}"`);
+  }
+  for (const pl of pills) {
+    if (wires.some((wi) => wi.colour !== pl.colour && pierces(pl.b, wi.pts))) out.push(`pill "${pl.name}" sits on a wire of another kind`);
   }
   if (!blocks.length || !labels.length) out.push(`found ${blocks.length} blocks and ${labels.length} labels: the poster's structure changed under the check`);
   return out;

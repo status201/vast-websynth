@@ -9,8 +9,8 @@
 // This is an *illustration*: the facts were read from src/audio/engine.ts,
 // src/audio/voice.ts, src/audio/effects/fx-chain.ts and src/state/params.ts.
 
-import { W, WIRE_TYPES } from './theme.mjs';
-import { esc } from './geometry.mjs';
+import { W, WIRE_TYPES, TEXT_STYLES } from './theme.mjs';
+import { boldW, esc } from './geometry.mjs';
 import { R, Lf, T, Bt, Rl, oy, lineY } from './canvas.mjs';
 
 // ─────────────────────────────────────────────────────────────── geometry ──
@@ -64,7 +64,7 @@ const SPK = { x: 6950, L: 1530, R: 1760, s: 110 };
 
 // The legend along the bottom: wires · symbols · sections.
 const LG = { x: 40, y: 3310, w: W - 80, h: 410 };
-const SX = LG.x + 1800;
+const SX = LG.x + 2360; // the wires take four columns of 560
 const CXS = SX + 1720;
 /** Legend entry i of a three-row grid starting at x0, columns colW apart. */
 const legendCell = (i, x0, colW) => [x0 + Math.floor(i / 3) * colW, LG.y + 130 + (i % 3) * 52];
@@ -165,7 +165,7 @@ function drawNotes({ stack, mk }) {
       lines: ['clicks while the studio records', 'count-in · bypasses the master'],
       pills: [['D', 'CLICK → DIRECT OUT', 'audio']] }],
     ['params', { cat: 'time', title: 'PARAMETER BUS', icon: 'knobs', iconH: 36,
-      lines: ['every knob on the instrument, by id', 'written by XY · MOTION · LIVE FX · MIDI CC', '~a machine moves the knob you would turn'],
+      lines: ['every knob on the instrument, by id', 'written by XY · MOTION · LIVE FX · MIDI CC'],
       pills: [['', '⟿ moves any knob, anywhere', 'auto']] }],
   ]);
   mk('studio', { x: NX, y: 2600, w: NW, cat: 'sampler', title: 'SAMPLE STUDIO', icon: 'studio', iconH: 46, tag: 'offline edits',
@@ -326,8 +326,11 @@ function drawMaster({ mk }) {
     lines: ['VOLUME²', '× EXPRESSION²', '× +9 dB OUTPUT TRIM', 'MIDI CC7 · CC11', '~fades in at start-up'] });
   mk('mlimit', { x: 6557, y: MY - 110, w: 180, h: 220, cat: 'master', title: 'LIMITER', icon: 'limit', iconH: 40, tag: 'ON',
     lines: ['true-peak · lookahead', 'DRIVE 0 – +12 dB', 'CEILING −6 – 0 dBTP', '~−1 dBTP by default'] });
-  mk('scope', { x: 6195, y: 1270, w: 260, cat: 'master', title: 'SCOPE · METERS', icon: 'scope', iconH: 40,
-    lines: ['WAVE · SPECTRUM · VU', 'L / R, before MASTER VOL', '~the dB add the volume back'] });
+  mk('scope', { x: 6195, y: 1270, w: 260, cat: 'master', title: 'SCOPE', icon: 'scope', iconH: 40,
+    lines: ['WAVE · L / R', 'before MASTER VOL', '~keeps its size at any volume'] });
+  // The same analysers as the SCOPE, read in dB at the output (ADR-038).
+  mk('meters', { x: 6195, y: 1930, w: 260, cat: 'master', title: 'METERS', icon: 'meters', iconH: 40,
+    lines: ['SPECTRUM · VU', 'dB at the output: 0 dB = clip', '~the red line: limiting starts'] });
   mk('direct', { x: 6620, y: 1200, w: 280, cat: 'master', title: 'DIRECT OUT',
     lines: ['straight to the output:', 'no FX, no master, not exported'],
     pills: [['D', 'METRONOME click', 'audio'], ['D', 'CLIP PREVIEW (studio)', 'audio']] });
@@ -350,7 +353,7 @@ function wirePlay({ B, wire, pill, L }) {
   wire('note', [Rl(B.qwerty, 0), [XN, lineY(B.qwerty, 0)], [XN, keyIn]], MEET);
   wire('note', [Rl(B.midi, 0), [XN, lineY(B.midi, 0)], [XN, B.qwerty.y + 100]], MEET);
   // bend / mod
-  const bendY = 1666;
+  const bendY = 1670; // mid-way between the SYNTH and DRUMS bands
   wire('cv', [Rl(B.qwerty, 2), [XO, lineY(B.qwerty, 2)], [XO, bendY], [Bt(B.perf)[0], bendY], Bt(B.perf)],
     { label: 'PITCH BEND · MOD WHEEL', at: [1000, bendY] });
   wire('cv', [Rl(B.midi, 1), [XO, lineY(B.midi, 1)]], JOIN);
@@ -539,18 +542,26 @@ function wireRackAndMaster({ P, L, B, wire, note, sum, pill, st, useIcon }) {
   const smpOut = rowWire(ROWS[2], SB.x + SB.r, SB.y, () => 'stereo');
   // to pre-master
   // The bus names bridge the gap between the rack and the master (5700–5740),
-  // centred on it, so each plate covers both edges alike. Each lane's MASTER
-  // fader sits here, after its effects and the render tap (channel-strip.md).
-  const GAP45 = 5720;
-  wire('stereo', [[synOut, VB.y], [PRE.x, VB.y], [PRE.x, PRE.y - PRE.r]], { label: 'SYNTH MASTER', at: [GAP45, VB.y - 26] });
-  wire('stereo', [[drmOut, DB.y], [PRE.x, DB.y], [PRE.x, PRE.y + PRE.r]], { label: 'DRUM MASTER', at: [GAP45, DB.y - 26] });
-  wire('stereo', [[smpOut, SB.y], [PRE.x, SB.y], [PRE.x, DB.y + 6]], { arrow: false, dot1: true, label: 'SAMPLER MASTER', at: [GAP45, SB.y - 26] });
-  // render tap
-  wire('buf', [[5718, VB.y], [5718, VB.y + 120]], { from: 'bus', h0: 10 });
-  L.over.push(pill(5718, VB.y + 140, 'R', 'RENDER TO SAMPLER', 'buf', 'middle').svg);
+  // each plate ending just short of the PRE-MASTER bus. Each lane's MASTER
+  // fader sits here, after its effects and the render tap (channel-strip.md),
+  // so the tap leaves the bus left of the plate.
+  const PLATE_END = PRE.x - 10;
+  wire('stereo', [[synOut, VB.y], [PRE.x, VB.y], [PRE.x, PRE.y - PRE.r]], { label: 'SYNTH MASTER', at: [PLATE_END, VB.y - 26], anchor: 'end' });
+  wire('stereo', [[drmOut, DB.y], [PRE.x, DB.y], [PRE.x, PRE.y + PRE.r]], { label: 'DRUM MASTER', at: [PLATE_END, DB.y - 26], anchor: 'end' });
+  wire('stereo', [[smpOut, SB.y], [PRE.x, SB.y], [PRE.x, DB.y + 6]], { arrow: false, dot1: true, label: 'SAMPLER MASTER', at: [PLATE_END, SB.y - 26], anchor: 'end' });
+  // render tap: before the MASTER plate, clear of the row's last slot. Its pill
+  // sits between the PAN wire's column and the PRE-MASTER bus.
+  const pillHalf = pill(0, 0, 'R', 'RENDER TO SAMPLER', 'buf').w / 2;
+  const renderTap = (y, name) => {
+    const x = Math.round(PLATE_END - (boldW(name, 12, TEXT_STYLES.wl.ls) + 16) - 4);
+    const px = Math.max(x, PAN_X + 14 + pillHalf);
+    if (x < CX(9) + CW + 8 || px + pillHalf > PRE.x - 12) throw new Error(`the render tap under ${name} has no room before its plate`);
+    wire('buf', [[x, y], [x, y + 120]], { from: 'bus', h0: 10 });
+    L.over.push(pill(px, y + 140, 'R', 'RENDER TO SAMPLER', 'buf', 'middle').svg);
+  };
+  renderTap(VB.y, 'SYNTH MASTER');
   // A drum bank renders from drumOut, the drum chain's end (render-to-sampler.md REQ-one-tap-follows-the-source).
-  wire('buf', [[5718, DB.y], [5718, DB.y + 120]], { from: 'bus', h0: 10 });
-  L.over.push(pill(5718, DB.y + 140, 'R', 'RENDER TO SAMPLER', 'buf', 'middle').svg);
+  renderTap(DB.y, 'DRUM MASTER');
   sum(PRE.x, PRE.y, PRE.r, 'Σ', P.wire.audio, []);
   note(PRE.x - 40, PRE.y + 4, 'PRE-MASTER', 'sn', 'end');
   // master chain
@@ -558,7 +569,18 @@ function wireRackAndMaster({ P, L, B, wire, note, sum, pill, st, useIcon }) {
   wire('stereo', [[B.dj.x + B.dj.w, MY], [B.mcomp.x, MY]]);
   wire('stereo', [[B.mcomp.x + B.mcomp.w, MY], [B.vol.x, MY]]);
   wire('stereo', [[B.vol.x + B.vol.w, MY], [B.mlimit.x, MY]]);
-  wire('stereo', [[B.scope.x + B.scope.w / 2, MY], [B.scope.x + B.scope.w / 2, B.scope.y + B.scope.h]], { from: 'bus', h0: 10, label: 'TAP', at: [B.scope.x + B.scope.w / 2 + 34, MY - 170] });
+  const tapX = B.scope.x + B.scope.w / 2;
+  wire('stereo', [[tapX, MY], [tapX, B.scope.y + B.scope.h]], { from: 'bus', h0: 10, label: 'TAP', at: [tapX + 34, MY - 170] });
+  wire('stereo', [[tapX, MY], [tapX, B.meters.y]], { from: 'bus', h0: 10, label: 'TAP', at: [tapX - 34, MY + 170] });
+  // The meters read two settings, not audio: the volume they add back, and
+  // the limiter's ceiling less DRIVE, where their red line sits (ADR-038).
+  const volX = B.meters.x + B.meters.w - 28;
+  wire('read', [[volX, B.vol.y + B.vol.h], [volX, B.meters.y]], { label: '+ VOL dB', at: [volX, B.meters.y - 40] });
+  const limX = B.mlimit.x + 24;
+  const limRun = B.meters.x + B.meters.w + 45;
+  const limY = B.meters.y + 90;
+  wire('read', [[limX, B.mlimit.y + B.mlimit.h], [limX, B.vol.y + B.vol.h + 50], [limRun, B.vol.y + B.vol.h + 50], [limRun, limY], [B.meters.x + B.meters.w, limY]],
+    { label: 'CEILING − DRIVE', at: [limRun, limY - 70], vertical: true });
   wire('stereo', [[B.mlimit.x + B.mlimit.w, MY], [DEST.x - DEST.r, MY]]);
   wire('stereo', [[6752, MY], [6752, B.export.y]], { from: 'bus', h0: 10, label: 'TAP', at: [6788, MY + 110] });
   wire('stereo', [[DEST.x, B.direct.y + B.direct.h], [DEST.x, DEST.y - DEST.r]]);
@@ -583,8 +605,8 @@ function drawCards({ card }) {
     '**Every bus has its own chain, in a fixed order, read left to right.',
     'Each effect sits on a dry/wet crossfade; a bypassed effect is disconnected, so it costs nothing.',
     'EQ heads every chain (off by default): it shapes what DIRT drives and what the drum COMP hears.',
-    'Only the SYNTH has WAH and SYNTH PAN · only the DRUMS have a COMP · the DRUMS are never ducked.',
-    'DUCK listens to no audio: each drum hit schedules its dip at the moment the hit will sound.',
+    'Only the SYNTH has WAH and SYNTH PAN · only the DRUMS have a COMP, and no DUCK.',
+    'DUCK dips the SYNTH and SAMPLER on each drum hit, timed to the moment it sounds — no audio is listened to.',
     'DELAY and the FX rates can lock to the tempo (SYNC); DELAY TYPE swaps the whole echo engine.',
   ], 'fx');
   const stereo = card({ x: 5860, y: 300, w: 1370 }, 'WHERE THE SIGNAL TURNS STEREO', [
@@ -601,13 +623,13 @@ function drawCards({ card }) {
     'The MICROPHONE only reaches the sample studio — it is never monitored.',
     'RENDER TO SAMPLER records the synth or the drums after their FX, before their MASTER, into a sampler slot.',
     'RECORD / EXPORT taps after the LIMITER, so a take is what you heard.',
-    'SCOPE taps before MASTER VOL: the Wave keeps its size; SPECTRUM and VU add the volume back.',
+    'SCOPE and METERS tap before MASTER VOL: the Wave keeps its size; SPECTRUM and VU add the volume back.',
   ], 'master');
   return { inserts, stereo, offpath };
 }
 
-// The header's wire key leaves out VELOCITY; the legend shows every type.
-const KEY_TYPES = Object.keys(WIRE_TYPES).filter((t) => t !== 'vel');
+// The header's wire key leaves out VELOCITY and SETTING READ; the legend shows every type.
+const KEY_TYPES = Object.keys(WIRE_TYPES).filter((t) => t !== 'vel' && t !== 'read');
 
 function drawHeader({ L, st, keySample }, version) {
   const hdr = L.header;
@@ -684,7 +706,7 @@ function defineZones({ B, zones: { zone, around, checkTour } }, cards) {
   zone('fx-inserts', 'fx', around([cards.inserts]));
   zone('fx-drum', 'fx', rackRow(ROWS[1]));
   zone('fx-sampler', 'fx', rackRow(ROWS[2]));
-  zone('master-chain', 'master', around([{ x: PRE.x - 110, y: PRE.y - PRE.r, w: 110 + PRE.r, h: 2 * PRE.r }, 'dj', 'mcomp', 'vol', 'mlimit', 'scope', 'direct', 'export',
+  zone('master-chain', 'master', around([{ x: PRE.x - 110, y: PRE.y - PRE.r, w: 110 + PRE.r, h: 2 * PRE.r }, 'dj', 'mcomp', 'vol', 'mlimit', 'scope', 'meters', 'direct', 'export',
     { x: SPK.x - 10, y: SPK.L, w: 7250 - SPK.x, h: SPK.R + SPK.s + 90 - SPK.L }]));
   zone('master-stereo', 'master', around([cards.stereo]));
   zone('master-offpath', 'master', around([cards.offpath]));

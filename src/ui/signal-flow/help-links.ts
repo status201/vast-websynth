@@ -109,7 +109,7 @@ export const SIGNAL_FLOW_LINKS: Partial<Record<TopicId, readonly string[]>> = {
   'fx.master.comp': ['mcomp'],
   'fx.master.comp.threshold': ['mcomp'],
   'fx.master.limit': ['mlimit'],
-  scope: ['scope'],
+  scope: ['scope', 'meters'],
   'song.exportAudio': ['export'],
   'song.record': ['export'],
 };
