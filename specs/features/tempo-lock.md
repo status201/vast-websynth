@@ -138,7 +138,7 @@ thing, one of them inert.
   reached at the current tempo is greyed, not removed.** `1/1` at 60 BPM is 4 s,
   past `fx.delay.time`'s 1.5 s maximum. The menu recomputes
   `Dropdown.setDisabledOptions` from `sweetSpotsInRange(bpm, def.min, def.max,
-  quantity)` on every `transport.bpm` change.
+  quantity)` on every change of the running tempo.
   - Greyed rather than dropped because [dropdown](dropdown.md) REQ-an-option-can-be-unselectable says so, and
     for the reason it says so: `setOptions` silently rewrites a value that leaves
     the list, and a row that vanishes tells the user nothing.
@@ -148,14 +148,23 @@ thing, one of them inert.
 - **REQ-audio-resolves-the-lock-in-one-place** — **Audio resolves the lock in
   one place.** `bindTempoLocked(bus, valueId, syncId, quantity, apply)`
   (`src/audio/tempo-bind.ts`) computes `synced(sync, bpm) ?? bus.get(valueId)`
-  and subscribes `valueId`, `syncId` **and `transport.bpm`** — so a locked
-  effect tracks a tempo ramp or an incoming MIDI clock
-  ([midi-clock-sync](midi-clock-sync.md)) without the user touching anything.
+  and subscribes `valueId`, `syncId` **and the running tempo**
+  (REQ-a-lock-follows-the-running-tempo) — so a locked effect tracks a tempo change
+  or an incoming MIDI clock without the user touching anything.
   `LFO.bind` and the Wah/Phaser/Delay `bind`s all route through it, so "what
   does synced mean" has exactly one definition. The `apply` callback keeps each
   effect's existing setter and therefore its existing `RAMP_SMOOTH` smoothing
   ([effects](effects.md) REQ-an-effects-own-controls-ramp) — this feature changes *what* value is applied,
   never *how*.
+- **REQ-a-lock-follows-the-running-tempo** — **`bpm` is the tempo that plays, not
+  the BPM knob.** `ParamBus.tempo` is `transport.bpm`, or while this device is
+  slaved the tempo its clock follows: the slave never writes the param
+  ([midi-clock-sync](midi-clock-sync.md) REQ-slave-follows-tempo-from-pulses), so
+  the sync controller reports it through `followTempo` and takes it back when the
+  role ends. The audio, the locked knob's readout, the greyed divisions, the
+  division a new lock picks and the tempo badge
+  ([tempo-sync-help](tempo-sync-help.md)) all read it, so what a knob shows is what
+  is heard. Tape Stop is not part of it: its ramp leaves the locks where they are.
 - **REQ-sync-defaults-to-free** — **Every `<prefix>.sync` defaults to `0`
   (`free`), an exact no-op**
   ([ADR-006](../decisions/adr-006-no-op-param-defaults.md)). They are additive
@@ -322,7 +331,7 @@ Ordering constraints:
 - The lock is built **before** the knob's value subscription, so the first paint
   already shows the derived readout and no second repaint is needed — the same
   reason `applyUiMax` runs before `bus.subscribe` today.
-- `bindTempoLocked` subscribes `transport.bpm` **last**, after the value and sync
+- `bindTempoLocked` subscribes the running tempo **last**, after the value and sync
   subscriptions, so the immediate-fire on each of the first two cannot read a
   half-built closure.
 - The LFO's `pulseRateDisclosure` soft ceiling ([knob-soft-ceiling](knob-soft-ceiling.md))
@@ -366,6 +375,14 @@ Scenario: A locked rate follows the tempo
   Then the phaser LFO runs at 4 Hz, and at 2 Hz once the tempo halves
 # pinned by: tests/audio/fx-tempo-lock.test.ts, e2e/fx-tempo-lock.spec.ts
 
+Scenario: A lock follows the master's tempo while slaved (REQ-a-lock-follows-the-running-tempo, regression #255)
+  Given transport.bpm 120, fx.delay.sync 1/8 and a sync master at 60 BPM
+  When this device starts following it
+  Then the delay time goes from 250 ms to 500 ms, and the knob reads "500ms"
+  And transport.bpm is still 120
+  And when the role ends the delay is back at 250 ms
+# pinned by: tests/audio/transport/sync/sync-controller.test.ts, tests/audio/fx-tempo-lock.test.ts, tests/ui/tempo-lock.test.ts
+
 Scenario: The chip replaces the dial and the readout stays true
   Given a locked Delay TIME knob at 1/8 D, 120 BPM
   Then the dial is hidden and the chip reads "1/8D"
@@ -394,7 +411,7 @@ Scenario: An unreachable division is greyed, not removed (edge, REQ-an-unreachab
 Scenario: A knob on a free-valued param grows nothing (REQ-one-table-declares-lockable-params)
   Given a Knob on filter.cutoff, which is not in TEMPO_LOCKS
   Then its DOM holds no lock button and no chip
-  And it takes no transport.bpm subscription
+  And it takes no tempo subscription
 # pinned by: tests/ui/tempo-lock.test.ts
 
 Scenario: A lockable knob lines up with its neighbours (v2, REQ-the-lock-glyph-hangs-out-of-flow, regression)

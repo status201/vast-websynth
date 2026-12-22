@@ -69,6 +69,8 @@ export class ParamBus {
   private readonly noteListeners: NoteListener[] = [];
   private readonly changeListeners = new Set<(id: ParamId, v: number) => void>();
   private suppressChange = 0;
+  private followedTempo: number | null = null;
+  private readonly tempoListeners = new Set<() => void>();
   private readonly bulkApplyListeners = new Set<(ids: readonly ParamId[]) => void>();
   /** Who is heard on an automated param, and what it returns to (param-holds.md). */
   private readonly holds: ParamHolds;
@@ -199,6 +201,28 @@ export class ParamBus {
     set.add(listener);
     listener(this.get(id));
     return () => set!.delete(listener);
+  }
+
+  /**
+   * The BPM that plays: `transport.bpm`, or while slaved the tempo being followed
+   * (tempo-lock.md REQ-a-lock-follows-the-running-tempo).
+   */
+  get tempo(): number {
+    return this.followedTempo ?? this.get('transport.bpm');
+  }
+
+  /** The tempo a sync master dictates, or null for the param's own. Never stored. */
+  followTempo(bpm: number | null): void {
+    const was = this.tempo;
+    this.followedTempo = bpm;
+    if (this.tempo !== was) this.tempoListeners.forEach((l) => l());
+  }
+
+  /** Fires at once, like {@link subscribe}, then whenever {@link tempo} may have moved. */
+  onTempo(listener: () => void): () => void {
+    this.tempoListeners.add(listener);
+    const unsub = this.subscribe('transport.bpm', listener);
+    return () => { unsub(); this.tempoListeners.delete(listener); };
   }
 
   /** Global listener fired on any non-silent, non-bulk param change. */

@@ -44,7 +44,8 @@ the badge just recommends/sets a plain value (the delay's `time` param is in sec
   ascending by the shown quantity.
 - **REQ-delay-badges-show-milliseconds** — Delay-time badges show milliseconds
   (seconds ≥ 1 s shown as `s`); rate badges (LFO/wah/phaser) show Hz. The value
-  reflects the **current** `transport.bpm` each time the badge is opened.
+  reflects the **running** tempo each time the badge is opened
+  ([tempo-lock](tempo-lock.md) REQ-a-lock-follows-the-running-tempo).
 - **REQ-clicking-a-division-sets-the-param** — Clicking a listed division sets
   the target param via `bus.set` and closes the modal. The row nearest the
   current value is marked (global `.on`).

@@ -200,6 +200,9 @@ instrument hostage: only a live link makes a role run.
   **directly, never `bus.set`**: the bus clamps 40..240 against the clock's 20..400,
   would capture it into songs, and would loop. Writes are throttled (≥ 250 ms and ≥
   0.5 BPM). While slaved the `transport.bpm → clock.setBpm` subscription is gated.
+  What must know the followed tempo reads `ParamBus.tempo`, which the controller keeps
+  through `followTempo` ([tempo-lock](tempo-lock.md)
+  REQ-a-lock-follows-the-running-tempo).
   The estimator accepts pulses while stopped, so an idle or hardware clock warms it.
   While a `tempo` message is fresh (`TEMPO_MSG_FRESH_MS` 2500) the pulse estimate's
   writes are suppressed, so a WiFi master wins and a MIDI-only one falls back

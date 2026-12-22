@@ -58,6 +58,11 @@ export interface SyncControllerOptions {
    * knob tells the truth. Omitted in tests that don't exercise the handoff.
    */
   setLocalBpm?: (bpm: number) => void;
+  /**
+   * The tempo this device's clock follows while slaved, null once it is its own
+   * again (tempo-lock.md REQ-a-lock-follows-the-running-tempo). May repeat a value.
+   */
+  followTempo?: (bpm: number | null) => void;
   /** The song's time signature, announced to peers (meter.md REQ-meter-travels-on-the-wifi-wire). */
   meter?: () => { beats: number; unit: number };
   /** Adopt a peer's time signature while slaved (meter.md REQ-meter-travels-on-the-wifi-wire). */
@@ -432,6 +437,7 @@ export class SyncController {
   }
 
   private emitStatus(): void {
+    this.opts.followTempo?.(this.slave ? this.currentBpm() : null);
     const s = this.status;
     this.statusListeners.emit(s);
   }

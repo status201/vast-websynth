@@ -42,11 +42,13 @@ function setup(persist = false, lazyRoles = false, meter?: () => { beats: number
   // tempo handoff (REQ-tempo-handoff-on-release) is observable.
   let nowMs = 0;
   const knobBpm = { value: 120 };
+  const followed: Array<number | null> = [];
   const ctrl = new SyncController(clock, {
     toPerfMs: (t) => t * 1000,
     toAudioTime: (ms) => ms / 1000,
     localBpm: () => knobBpm.value,
     setLocalBpm: (b) => { knobBpm.value = b; },
+    followTempo: (b) => { followed.push(b); },
     persist,
     nowMs: () => nowMs,
     watchdogTimer: new TimeoutTimer(),
@@ -58,7 +60,7 @@ function setup(persist = false, lazyRoles = false, meter?: () => { beats: number
   const transport = new FakeTransport();
   /** Advance the injected wall clock *and* let the watchdog fire. */
   const advance = (ms: number): void => { nowMs += ms; vi.advanceTimersByTime(ms); };
-  return { clock, ctrl, transport, knobBpm, advance, ctx: ctx as unknown as { currentTime: number } };
+  return { clock, ctrl, transport, knobBpm, followed, advance, ctx: ctx as unknown as { currentTime: number } };
 }
 
 let store: Map<string, string>;
@@ -207,6 +209,19 @@ describe('SyncController', () => {
   });
 
   // ---- v4: a disconnected link must release the transport (REQ-selected-mode-versus-active-role..22) ----
+
+  // tempo-lock.md REQ-a-lock-follows-the-running-tempo (regression #255)
+  it('reports the tempo it follows, and gives it back when the role ends', () => {
+    const { ctrl, transport, followed, knobBpm } = setup();
+    ctrl.addTransport('wifi', transport);
+    ctrl.setMode('slave');
+    expect(followed.at(-1)).toBeNull(); // armed, nothing followed yet
+    transport.emit({ type: 'tempo', bpm: 60 });
+    expect(followed.at(-1)).toBeCloseTo(60, 6);
+    expect(knobBpm.value).toBe(120);
+    ctrl.setMode('off');
+    expect(followed.at(-1)).toBeNull();
+  });
 
   it('a slave with a link but no traffic is armed, not active', () => {
     const { ctrl, transport } = setup();

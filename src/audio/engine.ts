@@ -596,6 +596,8 @@ export class Engine {
       localBpm: () => this.bus.get('transport.bpm'),
       // One-shot tempo handoff when a link drops mid-play (REQ-tempo-handoff-on-release).
       setLocalBpm: (b) => this.bus.set('transport.bpm', b),
+      // What the tempo locks read while slaved (tempo-lock.md REQ-a-lock-follows-the-running-tempo).
+      followTempo: (b) => this.bus.followTempo(b),
       // The meter travels the WiFi wire so peers agree what bar a Song Position
       // lands in (meter.md REQ-meter-travels-on-the-wifi-wire). Written to the bus like any other param, so
       // a followed meter shows in the picker and saves with the song.
@@ -1053,8 +1055,6 @@ export class Engine {
       // Nor while Tape Stop has the tempo: its recovery lands on the knob
       // (performance.md REQ-tape-stop-owns-the-tempo).
       if (this.sync.activeMode !== 'slave' && !this.perf.ownsTempo) this.clock.setBpm(b);
-      // A tempo-locked LFO tracks the tempo, including a slave's incoming clock
-      // (lfo.md REQ-lfo-sync-locks-rate-to-tempo) — each LFO subscribes transport.bpm in its own bind().
     });
     bus.subscribe('transport.swing', (s) => this.clock.setSwing(s));
 
