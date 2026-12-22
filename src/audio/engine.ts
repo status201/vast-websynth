@@ -1045,7 +1045,9 @@ export class Engine {
     // (midi-clock-sync REQ-slave-follows-tempo-from-pulses). `activeMode`, not `mode`, so a selected-but-
     // disconnected Slave leaves the knob in charge (REQ-selected-mode-versus-active-role).
     bus.subscribe('transport.bpm', (b) => {
-      if (this.sync.activeMode !== 'slave') this.clock.setBpm(b);
+      // Nor while Tape Stop has the tempo: its recovery lands on the knob
+      // (performance.md REQ-tape-stop-owns-the-tempo).
+      if (this.sync.activeMode !== 'slave' && !this.perf.ownsTempo) this.clock.setBpm(b);
       // A tempo-locked LFO tracks the tempo, including a slave's incoming clock
       // (lfo.md REQ-lfo-sync-locks-rate-to-tempo) — each LFO subscribes transport.bpm in its own bind().
     });

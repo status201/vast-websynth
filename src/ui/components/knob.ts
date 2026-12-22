@@ -618,6 +618,8 @@ export class Knob {
     this.lastTap = now;
 
     this.dragging = true;
+    // The hand is heard over a motion lane until it lets go (param-holds.md).
+    this.opts.bus.touch(this.opts.paramId);
     this.dragPointer = e.pointerId;
     this.startY = e.clientY;
     this.lastY = e.clientY;
@@ -712,6 +714,7 @@ export class Knob {
     this.el.classList.remove(styles.fine!);
     if (!this.dragging) return;
     this.dragging = false;
+    this.opts.bus.untouch(this.opts.paramId);
     this.el.classList.remove('dragging');
   }
 
@@ -723,7 +726,7 @@ export class Knob {
 
   destroy(): void {
     this.unsubscribe();
-    this.detachDragListeners();
+    this.endDrag();
     this.lock?.destroy();
   }
 }

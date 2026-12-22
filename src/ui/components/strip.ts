@@ -69,6 +69,8 @@ export class Strip {
     }
     e.preventDefault();
     this.dragging = true;
+    // The hand is heard over a motion lane until it lets go (param-holds.md).
+    this.opts.bus.touch(this.opts.paramId);
     this.dragPointer = e.pointerId;
     (e.target as Element).setPointerCapture?.(e.pointerId);
     this.captureEl = e.target as Element;
@@ -96,6 +98,7 @@ export class Strip {
       const def = this.opts.bus.def(this.opts.paramId);
       if (def) this.opts.bus.set(this.opts.paramId, def.default);
     }
+    this.opts.bus.untouch(this.opts.paramId); // after the spring-back, which is the hand's
   }
 
   private detachDragListeners(): void {
@@ -121,5 +124,7 @@ export class Strip {
     this.ro.disconnect();
     this.unsub();
     this.detachDragListeners();
+    if (this.dragging) this.opts.bus.untouch(this.opts.paramId);
+    this.dragging = false;
   }
 }

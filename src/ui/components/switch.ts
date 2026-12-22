@@ -19,7 +19,7 @@ export function isMuteParam(paramId: string): boolean {
  * assistive technology) toggles. Returns a disposer.
  */
 function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => void {
-  let hold: { pointerId: number; before: number; set: number; long: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
+  let hold: { pointerId: number; home: number; set: number; long: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
   let swallowClick = false;
   let swallowTimer: ReturnType<typeof setTimeout> | undefined;
   const flip = (v: number): number => (v >= 0.5 ? 0 : 1);
@@ -32,10 +32,13 @@ function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => vo
     if (hold && !dragStillHeld(el, hold.pointerId)) release(hold);
     if (hold) return; // a second finger on a held mute changes nothing
     el.setPointerCapture?.(e.pointerId); // its release reaches us wherever the finger goes
-    const before = bus.get(paramId);
-    const set = flip(before);
+    // The authored mute, not a motion lane's: that is what a drop-out puts back,
+    // and the lane waits for the release (REQ-a-pressed-mute-beats-a-motion-lane).
+    const home = bus.home(paramId);
+    const set = flip(bus.get(paramId));
+    bus.touch(paramId);
     bus.set(paramId, set);
-    const h = { pointerId: e.pointerId, before, set, long: false, timer: setTimeout(() => {
+    const h = { pointerId: e.pointerId, home, set, long: false, timer: setTimeout(() => {
       h.long = true;
       el.classList.add(styles.held!);
     }, MUTE_HOLD_MS) };
@@ -50,7 +53,8 @@ function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => vo
     clearTimeout(h.timer);
     el.classList.remove(styles.held!);
     // REQ-a-release-undoes-only-the-hold: spring back only over the hold's own value.
-    if (h.long && (bus.get(paramId) >= 0.5) === (h.set >= 0.5)) bus.set(paramId, h.before);
+    if (h.long && (bus.get(paramId) >= 0.5) === (h.set >= 0.5)) bus.set(paramId, h.home);
+    bus.untouch(paramId);
     // The browser's click for this press, if one comes, is not a second toggle.
     swallowClick = true;
     clearTimeout(swallowTimer);
@@ -71,7 +75,11 @@ function wireMuteHold(el: HTMLElement, bus: ParamBus, paramId: string): () => vo
   el.addEventListener('lostpointercapture', onUp);
   el.addEventListener('click', onClick);
   return () => {
-    if (hold) clearTimeout(hold.timer);
+    if (hold) {
+      clearTimeout(hold.timer);
+      bus.untouch(paramId);
+      hold = null;
+    }
     clearTimeout(swallowTimer);
     el.removeEventListener('pointerdown', onDown);
     el.removeEventListener('pointerup', onUp);

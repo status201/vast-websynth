@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Performance } from '../../../src/audio/transport/performance';
+import { MotionMachine } from '../../../src/audio/transport/motion-machine';
+import { Arrangement } from '../../../src/audio/transport/arrangement';
+import { PatternStore } from '../../../src/state/patterns';
+import { XyPadStore } from '../../../src/state/xy-pad';
 import { ParamBus, registerDefaults } from '../../../src/state/params';
 import { TestClock } from './test-clock';
 import { makeMockAudioContext, makeMockBiquadFilter } from '../mock-audio-context';
@@ -332,6 +336,95 @@ describe('Performance.setTapeStop', () => {
     bus.set('transport.bpm', 90);
     finish(timer);
     expect(clock.bpm).toBe(90);
+  });
+
+  // performance.md REQ-tape-stop-ramps-bpm-and-pitch (regression): it used to end at 0.
+  it('gives a held pitch wheel back', () => {
+    now = 1000;
+    stubNow();
+    const { perf, bus, timer } = makePerf();
+    bus.set('master.pitchBend', 0.5);
+    perf.setTapeStop(true);
+    finish(timer);
+    expect(bus.get('master.pitchBend')).toBe(-1);
+    perf.setTapeStop(false);
+    finish(timer);
+    expect(bus.get('master.pitchBend')).toBe(0.5);
+  });
+
+  it('a wheel moved during the dive is where the recovery lands', () => {
+    now = 1000;
+    stubNow();
+    const { perf, bus, timer } = makePerf();
+    perf.setTapeStop(true);
+    finish(timer);
+    bus.set('master.pitchBend', 0.25);
+    expect(bus.get('master.pitchBend')).toBe(-1); // the tape is what is heard
+    perf.setTapeStop(false);
+    finish(timer);
+    expect(bus.get('master.pitchBend')).toBe(0.25);
+  });
+
+  // param-holds.md REQ-the-top-hold-is-heard (regression): the two alternated every
+  // frame, and a lane that started mid-dive left the bend down after Stop.
+  it('is heard over a motion lane on the bend, and leaves it at 0', () => {
+    now = 1000;
+    stubNow();
+    const { perf, clock, bus, timer } = makePerf();
+    const patterns = new PatternStore();
+    const motion = new MotionMachine(
+      clock, patterns, new Arrangement(patterns, clock), new XyPadStore(), bus, { raf: () => 0, caf: () => {} },
+    );
+    motion.setEnabled(true);
+    motion.setTrackSlide(0, false);
+    patterns.setMotionTrackParam(0, 'master.pitchBend');
+    patterns.setMotionTrackStep(0, 0, { on: true, v: 0.75 }); // +0.5
+    clock.fireStart();
+    perf.setTapeStop(true);
+    now += 500;
+    timer.fire();
+    const dive = bus.get('master.pitchBend');
+    expect(dive).toBeLessThan(-0.5);
+    clock.fireTick(0);
+    motion.frame(0); // the lane starts mid-dive
+    expect(bus.get('master.pitchBend')).toBe(dive);
+    finish(timer);
+    perf.setTapeStop(false);
+    finish(timer);
+    expect(bus.get('master.pitchBend')).toBeCloseTo(0.5, 6); // the lane has it back
+    clock.fireStop();
+    expect(bus.get('master.pitchBend')).toBe(0);
+  });
+
+  it('owns the tempo from the press to the end of the recovery (REQ-tape-stop-owns-the-tempo)', () => {
+    now = 1000;
+    stubNow();
+    const { perf, clock, bus, timer } = makePerf();
+    // The Engine's gate, as engine.ts wires it.
+    bus.subscribe('transport.bpm', (b) => { if (!perf.ownsTempo) clock.setBpm(b); });
+    expect(perf.ownsTempo).toBe(false);
+    perf.setTapeStop(true);
+    finish(timer);
+    bus.set('transport.bpm', 90);
+    expect(clock.bpm).toBe(20);
+    perf.setTapeStop(false);
+    expect(perf.ownsTempo).toBe(true);
+    finish(timer);
+    expect(clock.bpm).toBe(90);
+    expect(perf.ownsTempo).toBe(false);
+  });
+
+  it('never fires the change signal (param-holds.md REQ-a-hold-is-not-an-edit)', () => {
+    now = 1000;
+    stubNow();
+    const { perf, bus, timer } = makePerf();
+    const edits = vi.fn();
+    bus.onChange(edits);
+    perf.setTapeStop(true);
+    finish(timer);
+    perf.setTapeStop(false);
+    finish(timer);
+    expect(edits).not.toHaveBeenCalled();
   });
 
   it('gates the clock ramp while slaved: pitch bends but the clock is never set', () => {

@@ -3,7 +3,7 @@
 ```yaml
 id: performance
 status: implemented
-version: 11
+version: 12
 owner: core
 related:
   - architecture
@@ -11,6 +11,7 @@ related:
   - transport-position
   - song-mode
   - xy-pad
+  - param-holds           # Tape Stop is the top holder of the pitch bend
   - live-fx-window
   - midi-clock-sync
 source:
@@ -48,7 +49,9 @@ reaching into the machines.
   clock is actually running at (and the live `master.pitchBend`), so a release
   mid-dive or a press mid-recovery continues from where it got to. It ends at the
   20 BPM floor on press and at the `transport.bpm` knob on release, read live, so a
-  tempo change during the recovery is where it lands. The ramp runs
+  tempo change during the recovery is where it lands. The bend is held as the `tape`
+  layer ([param-holds](param-holds.md)): it recovers to what is beneath, so a held
+  pitch wheel or a motion lane on the bend comes back where it is now. The ramp runs
   on a `TickTimer` (the clock's worker timer, ~60 Hz, spawned on first use), not
   rAF, so it finishes in a hidden tab. It is timed by `performance.now()`, so a
   late wakeup costs smoothness, never duration.
@@ -59,6 +62,10 @@ reaching into the machines.
   `perf.clockRampAllowed = () => sync.activeMode !== 'slave'`, using the *running*
   mode, not the selected preference
   ([midi-clock-sync.md](midi-clock-sync.md) REQ-tape-stop-is-gated-while-slaved).
+- **REQ-tape-stop-owns-the-tempo** (v12) — From the press until the recovery ends,
+  `Performance.ownsTempo` is true and the Engine does not pass `transport.bpm` on to
+  the clock. So the tempo knob, a motion lane or a playlist's Sweep on the tempo cannot
+  pull the transport out of the dive; the recovery lands on the value they left.
 - **REQ-a-seek-re-anchors-stutter** (v4) — **A seek re-anchors stutter.**
   `mapStep` returns `anchor + ((rawStep - anchor) mod n)`, with `anchor` captured
   when stutter engages. `Performance` subscribes `clock.onSeek` and, while stutter
@@ -106,6 +113,7 @@ Performance:  # src/audio/transport/performance.ts
   setDjFilter(x)                    # manual sweep, -1..1 (LP..HP); detune via setTargetAtTime only
   setTapeStop(on)                   # BPM + pitch ramp on a TickTimer
   clockRampAllowed: () => boolean   # default () => true; gates Tape Stop's clock ramp + restore
+  ownsTempo: boolean                # Tape Stop is diving, down or recovering
 ctor deps: (ctx, clock, bus, djLow: BiquadFilterNode, djHigh: BiquadFilterNode)
 # subscribes clock.onSeek -> re-anchor the stutter window
 ```
@@ -199,6 +207,18 @@ Scenario: A tempo change during the recovery is kept (REQ-tape-stop-ramps-bpm-an
   When transport.bpm is set to 90
   Then the clock settles at 90
 # pinned by: tests/audio/transport/performance.test.ts
+
+Scenario: Tape Stop gives a held pitch wheel back (REQ-tape-stop-ramps-bpm-and-pitch, regression)
+  Given the pitch wheel is held at +0.5
+  When Tape Stop is pressed and released, and its recovery ends
+  Then the bend is +0.5
+# pinned by: tests/audio/transport/performance.test.ts
+
+Scenario: The tempo knob does not pull the dive up (REQ-tape-stop-owns-the-tempo, regression)
+  Given Tape Stop has been held down to the 20 BPM floor
+  When transport.bpm is set to 90
+  Then the clock stays at 20 until the release, and then recovers to 90
+# pinned by: tests/audio/transport/performance.test.ts, e2e/song-fx.spec.ts
 
 Scenario: Tape Stop gated while slaved ramps pitch only (REQ-a-clock-ramp-gate-predicate)
   Given clockRampAllowed() returns false (slave mode)

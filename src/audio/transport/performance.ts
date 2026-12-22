@@ -77,6 +77,9 @@ export class Performance {
   private highCents = NaN;
   private highQ = NaN;
   private tapeActive = false;
+  /** Tape Stop is diving, down or recovering: the Engine keeps `transport.bpm`
+   *  off the clock meanwhile (REQ-tape-stop-owns-the-tempo). */
+  ownsTempo = false;
   /**
    * Drives the Tape Stop ramp (REQ-tape-stop-ramps-bpm-and-pitch). A worker
    * timer, not rAF: rAF is suspended for a hidden document, which froze a ramp
@@ -200,6 +203,7 @@ export class Performance {
   setTapeStop(on: boolean): void {
     if (on === this.tapeActive) return;
     this.tapeActive = on;
+    this.ownsTempo = true;
     this.tapeTimer.stop();
 
     const minBpm = 20;
@@ -212,38 +216,35 @@ export class Performance {
     // has always started from the live bend for the same reason.
     const startBpm = this.clock.bpm;
     const startBend = this.bus.get('master.pitchBend');
-    const endBend = on ? -1 : 0;
+    // Up, to whatever is beneath the tape by then: a held wheel, a lane still
+    // moving, or 0 (param-holds.md REQ-the-top-hold-is-heard).
+    const endBend = (): number => (on ? -1 : this.bus.under('tape', 'master.pitchBend'));
     const durMs = on ? 650 : 420;
     const t0 = performance.now();
 
-    // The ramp is the machine bending the pitch, not the user editing a param, so
-    // its per-frame writes stay off `bus.onChange` (runtime-performance.md REQ-automation-is-not-an-edit)
-    // — otherwise a 650 ms tape stop re-arms the session autosave ~40 times and
-    // can capture a mid-ramp pitchBend as the saved session. `ease` is carried on
-    // the closure so the suppressed body is allocated once per gesture, not per
-    // frame (REQ-a-clock-ramp-gate-predicate).
-    let ease = 0;
-    const applyEase = (): void => {
+    // The bend is a hold, not an edit, so a 650 ms dive neither re-arms the session
+    // autosave ~40 times nor ends up in a save (param-holds.md REQ-a-hold-is-not-an-edit).
+    const apply = (ease: number): void => {
       // Skip the clock ramp while slaved — an incoming clock owns the tempo.
       const endBpm = on ? minBpm : knobBpm();
       if (this.clockRampAllowed()) this.clock.setBpm(startBpm + (endBpm - startBpm) * ease);
-      this.bus.set('master.pitchBend', startBend + (endBend - startBend) * ease);
+      this.bus.hold('tape', 'master.pitchBend', startBend + (endBend() - startBend) * ease);
     };
     const settle = (): void => {
       // An ungated restore would stomp the followed tempo with the knob value.
       if (this.clockRampAllowed()) this.clock.setBpm(knobBpm());
-      this.bus.set('master.pitchBend', 0);
+      this.bus.letGo('tape', 'master.pitchBend');
+      this.ownsTempo = false;
     };
 
     // Timed by the clock, not by counting wakeups, so a late or dropped one costs
     // smoothness only — the ramp still lasts `durMs` (REQ-tape-stop-ramps-bpm-and-pitch).
     const tick = (): void => {
       const k = Math.min(1, (performance.now() - t0) / durMs);
-      ease = on ? k * k : 1 - (1 - k) * (1 - k);
-      this.bus.withoutChangeSignal(applyEase);
+      apply(on ? k * k : 1 - (1 - k) * (1 - k));
       if (k >= 1) {
         this.tapeTimer.stop();
-        if (!on) this.bus.withoutChangeSignal(settle);
+        if (!on) settle();
       }
     };
     this.tapeTimer.start(tick, TAPE_TICK_MS);

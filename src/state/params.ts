@@ -4,6 +4,7 @@ import {
   GRID_CELLS, LEN_FOLLOW, LANE_RATE_LABELS, DEFAULT_LANE_RATE,
   BEAT_UNIT_LABELS, MIN_BEATS, MAX_BEATS, DEFAULT_BEATS, DEFAULT_BEAT_UNIT,
 } from './meter';
+import { ParamHolds, type HoldLayer } from './param-holds';
 import { clamp, midiToHz } from '../utils/math';
 import { signed } from '../utils/format';
 import { masterLevel } from './master-level';
@@ -69,7 +70,13 @@ export class ParamBus {
   private readonly changeListeners = new Set<(id: ParamId, v: number) => void>();
   private suppressChange = 0;
   private readonly bulkApplyListeners = new Set<(ids: readonly ParamId[]) => void>();
-  private readonly snapshotOverlays = new Set<ReadonlyMap<ParamId, number>>();
+  /** Who is heard on an automated param, and what it returns to (param-holds.md). */
+  private readonly holds: ParamHolds;
+
+  /** `now` in ms; injectable so a test can let a hand go idle. */
+  constructor(now: () => number = () => performance.now()) {
+    this.holds = new ParamHolds(now);
+  }
 
   register(def: ParamDef): void {
     this.defs.set(def.id, def);
@@ -93,14 +100,86 @@ export class ParamBus {
       return;
     }
     const v = clamp(value, def.min, def.max);
-    if (this.values.get(id) === v) return;
-    this.values.set(id, v);
-    if (!silent) {
-      this.listeners.get(id)?.forEach((l) => l(v));
-      // Global "something changed" signal. Suppressed during bulk applies
-      // (restore/resetDefaults) so loading a preset/song isn't seen as an edit.
-      if (this.suppressChange === 0) this.changeListeners.forEach((l) => l(id, v));
+    if (!this.holds.empty && this.holds.has(id)) {
+      this.setHeld(id, v, silent);
+      return;
     }
+    if (!this.write(id, v, silent) || silent) return;
+    // Global "something changed" signal. Suppressed during bulk applies
+    // (restore/resetDefaults) so loading a preset/song isn't seen as an edit.
+    if (this.suppressChange === 0) this.changeListeners.forEach((l) => l(id, v));
+  }
+
+  /** The live value, and its own listeners; false when it already was `v`. */
+  private write(id: ParamId, v: number, silent = false): boolean {
+    if (this.values.get(id) === v) return false;
+    this.values.set(id, v);
+    if (!silent) this.listeners.get(id)?.forEach((l) => l(v));
+    return true;
+  }
+
+  /**
+   * An edit of a param automation is holding (param-holds.md
+   * REQ-an-edit-moves-the-home). It is a change when the *authored* value moved,
+   * even if the live one did not: the knob can land on what motion was playing.
+   */
+  private setHeld(id: ParamId, v: number, silent: boolean): void {
+    const was = this.holds.home(id, v);
+    const heard = this.write(id, this.holds.edit(id, v), silent);
+    if (silent || this.suppressChange > 0 || (!heard && was === v)) return;
+    this.changeListeners.forEach((l) => l(id, v));
+  }
+
+  /** One value of a bulk apply (param-holds.md REQ-a-load-ends-the-holds). */
+  private load(id: ParamId, value: number): void {
+    const def = this.defs.get(id);
+    if (def && Number.isFinite(value) && this.holds.has(id)) {
+      this.write(id, this.holds.load(id, clamp(value, def.min, def.max)));
+    } else {
+      this.set(id, value);
+    }
+  }
+
+  /**
+   * Automation claims or moves a param (param-holds.md). Heard when `layer` is the
+   * topmost holder; never an edit, so `onChange` stays silent. Clamped and refused
+   * like {@link set}; an id with no definition is ignored.
+   */
+  hold(layer: HoldLayer, id: ParamId, value: number): void {
+    const def = this.defs.get(id);
+    if (!def || !Number.isFinite(value)) return;
+    this.write(id, this.holds.hold(layer, id, clamp(value, def.min, def.max), this.get(id)));
+  }
+
+  /** `layer` gives the param back: to the holder beneath it, else to its home. */
+  letGo(layer: HoldLayer, id: ParamId): void {
+    if (this.holds.isHeld(layer, id)) this.write(id, this.holds.letGo(layer, id, this.get(id)));
+  }
+
+  isHeld(layer: HoldLayer, id: ParamId): boolean {
+    return this.holds.isHeld(layer, id);
+  }
+
+  /** What `layer` letting go would land on now — a moving lane, or the home. */
+  under(layer: HoldLayer, id: ParamId): number {
+    return this.holds.under(layer, id, this.get(id));
+  }
+
+  /** The authored value: what a save stores, whatever is heard. */
+  home(id: ParamId): number {
+    return this.holds.home(id, this.get(id));
+  }
+
+  /**
+   * A finger is on `id`'s control: motion waits until {@link untouch}
+   * (param-holds.md REQ-a-hand-on-the-control-beats-motion). Counted, so pair them.
+   */
+  touch(id: ParamId): void {
+    this.holds.touch(id);
+  }
+
+  untouch(id: ParamId): void {
+    this.holds.untouch(id);
   }
 
   get(id: ParamId): number {
@@ -131,8 +210,7 @@ export class ParamBus {
   /**
    * Fires after {@link restore} / {@link resetDefaults} with the ids they set. A
    * bulk apply is not an edit, so `onChange` stays silent for it; this is for a
-   * consumer that must still know a value was *replaced* — the motion machine
-   * re-baselines what a mid-play load touched (motion-sequencer.md REQ-a-load-or-an-edit-rebaselines).
+   * consumer that must still know a value was *replaced*.
    */
   onBulkApply(listener: (ids: readonly ParamId[]) => void): () => void {
     this.bulkApplyListeners.add(listener);
@@ -186,28 +264,15 @@ export class ParamBus {
 
   /**
    * The authored sound, for every save, export and autosave — not the
-   * instantaneous state: an id held by a registered overlay (automation's
-   * baselines) is reported at the overlay's value, so a capture taken mid-play
-   * stores what Stop would return to (motion-sequencer.md
-   * REQ-a-capture-mid-play-stores-the-baselines). `get()` stays live.
+   * instantaneous state: a param automation holds is reported at its home, so a
+   * capture taken mid-play or mid-sweep stores what it will return to
+   * (param-holds.md REQ-a-capture-stores-the-home). `get()` stays live.
    */
   snapshot(): Record<ParamId, number> {
     const out: Record<ParamId, number> = {};
     for (const [id, v] of this.values) out[id] = v;
-    for (const overlay of this.snapshotOverlays) {
-      for (const [id, v] of overlay) if (this.values.has(id)) out[id] = v;
-    }
+    this.holds.writeHomes(out);
     return out;
-  }
-
-  /**
-   * Register a *live* map whose values stand in for the bus's own in
-   * {@link snapshot} — automation is not the authored sound. Read only when a
-   * snapshot is taken, so it costs nothing per write.
-   */
-  addSnapshotOverlay(values: ReadonlyMap<ParamId, number>): () => void {
-    this.snapshotOverlays.add(values);
-    return () => this.snapshotOverlays.delete(values);
   }
 
   /** Restore from preset. Fires per-param listeners (so audio + UI update),
@@ -216,7 +281,7 @@ export class ParamBus {
   restore(snapshot: Record<ParamId, number>): void {
     this.suppressChange++;
     try {
-      for (const [id, v] of Object.entries(snapshot)) this.set(id, v);
+      for (const [id, v] of Object.entries(snapshot)) this.load(id, v);
     } finally {
       this.suppressChange--;
     }
@@ -230,7 +295,7 @@ export class ParamBus {
   resetDefaults(): void {
     this.suppressChange++;
     try {
-      for (const def of this.defs.values()) this.set(def.id, def.default);
+      for (const def of this.defs.values()) this.load(def.id, def.default);
     } finally {
       this.suppressChange--;
     }

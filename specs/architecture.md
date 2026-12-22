@@ -144,20 +144,20 @@ ParamBus:        # src/state/params.ts
   subscribe(id, fn) -> unsub     # fires immediately with current value
   onChange(fn)                   # global "an edit happened" signal
   withoutChangeSignal(fn)        # run fn with onChange suppressed — the machine is
-                                 #   writing, not the user (motion automation, tape
-                                 #   stop). Per-param listeners still fire.
+                                 #   writing, not the user. Per-param listeners still fire.
+  hold / letGo / under / home / isHeld / touch / untouch
+                                 # automation's slot: motion, the XY Pad and Tape Stop claim a
+                                 #   param, the topmost is heard, all return to one home, and none
+                                 #   of it is an edit (features/param-holds.md, ADR-040)
   snapshot() / restore(snap)     # bulk save/load (restore suppresses onChange)
                                  #   a song stores savedParams(snapshot()), which drops
                                  #   UNSAVED_PARAMS (master.expression, master.pitchBend — midi-input.md
                                  #   REQ-cc11-is-expression, REQ-the-pitch-wheel-is-never-saved);
                                  #   a preset keeps only its sound params (presets.md REQ-a-preset-is-only-a-sound)
-  addSnapshotOverlay(map) -> unsub  # snapshot() reports map's ids at map's values, not live —
-                                 #   automation's baselines (motion-sequencer.md
-                                 #   REQ-a-capture-mid-play-stores-the-baselines); get() stays live
+                                 #   a held param is reported at its home; get() stays live
   resetDefaults()                # every param back to default
   onBulkApply(fn) -> unsub       # fn(ids) after restore()/resetDefaults() — the ids a bulk
-                                 #   apply set, without the edit signal (motion-sequencer.md
-                                 #   REQ-a-load-or-an-edit-rebaselines re-baselines them)
+                                 #   apply set, without the edit signal
   onNote / noteOn / noteOff      # note event path
 
 Engine:          # src/audio/engine.ts
@@ -291,12 +291,12 @@ is gated while the arp drives the voices. The sequencer never gates it: a key
 played over a running pattern sounds alongside it. Switching the arp mid-hold hands the held
 keys from one path to the other ([arpeggiator](features/arpeggiator.md) REQ-a-held-chord-changes-hands).
 
-**4 — Machine automation** (the motion sequencer; Tape Stop's ramp is the same
-shape)
+**4 — Automation** (the motion sequencer; the XY Pad and Tape Stop are the same
+shape, each on its own layer)
 
 ```
 frame loop ─→ bus.withoutChangeSignal(() =>
-                 bus.set(id, v))
+                 bus.hold('motion', id, v))
                ├─ per-param listeners ─┬─→ Engine applier ─→ audio graph update
                │                       └─→ the bound knob / XY dot moves
                └─ onChange  ✗ SUPPRESSED — the machine wrote this, not the user
@@ -306,8 +306,8 @@ Structurally flow 1 with the global signal withheld, and the distinction is not
 cosmetic: this path runs **up to 60×/s for as long as the transport plays**, so
 letting it reach `onChange` re-armed the session-autosave debounce faster than it
 could ever elapse — the session was never written at all — and marked the patch
-dirty just for pressing Play. Contrast the XY Pad's spring-back ramp, which also
-writes per frame but *is* a user gesture and stays on flow 1. See
+dirty just for pressing Play. Several writers can want one param: who is heard, and the
+one value they all return to, is [param-holds](features/param-holds.md)'s. See also
 [runtime-performance](features/runtime-performance.md) REQ-automation-is-not-an-edit.
 
 **Ordering that matters**: `Arrangement` is constructed **before** the

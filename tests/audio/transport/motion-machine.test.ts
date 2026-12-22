@@ -185,8 +185,13 @@ describe('MotionMachine', () => {
 
     it('a knob turned mid-play is what the capture stores', () => {
       const { bus, machine } = automating();
-      bus.set('filter.cutoff', 75); // the user, through the change signal
-      machine.frame(0.01);          // motion wins the live value again
+      bus.touch('filter.cutoff');
+      bus.set('filter.cutoff', 75); // the user, on the knob
+      machine.frame(0.01);
+      expect(bus.get('filter.cutoff')).toBe(75);
+      expect(bus.snapshot()['filter.cutoff']).toBe(75);
+      bus.untouch('filter.cutoff');
+      machine.frame(0.02);          // motion has the live value again
       expect(bus.get('filter.cutoff')).not.toBe(75);
       expect(bus.snapshot()['filter.cutoff']).toBe(75);
     });

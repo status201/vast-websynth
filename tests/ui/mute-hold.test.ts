@@ -132,7 +132,7 @@ describe('a mute switch (mute-hold.md)', () => {
     const sw = mk();
     sw.el.dispatchEvent(finger('pointerdown'));
     vi.advanceTimersByTime(MUTE_HOLD_MS);
-    bus.set('drum.t0.mute', 0); // a motion lane, a song load, the other surface's switch
+    bus.set('drum.t0.mute', 0); // a song load, the other surface's switch
     bus.set('drum.t0.mute', 1); // …and back — the hold's own value is there again
     sw.el.dispatchEvent(finger('pointerup'));
     expect(bus.get('drum.t0.mute')).toBe(0); // still the hold's value: it springs back
@@ -140,11 +140,34 @@ describe('a mute switch (mute-hold.md)', () => {
     sw.el.dispatchEvent(finger('pointerdown', 2));
     vi.advanceTimersByTime(MUTE_HOLD_MS);
     bus.set('drum.t0.mute', 0); // changed under the hold and left that way
-    // The value is the same either way; the WRITE is what matters, because a
-    // motion lane's ownership goes by the last write.
     const set = vi.spyOn(bus, 'set');
     sw.el.dispatchEvent(finger('pointerup', 2));
     expect(set).not.toHaveBeenCalled();
+    expect(bus.get('drum.t0.mute')).toBe(0);
+  });
+
+  it('a hold over a motion lane drops out, then gives both the lane and the author theirs back (REQ-a-pressed-mute-beats-a-motion-lane)', () => {
+    const id = 'drum.t0.mute';
+    const sw = mk();
+    bus.hold('motion', id, 1); // authored unmuted; a lane has muted it
+    sw.el.dispatchEvent(finger('pointerdown'));
+    expect(bus.get(id)).toBe(0);
+    vi.advanceTimersByTime(MUTE_HOLD_MS + 1000);
+    bus.hold('motion', id, 1);
+    expect(bus.get(id)).toBe(0); // the finger is still down
+    sw.el.dispatchEvent(finger('pointerup'));
+    bus.hold('motion', id, 1);
+    expect(bus.get(id)).toBe(1); // the lane's next frame
+    bus.letGo('motion', id);
+    expect(bus.get(id)).toBe(0); // Stop
+  });
+
+  it('a switch destroyed mid-hold lets go of its param (edge)', () => {
+    const sw = mk();
+    sw.el.dispatchEvent(finger('pointerdown'));
+    sw.destroy();
+    vi.advanceTimersByTime(MUTE_HOLD_MS);
+    bus.hold('motion', 'drum.t0.mute', 0);
     expect(bus.get('drum.t0.mute')).toBe(0);
   });
 

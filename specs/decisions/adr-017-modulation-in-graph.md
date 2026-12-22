@@ -73,7 +73,8 @@ and so it stays *arbitrated* (lowest source index wins, `lfo.md` REQ-pulse-is-ar
   structurally unable to agree with the audio thread. The *real* defect underneath — that the XY
   Pad, the motion sequencer and Tape Stop keep three uncoordinated restore caches over one slot
   (`motion-sequencer.md` Pitfalls: *"Dragging an automated knob mid-play: motion wins on its next
-  write"*) — is an **automation** problem and is left to be fixed as one.
+  write"*) — is an **automation** problem and is left to be fixed as one
+  ([ADR-040](adr-040-one-owner-per-automated-param.md) did).
 
 - **Per-voice LFOs, so every source is per-voice and the split disappears** — rejected: it makes
   every source cost ×8 oscillators, and `lfo.md` already records global LFOs as a deliberate

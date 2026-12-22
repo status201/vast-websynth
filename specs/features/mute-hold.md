@@ -7,7 +7,8 @@ version: 1
 owner: core
 related:
   - touch-press          # the tap rule every other switch follows
-  - motion-lane-mute     # motion lanes can write a mute while it is held
+  - motion-lane-mute     # motion lanes can drive a mute
+  - param-holds          # a held mute is a touch: motion waits for the release
   - machine-status       # the lane mutes live on two surfaces
 source:
   - src/ui/components/switch.ts      # the mute gesture, chosen by the param id
@@ -60,13 +61,17 @@ the tap still toggles, and only a gesture that a tap is not — staying down pas
   without it. Solo and the other switches stay tap-only (`touch-press.md`).
 
 - **REQ-a-release-undoes-only-the-hold** — **Release writes the mute only if the
-  hold's own value is still there.** A motion lane can write a mute
-  ([motion-lane-mute](motion-lane-mute.md) REQ-a-lane-can-mute-another-lane), a
-  song can load, the other surface's copy of the same switch can be pressed. If
-  the param no longer holds the value the press set, the release writes nothing.
-  The value would be the same either way, since a mute has two states, but the
-  write is not: motion lanes go by who wrote a param last, so a release that
-  wrote anyway would take the mute away from the lane that just set it.
+  hold's own value is still there.** A song can load, or the other surface's copy of
+  the same switch can be pressed. If the param no longer holds the value the press
+  set, the release writes nothing.
+
+- **REQ-a-pressed-mute-beats-a-motion-lane** — **A finger on a mute is heard over a
+  motion lane that drives it** ([motion-lane-mute](motion-lane-mute.md)
+  REQ-a-lane-can-mute-another-lane): the press touches the param and the release lets
+  go ([param-holds](param-holds.md) REQ-a-hand-on-the-control-beats-motion), and the
+  lane takes the mute back on its next frame. A long hold is a drop-out, not an edit, so
+  it puts back the **authored** mute, not the value the lane happened to be playing when
+  the finger landed.
 
 - **REQ-the-hold-is-seen-and-said** — **A hold shows that it will spring back, and
   every mute says so.** From `MUTE_HOLD_MS` until release the switch carries the
@@ -132,8 +137,15 @@ Scenario: The click after a press is not a second toggle (REQ-a-mute-acts-on-pre
 
 Scenario: Something else changed the mute during the hold (REQ-a-release-undoes-only-the-hold)
   Given a mute held down, the param at the hold's value
-  When a motion lane writes the mute, then the finger lifts
-  Then the release writes nothing, so the lane still owns the mute
+  When another write changes the mute, then the finger lifts
+  Then the release writes nothing
+# pinned by: tests/ui/mute-hold.test.ts
+
+Scenario: A mute held over a lane that drives it (REQ-a-pressed-mute-beats-a-motion-lane)
+  Given a track authored unmuted, which a motion lane has muted
+  When its mute is pressed, held for 500 ms or more and released
+  Then the track sounds while held, whatever the lane writes
+  And the lane has the mute back on the next frame, and Stop leaves the track unmuted
 # pinned by: tests/ui/mute-hold.test.ts
 
 Scenario: A lost release does not leave the mute deaf (REQ-a-held-mute-is-momentary, regression)

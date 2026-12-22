@@ -434,7 +434,40 @@ describe('a held param saves its return value (xy-pad.md REQ-a-held-param-saves-
     expect(bus.get('filter.cutoff')).toBe(40);
   });
 
-  it('destroy() unregisters the overlay', () => {
+  it('a song loaded while parked is heard as authored, and HOLD stays lit (param-holds.md REQ-a-load-ends-the-holds)', () => {
+    const { bus, hold, park } = rig();
+    park();
+    bus.restore({ 'filter.cutoff': 40 });
+    expect(bus.get('filter.cutoff')).toBe(40);
+    expect(hold.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('an edit during the spring-back stands (edge)', () => {
+    const { raf, bus, surface } = rig();
+    surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 190, clientY: 100 }));
+    surface.dispatchEvent(new MouseEvent('pointerup', {}));
+    raf.setNow(60);
+    raf.flush();
+    bus.set('filter.cutoff', 75);
+    raf.setNow(90);
+    raf.flush();
+    expect(bus.get('filter.cutoff')).toBe(75);
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(75);
+  });
+
+  it('a gesture never fires the change signal (REQ-pad-use-is-not-an-edit)', () => {
+    const { raf, bus, surface } = rig();
+    const edits = vi.fn();
+    bus.onChange(edits);
+    surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 190, clientY: 100 }));
+    surface.dispatchEvent(new MouseEvent('pointerup', {}));
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(60);
+    expect(edits).not.toHaveBeenCalled();
+  });
+
+  it('destroy() lets go of a parked param', () => {
     const { bus, pad, park } = rig();
     park();
     pad.destroy();

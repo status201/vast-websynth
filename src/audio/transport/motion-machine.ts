@@ -110,9 +110,9 @@ interface MotionMachineOptions {
  * bars' banks are latched the same way and handed to the curve, so the segment
  * crossing the bar line ramps into the bank that actually plays next (REQ-cross-bank-carry).
  *
- * Baseline discipline (REQ-motion-writes-go-through-bus-set): the first write to a param in a play session
- * records its prior value; stop / disable restores every recorded baseline.
- * The machine never subscribes to the params it writes.
+ * Baseline discipline (REQ-motion-writes-go-through-bus-set): every write is a hold
+ * on the bus's `motion` layer, which keeps the authored value; stop / disable lets
+ * go of every one. The machine never subscribes to the params it writes.
  */
 export class MotionMachine {
   private enabled = false;
@@ -146,13 +146,12 @@ export class MotionMachine {
   private heardJumps = 0;
   /** A jump is announced, and the tick that says when it is heard has not come. */
   private jumpPending = false;
-  private readonly baselines = new Map<string, number>();
   /**
-   * The lane that last wrote each baselined param, parks included
+   * The lane that last wrote each param the machine holds, parks included
    * (REQ-each-motion-lane-has-its-own-mute). A write hands the param over, so
    * a param still owned by a muted lane is one no unmuted lane has written
-   * since — exactly what the sweep releases. An entry exists only beside a
-   * baseline; `release` drops both.
+   * since — exactly what the sweep releases. The value it goes back to is the
+   * bus's (param-holds.md REQ-a-held-param-has-one-home).
    */
   private readonly owner = new Map<string, number>();
   /** Per-lane mute (`motionLaneMuteId(lane)`), lane 0 = XY. */
@@ -231,10 +230,8 @@ export class MotionMachine {
     // A jump — a seek or a loop wrap — is announced up to a look-ahead before it
     // is heard, so this only marks it: the latched cells are still sounding, and
     // emptying them froze every sweep at each wrap. Emphatically NOT
-    // restoreBaselines(): those record each param's value from before automation
-    // first touched it, for the whole play session, and re-capturing them from
-    // automated values would lose the user's original sound for good
-    // (motion-sequencer.md REQ-a-jump-moves-motion-when-heard).
+    // restoreBaselines(): the machine is still playing, and letting go here would
+    // jump the sound at every wrap (motion-sequencer.md REQ-a-jump-moves-motion-when-heard).
     clock.onSeek(() => { this.jumps++; this.jumpPending = true; });
 
     // Anchor sets are cached across frames, and banks are mutated in place — so
@@ -245,21 +242,6 @@ export class MotionMachine {
     patterns.onMotionBankChange(invalidate);
     patterns.onMotionTrackChange(invalidate);
     patterns.onBulkRestore(invalidate);
-
-    // A load or an edit mid-play replaces the value automation will let go to
-    // (REQ-a-load-or-an-edit-rebaselines). Only recorded, never written — and the
-    // machine's own writes run under withoutChangeSignal, so onChange never
-    // carries them back here.
-    bus.onBulkApply((ids) => {
-      for (const id of ids) if (this.baselines.has(id)) this.baselines.set(id, bus.get(id));
-    });
-    bus.onChange((id, v) => {
-      if (this.baselines.has(id)) this.baselines.set(id, v);
-    });
-    // A save, export or autosave mid-play stores these, not the automated
-    // values (REQ-a-capture-mid-play-stores-the-baselines). Never removed: the
-    // machine lives as long as the page does.
-    bus.addSnapshotOverlay(this.baselines);
   }
 
   /**
@@ -398,8 +380,9 @@ export class MotionMachine {
    * One evaluation at audio-clock time `nowS` — the frame loop's body, public
    * so tests can drive it deterministically without a real rAF.
    *
-   * Every write inside runs under `bus.withoutChangeSignal`: automation is not
-   * a user edit (REQ-motion-baselines-are-unchanged). `frameAt` holds the clock time for the bracketed body
+   * Every write inside is a hold, never an edit, and the frame runs under
+   * `bus.withoutChangeSignal` for what a listener writes in turn
+   * (REQ-motion-automation-is-not-an-edit). `frameAt` holds the clock time for the bracketed body
    * and `runFrame` is bound once in the constructor, so a 60 fps frame
    * allocates no closure (runtime-performance.md REQ-no-allocation-in-a-hot-loop).
    */
@@ -635,7 +618,8 @@ export class MotionMachine {
   }
 
   /**
-   * One automation write by `lane`. The lane must be allowed the target
+   * One automation write by `lane`; the bus decides whether it is heard, and keeps
+   * it out while a hand is on the control (param-holds.md). The lane must be allowed the target
    * (REQ-a-lane-cannot-target-the-machine-or-itself). Writing makes it the
    * param's owner, which is what keeps a param another lane still drives out
    * of a muted lane's sweep (REQ-each-motion-lane-has-its-own-mute).
@@ -644,21 +628,18 @@ export class MotionMachine {
     if (!motionTargetAllowed(lane, id)) return;
     const def = this.bus.def(id);
     if (!def) return;
-    if (!this.baselines.has(id)) this.baselines.set(id, this.bus.get(id));
     if (this.owner.get(id) !== lane) this.owner.set(id, lane);
-    this.bus.set(id, fromNorm(def, norm));
+    this.bus.hold('motion', id, fromNorm(def, norm));
   }
 
   /**
-   * Put one param back at its baseline. Both entries go **before** the set: the
-   * set may mute or unmute a lane (REQ-a-lane-can-mute-another-lane), and
-   * the restore loop and the sweep both iterate these maps while it runs.
+   * Let go of one param. The entry goes **before** the bus writes: that write may
+   * mute or unmute a lane (REQ-a-lane-can-mute-another-lane), and the restore loop
+   * and the sweep both iterate this map while it runs.
    */
   private release(id: string): void {
-    const v = this.baselines.get(id);
-    this.baselines.delete(id);
     this.owner.delete(id);
-    if (v !== undefined) this.bus.set(id, v);
+    this.bus.letGo('motion', id);
   }
 
   /** Return every automated param to its pre-automation value. Suppressed like
@@ -669,7 +650,7 @@ export class MotionMachine {
 
   private readonly runRestoreBaselines = (): void => {
     // One restore path with the sweep's; deleting under iteration is safe.
-    for (const id of this.baselines.keys()) this.release(id);
+    for (const id of this.owner.keys()) this.release(id);
     this.sweepPending = false;
     // Nothing is live any more, so the next frame must not park what this just
     // undid (REQ-a-bank-parks-at-its-last-anchor) — a stop, a mute or motion.on → 0 is not a handover.

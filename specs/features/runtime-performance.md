@@ -214,11 +214,11 @@ so a reviewer has something concrete to hold a new feature against.
 
 - **REQ-automation-is-not-an-edit** — **Automation is not an edit.** A param
   write made by the machine (motion-sequencer automation, a Tape Stop pitch
-  ramp) MUST fire the per-param listeners — knobs and the XY pad still track it
-  — but MUST NOT reach `ParamBus.onChange`. That signal means "the user changed
-  the sound", and it drives the autosave debounce and the preset dirty marker. A
-  user gesture that happens to animate (the XY pad's spring-back) is an edit and
-  stays on the normal path.
+  ramp), or by a gesture that always goes back (the XY Pad), MUST fire the
+  per-param listeners — knobs and the XY pad still track it — but MUST NOT reach
+  `ParamBus.onChange`. That signal means "the user changed the sound", and it
+  drives the autosave debounce and the preset dirty marker. Such a writer is a
+  holder ([param-holds](param-holds.md) REQ-a-hold-is-not-an-edit).
 
 - **REQ-no-allocation-in-a-hot-loop** — **No allocation in a per-frame or
   per-sample loop.** Loops that run at frame rate (`MotionMachine.frame`) or
@@ -400,7 +400,7 @@ pass a **pre-bound** closure rather than an inline arrow (REQ-no-allocation-in-a
 | REQ-immutable-artefacts-are-shared | `audio/effects/reverb.ts` (IR bank), `audio/effects/dirt.ts` + `audio/transport/drum-machine.ts` (drive curves), `audio/oscillator.ts` (the PWM duty bank — per entry, v5) |
 | REQ-global-listeners-live-only-for-a-gesture | `ui/components/step-settings.ts`, `knob.ts`, `strip.ts`, `floating-window.ts` |
 | REQ-no-work-for-offscreen-dom | `ui/panels/step-panel-scaffold.ts` (`wirePlayhead`), the four machine panels, `ui/shell/pattern-row.ts` |
-| REQ-automation-is-not-an-edit | `state/params.ts`, `audio/transport/motion-machine.ts`, `audio/transport/performance.ts` |
+| REQ-automation-is-not-an-edit | `state/params.ts`, `state/param-holds.ts`, `audio/transport/motion-machine.ts`, `audio/transport/performance.ts`, `ui/components/xy-pad.ts` |
 | REQ-no-allocation-in-a-hot-loop | `audio/transport/motion-machine.ts`, `audio/transport/motion-curve.ts` (`valueAtInto`), `state/xy-effective.ts` (`motionAxesInto`/`motionAxesMatch`), `state/xy-pad.ts` (`readAssignInto`) |
 | REQ-dom-writes-are-guarded-on-what-is-rendered | `ui/components/knob.ts` |
 | REQ-a-worklet-optimisation-is-bit-exact | `public/worklets/*.js` |
