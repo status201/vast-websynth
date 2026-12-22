@@ -387,7 +387,7 @@ describe('Knob modulation range arc', () => {
     expect(parseFloat(wide!)).toBeGreaterThan(parseFloat(narrow!));
   });
 
-  it('follows the knob value, since the band is centred on it', () => {
+  it('follows the knob value, since the band starts from it', () => {
     const b = bus();
     const k = new Knob({ bus: b, paramId: 'filter.cutoff' });
     b.set('mod.0.src', 1);

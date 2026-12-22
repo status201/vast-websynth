@@ -308,8 +308,8 @@ where a badge may show, and which controls carry one.
 
   Its copy carries the three things the window cannot show on its own: that **amount is
   bipolar** and past zero the route inverts; that a modulated knob on the synth panels
-  grows an inner arc, **green for up and yellow for down**, so the effect is visible
-  with the window shut; and **why the destination list is short** — ADR-017's boundary,
+  grows an inner arc, **green for up and yellow for down**, on the side the source can
+  push it to, so the effect is visible with the window shut; and **why the destination list is short** — ADR-017's boundary,
   pointing at Motion and the XY Pad for everything else. Without that last part a
   curated list reads as a missing feature.
 

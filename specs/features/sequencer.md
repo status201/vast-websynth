@@ -35,6 +35,7 @@ source:
   - src/audio/engine-params.ts  # bindMachineParams, called from Engine.subscribeParams
   - src/ui/panels/seq-panel.ts
   - src/ui/shell/pattern-row.ts          # ties the arm to tab visibility
+  - src/ui/shell/bottom.ts               # onNote -> the on-screen key
   - src/ui/components/tabs.ts            # isVisible / onViewChange
   - src/ui/components/collapse-toggle.ts # onChange, so a fold is a view change
   - src/ui/components/lane-fold.ts       # the per-track fold (lane-fold.md)

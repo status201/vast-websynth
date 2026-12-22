@@ -345,7 +345,7 @@ Scenario: The pair's pitch range covers every source summed (regression, REQ-eve
 Scenario: Sync is a modulation destination (REQ-sync-is-a-modulation-destination)
   Given mod row 0 routes filter env to sync at amount 0.5
   Then each voice's sync junction receives the route at 24 semitones
-  And the SYNC knob's reach is 24 semitones
+  And the SYNC knob's reach is 24 semitones up
   And an LFO on sync drives its toSync output at ±24 semitones
 # pinned by: tests/audio/mod-matrix.test.ts, tests/state/mod-depth.test.ts, tests/audio/engine-sync.test.ts
 
