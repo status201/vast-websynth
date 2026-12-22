@@ -3,7 +3,7 @@ import type { ParamBus, ParamDef } from '../../state/params';
 import { toNorm, fromNorm } from '../../utils/taper';
 import { clamp01 } from '../../utils/math';
 import { formatParam } from '../format-param';
-import { modDepthDeps, modDepthFor, modOffsetFor, modSignFor } from '../../state/mod-depth';
+import { modDepthDeps, modOffsetFor, modReachFor, modSignFor } from '../../state/mod-depth';
 import { tempoLockFor } from '../../state/tempo-lock';
 import { createTempoLock, type TempoLock } from './tempo-lock';
 import { DOUBLE_TAP_MS } from './gesture-timing';
@@ -50,7 +50,7 @@ const ROTATION_PRECISION = 2;
 const ARC_PRECISION = 2;
 
 /** Radius of the modulation range ring — inside the value arc's 26, so the two
- *  never overlap and a bipolar band stays visible on both sides of the value. */
+ *  never overlap and the part of a band below the value stays visible. */
 const MOD_ARC_R = 21;
 
 /** Angular width of the live-position tick, in degrees of the knob's sweep. */
@@ -113,8 +113,10 @@ export class Knob {
    * knob nothing modulates must cost nothing (mod-matrix.md REQ-depth-is-in-the-destinations-unit).
    */
   private modArc: SVGCircleElement | null = null;
-  /** Reach of the routes pointed here, in **param units**. 0 = no arc. */
-  private modDepth = 0;
+  /** Reach of the routes pointed here below and above the value, in **param
+   *  units**. Both 0 = no arc. */
+  private modDown = 0;
+  private modUp = 0;
   private lastModDash = '';
   /**
    * Live position inside the band, from sources the main thread already knows — the
@@ -268,7 +270,8 @@ export class Knob {
     if (deps.length > 0) {
       const read = (id: string): number => bus.get(id);
       const refresh = (): void => {
-        this.setModDepth(modDepthFor(opts.paramId, read));
+        const reach = modReachFor(opts.paramId, read);
+        this.setModReach(reach.down, reach.up);
         this.setModOffset(modOffsetFor(opts.paramId, read));
         // The band itself carries the sign, so an inverted route is visible on the
         // faceplate with the matrix window shut (mod-matrix.md REQ-the-bands-direction-has-a-colour).
@@ -341,7 +344,7 @@ export class Knob {
       this.dial.setAttribute('aria-valuetext', label);
     }
 
-    if (this.modDepth > 0) this.paintModRange(value);
+    if (this.modDown > 0 || this.modUp > 0) this.paintModRange(value);
     if (this.modOffset !== null) this.paintModMarker(value);
   }
 
@@ -410,8 +413,8 @@ export class Knob {
   }
 
   /**
-   * The band modulation can move this knob over: `value ± depth`, drawn behind the
-   * value arc (mod-matrix.md REQ-depth-is-in-the-destinations-unit).
+   * The band modulation can move this knob over, `value - down` to `value + up`,
+   * drawn behind the value arc (mod-matrix.md REQ-a-modulated-knob-shows-its-reach).
    *
    * Both ends are converted through the param's own taper rather than offsetting the
    * normalized position, so the arc is honest on a `power`-tapered knob like
@@ -426,12 +429,12 @@ export class Knob {
   private paintModRange(value: number): void {
     // Its own, smaller circumference: the band rides an INNER ring (MOD_ARC_R), not
     // the value arc's radius. Sharing the radius put the value arc on top of the
-    // band's lower half, so a bipolar route — which swings both ways — read as
+    // band's lower half, so an LFO route — which swings both ways — read as
     // one-sided headroom.
     const circ = 2 * Math.PI * MOD_ARC_R;
     const dashOn = (circ * SWEEP_DEG) / 360;
-    const lo = clamp01(this.normalize(value - this.modDepth));
-    const hi = clamp01(this.normalize(value + this.modDepth));
+    const lo = clamp01(this.normalize(value - this.modDown));
+    const hi = clamp01(this.normalize(value + this.modUp));
     const seg = dashOn * Math.max(0, hi - lo);
     const dash = `${seg.toFixed(ARC_PRECISION)} ${(circ - seg).toFixed(ARC_PRECISION)}`;
     const offset = (-dashOn * lo).toFixed(ARC_PRECISION);
@@ -458,20 +461,21 @@ export class Knob {
   }
 
   /**
-   * Set how far modulation can move this knob, in **param units**. `0` removes the
-   * arc. Called by the self-wiring in the constructor; also usable directly.
+   * Set how far modulation can move this knob down and up from its value, in
+   * **param units**, each >= 0. `0, 0` removes the arc. Called by the self-wiring in
+   * the constructor; also usable directly.
    */
-  setModDepth(depth: number): void {
-    const d = Math.max(0, depth);
-    if (d === this.modDepth) return;
-    this.modDepth = d;
-    if (d === 0) {
+  setModReach(down: number, up: number): void {
+    if (down === this.modDown && up === this.modUp) return;
+    this.modDown = down;
+    this.modUp = up;
+    if (down === 0 && up === 0) {
       this.modArc?.remove();
       this.modArc = null;
       this.lastModDash = '';
       return;
     }
-    this.lastModDash = '';                       // force a repaint at the new depth
+    this.lastModDash = '';                       // force a repaint at the new reach
     this.render(this.opts.bus.get(this.opts.paramId));
   }
 

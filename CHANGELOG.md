@@ -67,6 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A tied note keeps its key lit.** On the on-screen keyboard a legato tie blinked
   at every step, though the note never stopped. The key now stays lit until the note
   ends. With TIES on Re-strike it still blinks, as each step is struck again (#245).
+- **A knob's modulation arc shows only the side it moves to.** An envelope, velocity,
+  pressure, the mod wheel or a macro pushes one way, so its arc now runs up from the
+  knob's value for a positive amount and down for a negative one. LFOs, random and
+  key swing both ways and still show both sides (#248).
 - **The XY Pad no longer loses your settings when motion is playing.** Touching the pad
   on a parameter a motion lane was moving could leave it at the wrong value after Stop,
   and in the saved song. Stop, HOLD off and every save now use the value you set (#166).

@@ -1,5 +1,5 @@
 import { LFO_DEST_LABELS } from './params';
-import { MOD_ROWS, MOD_DST, MOD_SRC, MOD_SRC_PARAM, MOD_DEST_SCALE } from './mod-routing';
+import { MOD_ROWS, MOD_DST, MOD_SRC, MOD_SRC_PARAM, MOD_DEST_SCALE, isOneWaySource } from './mod-routing';
 import { LFO_DEST_SCALE } from './lfo-routing';
 
 /**
@@ -67,15 +67,6 @@ export function modDepthDeps(paramId: string): string[] {
 }
 
 /**
- * Total reach, in `paramId`'s own units, of every route currently pointed at it.
- *
- * Depths **add** — two routes on one destination sum in the audio graph, so the range
- * they can reach between them is the sum of their magnitudes. Sign is dropped: a
- * bipolar route swings both ways, and so does the arc.
- *
- * `read` rather than a `ParamBus` so this stays pure and testable.
- */
-/**
  * Where modulation currently *has* this param, in its own units — but only from
  * sources the main thread already knows the value of, and `null` when there are none.
  *
@@ -87,9 +78,9 @@ export function modDepthDeps(paramId: string): string[] {
  * for free — and they are the sources a player is physically holding, so they are also
  * the ones where a static band reads as a broken feature.
  *
- * Signed, unlike `modDepthFor`: a negative amount moves the marker the other way.
+ * Signed: a negative amount moves the marker the other way.
  * The wheel's own contribution to LFO 1's *depth* (lfo.md REQ-the-mod-wheel-feeds-lfo-one-only) is deliberately not
- * counted here — that widens the band, which `modDepthFor` already shows, and adding
+ * counted here — that widens the band, which `modReachFor` already shows, and adding
  * it again would double-count one gesture.
  */
 export function modOffsetFor(paramId: string, read: (id: string) => number): number | null {
@@ -144,14 +135,36 @@ export function modSignFor(paramId: string, read: (id: string) => number): -1 | 
   return 0;
 }
 
-export function modDepthFor(paramId: string, read: (id: string) => number): number {
-  let depth = 0;
+/** How far modulation can move a param below and above its value, both >= 0. */
+export interface ModReach {
+  down: number;
+  up: number;
+}
+
+/**
+ * Total reach, in `paramId`'s own units, of every route currently pointed at it
+ * (mod-matrix.md REQ-a-modulated-knob-shows-its-reach).
+ *
+ * Depths **add** — two routes on one destination sum in the audio graph, so the range
+ * they can reach between them is the sum of their magnitudes, side by side. A one-way
+ * source (an envelope, the wheel) reaches only the side its amount points to; one that
+ * swings -1..1 reaches both, whatever the sign.
+ *
+ * `read` rather than a `ParamBus` so this stays pure and testable.
+ */
+export function modReachFor(paramId: string, read: (id: string) => number): ModReach {
+  let down = 0;
+  let up = 0;
 
   for (let n = 0; n < MOD_ROWS; n++) {
-    if (Math.round(read(`mod.${n}.src`)) === MOD_SRC.off) continue;
+    const src = Math.round(read(`mod.${n}.src`));
+    if (src === MOD_SRC.off) continue;
     const dst = Math.round(read(`mod.${n}.dst`));
     if (DEST_PARAM[dst] !== paramId) continue;
-    depth += Math.abs(read(`mod.${n}.amt`)) * (MOD_DEST_SCALE[dst] ?? 0);
+    const depth = read(`mod.${n}.amt`) * (MOD_DEST_SCALE[dst] ?? 0);
+    const oneWay = isOneWaySource(src);
+    if (!oneWay || depth > 0) up += Math.abs(depth);
+    if (!oneWay || depth < 0) down += Math.abs(depth);
   }
 
   for (const prefix of ['lfo', 'lfo2']) {
@@ -161,8 +174,10 @@ export function modDepthFor(paramId: string, read: (id: string) => number): numb
     // The mod wheel adds into LFO 1's depth (lfo.md REQ-the-mod-wheel-feeds-lfo-one-only), so it widens the reach
     // exactly as the AMT knob does — the arc has to agree with what is heard.
     const wheel = prefix === 'lfo' ? read('master.modWheel') : 0;
-    depth += Math.min(1, read(`${prefix}.amount`) + wheel) * d.scale;
+    const depth = Math.min(1, read(`${prefix}.amount`) + wheel) * d.scale;
+    up += depth;
+    down += depth;
   }
 
-  return depth;
+  return { down, up };
 }
