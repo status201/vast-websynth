@@ -112,7 +112,11 @@ song's last bar line, through the same apply every load uses.
   A hand on the moving param takes it over: a CC11 pedal during a Fade, the tempo
   knob during a Sweep. The ramp lets go where the hand left it, nothing is put back
   for it, and after a taken Fade the next song does not fade in. A window longer
-  than what is left of the song starts where it is.
+  than what is left of the song starts where it is. A song that faded in gives at
+  most half of its playing time, passes included, to each of its two fades, so a Fade
+  longer than that is shortened rather than left to meet the other. Next pressed
+  while a song still fades in turns it down from where it is, and a cancel then puts
+  back the level it was coming up to.
 
 - **REQ-a-cancelled-transition-puts-the-song-back** — A transition that does not
   end in a landing — the transport stopped, the playlist stopped or disengaged,
@@ -307,6 +311,19 @@ Scenario: A fade lands at zero and comes back up (REQ-three-transitions)
   Given a 1-bar Fade from A to B
   When A's last bar plays and B lands
   Then master.expression reached 0 by the landing and is 1 again one bar into B
+# pinned by: tests/ui/playlist-player.test.ts
+
+Scenario: A Fade longer than half the song leaves no jump (REQ-three-transitions, regression #257)
+  Given 2-bar songs and a 4-bar Fade
+  When the second song plays through
+  Then it comes up to full over its first bar and goes down to 0 over its last
+  And the third lands at 0 too
+# pinned by: tests/ui/playlist-player.test.ts
+
+Scenario: Next during a fade-in goes down from there (REQ-three-transitions, edge)
+  Given a song half way up its fade-in
+  When Next is pressed
+  Then the level never jumps, and a stop before the landing puts it at full
 # pinned by: tests/ui/playlist-player.test.ts
 
 Scenario: A pedal takes a Fade over (REQ-three-transitions)
