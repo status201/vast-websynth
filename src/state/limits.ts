@@ -96,6 +96,10 @@ export const MAX_NAME_CHARS = 50;
  *  columns of three. Past it a stored layout is cut, never refused. */
 export const DOCK_MAX_TILES = 24;
 
+/** Widgets the scope row holds (widget-area.md REQ-the-widget-catalogue): room for every
+ *  fixed one and every playlist. Past it a stored layout is cut, never refused. */
+export const MAX_WIDGETS = 24;
+
 /** Playlists one device keeps, songs one playlist holds, and how often one entry plays
  *  before the playlist moves on (playlist.md REQ-playlists-are-stored-per-device). Past
  *  them a stored value is cut or clamped, never refused. */
