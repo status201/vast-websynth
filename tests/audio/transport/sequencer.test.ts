@@ -576,7 +576,7 @@ describe('StepSequencer', () => {
     expect(releaseNote).toHaveBeenCalledWith(60, 0.125);
   });
 
-  it('fires note listeners with note/when/releaseAt', () => {
+  it('fires note listeners with an on, and an off at the gate end', () => {
     const { clock, patterns, arrangement, perf } = makeTransportRig();
     const output: SynthOutput = { playNote: vi.fn(), releaseNote: vi.fn() };
 
@@ -584,14 +584,90 @@ describe('StepSequencer', () => {
     seq.setEnabled(true);
     patterns.setSeqStep(0, 0, { on: true, note: 72, velocity: 0.9, gate: 0.25 });
 
-    const notes: Array<[number, number, number]> = [];
-    seq.onNote((n, w, r) => notes.push([n, w, r]));
+    const notes: Array<[boolean, number, number]> = [];
+    seq.onNote((on, n, w) => notes.push([on, n, w]));
 
     clock.fireTick(0);
-    expect(notes).toHaveLength(1);
-    expect(notes[0]![0]).toBe(72);
-    expect(notes[0]![1]).toBe(0);
-    expect(notes[0]![2]).toBeCloseTo(0.03125, 5); // 0.125 * 0.25
+    expect(notes).toEqual([[true, 72, 0], [false, 72, 0.03125]]); // 0.125 * 0.25
+  });
+
+  // sequencer.md REQ-a-tied-note-keeps-its-key-lit (regression #245)
+  describe('what a tie reports to the on-screen keyboard', () => {
+    function build() {
+      const rig = makeTransportRig();
+      const output: SynthOutput = { playNote: vi.fn(), releaseNote: vi.fn() };
+      const seq = new StepSequencer(output, rig.clock, rig.patterns, rig.arrangement, rig.perf);
+      seq.setEnabled(true);
+      const notes: Array<[boolean, number, number]> = [];
+      seq.onNote((on, n, w) => notes.push([on, n, w]));
+      const step = (i: number, note: number, tie: boolean): void =>
+        rig.patterns.setSeqStep(0, i, { on: true, note, gate: 0.5, tie });
+      return { ...rig, seq, notes, step };
+    }
+
+    it('a tied run on one pitch is one on and one off, at its last gate end', () => {
+      const { clock, notes, step } = build();
+      step(0, 60, true); step(1, 60, true); step(2, 60, false);
+      for (const t of [0, 0.125, 0.25]) clock.fireTick(t);
+      expect(notes).toEqual([[true, 60, 0], [false, 60, 0.3125]]);
+    });
+
+    it('without a tie the key goes dark and lights again', () => {
+      const { clock, notes, step } = build();
+      step(0, 60, false); step(1, 60, false);
+      clock.fireTick(0); clock.fireTick(0.125);
+      expect(notes).toEqual([
+        [true, 60, 0], [false, 60, 0.0625], [true, 60, 0.125], [false, 60, 0.1875],
+      ]);
+    });
+
+    it('Re-strike lights the key again at every tied step', () => {
+      const { clock, seq, notes, step } = build();
+      seq.setRestrikeTies(true);
+      step(0, 60, true); step(1, 60, false);
+      clock.fireTick(0); clock.fireTick(0.125);
+      expect(notes).toEqual([
+        [true, 60, 0], [false, 60, 0.0625], [true, 60, 0.125], [false, 60, 0.1875],
+      ]);
+    });
+
+    it('Re-strike chosen mid-tie still lets go of the held key', () => {
+      const { clock, seq, notes, step } = build();
+      step(0, 60, true); step(1, 60, false);
+      clock.fireTick(0);
+      seq.setRestrikeTies(true);
+      clock.fireTick(0.125);
+      expect(notes).toEqual([
+        [true, 60, 0], [false, 60, 0.125], [true, 60, 0.125], [false, 60, 0.1875],
+      ]);
+    });
+
+    it('a tie into another pitch hands the light over', () => {
+      const { clock, notes, step } = build();
+      step(0, 60, true); step(1, 64, false);
+      clock.fireTick(0); clock.fireTick(0.125);
+      expect(notes).toEqual([
+        [true, 60, 0], [false, 60, 0.125], [true, 64, 0.125], [false, 64, 0.1875],
+      ]);
+    });
+
+    it('a tie into a rest goes dark at the rest', () => {
+      const { clock, notes, step } = build();
+      step(0, 60, true);
+      clock.fireTick(0); clock.fireTick(0.125); clock.fireTick(0.25);
+      expect(notes).toEqual([[true, 60, 0], [false, 60, 0.125]]);
+    });
+
+    it('a mute or a disable goes dark once, never before the note was lit (edge)', () => {
+      for (const act of ['mute', 'disable'] as const) {
+        const { clock, seq, notes, step } = build();
+        step(0, 60, true);
+        clock.fireTick(5); // scheduled ahead: its on may not have been painted yet
+        if (act === 'mute') seq.setMuted(true);
+        else seq.setEnabled(false);
+        expect(notes, act).toEqual([[true, 60, 5], [false, 60, 5.0625]]);
+      }
+    });
   });
 
   // v5: releaseAt is the LAST sub-hit's gate end. It used to be the first, so a
@@ -604,13 +680,15 @@ describe('StepSequencer', () => {
     seq.setEnabled(true);
     patterns.setSeqStep(0, 0, { on: true, note: 72, velocity: 0.9, gate: 1, ratchet: 4 });
 
-    const notes: Array<[number, number, number]> = [];
-    seq.onNote((n, w, r) => notes.push([n, w, r]));
+    const notes: Array<[boolean, number, number]> = [];
+    seq.onNote((on, n, w) => notes.push([on, n, w]));
 
     clock.fireTick(0);
     // 4 sub-hits across one 16th: the last starts at 0.09375 and ends at 0.125,
     // not the first sub-hit's 0.03125.
-    expect(notes[0]![2]).toBeCloseTo(0.125, 5);
+    expect(notes).toHaveLength(2);
+    expect(notes[1]![0]).toBe(false);
+    expect(notes[1]![2]).toBeCloseTo(0.125, 5);
   });
 
   it('plays nothing during an arrangement rest bar', () => {

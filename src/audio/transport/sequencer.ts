@@ -12,8 +12,10 @@ import { LaneMeter } from './lane-meter';
 
 /** `when` is the step's audio time — a display waits for it (transport-position.md REQ-the-playhead-is-drawn-when-it-is-heard). */
 export type StepListener = (step: number, when: number) => void;
-/** (midi note, audio time it sounds, audio time it releases). */
-export type SeqNoteListener = (note: number, when: number, releaseAt: number) => void;
+/** A track's pitch starts (`on`) or stops sounding at audio time `when`. One on and
+ *  one off per note, however many tied steps it runs through (sequencer.md
+ *  REQ-a-tied-note-keeps-its-key-lit). */
+export type SeqNoteListener = (on: boolean, note: number, when: number) => void;
 
 /**
  * Per-track held-note state. Each of the four tracks is independently
@@ -25,6 +27,9 @@ interface SeqTrackState {
   lastPlayedNote: number;
   lastReleaseAt: number;
   prevTied: boolean;
+  /** `lastPlayedNote` was reported on and not yet off: a legato tie is holding it.
+   *  Only ever true while `prevTied` is. */
+  keyHeld: boolean;
   muted: boolean;
   /** Stereo position, -1..1; 0 (centre) is the no-op (REQ-a-seq-track-carries-a-pan). */
   pan: number;
@@ -34,7 +39,7 @@ interface SeqTrackState {
 }
 
 const newTrackState = (_unused: unknown, index: number): SeqTrackState =>
-  ({ lastPlayedNote: -1, lastReleaseAt: 0, prevTied: false, muted: false, pan: 0, index });
+  ({ lastPlayedNote: -1, lastReleaseAt: 0, prevTied: false, keyHeld: false, muted: false, pan: 0, index });
 
 /**
  * A stored note shifted by an arrangement slot's transpose, clamped to the MIDI
@@ -67,7 +72,7 @@ export class StepSequencer {
   private readonly tracks: SeqTrackState[] =
     Array.from({ length: SEQ_TRACK_COUNT }, newTrackState);
   private readonly stepListeners = new ListenerSet<[number, number]>();
-  private readonly noteListeners = new ListenerSet<[number, number, number]>();
+  private readonly noteListeners = new ListenerSet<[boolean, number, number]>();
   /** This machine's loop length + step rate (meter.md REQ-each-machine-has-a-loop-length/REQ-each-machine-has-a-step-rate). */
   readonly lane: LaneMeter;
 
@@ -146,9 +151,18 @@ export class StepSequencer {
    * second release would reach whoever holds the pitch now, such as a live key.
    */
   private releaseTrack(st: SeqTrackState, when?: number): void {
+    if (st.keyHeld) this.reportHeldOff(st, when);
     if (st.prevTied && st.lastPlayedNote >= 0) this.output.releaseNote(st.lastPlayedNote, when);
     st.lastPlayedNote = -1;
     st.prevTied = false;
+  }
+
+  /** Report the held note's off. Never before its last gate end: a mute can land while
+   *  the note-on is still in the look-ahead, and an off ahead of its on would leave the
+   *  key lit (REQ-a-tied-note-keeps-its-key-lit). */
+  private reportHeldOff(st: SeqTrackState, when = 0): void {
+    st.keyHeld = false;
+    this.noteListeners.emit(false, st.lastPlayedNote, Math.max(when, st.lastReleaseAt));
   }
 
   private releaseAll(when?: number): void {
@@ -177,7 +191,7 @@ export class StepSequencer {
     return this.stepListeners.add(fn);
   }
 
-  /** Fires when a step triggers a note, with its scheduled audio times. */
+  /** Fires as a note is scheduled to start and to stop, with the audio time of each. */
   onNote(fn: SeqNoteListener): () => void {
     return this.noteListeners.add(fn);
   }
@@ -284,12 +298,19 @@ export class StepSequencer {
     if (this.restrikeTies && st.prevTied && st.lastPlayedNote >= 0 && st.lastPlayedNote !== note) {
       this.output.releaseNote(st.lastPlayedNote, at);
     }
+    // The transposed note, so the keyboard highlight shows the pitch actually
+    // sounding. A legato tie into the same pitch is still that one note, so it
+    // reports nothing here (REQ-a-tied-note-keeps-its-key-lit).
+    if (!(continues && st.keyHeld && st.lastPlayedNote === note)) {
+      if (st.keyHeld) this.reportHeldOff(st, at);
+      this.noteListeners.emit(true, note, at);
+    }
     st.lastPlayedNote = note;
     st.lastReleaseAt = hits[hits.length - 1]!.gateEnd;
     st.prevTied = s.tie;
+    st.keyHeld = s.tie && !this.restrikeTies;
     // The LAST sub-hit's gate end, so a ratcheted step's key viz doesn't go dark
-    // after the first sub-hit while the step is still sounding. The transposed
-    // note, so the keyboard highlight shows the pitch actually sounding.
-    this.noteListeners.emit(note, at, st.lastReleaseAt);
+    // after the first sub-hit while the step is still sounding.
+    if (!st.keyHeld) this.noteListeners.emit(false, note, st.lastReleaseAt);
   }
 }

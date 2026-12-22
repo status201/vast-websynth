@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A tied note keeps its key lit.** On the on-screen keyboard a legato tie blinked
+  at every step, though the note never stopped. The key now stays lit until the note
+  ends. With TIES on Re-strike it still blinks, as each step is struck again (#245).
 - **The XY Pad no longer loses your settings when motion is playing.** Touching the pad
   on a parameter a motion lane was moving could leave it at the wrong value after Stop,
   and in the saved song. Stop, HOLD off and every save now use the value you set (#166).
