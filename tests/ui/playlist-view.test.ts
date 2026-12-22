@@ -35,6 +35,13 @@ function mount(entries: Playlist['entries'] = []) {
 
 const demo = (name: string) => ({ ref: { kind: 'demo' as const, name }, passes: 1 });
 
+/** Aim at `el` with a real move, then scroll one notch over it (wheel-steps.md). */
+let x = 0;
+function wheelOver(el: HTMLElement, deltaY: number): void {
+  el.dispatchEvent(new MouseEvent('pointermove', { clientX: ++x, clientY: 5, bubbles: true }));
+  el.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+}
+
 describe('the playlist view', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
 
@@ -101,6 +108,15 @@ describe('the playlist view', () => {
     expect(store.get(id)!.entries).toEqual([demo('A'), { ...demo('B'), passes: 3 }, demo('C')]);
     expect(store.get(other.id)!.entries).toEqual([demo('Z')]);
     expect(q('playlist-row-demo:B')).toBeNull(); // nothing built into Other's list
+  });
+
+  // Regression #258: up took a pass away, the only wheel in the app that did.
+  it('scrolling up over the passes adds one, down takes one away', () => {
+    const { store, id } = mount([{ ...demo('A'), passes: 3 }]);
+    wheelOver(q('playlist-passes-demo:A')!, -100);
+    expect(store.get(id)!.entries[0]!.passes).toBe(4);
+    wheelOver(q('playlist-passes-demo:A')!, 100);
+    expect(store.get(id)!.entries[0]!.passes).toBe(3);
   });
 
   it('passes step with − and +, within 1..16', () => {

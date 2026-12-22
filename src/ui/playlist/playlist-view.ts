@@ -258,7 +258,7 @@ export function buildPlaylistView(rt: PlaylistRuntime, opts: PlaylistViewOptions
       onPress(dec, () => setPasses(key, (entryFor(key)?.passes ?? 1) - 1));
       onPress(inc, () => setPasses(key, (entryFor(key)?.passes ?? 1) + 1));
       // wheel-steps.md: aimed at, then by distance.
-      attachWheelSteps(passes, (dir) => setPasses(key, (entryFor(key)?.passes ?? 1) - dir));
+      attachWheelSteps(passes, (dir) => setPasses(key, (entryFor(key)?.passes ?? 1) + dir));
       passes.title = 'How many times it plays before the next song — scroll or press − / +';
       r.append(dec, passes, inc);
     } else {

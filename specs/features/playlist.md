@@ -94,8 +94,8 @@ transitions, the unsaved-work question — is [playlist-playback](playlist-playb
     list (the MIDI program that selects it,
     [midi-program-change](midi-program-change.md)), the name, its
     source as a small tag (`demo`), and its passes: `× N` between − and +
-    (`playlist-passes-<key>-dec` / `-inc`), which also steps on the wheel
-    ([wheel-steps](wheel-steps.md)).
+    (`playlist-passes-<key>-dec` / `-inc`), which also steps on the wheel, up for
+    one more ([wheel-steps](wheel-steps.md)).
     The entry playing is lit, carries `aria-current`, and shows the passes left,
     repainted on each bar line as it is heard and alone (`PlaylistPlayer.onBar`:
     a full paint reads each slot row's storage, so it never runs per bar);
@@ -184,7 +184,7 @@ transitions, the unsaved-work question — is [playlist-playback](playlist-playb
 | drag | a row, edit mode | move it | the dock, a phone's queue |
 | tap | ✕ (edit mode) · Delete/⌫ on a focused row | remove, with Undo | the dock |
 | ← ↑ / → ↓ | focused row, edit mode | move it one place | the dock |
-| tap − / + · wheel | passes | ± one pass, 1 to `MAX_PLAYLIST_PASSES` | [wheel-steps](wheel-steps.md) |
+| tap − / + · wheel down / up | passes | ± one pass, 1 to `MAX_PLAYLIST_PASSES` | [wheel-steps](wheel-steps.md) |
 | tap | a colour swatch | recolour the playlist | — |
 | tap | Shuffle · Repeat · a transition | set it; nothing plays | a media player |
 | long-press · double-tap | anywhere | — (nothing hidden behind a press, ADR-014 law 1) | — |
@@ -297,6 +297,12 @@ Scenario: Undo puts a removed entry back whole, where it was removed (REQ-the-li
   Then edit mode has ended
   When the toast's Undo is pressed
   Then B is back in X with three passes, and Y is unchanged
+# pinned by: tests/ui/playlist-view.test.ts
+
+Scenario: The wheel adds a pass going up (REQ-the-list-is-a-tile-board, regression #258)
+  Given an entry with three passes, aimed at
+  When the wheel goes up one notch over its count
+  Then it has four; one notch down and it has three again
 # pinned by: tests/ui/playlist-view.test.ts
 
 Scenario: A row shows its place, and keeps it true (REQ-the-playlist-window)
