@@ -73,7 +73,10 @@ asks first or leaves a way back.
   ([sample-chop](sample-chop.md)). The waveform, selection handles and preview it
   needs are this studio's, and duplicating them elsewhere is what would drift.
 - **REQ-save-or-load-the-recorded-result** — Save the result (through
-  [encode.ts](audio-export.md)) or load it into a sampler slot.
+  [encode.ts](audio-export.md)) or load it into a sampler slot. An MP3 that cannot
+  be written says so in the status line, in the export's own words
+  ([audio-export](audio-export.md) REQ-a-failed-encode-keeps-the-take), and the
+  audio still counts as unsaved.
 - **REQ-a-loaded-slot-reopens-for-editing** — A loaded slot's ✎ button reopens its
   buffer in the same studio, straight on the Edit screen.
 - **REQ-an-insecure-context-says-so** — On an insecure context, show a clear
@@ -86,7 +89,8 @@ asks first or leaves a way back.
   returns true, so every open of the studio would leak one. `RecorderNode.dispose()` is the node's own
   teardown. Disposal is **idempotent and terminal**: it is reachable from cancel,
   save and re-open, a double dispose does not throw, and a disposed node accepts
-  no `start`/`stop`.
+  no `start`/`stop`. A session that cannot be built after the permission was given
+  stops the mic's tracks before it reports the error.
 - **REQ-the-editor-owns-its-teardown** — (v6) The studio destroys what it builds,
   not just the resources it opens. A `Dropdown` registers `document` and `window`
   listeners that only `destroy()` removes, and the tab strip owns a listener set,
@@ -96,6 +100,8 @@ asks first or leaves a way back.
   animation frame and the studio's key handler. A control built and not
   registered is the only way to leak. **It also builds nothing after it has
   closed**: a take whose stop resolves after the close is disposed and dropped.
+  The same holds for an edit still rendering when its Edit screen goes away
+  (Re-record, or the close): its result is dropped, with no auto-play.
 - **REQ-the-waveform-redraw-is-cheap** — (v7) `redraw()` runs per frame while a
   preview plays, to move the playhead. So the peaks (a pure function of buffer and
   column count) are memoised with `createPeakCache()` in `buffer-dsp.ts`, rather
@@ -163,7 +169,9 @@ asks first or leaves a way back.
   - **Unsaved audio** asks first: *Discard this recording?* [Keep editing]
     [Discard]. In edit mode it asks *Discard your changes?*, and the slot keeps
     its sound.
-  - **A take in progress** asks *Stop and discard this recording?*.
+  - **A take in progress** asks *Stop and discard this recording?*. The restore
+    banner's button is disabled from the count-in until the take is in, so it
+    cannot replace a running take.
   - **Otherwise** it closes at once.
 
   "Unsaved" is set by a take, a restore or any applied edit (Reset included). It
@@ -230,7 +238,9 @@ asks first or leaves a way back.
   Redo. The stack keeps at most `UNDO_DEPTH` (10) entries and drops the oldest
   while it holds more than `UNDO_FRAME_BUDGET` frames, so a long take cannot pin
   hundreds of MB; the newest entry always stays. Undo and Redo are disabled when
-  they have nothing to do. The stack is `EditHistory` (`src/state/edit-history.ts`),
+  they have nothing to do. While an edit renders, Undo, Redo, Reset and Load are
+  all disabled. An edit that fails, at once or later, leaves the audio as it was,
+  gives those buttons back and says so in the status line. The stack is `EditHistory` (`src/state/edit-history.ts`),
   pure and generic, so its bounds are tested without a studio.
 - **REQ-one-primary-action-per-screen** — (v11) The Edit screen's footer has one
   primary button, **Load into S3** (or **Replace S3** when the slot is filled),
@@ -253,7 +263,7 @@ asks first or leaves a way back.
 | --- | --- | --- | --- | --- | --- |
 | `mic-record-toggle` | Ready: record (or count in); counting: cancel; recording: stop | — | — | — | `R` on the Record screen; Enter/Space when focused |
 | `mic-countin` | toggles the 1-bar count-in | — | — | — | Space when focused |
-| `rec-restore` | opens the discarded take on the Edit screen | — | — | — | Enter/Space when focused |
+| `rec-restore` | opens the discarded take on the Edit screen; disabled while a take runs | — | — | — | Enter/Space when focused |
 | `rec-transport-toggle` | the header's Play / Stop | — | — | — | Enter/Space when focused |
 | `rec-click` | toggles the metronome's click | — | — | — | Enter/Space when focused |
 | `mic-close` (✕) / `mic-cancel` | the guarded close | — | — | — | Escape (the guarded close) |
@@ -391,6 +401,33 @@ Scenario: A discarded take comes back (REQ-a-discarded-take-can-be-restored)
   Then the Edit screen shows it as unsaved audio
 # pinned by: tests/ui/record-sound-modal.test.ts
 
+Scenario: Restore cannot replace a running take (REQ-nothing-closes-the-studio-by-accident, regression #268)
+  Given the Record screen offers a discarded take
+  When a take is counting in, recording or finishing
+  Then the Restore button is disabled and the take goes on
+# pinned by: tests/ui/record-sound-modal.test.ts
+
+Scenario: An edit still rendering is dropped with its screen (REQ-the-editor-owns-its-teardown, regression #267)
+  Given an effect that is still rendering
+  Then Reset and Load are disabled
+  When the user presses Re-record and starts a take, and the effect then finishes
+  Then nothing plays, the take goes on, and the studio holds no unsaved audio from it
+# pinned by: tests/ui/record-sound-modal.test.ts
+
+Scenario: An edit that fails gives the studio back (REQ-undo-is-a-stack, regression)
+  Given an effect that throws as soon as it runs, as on a clip too long to allocate
+  When the user presses it
+  Then the status line says it could not be applied and the audio is unchanged
+  And Reset, Load and the effects can be pressed again
+# pinned by: tests/ui/record-sound-modal.test.ts
+
+Scenario: An MP3 that cannot be written says so (REQ-save-or-load-the-recorded-result, regression #272)
+  Given a take in the editor and an MP3 encoder that cannot be loaded
+  When the user presses MP3
+  Then the status line says the MP3 could not be written
+  And closing still asks about the unsaved recording
+# pinned by: tests/ui/record-sound-modal.test.ts
+
 Scenario: Undo walks back several edits and Redo walks forward (REQ-undo-is-a-stack)
   Given three edits applied in turn
   When the user presses Undo three times
@@ -449,6 +486,12 @@ Scenario: Closing a session releases its recorder (REQ-the-recorder-node-is-rele
 # pinned by: tests/audio/recorder/mic-capture.test.ts (the session releases it),
 #            tests/audio/recorder/node.test.ts (what releasing it does),
 #            tests/audio/recorder/recorder-worklet.test.ts (the processor ends)
+
+Scenario: A session that fails to build lets the mic go (REQ-the-recorder-node-is-released-with-the-session, regression #271)
+  Given microphone permission is granted
+  When the audio graph for it throws
+  Then the mic's tracks are stopped and the error is passed on
+# pinned by: tests/audio/recorder/mic-capture.test.ts
 
 Scenario: Disposing twice is harmless (REQ-the-recorder-node-is-released-with-the-session, edge)
   Given a mic session that has already been disposed

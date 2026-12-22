@@ -69,10 +69,23 @@ export async function openMicSession(ctx: AudioContext): Promise<MicSession> {
     throw new MicCaptureError('unknown', 'Could not start the microphone.');
   }
 
+  try {
+    return await buildSession(ctx, stream);
+  } catch (err) {
+    // Permission was given, so the mic is live: nobody else can turn it off
+    // (sample-recorder.md REQ-the-recorder-node-is-released-with-the-session).
+    for (const t of stream.getTracks()) t.stop();
+    throw err;
+  }
+}
+
+/** The graph around an open stream. Throws before anything needs undoing but the stream. */
+async function buildSession(ctx: AudioContext, stream: MediaStream): Promise<MicSession> {
+  // Before the recorder: this is the call a browser may refuse, and nothing is built yet.
+  const src = ctx.createMediaStreamSource(stream);
   // A fresh RecorderNode — never the engine's master-tapped one. The worklet
   // module is already registered by Engine.init(), so create() is enough.
   const recorder = await RecorderNode.create(ctx);
-  const src = ctx.createMediaStreamSource(stream);
 
   // The recorder is a 0-output sink; it only processes while its upstream is
   // pulled toward `destination`. Route the mic through a muted gain to the

@@ -246,13 +246,17 @@ export function buildChopPage(ctx: ToolContext, opts: ChopPageOptions): ToolPage
     },
   });
 
+  /** The slices a spread would write: the cuts inside the selection only, so the
+   *  label, the room check and Spread cannot disagree (REQ-chop-divides-the-selection). */
+  const slices = (): [number, number][] => sliceRanges(ctx.cropStart(), ctx.cropEnd(), ctx.marks());
+
   const spread = async (): Promise<void> => {
     const cur = ctx.working();
-    const marks = ctx.marks();
-    if (!cur || marks.length === 0) return;
+    if (!cur) return;
     const start = opts.startSlot();
-    const ranges = sliceRanges(ctx.cropStart(), ctx.cropEnd(), marks);
+    const ranges = slices();
     const n = ranges.length;
+    if (n < 2) return;
     // Guarded by `sync`, which disables the button rather than let this be
     // reached. Kept as a hard refuse and NOT as a `Math.min` clamp: clamping
     // here is what silently dropped the slices that did not fit, and it did it
@@ -304,26 +308,25 @@ export function buildChopPage(ctx: ToolContext, opts: ChopPageOptions): ToolPage
     countDd.setOptions(noRoom ? ['—'] : fits);
     const start = opts.startSlot();
     const room = SAMPLER_SLOT_COUNT - start;
-    const marks = ctx.marks();
-    const n = marks.length + 1;
+    const n = slices().length;
     // REQ-the-result-is-exactly-out-frames has to survive the picker MOVING, not just the moment of chopping.
     // Filtering the count list is what stops an over-long chop being made; this
     // is what stops one being made and then aimed at a slot with less room
     // behind it. Refuse rather than quietly re-cut: the user chose this many
     // slices, and silently dropping the tail — or silently merging it into the
     // last slice — is the same class of defect in a nicer coat.
-    const tooMany = marks.length > 0 && n > room;
+    const tooMany = n > 1 && n > room;
     chopLabel.textContent = noRoom
       ? `Chop: no room below ${slotTag(start)} — pick an earlier slot.`
       : tooMany
         ? `Chop: ${n} slices need ${n} slots — ${slotTag(start)} has room for ${room}.`
-        : marks.length === 0
+        : n < 2
           ? 'Chop: cut the selection, then drag any boundary.'
           : `Chop: ${n} slices → ${slotTag(start)}–${slotTag(start + n - 1)}`;
     const busy = ctx.isBusy();
     chopBtn.disabled = busy || noRoom;
     detectBtn.disabled = busy || noRoom;
-    spreadBtn.disabled = busy || noRoom || tooMany || marks.length === 0;
+    spreadBtn.disabled = busy || noRoom || tooMany || n < 2;
   };
   sync();
 

@@ -27,6 +27,7 @@ import { createPanelTabs, type PanelTabs } from './panel-tabs';
 import { capturedToAudioBuffer } from '../../audio/recorder/audio-buffer';
 import { encodeWav, encodeMp3 } from '../../audio/recorder/encode';
 import { triggerDownload } from '../../utils/download';
+import { encodeFailureText } from '../encode-failure';
 import { SAMPLER_SLOT_COUNT, slotOptionLabels, slotTag } from '../../state/patterns';
 import { UI_ICONS } from './ui-icons';
 import { onPaletteChange } from '../theme-colors';
@@ -351,7 +352,9 @@ export function openRecordSoundModal(engine: StudioApi, opts: RecordSoundOptions
     const status = el('div', recStyles.status);
     status.dataset.testid = 'mic-status';
     const refreshStatus = (buf: CapturedAudio): void => {
-      status.textContent = `${lastAction} — selection ${fmtClip(crop(buf, cropStart, cropEnd))}`;
+      // A whole sentence (an encode failure) is not run on with a dash.
+      const join = lastAction.endsWith('.') ? ' Selection' : ' — selection';
+      status.textContent = `${lastAction}${join} ${fmtClip(crop(buf, cropStart, cropEnd))}`;
     };
 
     // The waveform, its crop handles and the chop boundaries (studio-waveform.ts).
@@ -362,6 +365,7 @@ export function openRecordSoundModal(engine: StudioApi, opts: RecordSoundOptions
       setCrop: (start, end) => {
         cropStart = start;
         cropEnd = end;
+        pages?.chop.sync(); // the cuts left inside it (sample-chop.md REQ-chop-divides-the-selection)
         pages?.stretch.sync();
         pages?.scratch.sync();
         pages?.vocoder.sync();
@@ -452,22 +456,35 @@ export function openRecordSoundModal(engine: StudioApi, opts: RecordSoundOptions
      * `afterMutate`. Every page's edit comes through here (time-stretch.md
      * REQ-the-editor-gains-a-fit-row), so all of them inherit the same undo, the
      * same busy latch and the same marks reset.
+     *
+     * A result that comes back after this screen was left (Re-record, or the
+     * close) is dropped: the material is no longer on it, and its auto-play would
+     * sound over a new take (REQ-the-editor-owns-its-teardown).
      */
     const runOp: ToolContext['runOp'] = (btn, label, op) => {
       const cur = working;
       if (!cur) return;
+      const shown = pages;
       setBusy(true);
       setButtonLabel(btn, `${label}…`);
-      const base = crop(cur, cropStart, cropEnd);
-      Promise.resolve(op(base))
+      // Inside the promise, so an op that throws at once (a clip too long to
+      // allocate) lands in the catch like one that rejects, and the latch comes off.
+      new Promise<CapturedAudio>((res) => { res(op(crop(cur, cropStart, cropEnd))); })
         .then((next) => {
-          if (cleaned) return;
+          if (pages !== shown) return;
           edits.record(cur);
           dirty = true;
           afterMutate(next, `${label} applied`, btn);
         })
-        .catch(() => { /* keep prior working */ })
-        .finally(() => { setBusy(false); setButtonLabel(btn, label); });
+        .catch(() => {
+          // The material is untouched; say so rather than nothing.
+          if (pages === shown) ctx.note(`${label} could not be applied`);
+        })
+        .finally(() => {
+          if (pages !== shown) return;
+          setBusy(false);
+          setButtonLabel(btn, label);
+        });
     };
 
     const ctx: ToolContext = {
@@ -535,6 +552,7 @@ export function openRecordSoundModal(engine: StudioApi, opts: RecordSoundOptions
         afterMutate(cloneCaptured(original), 'Reset to original');
       },
     });
+    tracked.push(resetBtn);
     syncHistory = (): void => {
       undoBtn.disabled = busy || !edits.canUndo;
       redoBtn.disabled = busy || !edits.canRedo;
@@ -649,10 +667,20 @@ export function openRecordSoundModal(engine: StudioApi, opts: RecordSoundOptions
       testId: 'mic-save-mp3',
       title: 'Download the selection as an MP3 file',
       onClick: async () => {
+        const shown = pages;
+        const from = working;
         const c = finalClip();
         const fn = `recording-${timestamp()}.mp3`;
-        triggerDownload(await encodeMp3(c.left, c.right, c.sampleRate), fn);
-        saved(fn);
+        let mp3: Blob;
+        try {
+          mp3 = await encodeMp3(c.left, c.right, c.sampleRate);
+        } catch {
+          if (pages === shown) ctx.note(encodeFailureText('mp3'));
+          return;
+        }
+        triggerDownload(mp3, fn);
+        // An edit or a new take since the press is not what was saved.
+        if (pages === shown && working === from) saved(fn);
       },
     });
     const loadBtn = createButton({
@@ -680,6 +708,7 @@ export function openRecordSoundModal(engine: StudioApi, opts: RecordSoundOptions
     });
     // On top of the shared switch look, never instead of it.
     loadBtn.classList.add(recStyles.primary!);
+    tracked.push(loadBtn);
     const syncLoad = (): void => {
       const slot = pickedSlot();
       targetSlot = slot;

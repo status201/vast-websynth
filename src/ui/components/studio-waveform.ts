@@ -165,6 +165,8 @@ export function createWaveform(deps: WaveformDeps): WaveformView {
     let idx = -1;
     let best = GRAB_PX;
     marks.forEach((m, i) => {
+      // A cut the crop hides is not drawn, so it is not there to grab either.
+      if (m <= deps.cropStart() || m >= deps.cropEnd()) return;
       const d = Math.abs(xOf(m) - toLocal(e.clientX - rect.left));
       if (d < best) { best = d; idx = i; }
     });
@@ -173,8 +175,8 @@ export function createWaveform(deps: WaveformDeps): WaveformView {
     canvas.setPointerCapture(e.pointerId);
     const gap = minGap();
     const onMove = (ev: PointerEvent): void => {
-      const lo = (marks[idx - 1] ?? deps.cropStart()) + gap;
-      const hi = (marks[idx + 1] ?? deps.cropEnd()) - gap;
+      const lo = Math.max(marks[idx - 1] ?? 0, deps.cropStart()) + gap;
+      const hi = Math.min(marks[idx + 1] ?? sampleLen(), deps.cropEnd()) - gap;
       if (hi <= lo) return;
       marks[idx] = Math.max(lo, Math.min(sampleAt(toLocal(ev.clientX - rect.left)), hi));
       redraw();

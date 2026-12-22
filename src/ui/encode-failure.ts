@@ -7,7 +7,7 @@ import { NOT_DOWNLOADED_YET, PLAY_OFFLINE_HINT } from './offline-wording';
  * lazy chunk failing to load, so the sentence is the lazy-load one — offline
  * says the part is not downloaded yet, online that the download failed — in the
  * operation's own words (lazy-load-failure.md). One helper, so the Record
- * window and the export modal cannot word it differently.
+ * window, the export modal and the sample studio cannot word it differently.
  */
 export function encodeFailureText(format: ExportFormat): string {
   if (format !== 'mp3') return "Couldn't write the file.";
