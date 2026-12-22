@@ -1483,13 +1483,17 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'move at once, and two rows may share a destination: they simply add.</p>' +
       '<p><strong>Pressure</strong> is MIDI aftertouch. On a keyboard with polyphonic ' +
       'aftertouch, pressing one key of a chord moves that note alone.</p>' +
+      '<p><strong>Macro A</strong> and <strong>Macro B</strong>, the knobs at the top, do ' +
+      'nothing until a row uses one as its source. Then one turn moves every row that reads ' +
+      'it, each by its own amount. Pick one as an axis of the <strong>XY Pad</strong> or as ' +
+      'the parameter of a <strong>Motion</strong> lane to play them all at once.</p>' +
       '<p>The first two rows are <strong>LFO 1</strong> and <strong>LFO 2</strong>. They are ' +
       'the same controls that live on the LFO panel, shown here beside the rest.</p>' +
       '<p><strong>Amount is bipolar.</strong> Past zero the route inverts — the source pushes ' +
       'its destination <em>down</em> instead of up. On the synth panels a modulated knob draws ' +
       'an inner arc over the range it can now reach: <strong>green</strong> for up, and the ' +
-      'colour of a selected switch for down. A mod-wheel route also shows a moving tick, so you ' +
-      'can see where the wheel currently has it.</p>' +
+      'colour of a selected switch for down. A mod-wheel or macro route also shows a moving ' +
+      'tick, so you can see where it currently is.</p>' +
       '<p>The destination list is short on purpose: these are the things the synth can move ' +
       '<em>as it plays a note</em>, at full audio rate, for free. To move anything else — an ' +
       'effect mix, a level, the tempo — use a <strong>Motion</strong> lane or the ' +

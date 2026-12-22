@@ -360,6 +360,11 @@ ${CUSTOM_WAVE_NOTE}
   allowed, though: the app stopped blocking it once every route gained its own depth (lfo.md
   REQ-destinations-are-no-longer-exclusive), and duplicates stay bounded.
   The mod wheel adds depth to LFO 1 only.
+- To move several synth params with ONE motion lane or XY axis, use a macro. "macro.a" and "macro.b"
+  (0-1, 0 by default) do nothing alone; a matrix row reads one as its source ("mod.0.src": 10 for
+  macro a, 11 for macro b) into a destination at its own depth. Point the lane at "macro.a" and every
+  row that reads it moves, e.g. "mod.0.dst": 1, "mod.0.amt": 0.4 (cutoff up) with "mod.1.dst": 2,
+  "mod.1.amt": -0.3 (resonance down).
 - Use "prob" (< 1) for evolving hats/ghost notes, "ratchet" (2-4) for rolls, and "tie" + "mixer.glide"
   for acid slides. A tie CONTINUES the note: the next step sounds without a new attack (same pitch = one
   long note, a new pitch = a legato slide), per track, in Poly too. The held note glides to each tied

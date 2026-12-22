@@ -127,6 +127,9 @@ const NON_PATCH_PREFIXES = [
   // masters everything (presets.md REQ-loading-a-preset-starts-from-the-default-sound):
   // neither is a preset's, and no factory preset sets either.
   'scale.', 'chord.', 'fx.master.',
+  // Where a macro stands is the performance's, like the mod wheel; the routes that
+  // read it are the sound's (mod-matrix.md REQ-a-macro-is-a-value-with-no-target).
+  'macro.',
 ];
 const NON_PATCH_IDS = new Set<ParamId>([
   'master.pitchBend', 'master.modWheel', 'master.expression', 'fx.djfilter', 'keyboard.transpose',

@@ -467,6 +467,15 @@ describe('a held param saves its return value (xy-pad.md REQ-a-held-param-saves-
     expect(edits).not.toHaveBeenCalled();
   });
 
+  it('names a one-letter param by its group, so a macro axis reads as one', () => {
+    installRaf();
+    const xy = new XyPadStore();
+    const { pad } = mountPad(mkBus(), xy);
+    pads.push(pad);
+    xy.set({ x: 'macro.a' });
+    expect(pad.el.querySelector('[data-testid="xypad-axis-x"]')!.textContent).toBe('macro a');
+  });
+
   it('destroy() lets go of a parked param', () => {
     const { bus, pad, park } = rig();
     park();

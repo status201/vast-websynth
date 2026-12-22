@@ -431,7 +431,10 @@ function labeled(text: string, control: HTMLElement): HTMLElement {
 }
 
 /** Short display name for a param id: its last dotted segment, lowercased
- *  (`filter.cutoff` -> `cutoff`). Used for the on-surface axis labels. */
+ *  (`filter.cutoff` -> `cutoff`), with the one before it when that is a single
+ *  letter (`macro.a` -> `macro a`). Used for the on-surface axis labels. */
 function shortName(id: string): string {
-  return (id.split('.').pop() ?? id).toLowerCase();
+  const parts = id.toLowerCase().split('.');
+  const last = parts.pop() ?? id;
+  return last.length > 1 ? last : [parts.pop(), last].join(' ').trim();
 }

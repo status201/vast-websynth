@@ -2,7 +2,7 @@
   "format": "websynth-params",
   "version": 1,
   "songVersion": 13,
-  "count": 532,
+  "count": 534,
   "params": [
     {
       "id": "voicing.mode",
@@ -2759,7 +2759,7 @@
     {
       "id": "mod.0.src",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2774,7 +2774,9 @@
         "amp env",
         "velocity",
         "key",
-        "pressure"
+        "pressure",
+        "macro a",
+        "macro b"
       ]
     },
     {
@@ -2810,7 +2812,7 @@
     {
       "id": "mod.1.src",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2825,7 +2827,9 @@
         "amp env",
         "velocity",
         "key",
-        "pressure"
+        "pressure",
+        "macro a",
+        "macro b"
       ]
     },
     {
@@ -2861,7 +2865,7 @@
     {
       "id": "mod.2.src",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2876,7 +2880,9 @@
         "amp env",
         "velocity",
         "key",
-        "pressure"
+        "pressure",
+        "macro a",
+        "macro b"
       ]
     },
     {
@@ -2912,7 +2918,7 @@
     {
       "id": "mod.3.src",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2927,7 +2933,9 @@
         "amp env",
         "velocity",
         "key",
-        "pressure"
+        "pressure",
+        "macro a",
+        "macro b"
       ]
     },
     {
@@ -2963,7 +2971,7 @@
     {
       "id": "mod.4.src",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -2978,7 +2986,9 @@
         "amp env",
         "velocity",
         "key",
-        "pressure"
+        "pressure",
+        "macro a",
+        "macro b"
       ]
     },
     {
@@ -3014,7 +3024,7 @@
     {
       "id": "mod.5.src",
       "min": 0,
-      "max": 9,
+      "max": 11,
       "default": 0,
       "patch": true,
       "step": 1,
@@ -3029,7 +3039,9 @@
         "amp env",
         "velocity",
         "key",
-        "pressure"
+        "pressure",
+        "macro a",
+        "macro b"
       ]
     },
     {
@@ -3061,6 +3073,20 @@
       "max": 1,
       "default": 0,
       "patch": true
+    },
+    {
+      "id": "macro.a",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "patch": false
+    },
+    {
+      "id": "macro.b",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "patch": false
     },
     {
       "id": "scale.root",

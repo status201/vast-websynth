@@ -49,6 +49,10 @@ destination has a real `AudioParam`.**
   `bus.set` under `withoutChangeSignal` ([runtime-performance](../features/runtime-performance.md)
   REQ-automation-is-not-an-edit). This is `motion-sequencer.md` and `xy-pad.md`.
 
+The two meet at one place: a **macro** ([mod-matrix](../features/mod-matrix.md)
+REQ-a-macro-is-a-value-with-no-target) is a param that automation moves and the graph
+reads as a source. One bus write per frame then drives any number of routes.
+
 A destination that is not an `AudioParam` is therefore **not offered by the matrix** — the
 `pulse` destination is the worked example: it has no node, it is a 240 Hz `setPeriodicWave` write,
 and so it stays *arbitrated* (lowest source index wins, `lfo.md` REQ-pulse-is-arbitrated) rather than summed.

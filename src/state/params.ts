@@ -11,7 +11,7 @@ import { masterLevel } from './master-level';
 import { LEVEL_DB_MIN, LEVEL_DB_MAX } from './channel-strip';
 import { SYNC_LABELS } from '../utils/tempo';
 import { NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, CHORD_LABELS } from '../utils/music';
-import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_DST } from './mod-routing';
+import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, MOD_DST, MACRO_PARAMS } from './mod-routing';
 // One table for MODE's labels and values (chorus.md REQ-the-chorus-mode-overrides-rate-and-depth).
 import { CHORUS_MODE_LABELS } from './chorus';
 // One table for TYPE's labels (delay-types.md REQ-the-delay-type-is-one-append-only-table).
@@ -797,13 +797,15 @@ function modMatrixParams(): ParamDef[] {
   const out: ParamDef[] = [];
   for (let n = 0; n < MOD_ROWS; n++) {
     out.push(
-      { id: `mod.${n}.src`, min: 0, max: MOD_SOURCE_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_SOURCE_LABELS },
+      { id: `mod.${n}.src`, min: 0, max: MOD_SOURCE_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_SOURCE_LABELS, autoMax: MOD_SRC.pressure },
       { id: `mod.${n}.dst`, min: 0, max: MOD_DEST_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_DEST_LABELS, autoMax: MOD_DST.fm },
       // Bipolar (mod-matrix.md REQ-route-depth-is-bipolar): a negative amount inverts the route, so no source needs an
       // inverted twin. 0 is the no-op.
       { id: `mod.${n}.amt`, min: -1, max: 1, default: 0, format: fmtPct },
     );
   }
+  // Inert until a route reads one (mod-matrix.md REQ-a-macro-is-a-value-with-no-target).
+  for (const id of MACRO_PARAMS) out.push({ id, min: 0, max: 1, default: 0, format: fmtPct });
   return out;
 }
 

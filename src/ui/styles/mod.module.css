@@ -10,6 +10,18 @@
     min-width: 320px;
   }
 
+  /* The two macro knobs, above the rows that read them. */
+  .macros {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    white-space: nowrap; /* "macro a" stays on one line, over its knob */
+  }
+
+  .macros > * {
+    min-width: 60px;
+  }
+
   .row {
     display: grid;
     /* Two pickers of equal weight, then a fixed slot for the depth knob. */

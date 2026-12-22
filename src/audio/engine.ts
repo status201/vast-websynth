@@ -3,6 +3,7 @@ import { Voice } from './voice';
 import { LFO, LfoDest } from './lfo';
 import { ModFeed } from './edges';
 import { SampleHold } from './sample-hold';
+import { MacroSources } from './macro-sources';
 import { PwmDriver } from './pwm';
 import { OscPairPolicy } from './osc-pair-policy';
 import { CustomWaves } from './custom-waves';
@@ -417,11 +418,13 @@ export class Engine {
     // a slew rather than a click (mod-matrix.md REQ-random-steps-are-smoothed).
     this.randomSource = new SampleHold(this.ctx);
 
+    const macros = new MacroSources(this.ctx, this.bus);
     this.modMatrix = new ModMatrix(this.ctx, {
       lfo1: this.lfo.modTap,
       lfo2: this.lfo2.modTap,
       modWheel: this.modWheelSource,
       random: this.randomSource.out,
+      macro: (id) => macros.node(id),
     });
     this.modMatrix.setPanTarget(this.synthPan.pan);
 

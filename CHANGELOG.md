@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   here. It replaces everything once you confirm, and changes nothing if any of it
   cannot be stored. Choose **Keep mine** to leave this device's theme, size and
   other settings alone (#240).
+- **Two macros in the Mod matrix.** **Macro A** and **Macro B** are knobs that do
+  nothing until a row uses one as its source; then one turn moves every row that reads
+  it, each by its own amount. Put a macro on an XY Pad axis or a motion lane to sweep
+  several parts of the sound with one gesture (#166).
 - **Aftertouch, per note.** The Mod matrix has a new source, **pressure**: how hard
   you press a held key. On a keyboard with polyphonic aftertouch, pressing one key
   of a chord opens up that note alone; with channel aftertouch the whole chord

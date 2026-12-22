@@ -50,7 +50,11 @@ function wiredInto(ctx: ReturnType<typeof makeMockAudioContext>, target: unknown
 function build(voiceCount = 2) {
   const ctx = makeMockAudioContext();
   const src = () => ({ connect: vi.fn((t: unknown) => t), disconnect: vi.fn() });
-  const sources = { lfo1: src(), lfo2: src(), modWheel: src(), random: src() };
+  const macros: Record<string, ReturnType<typeof src>> = { 'macro.a': src(), 'macro.b': src() };
+  const sources = {
+    lfo1: src(), lfo2: src(), modWheel: src(), random: src(),
+    macro: vi.fn((id: string) => macros[id]!), macros,
+  };
   /* eslint-disable @typescript-eslint/no-explicit-any */
   const m = new ModMatrix(ctx as any, sources as any);
   const pan = makeParam(0);
@@ -300,6 +304,8 @@ describe('ModMatrix per-voice sources (REQ-per-voice-sources-cannot-drive-bus-de
 
   it('still allows a GLOBAL source into the bus-wide destination', () => {
     const { m, sources } = build(2);
+    route(m, 0, MOD_SRC.macroB, MOD_DST.pan, 1); // global, so pan may have it
+    expect(sources.macros['macro.b']!.connect).toHaveBeenCalled();
     route(m, 0, MOD_SRC.lfo1, MOD_DST.pan, 1);
     // One chain for the whole synth, not one per voice.
     expect(sources.lfo1.connect).toHaveBeenCalledTimes(1);
@@ -311,7 +317,7 @@ describe('the routing rule is pure and shared (REQ-per-voice-sources-cannot-driv
     for (const s of [MOD_SRC.filEnv, MOD_SRC.ampEnv, MOD_SRC.velocity, MOD_SRC.key, MOD_SRC.pressure]) {
       expect(isPerVoiceSource(s), String(s)).toBe(true);
     }
-    for (const s of [MOD_SRC.off, MOD_SRC.lfo1, MOD_SRC.lfo2, MOD_SRC.modWheel, MOD_SRC.random]) {
+    for (const s of [MOD_SRC.off, MOD_SRC.lfo1, MOD_SRC.lfo2, MOD_SRC.modWheel, MOD_SRC.random, MOD_SRC.macroA, MOD_SRC.macroB]) {
       expect(isPerVoiceSource(s), String(s)).toBe(false);
     }
   });

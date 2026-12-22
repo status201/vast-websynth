@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { fromNorm } from '../../src/utils/taper';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import {
-  MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, MOD_DST,
+  MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, MOD_DST, MACRO_PARAMS,
 } from '../../src/state/mod-routing';
 
 /**
@@ -49,6 +50,17 @@ describe('mod matrix params are inert by default (REQ-routes-are-inert-by-defaul
     expect(bus.def('mod.0.dst')?.max).toBe(MOD_DEST_LABELS.length - 1);
   });
 
+  it('a lane on a row\'s source spans what it did before the macros (REQ-a-macro-is-a-value-with-no-target)', () => {
+    const def = freshBus().def('mod.0.src')!;
+    expect(fromNorm(def, 1)).toBe(MOD_SRC.pressure);
+    expect(fromNorm(def, 0.5)).toBe(5); // of 0..9, as stored lanes mean it
+  });
+
+  it('the macros rest at 0 and span 0..1', () => {
+    const bus = freshBus();
+    for (const id of MACRO_PARAMS) expect(bus.def(id), id).toMatchObject({ min: 0, max: 1, default: 0 });
+  });
+
   it('adds no row beyond MOD_ROWS', () => {
     const bus = freshBus();
     expect(bus.def(`mod.${MOD_ROWS}.src`)).toBeUndefined();
@@ -59,9 +71,9 @@ describe('the label arrays are append-only (REQ-label-arrays-are-append-only)', 
   // Spelled out, not derived: the point is that changing the source must break this
   // test, so it cannot be written in terms of the thing it guards.
   it('keeps the known source prefix in order', () => {
-    expect(MOD_SOURCE_LABELS.slice(0, 10)).toEqual([
+    expect(MOD_SOURCE_LABELS.slice(0, 12)).toEqual([
       'off', 'lfo 1', 'lfo 2', 'mod wheel', 'random', 'filter env', 'amp env', 'velocity', 'key',
-      'pressure',
+      'pressure', 'macro a', 'macro b',
     ]);
   });
 

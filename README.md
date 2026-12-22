@@ -153,7 +153,7 @@ click through it area by area.
 - **Filter key tracking**: timbre stays even up the keyboard, and a self-oscillating filter plays in tune
 - **Two ADSR envelopes** (amp + filter), filter-envelope amount in semitones and a **VEL** knob for velocity-to-filter; their **ⓘ** badges draw the curve you have set, with its times, levels and the cutoff it reaches
 - **Two LFOs**, routable to cutoff, pitch, amp, pulse width (PWM), **stereo pan** (an auto-panner), filter **shape** or oscillator **sync**
-- **Mod matrix**: eight routes from either LFO, an envelope, the mod wheel, velocity, key **pressure** (aftertouch, per note), the note or a sample-and-hold **random**, each at its own **bipolar** depth; routes on one destination add up. Opens from **MOD** in the Song tab's Live FX row, in a window you can leave open while you play, and a modulated knob shows how far it can move (and, for the mod wheel, where it is now)
+- **Mod matrix**: eight routes from either LFO, an envelope, the mod wheel, velocity, key **pressure** (aftertouch, per note), the note, a sample-and-hold **random** or two **macros**, each at its own **bipolar** depth; routes on one destination add up. Opens from **MOD** in the Song tab's Live FX row, in a window you can leave open while you play, and a modulated knob shows how far it can move (and, for the mod wheel and the macros, where it is now). Put a macro on an XY Pad axis or a motion lane and one gesture moves everything routed from it
 - **FX chain**: EQ → Dirt → wah → phaser → flanger → chorus → delay → reverb → duck, each bypassable:
   - **Dirt** (synth and sampler): DISTORTION, OVERDRIVE or FUZZ
   - **Flanger**: the jet sweep (RATE, DEPTH, FB, MIX)
