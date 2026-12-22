@@ -12,6 +12,7 @@ import { PlayheadHighlighter, type PlayheadCell } from '../components/playhead-h
 import { buildPlayheadRuler, type PlayheadRuler } from '../components/playhead-ruler';
 import { buildRestOverlay, type RestLane, type RestOverlay } from '../components/rest-overlay';
 import { createClearMenu } from '../components/clear-menu';
+import { onPress } from '../press'; // touch-press.md
 import { showToast } from '../components/toast';
 import type { PatternUndo } from '../../state/pattern-undo';
 import { BANK_LABELS, MIN_BANK_COUNT, slotTag } from '../../state/patterns';
@@ -424,7 +425,7 @@ export function laneMeterControlsFor(bus: ParamBus, lane: StepLane): LaneControl
     if (o) anchorMenu(toggle, menu, 'content');
   };
 
-  toggle.addEventListener('click', (e) => {
+  onPress(toggle, (e) => {
     e.stopPropagation();
     setOpen(!open);
   });

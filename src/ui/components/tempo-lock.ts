@@ -1,5 +1,6 @@
 import styles from '../styles/tempo-lock.module.css';
 import { Dropdown } from './dropdown';
+import { onPress } from '../press'; // touch-press.md
 import type { ParamBus } from '../../state/params';
 import { syncIdFor } from '../../state/tempo-lock';
 import {
@@ -128,7 +129,7 @@ export function createTempoLock(opts: {
     if (i >= 0) bus.set(syncId, i + 1);
   });
 
-  lock.addEventListener('click', () => {
+  onPress(lock, () => {
     // Engaging picks the division nearest the knob's current value, so locking
     // does not jump the sound (REQ-the-lock-is-a-view-of-sync). Disengaging is a plain return to `free` —
     // the knob's own value was never rewritten, so it comes back exactly.

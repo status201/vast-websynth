@@ -2,6 +2,7 @@ import styles from '../styles/dropdown.module.css';
 import switchStyles from '../styles/switch.module.css';
 import { iconLabel } from './ui-icons';
 import { anchorMenu, dismissMenu, menuClosed, menuOpened } from './menu-anchor';
+import { onPress } from '../press'; // touch-press.md
 
 /**
  * The `Clear ▾` header control — `specs/features/step-grid-editing.md` REQ-clear-menu-clears-in-bulk.
@@ -68,7 +69,7 @@ export function createClearMenu(opts: ClearMenuOptions): HTMLElement {
     b.className = styles.option!;
     b.dataset.testid = testId;
     b.textContent = label;
-    b.addEventListener('click', (e) => {
+    onPress(b, (e) => {
       e.stopPropagation();
       setOpen(false);
       run();
@@ -101,7 +102,7 @@ export function createClearMenu(opts: ClearMenuOptions): HTMLElement {
     anchorMenu(toggle, menu, 'toggle');
   }
 
-  toggle.addEventListener('click', (e) => {
+  onPress(toggle, (e) => {
     e.stopPropagation();
     setOpen(!open);
   });

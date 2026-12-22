@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { onPress, PRESS_CLICK_GUARD_MS, PRESS_SLOP_PX } from '../../src/ui/press';
 import { Switch } from '../../src/ui/components/switch';
@@ -325,5 +325,42 @@ describe('the live controls go through onPress (touch-press.md)', () => {
     expect(src('src/ui/panels/seq-panel.ts')).toMatch(/onPress\(downBtn,[\s\S]*onPress\(upBtn,/);
     expect(src('src/ui/panels/drum-panel.ts')).toMatch(/onPress\(label,/);
     expect(src('src/ui/panels/sampler-panel.ts')).toMatch(/onPress\(label,/);
+    expect(src('src/ui/panels/step-panel-scaffold.ts')).toMatch(/onPress\(toggle,/);
+    expect(src('src/ui/panels/motion-panel.ts')).toMatch(/onPress\(resetBtn,/);
+    expect(src('src/ui/shell/scope-panel.ts')).toMatch(/onPress\(b,/);
+  });
+
+  // The closed list (REQ-a-tap-lands-while-other-fingers-hold). A file joins it only
+  // with a reason why nobody taps the control while holding a chord.
+  const RAW_CLICK_FILES: Record<string, string> = {
+    'press.ts': 'onPress itself',
+    'components/chip-reorder.ts': 'swallows the click after a drag',
+    'components/demo-library.ts': 'dialog',
+    'components/dropdown.ts': 'outside-click dismissal and the filter field',
+    'components/export-song-modal.ts': 'dialog',
+    'components/floating-window.ts': 'a window\'s minimise and close',
+    'components/menu-anchor.ts': 'outside-click dismissal',
+    'components/modal.ts': 'dialog',
+    'components/preset-manager-modal.ts': 'dialog',
+    'components/record-screen.ts': 'dialog',
+    'components/record-sound-modal.ts': 'dialog',
+    'components/scope.ts': 'the canvas: clears the spectrum\'s peak-hold',
+    'components/switch.ts': 'the mute\'s keyboard path',
+    'components/theme-picker.ts': 'dialog',
+    'components/xy-pad-window.ts': 'the XY pad\'s settings',
+    'components/xy-pad.ts': 'the XY pad\'s gear',
+    'onboarding/help-widgets.ts': 'help',
+    'onboarding/info-badges.ts': 'help',
+    'panels/sampler-panel.ts': 'file chores',
+    'panels/song-panel.ts': 'file chores',
+    'signal-flow/signal-flow-modal.ts': 'dialog',
+  };
+  it('no other UI file wires a raw click listener (#266, regression)', () => {
+    const dir = 'src/ui/'; // not inline: Vite rewrites a literal new URL()
+    const root = fileURLToPath(new URL('../../' + dir, import.meta.url));
+    const raw = (readdirSync(root, { recursive: true }) as string[])
+      .map((f) => f.replaceAll('\\', '/'))
+      .filter((f) => f.endsWith('.ts') && /addEventListener\(\s*'click'/.test(src(dir + f)));
+    expect(raw.sort()).toEqual(Object.keys(RAW_CLICK_FILES).sort());
   });
 });

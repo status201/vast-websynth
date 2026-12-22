@@ -3,6 +3,7 @@ import dropdownStyles from '../styles/dropdown.module.css';
 import styles from '../styles/fx-slot-picker.module.css';
 import { UI_ICONS } from './ui-icons';
 import { anchorMenu, dismissMenu, menuClosed, menuOpened } from './menu-anchor';
+import { onPress } from '../press'; // touch-press.md
 
 /**
  * Two or more effects sharing one panel, chosen from a caret beside the title
@@ -77,7 +78,7 @@ export function createFxSlot(bus: ParamBus, views: readonly FxSlotView[]): FxSlo
     const text = document.createElement('span');
     text.textContent = v.title;
     b.append(lamp, text);
-    b.addEventListener('click', (e) => {
+    onPress(b, (e) => {
       e.stopPropagation();
       setOpen(false);
       show(v.prefix);
@@ -119,14 +120,14 @@ export function createFxSlot(bus: ParamBus, views: readonly FxSlotView[]): FxSlo
   // No stopPropagation on either trigger: `dismissMenu` counts the titles as
   // inside, so the click still reaches every OTHER open menu and closes it.
   const onToggle = (): void => setOpen(!open);
-  toggle.addEventListener('click', onToggle);
+  onPress(toggle, onToggle);
   // The title is the bigger target, so it toggles too (REQ-the-title-opens-the-menu).
   // Only the shown view is visible, so only its title can be clicked. Not a
   // focus stop: the caret already is one.
   const titles = views.map((v) => v.titleEl);
   for (const t of titles) {
     t.classList.add(styles.title!);
-    t.addEventListener('click', onToggle);
+    onPress(t, onToggle);
   }
   dismissMenu(root, () => open, () => setOpen(false), titles);
 

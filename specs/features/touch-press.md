@@ -22,7 +22,13 @@ source:
   - src/ui/components/tile-board.ts         # a tile's remove badge
   - src/ui/components/dock-picker.ts        # the Add dialog's rows, Reset and Done
   - src/ui/components/widget-area.ts        # the widgets' + / edit and the Play widget
-  - src/ui/shell/scope-panel.ts             # the Widgets toggle
+  - src/ui/components/playhead-ruler.ts     # the ruler's steps and its bar arrows
+  - src/ui/components/tempo-lock.ts         # the note on a rate or time knob
+  - src/ui/components/clear-menu.ts
+  - src/ui/components/fx-slot-picker.ts     # the caret, the title and the menu
+  - src/ui/shell/scope-panel.ts             # the Widgets toggle, Wave / Spectrum, Mono / Stereo, Zones
+  - src/ui/panels/step-panel-scaffold.ts    # a machine's Grid button (LEN / RATE)
+  - src/ui/panels/motion-panel.ts           # the X/Y assignment's inherit button
   - src/ui/panels/song-panel.ts             # Load, the path a song shortcut shares
   - src/ui/components/chain-toggle.ts
   - src/ui/components/chain-lane.ts
@@ -66,7 +72,8 @@ touch-first) is why it is a rule, not a per-control patch.
   land on the beat ([mute-hold](mute-hold.md) REQ-a-mute-acts-on-press). A `click` listener wired directly on a dialog or file-chore
   button (sampler Load / Del / Edit / Fit / Rec, the preset manager, the XY pad's
   gear, a modal's own buttons) stays `click`: nobody holds a chord while picking a
-  file.
+  file. Those files are a closed list in `tests/ui/press.test.ts`, each with its
+  reason, so a raw `click` listener in any other UI file fails the suite.
 
 - **REQ-a-press-fires-exactly-once** — **One tap is one press.** A mouse, the
   keyboard (Enter / Space) and assistive technology still arrive as `click`, so
@@ -142,6 +149,12 @@ Scenario: A MUTE toggles from a tap while a chord is held (REQ-a-tap-lands-while
   Then the mute toggles once and the held note keeps sounding
 # pinned by: e2e/multi-touch.spec.ts, tests/ui/press.test.ts
 
+Scenario: The ruler, the scope buttons, the tempo lock and Clear answer under a held key (REQ-a-tap-lands-while-other-fingers-hold, regression #266)
+  Given a finger holding a key on the on-screen keyboard
+  When a second finger taps each of them in turn
+  Then the playhead moves, the scope changes view, the knob locks and the menu opens
+# pinned by: e2e/multi-touch.spec.ts
+
 Scenario: A lone touch tap presses once, not twice, and still closes an open menu (REQ-a-press-fires-exactly-once)
   Given no other finger down
   When a finger taps a switch and the browser follows with its click
@@ -188,6 +201,7 @@ Scenario: A drag, a cancel or a release outside does not press (REQ-a-drag-or-sc
 Scenario: The live controls go through onPress (REQ-a-tap-lands-while-other-fingers-hold)
   Given the files in this spec's source list
   Then none of them wires a raw click listener
+  And no UI file outside the test's list of exceptions does either
 # pinned by: tests/ui/press.test.ts
 ```
 
