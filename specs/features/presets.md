@@ -217,7 +217,8 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   listing every incoming preset with a status: `new`, `identical` (byte-equal to
   what is stored — nothing to do), or `conflict` (same name, different sound). A
   conflict **policy** applies to the whole import — `rename` (default: keep
-  both, appending the first free ` 2`, ` 3`, …), `overwrite`, or `skip` — and
+  both, appending the first ` 2`, ` 3`, … that neither the store nor the import
+  uses, so no two rows are written to one name), `overwrite`, or `skip` — and
   the confirm button states the exact count it will write. Nothing is written
   until confirm. A taken name whose sound cannot be read (an unloaded factory
   sound, a corrupt slot) is a `conflict`, never `new`.
@@ -630,6 +631,12 @@ Scenario: A pasted bank opens the wizard on its review step (REQ-a-malformed-pre
   When the confirm button is pressed
   Then the preset manager opens directly on the review list, not the file home
 # pinned by: e2e/paste-import.spec.ts
+
+Scenario: A rename never lands on another incoming name (REQ-preset-import-is-a-two-step-wizard, regression #252)
+  Given a stored `lead` and an import holding a different `lead` and a `lead 2`
+  When the import is planned with `rename`, whichever comes first in the file
+  Then `lead 2` keeps its name and `lead` is written to `lead 3`
+# pinned by: tests/state/preset-file.test.ts
 
 Scenario: A preset file dropped on the song importer points at the right door (REQ-a-malformed-preset-is-refused-with-a-reason)
   Given a .preset.websynth.json chosen via the Song panel's Import button
