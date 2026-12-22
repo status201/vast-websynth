@@ -334,18 +334,24 @@ export function buildSamplerPanel(
     const editBtn = editBtns[slot];
     if (editBtn) editBtn.style.display = loaded ? '' : 'none';
 
-    // The FIT button shares the edit button's visibility rule, and states what it
-    // will actually do — the target moves with the tempo, the meter and the clip.
     const fitBtn = fitBtns[slot];
-    if (fitBtn) {
-      fitBtn.style.display = loaded ? '' : 'none';
-      const plan = fitPlan(engine.sampler.buffers[slot] ?? null);
-      fitBtn.disabled = plan == null;
-      fitBtn.title = plan
-        ? `Fit to ${plan.label} — ${plan.ratio.toFixed(2)}x, pitch unchanged`
-        : `This clip is more than ${MAX_STRETCH_RATIO}x away from every bar length `
-          + 'at this tempo — open the editor to pick a target.';
-    }
+    if (fitBtn) fitBtn.style.display = loaded ? '' : 'none'; // as the edit button
+    refreshFit(slot);
+  };
+
+  /** FIT states what it will actually do, and the target moves with the tempo, the
+   *  meter and the clip (time-stretch.md REQ-the-slot-fit-button-is-a-quick-fit). */
+  const refreshFit = (slot: number): void => {
+    const fitBtn = fitBtns[slot];
+    const buf = engine.sampler.buffers[slot];
+    if (!fitBtn || !buf) return; // hidden
+    const plan = fitPlan(buf);
+    fitBtn.disabled = plan == null;
+    const title = plan
+      ? `Fit to ${plan.label} — ${plan.ratio.toFixed(2)}x, pitch unchanged`
+      : `This clip is more than ${MAX_STRETCH_RATIO}x away from every bar length `
+        + 'at this tempo — open the editor to pick a target.';
+    if (fitBtn.title !== title) fitBtn.title = title; // a playlist's Sweep moves the tempo every 16th
   };
 
   /** Per slot, the newest Load's ticket (sampler.md REQ-slots-are-filled-by-load-or-record). */
@@ -558,6 +564,9 @@ export function buildSamplerPanel(
   // the rows exist, because it paints immediately. Not unsubscribed: the panel
   // is built once and lives as long as the page does.
   bindLaneGrid(bus, 'sampler', () => cellRows, () => stepBtns);
+  const refreshFits = (): void => { for (let s = 0; s < SAMPLER_SLOT_COUNT; s++) refreshFit(s); };
+  bus.onTempo(refreshFits);
+  for (const id of ['transport.beats', 'transport.beatUnit']) bus.subscribe(id, refreshFits);
 
   // The shared gesture model (step-grid-editing.md): tap toggles, drag paints,
   // long-press / right-click selects only. Attached after the rows are built so
