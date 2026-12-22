@@ -214,6 +214,21 @@ describe('BankRenderController', () => {
     expect(out.left.length).toBe(16000);
   });
 
+  // REQ-play-in-the-tail-ends-the-render, regression #261
+  it('Play in the tail finishes the render at once, and only once', async () => {
+    const { ctrl, clock, ctx, node, restore } = harness();
+    const p = ctrl.render('seq');
+    while (clock.playing) { ctx.currentTime += 0.025; vi.advanceTimersByTime(25); }
+    clock.start(0);
+    expect(node.calls).toContain('node.stop');
+    expect((await p).left.length).toBe(16000);
+    expect(restore).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(RENDER_TAIL_MS);
+    expect(node.calls.filter((c) => c === 'node.stop')).toHaveLength(1);
+    expect(clock.playing).toBe(true);
+    clock.stop();
+  });
+
   // REQ-a-two-pass-loop-bake, regression: the render stopped the clock from its
   // own tick listener, the last registered, so every lane had already scheduled
   // the third pass's first step, and it sounded live in the render's tail.

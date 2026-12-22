@@ -6,6 +6,7 @@ import { clamp } from '../../utils/math';
 import { encodeWav, encodeMp3 } from './encode';
 import { triggerDownload } from '../../utils/download';
 import { ListenerSet } from '../../utils/listeners';
+import { fadeOut } from './buffer-edit';
 
 export type ExportFormat = 'wav' | 'mp3';
 
@@ -31,6 +32,8 @@ export const FALLBACK_BARS = 4;
 /** Grace period after the final bar so the worklet captures scheduled
  *  look-ahead audio + reverb/release tails before we read the buffer. */
 export const TAIL_MS = 350;
+/** Fade at the end of a tail that Play cut short (REQ-play-ends-the-tail). */
+const CUT_FADE_MS = 5;
 /** Ceiling on `ExportOptions.runs` — export renders in real time, so ten passes of
  *  a long song is already a ten-minute wait (audio-export.md open questions). */
 export const MAX_RUNS = 10;
@@ -78,6 +81,8 @@ export class RecorderController {
   /** Whether the last export was ended by a stop it did not issue (REQ-an-outside-stop-ends-the-export). */
   private exportInterrupted = false;
   private unsubStop: (() => void) | null = null;
+  /** Set only while the tail rings: Play there ends the capture. */
+  private unsubStart: (() => void) | null = null;
   private readonly phaseListeners = new ListenerSet<[phase: RecorderPhase]>();
 
   /**
@@ -298,6 +303,9 @@ export class RecorderController {
       // A negative swing handed the last steps out further ahead (transport.md
       // REQ-negative-swing-widens-the-look-ahead), so the tail starts that much later.
       this.tailTimer = window.setTimeout(() => void this.finishExport(format), tailMs + this.clock.swingReach() * 1000);
+      // Play in the tail would record its first steps: end the capture there. Fires
+      // before the first step is scheduled (REQ-play-ends-the-tail).
+      this.unsubStart = this.clock.onStart(() => void this.finishExport(format, true));
     });
     // Counts the same ticks, for `exportProgress()` only.
     this.unsubTick = this.clock.onTick(() => { this.elapsedSteps++; });
@@ -344,13 +352,18 @@ export class RecorderController {
   private clearExport(): void {
     if (this.unsubTick) { this.unsubTick(); this.unsubTick = null; }
     this.unhookStop();
+    this.endTail();
+    this.exporting = false;
+    this.stopAtStep = 0;
+    this.elapsedSteps = 0;
+  }
+
+  private endTail(): void {
+    if (this.unsubStart) { this.unsubStart(); this.unsubStart = null; }
     if (this.tailTimer !== undefined) {
       window.clearTimeout(this.tailTimer);
       this.tailTimer = undefined;
     }
-    this.exporting = false;
-    this.stopAtStep = 0;
-    this.elapsedSteps = 0;
   }
 
   private unhookStop(): void {
@@ -360,13 +373,13 @@ export class RecorderController {
   /** An export is automatic, so it never parks in `review` — it stops, encodes
    *  and downloads in one go, then returns to idle. It does hold `encoding`
    *  across the encode, though, so the modal driving it can say so. */
-  private async finishExport(format: ExportFormat): Promise<void> {
+  private async finishExport(format: ExportFormat, cut = false): Promise<void> {
     if (!this.isCapturing() || this.finishing) return;
     this.finishing = true;
     // `exporting` stays true across the encode: the operation is atomic from
     // the outside, so a second export cannot start mid-encode.
     if (this.unsubTick) { this.unsubTick(); this.unsubTick = null; }
-    this.tailTimer = undefined;
+    this.endTail();
     this.stopAtStep = 0;
     this.elapsedSteps = 0;
     // Enter `encoding` before awaiting the recorder's flush (REQ-chunks-are-batched-then-flushed), so the tail
@@ -375,7 +388,7 @@ export class RecorderController {
     this.setPhase('encoding');
     const captured = await this.node.stop();
     try {
-      await download(captured, format);
+      await download(cut ? fadeOut(captured, CUT_FADE_MS) : captured, format);
     } catch (err) {
       // Reported, not thrown: this runs off a timer, where a rejection is
       // unhandled, and "back to idle" alone read as success (REQ-a-failed-encode-keeps-the-take).

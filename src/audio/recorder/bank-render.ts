@@ -56,6 +56,7 @@ export class BankRenderController {
   private source: BankSource | null = null;
   private unsubTick: (() => void) | null = null;
   private unsubStop: (() => void) | null = null;
+  private unsubStart: (() => void) | null = null;
   private readonly stateListeners = new ListenerSet<[rendering: boolean]>();
   /** Bar length in 16th ticks (meter.md REQ-bar-exact-capture-follows-bar-ticks) — a rendered bar must be the
    *  song's bar, not always 16 steps. The Engine pushes changes here. */
@@ -119,12 +120,18 @@ export class BankRenderController {
         // lane, which had already scheduled the third pass's first step.
         this.clock.limitSteps(stopAtStep, () => {
           this.unsubscribe(); // the halt that follows is ours, not an interruption
-          window.setTimeout(() => {
+          const finish = (): void => {
+            window.clearTimeout(timer);
+            this.unsubscribe();
             // `finish` awaits the recorder's flush (audio-export.md REQ-chunks-are-batched-then-flushed),
             // so it settles the promise rather than returning into it.
             this.finish(step0Time, sixteenthS).then(resolve, reject);
-            // A negative swing hands the last steps out further ahead, so they sound that much later.
-          }, RENDER_TAIL_MS + this.clock.swingReach() * 1000);
+          };
+          // A negative swing hands the last steps out further ahead, so they sound that much later.
+          const timer = window.setTimeout(finish, RENDER_TAIL_MS + this.clock.swingReach() * 1000);
+          // Play in the tail: hand the transport over now, before its first step
+          // (REQ-play-in-the-tail-ends-the-render).
+          this.unsubStart = this.clock.onStart(finish);
         });
         // Explicit 0: the crop is frame arithmetic off the absolute `step === 0`,
         // and a plain start() now resumes from the user's cue (transport.md REQ-the-cue-is-where-start-begins).
@@ -141,6 +148,7 @@ export class BankRenderController {
   private unsubscribe(): void {
     if (this.unsubTick) { this.unsubTick(); this.unsubTick = null; }
     if (this.unsubStop) { this.unsubStop(); this.unsubStop = null; }
+    if (this.unsubStart) { this.unsubStart(); this.unsubStart = null; }
   }
 
   /** Disarm the tap and drop what it caught; never throws. */
