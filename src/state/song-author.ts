@@ -670,11 +670,20 @@ function expandSeqChain(
   topTranspose: unknown,
   add: AddError,
 ): { chain: ChainData; transpose: number[] } {
-  const chain = expandChain('seqChain', v, add, 0, true);
+  let chainOk = true;
+  const chain = expandChain('seqChain', v, (m) => { chainOk = false; add(m); }, 0, true);
   let transpose = chainTransposeOf(chain);
   if (topTranspose !== undefined) {
     if (!Array.isArray(topTranspose)) {
       add(`seqTranspose must be an array of semitone offsets (got ${describe(topTranspose)})`);
+    } else if (topTranspose.length > chain.steps.length) {
+      // Extra offsets have no slot to go to. A chain already refused has no real
+      // slot count to compare with, so it is reported alone.
+      if (chainOk) {
+        add(`seqTranspose has ${topTranspose.length} entries but `
+          + (v === undefined ? 'there is no seqChain — add one with a slot per entry'
+            : `seqChain has ${chain.steps.length} — one offset per slot`));
+      }
     } else {
       // An explicit key wins over anything a string suffix produced; mixing the
       // two is not an error, it just has an obvious precedence.

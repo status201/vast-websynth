@@ -232,7 +232,7 @@ COMPACT AUTHOR FORMAT (recommended output)
   "sampler": [ HitBank, … up to ${MAX_BANK_COUNT} ],    // OPTIONAL — sampler banks (slots play user-loaded audio files)
   "seqChain": Chain,                   // OPTIONAL — bar-by-bar bank order (omitted = just play bank A)
                                        //   letters may carry a transpose: "A A+5 A+7 A+3" (see TRANSPOSE)
-  "seqTranspose": [0, 5, 7, 3],        // OPTIONAL — the same offsets for the non-string chain forms
+  "seqTranspose": [0, 5, 7, 3],        // OPTIONAL — the same offsets for the non-string chain forms, at most one per slot
   "drumChain": Chain,
   "samplerChain": Chain,
   "sampleNames": ["kick.wav", …],      // OPTIONAL — display names per sampler slot (max ${SAMPLER_SLOT_COUNT}; audio is NEVER embedded)

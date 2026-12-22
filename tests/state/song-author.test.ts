@@ -757,6 +757,21 @@ describe('expandAuthorSong — seqChain transpose suffix (REQ-motion-baselines-a
     expect(res.file.seqTranspose).toEqual([0, 5, 7]);
   });
 
+  it('refuses a seqTranspose longer than the chain instead of dropping the rest (#278, regression)', () => {
+    const errorsOf = (extra: Record<string, unknown>): string[] => {
+      const res = song({ seqTranspose: [0, 5, 7, 3], ...extra });
+      return res.ok ? [] : res.errors;
+    };
+    expect(errorsOf({ seqChain: [0, 0, 0] })).toEqual([expect.stringMatching(/seqTranspose has 4 entries but seqChain has 3/)]);
+    expect(errorsOf({ seqChain: 'AAA' })).toEqual([expect.stringMatching(/seqTranspose has 4 entries but seqChain has 3/)]);
+    expect(errorsOf({})).toEqual([expect.stringMatching(/there is no seqChain/)]);
+    // A refused chain is reported once, not twice.
+    expect(errorsOf({ seqChain: [] })).toEqual([expect.stringMatching(/seqChain must have at least 1 entry/)]);
+
+    const short = song({ seqChain: 'AAA', seqTranspose: [0, 5] });
+    expect(short.ok && short.file.seqTranspose).toEqual([0, 5, 0]);
+  });
+
   it('carries a suffix through the {enabled, steps} object form', () => {
     const res = song({ seqChain: { enabled: true, steps: 'A A+5' } });
     expect(res.ok).toBe(true);
