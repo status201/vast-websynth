@@ -250,7 +250,7 @@ Scenario: A matrix route alone engages FM (REQ-fm-is-a-modulation-destination)
   When mod row 0 routes filter env to fm
   Then each voice's fm junction receives the route at 8 x the amount
   And FM is in use
-  And the FM knob's reach is 8 x the amount
+  And the FM knob's reach is 8 x the amount, on the side the amount points to
 # pinned by: tests/audio/mod-matrix.test.ts, tests/audio/engine-sync.test.ts, tests/state/mod-depth.test.ts
 
 Scenario: FM reaches the sync pair (REQ-fm-reaches-the-sync-pair)

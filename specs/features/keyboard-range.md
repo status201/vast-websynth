@@ -79,7 +79,7 @@ has a use for it.
     since the element under the finger is about to be replaced;
   - a key lit by the computer keyboard, MIDI or the sequencer keeps its light
     and refcount, re-resolved onto the new element that sounds that note (or
-    kept off-board if the new range doesn't draw it) — the light-off still
+    remembered if the new range doesn't draw it) — the light-off still
     lands (input-control.md REQ-a-lit-key-is-remembered-as-an-element);
   - the current key roles (scale-quantization.md REQ-the-key-is-shown-where-you-play)
     and the octave labels are re-applied.

@@ -3,7 +3,7 @@
 ```yaml
 id: sequencer
 status: implemented
-version: 16
+version: 17
 owner: core
 related:
   - architecture
@@ -35,6 +35,7 @@ source:
   - src/audio/engine-params.ts  # bindMachineParams, called from Engine.subscribeParams
   - src/ui/panels/seq-panel.ts
   - src/ui/shell/pattern-row.ts          # ties the arm to tab visibility
+  - src/ui/shell/bottom.ts               # onNote -> the on-screen key
   - src/ui/components/tabs.ts            # isVisible / onViewChange
   - src/ui/components/collapse-toggle.ts # onChange, so a fold is a view change
   - src/ui/components/lane-fold.ts       # the per-track fold (lane-fold.md)
@@ -128,6 +129,18 @@ scoped to its own visible grid and pinned to one bank.
   params. A trigger switch at Single still applies under it in Mono, per envelope
   ([voicing](voicing.md) REQ-single-trigger-legatos-a-mono-line): overlapping notes on
   a single-trigger mono synth do not re-strike that envelope.
+- **REQ-a-tied-note-keeps-its-key-lit** — `onNote` reports when a pitch starts and
+  stops sounding on a track, and the on-screen key follows it. Under **Legato** a
+  tied step reports no stop at its gate end, because the note is held:
+  - a tied-into step on the **same pitch** reports nothing, so the key stays lit
+    through the whole run and goes dark at the last step's gate end;
+  - on a **different pitch** the old key goes dark as the new one lights;
+  - a rest, a mute, a seek or anything else that releases the held note reports its
+    stop, never earlier than the last step's gate end. A stop that came before its
+    own start would leave the key lit.
+
+  A step that did not tie, and every step under **Re-strike**, reports a stop at its
+  own gate end, so the next step lights the key again.
 - **REQ-mute-keeps-the-playhead-advancing** — `setMuted` stops triggering but keeps
   the playhead advancing, and leaves live play and the voice bus untouched.
 - **REQ-seq-master-sets-the-voice-bus-volume** — `seq.master` is the synth channel's
@@ -280,7 +293,8 @@ StepSequencer:  # src/audio/transport/sequencer.ts
   setPolyphonic(poly)           # gates tracks 2..4
   setRestrikeTies(on)           # seq.tieMode: false legato (default) · true re-strike
   onStep(fn) / onNote(fn) -> unsubscribe      # playhead + note viz
-  # onNote's releaseAt is the LAST sub-hit's gate end (= lastReleaseAt)
+  # onNote: (on, note, when); an untied step's off is at the LAST sub-hit's gate end
+  # (= lastReleaseAt), a legato-tied one's when the note is let go
   # reads patterns.seqBank(arrangement.seqPlayBank) each tick via clock.onTick
   # per-track held-note/tie state lives in one SeqTrackState[]
   # subscribes clock.onSeek and clock.onStop to release each track at its lastReleaseAt
@@ -481,6 +495,19 @@ Scenario: Re-strike keeps the old tie exactly (REQ-re-strike-keeps-the-old-tie, 
   Then 64 is played with no legatoFrom and no legatoGlide, and note 60 is released at 64's attack, after it
   And a tie into the SAME pitch re-strikes its voice without releasing it
   And in mono the release is a no-op, because 64 already took 60's voices
+# pinned by: tests/audio/transport/sequencer.test.ts
+
+Scenario: A tied note keeps its key lit (REQ-a-tied-note-keeps-its-key-lit, regression #245)
+  Given seq.tieMode is Legato and a step holding note 60 at gate 0.5 ties into a step holding note 60
+  When both steps play
+  Then the key lights once and goes dark once, at the second step's gate end
+  And without the tie, or under Re-strike, it goes dark at the first gate end and lights again
+# pinned by: tests/audio/transport/sequencer.test.ts, e2e/controls.spec.ts
+
+Scenario: Whatever ends a tied note darkens its key (REQ-a-tied-note-keeps-its-key-lit, edge)
+  Given a tied step holds note 60 with its key lit
+  When the next step is a different pitch or a rest, or the lane is muted or the playhead seeked
+  Then 60's key goes dark once, and never before the time it was lit
 # pinned by: tests/audio/transport/sequencer.test.ts
 
 Scenario: An old song with no tieMode plays Legato (REQ-re-strike-keeps-the-old-tie, ADR-028)

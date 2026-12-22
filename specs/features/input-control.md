@@ -3,7 +3,7 @@
 ```yaml
 id: input-control
 status: implemented
-version: 27
+version: 28
 owner: core
 related:
   - architecture
@@ -154,6 +154,13 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   resolve the off to another key or none. Lit entries are **refcounted**, so two of the four
   sequencer tracks sounding the same note cannot have the first release dim a
   key the second is still holding.
+- **REQ-a-sequenced-light-follows-its-note** — When OCT moves, every key the
+  sequencer holds lit **moves to the key that now sounds its note**, and the entry
+  remembers that one instead. A legato-tied run reports one start for all its steps
+  ([sequencer](sequencer.md) REQ-a-tied-note-keeps-its-key-lit), so nothing later
+  would correct it. A note with no key on the drawn board is remembered too, and
+  lights once OCT or a wider board brings its key in. A **pressed** key stays where
+  it is on an OCT change: the finger is on that element.
 
 - **REQ-a-note-off-names-the-pressed-note** — **A note-off always names the
   note that was pressed.** Two sources re-computed it at release time against
@@ -304,11 +311,14 @@ on-screen keyboard: src/ui/components/keyboard.ts -> bus.noteOn/noteOff directly
   keyboard.showNotesFrom(sources): () => void   # bus.onNote -> highlight, one held set per source
                                                 # (REQ-midi-and-peer-notes-light-their-keys)
   keyFor(note) = keys.get(note - transpose * 12)   # the ONE resolver (REQ-a-lit-key-is-remembered-as-an-element)
-  litActive / litSeq: Map<note, {el, count}>       # refcounted; clearSeqHighlights() on clock.onStop
+  litActive / litSeq: Map<note, {el?, count}>      # refcounted; no el = off the drawn board
+                                                   # clearSeqHighlights() on clock.onStop
   activeByPointer: Map<pointerId, {key, sounding}> # release `sounding` (REQ-a-note-off-names-the-pressed-note)
   setKeyRoles(state|null): el.dataset.role per key # REQ-a-third-highlight-layer — keyed by midi % 12, no refcount
 shell/bottom.ts wiring: bridge.pressKey/releaseKey -> keyboard.highlight(note, true/false)
   keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE])  # state/midi-channel.ts, sync/sync-types.ts
+  engine.seq.onNote(on, note, when) -> keyboard.seqHighlight(note, on), once heard
+                                                # (sequencer.md REQ-a-tied-note-keeps-its-key-lit)
   onKeyChange(bus, ...) -> keyboard.setKeyRoles(...)  # src/ui/key-roles.ts owns the vocabulary
 arp ownership: when the arp's passthroughSuppressed is set, the engine gates raw note
   passthrough (Engine.arpPassthroughSuppressed); the sequencer never does
@@ -348,6 +358,13 @@ Scenario: Moving OCT mid-playback leaves no key lit (REQ-a-lit-key-is-remembered
   Given the sequencer is playing and has lit a key for a sounding note
   When keyboard.transpose changes before that note's light-off is due — by OCT, or by a demo load restoring its own
   Then the light-off clears the key that was actually lit, and no key is left glowing
+# pinned by: tests/ui/keyboard.test.ts
+
+Scenario: OCT during a tied run moves the light with the note (REQ-a-sequenced-light-follows-its-note, regression)
+  Given the sequencer holds C4 through a tied run and its key is lit
+  When OCT moves up one
+  Then the key that sounded C4 goes dark and the key that sounds it now lights
+  And a held note whose key was off the board lights once its key is drawn
 # pinned by: tests/ui/keyboard.test.ts
 
 Scenario: Two tracks on the same note do not dim each other (edge)

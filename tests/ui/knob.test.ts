@@ -387,7 +387,7 @@ describe('Knob modulation range arc', () => {
     expect(parseFloat(wide!)).toBeGreaterThan(parseFloat(narrow!));
   });
 
-  it('follows the knob value, since the band is centred on it', () => {
+  it('follows the knob value, since the band starts from it', () => {
     const b = bus();
     const k = new Knob({ bus: b, paramId: 'filter.cutoff' });
     b.set('mod.0.src', 1);
@@ -397,6 +397,33 @@ describe('Knob modulation range arc', () => {
     b.set('filter.cutoff', 60);
     const after = band(k)!.getAttribute('stroke-dashoffset');
     expect(after).not.toBe(before);
+  });
+
+  // mod-matrix.md REQ-a-modulated-knob-shows-its-reach, regression #248.
+  it('covers only the side a one-way source pushes to, and both for an LFO', () => {
+    const b = bus();
+    const k = new Knob({ bus: b, paramId: 'filter.cutoff' });
+    const sweep = 2 * Math.PI * 21 * (280 / 360);
+    /** The band's ends, as fractions of the dial. */
+    const ends = (): [number, number] => {
+      const from = -parseFloat(band(k)!.getAttribute('stroke-dashoffset')!) / sweep;
+      return [from, from + parseFloat(band(k)!.getAttribute('stroke-dasharray')!) / sweep];
+    };
+    b.set('filter.cutoff', 70);
+    const at = toNorm(b.def('filter.cutoff')!, 70);
+    b.set('mod.0.src', 5);          // filter env
+    b.set('mod.0.dst', 1);          // cutoff
+    b.set('mod.0.amt', 0.3);
+    expect(ends()[0]).toBeCloseTo(at, 3);
+    expect(ends()[1]).toBeGreaterThan(at + 0.05);
+
+    b.set('mod.0.amt', -0.3);
+    expect(ends()[0]).toBeLessThan(at - 0.05);
+    expect(ends()[1]).toBeCloseTo(at, 3);
+
+    b.set('mod.0.src', 1);          // LFO 1
+    expect(ends()[0]).toBeLessThan(at - 0.05);
+    expect(ends()[1]).toBeGreaterThan(at + 0.05);
   });
 
   it('stops widening once the band reaches the end of the dial (edge)', () => {

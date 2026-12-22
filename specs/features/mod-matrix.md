@@ -3,7 +3,7 @@
 ```yaml
 id: mod-matrix
 status: implemented
-version: 11
+version: 12
 owner: core
 related:
   - architecture
@@ -142,11 +142,17 @@ So this feature adds gains and lets the player address them.
   whatever the route drives, which into amp is a click every 16th. `SampleHold` owns the source and its
   smoother, and the matrix reads its smoothed `out`.
 - **REQ-a-modulated-knob-shows-its-reach** — A faceplate knob that any route
-  targets draws a **range band**: an inner arc over `value ± Σ|depth|`, computed
-  from the route params alone. There is no audio-thread readback and nothing per
-  frame. Details that keep it honest:
+  targets draws a **range band**: an inner arc from the lowest to the highest value
+  the routes can reach, computed from the route params alone. There is no
+  audio-thread readback and nothing per frame. Details that keep it honest:
+  - it covers **only the side a route can push to**. The envelopes, velocity,
+    pressure, the mod wheel and the macros run 0 to 1, so their route starts at the
+    knob's value and goes up for a positive amount, down for a negative one. The
+    LFOs, `random` and `key` swing -1 to 1, so theirs goes both ways whatever the
+    sign (`isOneWaySource`, `src/state/mod-routing.ts`). Each side sums its own
+    routes;
   - both ends run through the param's **own taper**;
-  - it rides an **inner radius**, so a bipolar route reads as two-sided;
+  - it rides an **inner radius**, so the value arc never covers the part below the value;
   - an LFO row contributes at `LFO_DEST_SCALE`, and LFO 1's band widens with the
     **mod wheel**, which adds into its depth ([lfo](lfo.md)
     REQ-mod-wheel-sums-into-lfo-one).
@@ -440,6 +446,18 @@ Scenario: The band agrees with what is heard (REQ-a-modulated-knob-shows-its-rea
   Given an LFO row on cutoff at full depth
   Then the band spans the LFO's own +-24 semitones, not the matrix's +-48
   And raising the mod wheel widens LFO 1's band, because it widens its depth
+# pinned by: tests/state/mod-depth.test.ts
+
+Scenario: A one-way source draws a one-sided band (REQ-a-modulated-knob-shows-its-reach, regression #248)
+  Given the filter envelope is routed to cutoff at +0.5 and to resonance at -0.5
+  Then cutoff's band starts at its value and runs up only
+  And resonance's band ends at its value and runs down only
+  And an LFO, random or key route still draws its band on both sides
+# pinned by: tests/state/mod-depth.test.ts, tests/ui/knob.test.ts
+
+Scenario: One-way routes that disagree each draw their own side (REQ-a-modulated-knob-shows-its-reach, edge)
+  Given velocity on cutoff at +0.5 and pressure on cutoff at -0.25
+  Then the band runs 24 semitones up and 12 down
 # pinned by: tests/state/mod-depth.test.ts
 
 Scenario: A mod-wheel route draws a tick that follows the wheel (REQ-a-known-source-shows-its-position)

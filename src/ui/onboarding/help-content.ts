@@ -1495,7 +1495,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Amount is bipolar.</strong> Past zero the route inverts — the source pushes ' +
       'its destination <em>down</em> instead of up. On the synth panels a modulated knob draws ' +
       'an inner arc over the range it can now reach: <strong>green</strong> for up, and the ' +
-      'colour of a selected switch for down. A mod-wheel or macro route also shows a moving ' +
+      'colour of a selected switch for down. An envelope, velocity, pressure, the mod wheel ' +
+      'and the macros push one way, so their arc starts at the knob’s value; an LFO, the ' +
+      'random value and the note you played swing both ways. A mod-wheel or macro route also shows a moving ' +
       'tick, so you can see where it currently is.</p>' +
       '<p>The destination list is short on purpose: these are the things the synth can move ' +
       '<em>as it plays a note</em>, at full audio rate, for free. To move anything else — an ' +

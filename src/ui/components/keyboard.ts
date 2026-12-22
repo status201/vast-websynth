@@ -21,10 +21,11 @@ export interface KeyboardOptions extends Partial<KeyboardRange> {
 }
 
 /** A key currently carrying one of the lit classes, remembered as the ELEMENT it
- *  was resolved to (input-control.md REQ-a-lit-key-is-remembered-as-an-element) — `count` because two of the four
- *  sequencer tracks can sound the same note with different gates. */
+ *  was resolved to (input-control.md REQ-a-lit-key-is-remembered-as-an-element), or
+ *  none while the drawn board has no key for the note — `count` because two of the
+ *  four sequencer tracks can sound the same note with different gates. */
 interface LitKey {
-  el: HTMLElement;
+  el: HTMLElement | undefined;
   count: number;
 }
 
@@ -60,11 +61,13 @@ export class Keyboard {
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
 
     // Moving OCT re-points the note→element mapping under everything currently
-    // lit or held. Nothing needs clearing: lit keys remember their element and
-    // pointer holds remember the note they sounded (REQ-a-lit-key-is-remembered-as-an-element/REQ-a-note-off-names-the-pressed-note), so every
-    // pending release still lands on what it took. Only the labels move.
+    // lit or held. A pressed key stays: its light remembers the element and its hold
+    // the note it sounded (REQ-a-lit-key-is-remembered-as-an-element/REQ-a-note-off-names-the-pressed-note), so every
+    // pending release still lands on what it took. The sequencer's lights move with
+    // their notes (REQ-a-sequenced-light-follows-its-note), and so do the labels.
     opts.bus.subscribe('keyboard.transpose', (v) => {
       this._transpose = Math.round(v);
+      this.relight(this.litSeq, 'seq');
       this.updateLabels();
     });
   }
@@ -82,16 +85,8 @@ export class Keyboard {
     for (const id of [...this.activeByPointer.keys()]) this.releasePointer(id);
     this.range = { ...range };
     this.build();
-    for (const [lit, cls] of [[this.litActive, 'active'], [this.litSeq, 'seq']] as const) {
-      for (const [note, held] of lit) {
-        const el = this.keyFor(note);
-        // Off the new board: keep the entry (and its refcount) on the detached
-        // element, so the light-off still has something to land on.
-        if (!el) continue;
-        el.classList.add(cls);
-        held.el = el;
-      }
-    }
+    this.relight(this.litActive, 'active');
+    this.relight(this.litSeq, 'seq');
     if (this.roles) this.setKeyRoles(this.roles);
     this.updateLabels();
   }
@@ -159,20 +154,29 @@ export class Keyboard {
     return this.keys.get(note - this._transpose * 12);
   }
 
+  /** Move every light in `lit` to the key that sounds its note now. Darkens all of
+   *  them first: one note's new key can be another's old one. */
+  private relight(lit: Map<number, LitKey>, cls: string): void {
+    for (const { el } of lit.values()) el?.classList.remove(cls);
+    for (const [note, held] of lit) {
+      held.el = this.keyFor(note);
+      held.el?.classList.add(cls);
+    }
+  }
+
   /** Add/remove a lit class, bookkeeping the resolved element in `lit`. */
   private setLit(lit: Map<number, LitKey>, cls: string, note: number, on: boolean): void {
     const held = lit.get(note);
     if (on) {
       if (held) { held.count++; return; }
-      const el = this.keyFor(note);
-      if (!el) return;               // outside the drawn range — nothing to light
-      el.classList.add(cls);
+      const el = this.keyFor(note);  // none outside the drawn range: remembered, not lit
+      el?.classList.add(cls);
       lit.set(note, { el, count: 1 });
       return;
     }
     if (!held) return;
     if (--held.count > 0) return;    // another voice still holds this note
-    held.el.classList.remove(cls);
+    held.el?.classList.remove(cls);
     lit.delete(note);
   }
 
@@ -270,15 +274,15 @@ export class Keyboard {
 
   /**
    * Sequencer-playback highlight — a distinct class from the user-pressed
-   * `.active` so the two never clobber each other's state. No-ops for notes
-   * outside the visible range.
+   * `.active` so the two never clobber each other's state. A note outside the
+   * visible range lights once its key is drawn.
    */
   seqHighlight(note: number, on: boolean): void {
     this.setLit(this.litSeq, 'seq', note, on);
   }
 
   clearSeqHighlights(): void {
-    for (const { el } of this.litSeq.values()) el.classList.remove('seq');
+    for (const { el } of this.litSeq.values()) el?.classList.remove('seq');
     this.litSeq.clear();
   }
 

@@ -162,9 +162,8 @@ export function buildBottom(
   // the shared timeline every playhead display uses, which also drops whatever
   // is still pending on a stop (transport-position.md REQ-the-playhead-is-drawn-when-it-is-heard).
   const audible = audibleTimeline(engine);
-  engine.seq.onNote((note, when, releaseAt) => {
-    audible.at(when, () => keyboard.seqHighlight(note, true));
-    audible.at(releaseAt, () => keyboard.seqHighlight(note, false));
+  engine.seq.onNote((on, note, when) => {
+    audible.at(when, () => keyboard.seqHighlight(note, on));
   });
   engine.clock.onStop(() => keyboard.clearSeqHighlights());
 

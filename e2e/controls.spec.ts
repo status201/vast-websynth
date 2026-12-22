@@ -187,3 +187,36 @@ test.describe('control surface (testids + debug bridge)', () => {
     await expect(page.getByTestId('sampler-edit-0')).toBeHidden();
   });
 });
+
+// sequencer.md REQ-a-tied-note-keeps-its-key-lit (regression #245) — the wiring from
+// the sequencer's note events through the audible timeline to the drawn key.
+test('a tied run keeps its on-screen key lit; an untied one blinks it', async ({ page }) => {
+  await gotoAndStart(page);
+  const darkenings = (tie: boolean): Promise<number> => page.evaluate(async (tied) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { patterns, engine, bus } = (window as any).__synth;
+    for (let i = 0; i < 16; i++) patterns.setSeqStep(0, i, { on: true, note: 60, gate: 0.5, tie: tied });
+    bus.set('seq.on', 1);
+    const key = document.querySelector('[data-note="60"]')!;
+    let lit = false;
+    let dark = 0;
+    const seen = new Promise<void>((done) => {
+      const watch = new MutationObserver(() => {
+        const now = key.classList.contains('seq');
+        if (now && !lit) done();
+        if (!now && lit) dark++;
+        lit = now;
+      });
+      watch.observe(key, { attributes: true, attributeFilter: ['class'] });
+    });
+    engine.clock.start();
+    await seen;
+    await new Promise((r) => setTimeout(r, 1500));   // a dozen steps at 120 BPM
+    const count = dark;
+    engine.clock.stop();
+    return count;
+  }, tie);
+
+  expect(await darkenings(true)).toBe(0);
+  expect(await darkenings(false)).toBeGreaterThan(3);
+});

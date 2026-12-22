@@ -170,6 +170,37 @@ describe('Keyboard lit state survives an OCT change', () => {
     expect(kb.el.querySelectorAll('.seq')).toHaveLength(0);
   });
 
+  // REQ-a-sequenced-light-follows-its-note: a legato-tied run reports one start, so
+  // no later step re-lights the right key.
+  it('moves a sequenced light to the key that sounds the note now', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.seqHighlight(60, true);
+    kb.seqHighlight(72, true);                       // moves onto 60's old key
+    kb.highlight(64, true);                          // a finger's light stays put
+
+    bus.set('keyboard.transpose', 1);
+    const lit = [...kb.el.querySelectorAll<HTMLElement>('.seq')].map((el) => el.dataset.note);
+    expect(lit.sort()).toEqual(['48', '60']);
+    expect(keyEl(64).classList.contains('active')).toBe(true);
+
+    kb.seqHighlight(60, false);
+    kb.seqHighlight(72, false);
+    expect(kb.el.querySelectorAll('.seq')).toHaveLength(0);
+  });
+
+  it('lights a held note once OCT brings its key onto the board (edge)', () => {
+    const { bus, kb, keyEl } = mount();
+    kb.seqHighlight(36, true);                       // C2 — off the C3–B5 board
+    expect(kb.el.querySelectorAll('.seq')).toHaveLength(0);
+    bus.set('keyboard.transpose', -1);
+    expect(keyEl(48).classList.contains('seq')).toBe(true);
+    bus.set('keyboard.transpose', 0);
+    expect(kb.el.querySelectorAll('.seq')).toHaveLength(0);
+    kb.seqHighlight(36, false);
+    bus.set('keyboard.transpose', -1);
+    expect(kb.el.querySelectorAll('.seq')).toHaveLength(0);
+  });
+
   it('keeps a key lit while a second track still holds the same note', () => {
     const { kb, keyEl } = mount();
 
@@ -464,10 +495,9 @@ describe('Keyboard.setRange', () => {
     const { kb, keyEl } = mount();
     kb.seqHighlight(36, true);                       // C2 — off the C3–B5 board
     kb.setRange({ startOctave: 2, octaves: 4 });
-    expect(keyEl(36).classList.contains('seq')).toBe(false); // lit before it was drawn: stays unlit
-    kb.seqHighlight(36, false);
-    kb.seqHighlight(36, true);
     expect(keyEl(36).classList.contains('seq')).toBe(true);
+    kb.seqHighlight(36, false);
+    expect(keyEl(36).classList.contains('seq')).toBe(false);
   });
 
   it('re-applies the key roles and labels', () => {

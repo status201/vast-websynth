@@ -80,11 +80,25 @@ const PER_VOICE_SOURCES: ReadonlySet<number> = new Set([
   MOD_SRC.filEnv, MOD_SRC.ampEnv, MOD_SRC.velocity, MOD_SRC.key, MOD_SRC.pressure,
 ]);
 
+/**
+ * Sources that run 0..1, so a route from one pushes only the way its amount points.
+ * The rest (the LFOs, random, key) swing -1..1 and push both ways whatever the sign
+ * (mod-matrix.md REQ-a-modulated-knob-shows-its-reach).
+ */
+const ONE_WAY_SOURCES: ReadonlySet<number> = new Set([
+  MOD_SRC.modWheel, MOD_SRC.filEnv, MOD_SRC.ampEnv, MOD_SRC.velocity, MOD_SRC.pressure,
+  MOD_SRC.macroA, MOD_SRC.macroB,
+]);
+
 /** Destinations that exist once for the whole synth. */
 const BUS_WIDE_DESTS: ReadonlySet<number> = new Set([MOD_DST.pan]);
 
 export function isPerVoiceSource(src: number): boolean {
   return PER_VOICE_SOURCES.has(Math.round(src));
+}
+
+export function isOneWaySource(src: number): boolean {
+  return ONE_WAY_SOURCES.has(Math.round(src));
 }
 
 export function isBusWideDest(dst: number): boolean {
