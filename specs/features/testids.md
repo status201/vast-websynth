@@ -314,6 +314,9 @@ song panel — files:
   demo-loaded-info                     # the loaded demo's ⓘ — NOT song-demo-…, which the row's enumeration reads as a demo
   demo-library · demo-library-entry · demo-library-load · demo-library-more   # the library window (features/demo-library.md);
                                        #   one entry + Load per demo, found by text, never by a data-minted id
+  workspace-import-modal · workspace-import-table · workspace-settings-<file|mine> ·
+    workspace-export-first · workspace-import-status · workspace-cancel ·
+    workspace-replace · workspace-toast              # features/workspace.md — the review, and the Export dialog's result
   file-drop-overlay · file-drop-toast    # paste-import.md v2 — the window-wide drop
   easter-egg-toast                       # features/rickroll-easter-egg.md — the offer; its button is toast-action
   song-paste + paste-modal · paste-input · paste-status · paste-confirm ·
@@ -322,7 +325,7 @@ song panel — files:
     midi-import-drums · midi-import-drum-map · midi-import-report ·
     midi-import-sound-keep · midi-import-sound-suggest ·
     midi-import-confirm · midi-import-cancel · midi-import-close   # features/midi-import.md
-  export-modal · export-kind-<json|project> · export-project-note ·
+  export-modal · export-kind-<json|project|workspace> · export-project-note ·
     export-fmt-<wav|mp3> · export-confirm · export-cancel
   song-share-link                                   # Copy Link (features/song-share-link.md)
   share-dialog · share-qr · share-qr-too-long · share-url · share-copy  # features/share-dialog.md
@@ -440,12 +443,15 @@ shared UI:
                                                     # the Settings dialog's UI size row
                                                     # features/ui-scale.md
   play-offline · play-offline-button · play-offline-status · play-offline-progress
-                                                    # About card, above factory-reset
+                                                    # About card, above workspace
                                                     # features/play-offline.md
   play-offline-toast                                # a download that ended behind a
                                                     #   closed About (play-offline REQ-offline-feedback-while-about-is-closed),
                                                     #   or the re-download after a
                                                     #   factory reset (play-offline.md REQ-the-copy-is-fetched-again-after-a-reset)
+  workspace · workspace-export · workspace-import · workspace-file ·
+    workspace-status · workspace-progress           # About card, above factory-reset
+                                                    # features/workspace.md
   factory-reset                                     # features/factory-reset.md
 
 onboarding:                                         # features/onboarding.md

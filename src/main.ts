@@ -12,6 +12,7 @@ import { Presets } from './state/preset';
 import { BASIC_PRESET } from './state/preset-basic';
 import { PresetSession, isPatchParam, pinAppliedSong } from './state/preset-session';
 import { SessionAutosave } from './state/session-autosave';
+import { bindAutosaves } from './state/autosave-control';
 import { SessionBaseline } from './state/unsaved-changes';
 import type { ClipRestore, StoredClip } from './state/sample-autosave';
 type ClipModule = typeof import('./state/sample-autosave');
@@ -203,6 +204,7 @@ async function boot() {
   // clips are not immediately re-encoded and re-written.
   // Written under this tab's own session, and only once that session is stored
   // (sample-persistence.md REQ-a-session-is-written-before-its-clips).
+  let suspendClips = (): Promise<() => void> => Promise.resolve(() => {});
   if (clips && autosave) {
     const clipStore = new clips.SampleAutosave(engine.sampler, undefined, {
       session: ownSession,
@@ -212,6 +214,25 @@ async function boot() {
     autosave.onWritten((fresh) => clipStore.sessionWritten(fresh));
     clipStore.attach();
     setClipStatsSource(() => clipStore.stats());
+    suspendClips = () => clipStore.suspend();
+  }
+
+  // For whoever copies, replaces or wipes a whole store: a workspace export and
+  // import, and the factory reset (workspace.md, factory-reset.md). Unbound when the
+  // stored session could not be read: the song in memory is then not the player's.
+  if (autosave) {
+    bindAutosaves({
+      suspend: async () => {
+        const resumeSession = autosave.suspend();
+        const resumeClips = await suspendClips();
+        return () => { resumeSession(); resumeClips(); };
+      },
+      openSong: {
+        payload: () => autosave.payload(),
+        get buffers() { return engine.sampler.buffers; },
+        unsaved: () => baseline.isUnsaved(),
+      },
+    });
   }
 
   // Keep the display awake exactly while the synth can make sound: the wake
@@ -471,6 +492,9 @@ async function boot() {
       () => import('./utils/zip'),
       () => import('./ui/components/paste-import'),
       () => import('./ui/components/export-song-modal'),
+      // A workspace's review and export (workspace.md); the latter only the Export dialog loads.
+      () => import('./ui/components/workspace-import-modal'),
+      () => import('./ui/components/workspace-export'),
       // The MIDI import review, its parser and drafter (midi-import.md REQ-the-importer-loads-on-demand).
       () => import('./ui/components/midi-import-modal'),
       () => import('./ui/components/perf-settings-modal'),

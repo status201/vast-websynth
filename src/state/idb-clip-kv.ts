@@ -102,14 +102,57 @@ export class IdbClipKv implements ClipKv {
     return recs.slice().sort((a, b) => a.slot - b.slot);
   }
 
-  async sessions(): Promise<string[]> {
-    // Keys only, never the audio: a sweep must not load every tab's clips.
+  /** Every record's key. Keys only, never the audio: a sweep must not load every tab's clips. */
+  async keys(): Promise<{ owner: string; slot: number }[]> {
     const keys = await this.tx('readonly', (s) => req(s.getAllKeys()));
-    const out = new Set<string>();
+    const out: { owner: string; slot: number }[] = [];
     for (const k of keys) {
-      if (Array.isArray(k) && typeof k[0] === 'string') out.add(k[0]);
+      if (Array.isArray(k) && typeof k[0] === 'string') out.push({ owner: k[0], slot: Number(k[1]) });
     }
-    return [...out];
+    return out;
+  }
+
+  async sessions(): Promise<string[]> {
+    return [...new Set((await this.keys()).map((k) => k.owner))];
+  }
+
+  /**
+   * Replace the clips of every owner `drop` accepts with `put`, and run `commit`,
+   * as one transaction (REQ-the-clip-store-can-be-swapped-whole). `commit` is
+   * synchronous, runs once every record is in, and returns its own undo. Anything
+   * that throws aborts the transaction; a transaction that aborts later, as it
+   * commits to disk, runs the undo. Rejects with the cause, the store untouched.
+   */
+  async swap(drop: (owner: string) => boolean, put: readonly StoredClip[], commit: () => () => void): Promise<void> {
+    const db = await this.open();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      let failure: unknown;
+      let undo: (() => void) | undefined;
+      const step = (fn: () => void) => (): void => {
+        try {
+          fn();
+        } catch (e) {
+          failure = e;
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => {
+        undo?.();
+        reject(failure ?? tx.error ?? new Error('IndexedDB transaction aborted'));
+      };
+      const keys = store.getAllKeys();
+      keys.onsuccess = step(() => {
+        for (const k of keys.result) {
+          if (Array.isArray(k) && typeof k[0] === 'string' && drop(k[0])) store.delete(k);
+        }
+        for (const rec of put) store.put(rec);
+        // Requests succeed in order, so this one's success means all of the above did.
+        store.count().onsuccess = step(() => { undo = commit(); });
+      });
+    });
   }
 
   async write(rec: StoredClip): Promise<void> {

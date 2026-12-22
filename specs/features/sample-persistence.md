@@ -3,7 +3,7 @@
 ```yaml
 id: sample-persistence
 status: implemented
-version: 5
+version: 6
 owner: core
 related:
   - architecture
@@ -150,6 +150,15 @@ keeps its audio too, filed under the song's own slot key in the same store.
   synchronously, so a pending write is attempted on `visibilitychange → hidden`
   only. Losing that race degrades to exactly the previous behaviour
   (`.needs-reload`), never worse.
+- **REQ-a-suspended-clip-store-writes-nothing** — `suspend()` stops every write pass
+  at once and resolves when the one in flight has ended, so a caller can replace or
+  wipe the store with nothing racing it ([workspace](workspace.md)
+  REQ-the-autosaves-stop-before-a-store-is-replaced). It resolves to a resume
+  function, which runs a pass that was held back.
+- **REQ-the-clip-store-can-be-swapped-whole** — `IdbClipKv.swap` drops the owners it
+  is told to, stores the new records and runs a caller's synchronous step inside
+  the last request, all in **one** transaction. If anything throws or the
+  transaction aborts, the store holds what it held and the caller's step is undone.
 - **REQ-debug-shows-the-clip-store-size** — The [Debug panel](debug-panel.md)
   shows the size of this tab's clips (`Sampler clips: 3 · 4.2 MB`) from in-memory
   bookkeeping — never an extra IndexedDB read. It also offers a confirm-guarded
@@ -242,6 +251,7 @@ export class SampleAutosave {
   attach(): void;                       // onBufferChange -> touch, visibilitychange -> flush
   touch(): void;                        // arm/re-arm the debounce
   flush(): Promise<void>;               // write now if a save is pending
+  suspend(): Promise<() => void>;       // no write until resume(); resolves once a pass in flight ended
   noteRestored(restore: ClipRestore, buffers: (AudioBuffer | null)[]): void;
   sessionWritten(fresh: boolean): void; // the session autosave wrote this tab's key; fresh = it was absent
   stats(): { count: number; bytes: number };
@@ -257,6 +267,13 @@ export class SampleAutosave {
 }
 export type ClipInput = AudioBuffer | Uint8Array | null;   // a buffer to encode, bytes as they are, or nothing
 export function encodeClip(buf: AudioBuffer): Promise<Uint8Array>;  // the one encode path (session and song)
+
+export function sharedClipKv(): IdbClipKv;                   // the app's one connection
+
+// src/state/idb-clip-kv.ts — beyond ClipKv, for a workspace
+IdbClipKv.keys(): Promise<{ owner: string; slot: number }[]>;       // keys only, never the audio
+IdbClipKv.swap(drop: (owner: string) => boolean, put: readonly StoredClip[], commit: () => () => void): Promise<void>;
+                                        // commit runs in the transaction and returns its own undo
 
 // src/state/slot-store.ts
 SlotStore.keyOf(name: string): string;          // the slot's storage key (was private keyFor)
@@ -494,6 +511,19 @@ Scenario: clips that will not store say so (v4, REQ-a-song-clip-failure-says-so,
   Then the song is saved and an alert says its samples were not
   And saving a song with no samples raises nothing
 # pinned by: tests/ui/song-clips.test.ts, tests/ui/song-clips-chunk.test.ts
+
+Scenario: A suspended store writes nothing until it is resumed (REQ-a-suspended-clip-store-writes-nothing)
+  Given a write pass in flight and another pending
+  When the store is suspended
+  Then the promise resolves once the pass in flight has ended, and nothing is written after it
+  And resuming runs the pass that was held back
+# pinned by: tests/state/sample-autosave.test.ts
+
+Scenario: A swap that fails puts everything back (REQ-the-clip-store-can-be-swapped-whole, failure)
+  Given stored clips
+  When a swap's own step throws inside the transaction
+  Then the stored clips are the ones from before, and the step was undone
+# pinned by: tests/state/workspace-store.test.ts, e2e/workspace.spec.ts
 ```
 
 ## Tests & verification

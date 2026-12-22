@@ -1,8 +1,9 @@
 // Drag a file onto the window to import it (paste-import.md REQ-a-dropped-file-takes-the-paste-routes).
 //
 // The drop is one more door onto the routes the Paste button and the file input
-// already use — songs and project zips through `SongPanel.importBytes`, presets
-// and banks through the preset manager's review step — so a dropped file can
+// already use — songs through `SongPanel.importBytes`, project and workspace zips
+// through `SongPanel.importFile`, presets and banks through the preset manager's
+// review step — so a dropped file can
 // never be read differently from the same file chosen with Import.
 import type { PresetParse } from '../state/preset-validate';
 import type { ParamBus } from '../state/params';
@@ -14,6 +15,8 @@ import styles from './styles/file-drop.module.css';
 
 export interface DropRoutes {
   onSong: (bytes: Uint8Array, name: string) => Promise<boolean>;
+  /** A zip, unread: a project or a workspace (workspace.md REQ-every-file-door-takes-a-workspace); sizes it itself. */
+  onZip: (file: File) => Promise<boolean>;
   onPresets: (parse: PresetParse) => void;
   /** A Standard MIDI File → the MIDI import review (midi-import.md REQ-a-midi-file-opens-the-review); sizes it itself. */
   onMidi?: (file: File) => Promise<boolean>;
@@ -24,8 +27,8 @@ const toast = (message: string): void => { showToast({ message, testId: 'file-dr
 
 /**
  * Import one dropped file. Bounded before it is read (untrusted-input.md
- * REQ-a-file-is-sized-before-it-is-read): a JSON file over the song cap and a
- * zip over the archive cap are refused from their size alone, never buffered.
+ * REQ-a-file-is-sized-before-it-is-read): a JSON file over the song cap is refused
+ * from its size alone, and a zip goes on unread to the door that sizes it.
  */
 export async function importDroppedFile(file: File, routes: DropRoutes): Promise<void> {
   const kind = fileKindOf(file);
@@ -40,16 +43,16 @@ export async function importDroppedFile(file: File, routes: DropRoutes): Promise
     return;
   }
   if (kind === 'other') {
-    toast(`"${file.name}" is not a song, project, preset or MIDI file.`);
+    toast(`"${file.name}" is not a song, project, workspace, preset or MIDI file.`);
+    return;
+  }
+  if (kind === 'zip') {
+    await routes.onZip(file);
     return;
   }
   const oversized = oversizedFileMessage(file);
   if (oversized) {
     toast(oversized);
-    return;
-  }
-  if (kind === 'zip') {
-    await routes.onSong(new Uint8Array(await file.arrayBuffer()), file.name);
     return;
   }
   // The classifier and the preset reader are a lazy chunk, fetched by the drop
@@ -155,7 +158,7 @@ export function installFileDrop(routes: DropRoutes, target: Window = window): ()
   const overlay = document.createElement('div');
   overlay.className = styles.overlay!;
   overlay.dataset.testid = 'file-drop-overlay';
-  overlay.textContent = 'Drop a song, project, preset or MIDI file to import it, or a sound on a sampler slot';
+  overlay.textContent = 'Drop a song, project, workspace, preset or MIDI file to import it, or a sound on a sampler slot';
   overlay.hidden = true;
   document.body.appendChild(overlay);
 

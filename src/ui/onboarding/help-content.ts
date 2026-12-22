@@ -1543,7 +1543,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'stores it in your browser so it appears in the <strong>Slot</strong> list (ready to ' +
       '<strong>Load</strong> later) <em>and</em> downloads a <strong>.json</strong> backup file. ' +
       'The browser copy keeps your sampler audio too; the .json file does not, so to back up a ' +
-      'sampled song outside the browser, <strong>Export</strong> it as a <strong>Project (.zip)</strong>.</p>' +
+      'sampled song outside the browser, <strong>Export</strong> it as a <strong>Project (.zip)</strong>. ' +
+      'To back up every song at once, export a <strong>Workspace (.zip)</strong>.</p>' +
       '<p>This is the one to use to keep a song you are working on. By contrast, ' +
       '<strong>Export</strong> only downloads the file — it does <em>not</em> add a slot.</p>' +
       '<p><strong>Delete</strong>, beside it, removes the selected saved song and its samples from ' +
@@ -1557,8 +1558,11 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'or <strong>Saved</strong> — loads it, and adds it to your <strong>Slot</strong> list so ' +
       'you can reach it again. A project zip also brings its sampler audio back into the slots.</p>' +
       '<p>It is the counterpart to <strong>Export</strong>: Export writes the file, Import reads ' +
-      'it back in. You can also just <strong>drag</strong> a song, project zip or preset file ' +
-      'onto the window.</p>' +
+      'it back in. You can also just <strong>drag</strong> a song, project zip, workspace or ' +
+      'preset file onto the window.</p>' +
+      '<p>A <strong>workspace</strong> file holds everything from a browser, so it does not add to ' +
+      'yours: it <strong>replaces</strong> it. You first see what the file holds beside what you ' +
+      'have here, and nothing changes until you confirm.</p>' +
       '<p>A <strong>MIDI file</strong> (.mid) opens a review first: pick which parts play on the ' +
       'synth (they share its four tracks and keep the current sound, or take the factory sound ' +
       'their instrument suggests) and whether channel 10 plays the drums. It drafts the banks and chains for you, and says what it had to drop or ' +
@@ -1573,6 +1577,9 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'file without sampler audio, or <strong>Project (.zip)</strong>, which bundles the song ' +
       'with every loaded sampler clip so it re-imports in one step. Good for sharing a song or ' +
       'backing it up outside the browser; bring either back with <strong>Import</strong>.</p>' +
+      '<p><strong>Workspace (.zip)</strong> is everything in this browser in one file: all your ' +
+      'songs with their samples, your sounds, playlists and settings. Use it as a backup, or to ' +
+      'move to another browser or device. It is in <strong>Help &amp; About</strong> too.</p>' +
       '<p>Two things it is <em>not</em>: unlike <strong>Save</strong> it does not add the song to ' +
       'your <strong>Slot</strong> list, and unlike <strong>Export Song</strong> (below) it does ' +
       'not render any sound.</p>',

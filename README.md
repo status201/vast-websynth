@@ -205,6 +205,7 @@ click through it area by area.
 
 - **Songs**: save and load whole songs (every setting, bank and chain) as compact `.json` files or browser slots. A shelf of demos, with a **demo library** of each one's tempo, length and notes; drop a song or project file into `src/state/demos/` to add one
 - **Project export**: **Song (.json)** or **Project (.zip)**, which carries every loaded sample (WAV or MP3) so a sampled song travels as one file. Import takes either
+- **Workspace export**: Help & About → **Export workspace** (or Export → **Workspace (.zip)**) puts every song, sound, sample, playlist and setting of this browser in one file, as a backup or to move to another device. Import shows what is in it beside what you have before it replaces anything, and can leave this device's settings alone
 - **MIDI import**: Import (or drop) a **.mid** and a review drafts it into banks and chains: pick the parts that share the synth's four tracks and whether channel 10 plays the drums. The current sound stays unless you take the factory sound the part's GM instrument suggests; tempo changes come in as a tempo track on motion track A; rolls become ratchets; what had to be dropped or approximated to fit sixteen banks is listed before anything changes
 - **Presets**: 35 factory sounds across basses, keys, pads, leads and plucks, plus your own. **ember**, **vellum** and **prism** show off the SCREAM filter, **hollow** the SVF, **rasp** the RASP, **acid** and **squelch** the ACID, **vox** the FORMANT, **breath** the COMB, **tank** the DUAL; **tines**, **chime**, **growl**, **clang** and **tear** show off FM, ring mod and sync; **frost**, **aria** and **pipes** the custom waves. A sound keeps its arpeggiator settings too: **cascade** loads with the arp armed. The **Preset** manager saves, exports a sound or a bank of what you have changed, shares a sound as a link or a QR code, deletes, restores factory sounds, and imports with a review step (new / identical / clashing)
 - **Share links**: Export → **Copy Link** puts the whole song in the URL, which never reaches a server; `#songUrl=` loads a hosted file. A sound travels the same way: Presets → **Share link** gives a `#preset=` link and its QR code, which opens on the import review
@@ -337,18 +338,26 @@ from the running site (`/schema/…`) as well as from this repo.
 
 | Format | Ver | Schema | Spec | What it is |
 | --- | --- | --- | --- | --- |
-| `websynth-song` | 11 | [song](public/schema/websynth-song.schema.json) | [song-mode](specs/features/song-mode.md) | The canonical song the app exports |
+| `websynth-song` | 13 | [song](public/schema/websynth-song.schema.json) | [song-mode](specs/features/song-mode.md) | The canonical song the app exports |
 | `websynth-song-author` | 1 | [song-author](public/schema/websynth-song-author.schema.json) | [song-authoring-dialect](specs/features/song-authoring-dialect.md) | The compact dialect an AI writes — input only |
 | `websynth-preset` | 1 | [preset](public/schema/websynth-preset.schema.json) | [preset-authoring](specs/features/preset-authoring.md) | One sound |
 | `websynth-preset-bank` | 1 | [bank](public/schema/websynth-preset-bank.schema.json) | [presets](specs/features/presets.md) | Many sounds in one file |
 
+A **project** (`.websynth.zip`) is a `websynth-song` with its samples beside it. A
+**workspace** (`vast-workspace_….websynth.zip`) is a raw copy of what the browser stores,
+so it has no schema of its own; its layout is in
+[workspace](specs/features/workspace.md).
+
 Song versioning is **additive** — a bump adds optional fields or widens a
 range (v8 and v9 raised the bank count, v10 added the sampler's step locks), so every version from v1 up still loads (see
-[ADR-007](specs/decisions/adr-007-songfile-additive-versioning.md)). The one
-exception is v11, which moved each lane's volume after its effects: an older file's
-lane volumes are rewritten once on load, into the new LEVEL before the effects, so
-it sounds as it did ([ADR-033](specs/decisions/adr-033-a-lane-fader-sits-after-its-effects.md),
-[channel-strip](specs/features/channel-strip.md)).
+[ADR-007](specs/decisions/adr-007-songfile-additive-versioning.md)). Three
+versions also rewrite a value once, when an older file loads. v11 moved each lane's
+volume after its effects, so older lane volumes go into the new LEVEL before them
+([ADR-033](specs/decisions/adr-033-a-lane-fader-sits-after-its-effects.md)). v12 made
+swing go both ways, so older swing motion is rescaled
+([ADR-035](specs/decisions/adr-035-swing-is-bipolar.md)). Both sound as they did. v13 made the limiter
+true-peak, so a stored 0 dB ceiling becomes −1 dBTP, slightly quieter at the peaks
+([ADR-036](specs/decisions/adr-036-the-master-limiter-holds-true-peak.md)).
 
 The **parameter list** is deliberately not written into any of those schemas —
 it grows with the synth, so a hand-copied list would go stale. It is generated
@@ -519,6 +528,8 @@ src/
     midi-file.ts     the Standard MIDI File reader (MCP read_midi)
     midi-draft.ts    a parsed .mid drafted into a song (the in-app MIDI import)
     project.ts       project-zip bundle (song.json + sampler clips) build/parse
+    workspace.ts     the workspace file (a raw copy of both stores) build/parse;
+                     workspace-store.ts reads and replaces the stores
     limits.ts        every bound on untrusted input, in one place
     edit-history.ts  the sample studio's bounded undo/redo stack
     demos/           drop-in *.json SongFiles / *.websynth.zip projects,

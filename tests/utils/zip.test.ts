@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { deflateRawSync } from 'node:zlib';
-import { zipWrite, zipRead, crc32, ZipError, type ZipEntry } from '../../src/utils/zip';
+import { zipWrite, zipRead, zipBlob, openZip, crc32, ZipError, type ZipEntry } from '../../src/utils/zip';
 import { hasCompression } from '../../src/utils/compression';
 import { MAX_ZIP_ENTRIES, MAX_ZIP_ENTRY_BYTES } from '../../src/state/limits';
 
@@ -69,6 +69,45 @@ describe('zipWrite / zipRead round-trip', () => {
     shifted.set(zip, 7);
     const back = await zipRead(shifted.subarray(7));
     expect(new TextDecoder().decode(back[0]!.data)).toBe('offset-safe');
+  });
+});
+
+describe('the Blob shapes (project-export.md REQ-one-codec-two-shapes)', () => {
+  const entries: ZipEntry[] = [
+    { name: 'song.json', data: bytesOf(JSON.stringify({ pad: 'x'.repeat(300) })) },
+    { name: 'samples/0-音.wav', data: fullRange() },
+    { name: 'empty.bin', data: new Uint8Array(0) },
+  ];
+  const limits = { entries: 3, entryBytes: 1000, totalBytes: 2000 };
+  const blobOf = (b: Uint8Array): Blob => new Blob([b as BlobPart]);
+
+  it('zipBlob writes the bytes zipWrite writes', async () => {
+    const blob = await zipBlob((async function* () { yield* entries; })());
+    expect(Array.from(new Uint8Array(await blob.arrayBuffer()))).toEqual(Array.from(await zipWrite(entries)));
+  });
+
+  it('openZip lists every entry and reads each one zipRead reads', async () => {
+    const zip = await openZip(blobOf(await zipWrite(entries)));
+    expect(zip.entries.map((e) => [e.name, e.size])).toEqual(entries.map((e) => [e.name, e.data.length]));
+    for (const [i, e] of zip.entries.entries()) {
+      expect(Array.from(await zip.read(e))).toEqual(Array.from(entries[i]!.data));
+    }
+  });
+
+  it('holds to the limits it is given, before reading any entry', async () => {
+    const blob = blobOf(await zipWrite(entries));
+    await expect(openZip(blob, limits)).resolves.toBeTruthy();
+    await expect(openZip(blob, { ...limits, entries: 2 })).rejects.toThrow(/the limit is 2/);
+    await expect(openZip(blob, { ...limits, entryBytes: 255 })).rejects.toThrow(/the limit is 255/);
+    await expect(openZip(blob, { ...limits, totalBytes: 400 })).rejects.toThrow(/total limit/);
+  });
+
+  it('refuses a flipped byte when that entry is read, and a truncated file at once', async () => {
+    const bytes = await zipWrite([{ name: 'a.bin', data: fullRange() }]);
+    bytes[30 + 5 + 9]! ^= 0xff;
+    const zip = await openZip(blobOf(bytes));
+    await expect(zip.read(zip.entries[0]!)).rejects.toThrow(/CRC mismatch/);
+    await expect(openZip(blobOf(bytes.subarray(0, bytes.length - 23)))).rejects.toBeInstanceOf(ZipError);
   });
 });
 

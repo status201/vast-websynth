@@ -140,7 +140,8 @@ formats arrive through one textarea, so it simply routes.
   installed by the Song panel with the Paste button's own routes, now claims
   every file drop (`preventDefault`, even a refused one) and routes the first
   file by kind:
-  - a **`.zip`** → `SongPanel.importBytes`, exactly as Import → a project;
+  - a **`.zip`** → `SongPanel.importFile`, exactly as Import → a project, or the
+    [workspace](workspace.md) review;
   - **`.json`/`.txt`** → `classifyPayload`: a song or author song →
     `importBytes`; a preset or bank → the preset manager's review step
     (REQ-paste-confirm-routes-by-kind); anything else → a toast carrying the

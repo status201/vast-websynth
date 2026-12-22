@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { buildOfflineSection } from '../../src/ui/components/about-offline';
 import type { OfflineState } from '../../src/utils/offline-copy';
 import { StubOfflineCopy } from '../fixtures/offline-fakes';
-import styles from '../../src/ui/styles/about-offline.module.css';
+import styles from '../../src/ui/styles/status-line.module.css';
 
 /**
  * The About card's Play offline section (specs/features/play-offline.md REQ-the-about-card-hosts-play-offline,

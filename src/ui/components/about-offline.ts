@@ -1,6 +1,6 @@
 // The About card's **Play offline** section (specs/features/play-offline.md):
 // one button, a status line and a progress bar, rendering the page's single
-// `OfflineCopy`. It sits directly above Restore to Factory Settings (REQ-the-about-card-hosts-play-offline).
+// `OfflineCopy`. It sits directly below the shortcuts grid (REQ-the-about-card-hosts-play-offline).
 //
 // This module only renders. The state lives in `utils/offline-copy.ts`, so
 // closing the card is not a cancel; the toasts for a run that ends while the
@@ -9,6 +9,7 @@
 import { Modal } from './modal';
 import { createButton } from './button';
 import { createProgressBar } from './progress-bar';
+import { createStatusLine, type StatusTone } from './status-line';
 import { watchOfflineRuns } from './offline-notices';
 import { UI_ICONS, iconLabel, type IconName } from './ui-icons';
 import { formatBytes, megabytes, plural } from '../../utils/format';
@@ -27,7 +28,7 @@ export interface OfflineView {
   icon: IconName;
   disabled: boolean;
   status: string;
-  tone: 'ok' | 'bad' | null;
+  tone: StatusTone;
   /** 0…1, `'indeterminate'` while the list is not known, `null` hides the bar. */
   progress: number | 'indeterminate' | null;
 }
@@ -122,24 +123,19 @@ export function buildOfflineSection(
     },
   });
 
-  const status = document.createElement('p');
-  status.className = styles.status!;
-  status.dataset.testid = 'play-offline-status';
-  status.setAttribute('aria-live', 'polite');
+  const status = createStatusLine('play-offline-status');
 
   const bar = createProgressBar({ testId: 'play-offline-progress', label: 'Offline download' });
   bar.el.hidden = true;
 
-  root.append(btn, status, bar.el);
+  root.append(btn, status.el, bar.el);
 
   const render = (s: OfflineState): void => {
     const v = offlineView(s);
     // Literal labels only, so markup is safe here (iconography.md iconLabel).
     btn.innerHTML = iconLabel(v.icon, v.label);
     btn.disabled = v.disabled;
-    status.textContent = v.status;
-    status.classList.toggle(styles.ok!, v.tone === 'ok');
-    status.classList.toggle(styles.bad!, v.tone === 'bad');
+    status.say(v.status, v.tone);
     bar.el.hidden = v.progress === null;
     bar.setIndeterminate(v.progress === 'indeterminate');
     if (typeof v.progress === 'number') bar.set(v.progress);

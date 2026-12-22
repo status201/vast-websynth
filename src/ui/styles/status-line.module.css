@@ -1,0 +1,21 @@
+/* Shared status line (specs/features/status-line.md). In `controls`, so a dialog can
+   space it from its own sheet. */
+
+@layer controls {
+  /* Sans by inheritance (typography.md REQ-sans-is-content-type). Counters in it change
+     several times a second, so the digits hold their width. --text-dim, not -faint: at
+     rest this line is the feature's whole explanation, not a footnote. */
+  .root {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .root:empty { display: none; }
+
+  .root.ok { color: var(--accent-good); }
+
+  .root.bad { color: var(--text-bad); }
+}

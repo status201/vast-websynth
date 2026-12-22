@@ -39,6 +39,17 @@ describe('export-song-modal', () => {
     expect(share.title).toBe('Copy a shareable URL that opens this song');
   });
 
+  it('offers the workspace whatever the song holds, with no link to copy (workspace.md)', async () => {
+    const onExport = vi.fn();
+    openExportSongModal({ hasSamplerAudio: false, onExport, makeShareUrl: () => Promise.resolve('x') });
+    (byId('export-kind-workspace') as HTMLButtonElement).click();
+    expect((byId('song-share-link') as HTMLButtonElement).disabled).toBe(true);
+    expect(byId('export-kind-workspace')!.classList.contains('on')).toBe(true);
+    expect(byId('export-kind-json')!.classList.contains('on')).toBe(false);
+    (byId('export-confirm') as HTMLButtonElement).click();
+    expect(onExport).toHaveBeenCalledWith('workspace', 'wav');
+  });
+
   it('renders no Copy Link without makeShareUrl and keeps the Project row gated', () => {
     openExportSongModal({ hasSamplerAudio: false, onExport: vi.fn() });
     expect(byId('song-share-link')).toBeNull();

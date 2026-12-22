@@ -29,6 +29,19 @@ export const MAX_ZIP_TOTAL_BYTES = 256 * 1024 * 1024;
 /** Central-directory entry count: 8 clips + song.json + folder entries, generously. */
 export const MAX_ZIP_ENTRIES = 64;
 
+/**
+ * A workspace file, and its contents summed (workspace.md
+ * REQ-a-workspace-is-bounded-and-checked). Every saved song may carry eight clips,
+ * so this is far over a project's cap. The export holds itself to it too.
+ */
+export const MAX_WORKSPACE_BYTES = 1024 * 1024 * 1024;
+
+/** One sample in a workspace. A clip is stored however long it is; this is over 20 minutes of stereo. */
+export const MAX_WORKSPACE_ENTRY_BYTES = 256 * 1024 * 1024;
+
+/** Entries in a workspace: eight clips for more songs than `localStorage` can hold. */
+export const MAX_WORKSPACE_ENTRIES = 10_000;
+
 /** A WebRTC signalling blob (`WS2.…`) or a scanned QR. A deflated SDP is ~700 bytes. */
 export const MAX_SIGNAL_BYTES = 256 * 1024;
 

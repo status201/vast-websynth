@@ -104,6 +104,36 @@ describe('SampleAutosave', () => {
     expect(new TextDecoder().decode(rec.data.subarray(8, 12))).toBe('WAVE');
   });
 
+  it('suspended, it ends the pass in flight, writes nothing more, and catches up on resume (REQ-a-suspended-clip-store-writes-nothing)', async () => {
+    const { kv, calls, get } = makeKv();
+    let release = (): void => {};
+    const write = kv.write;
+    kv.write = async (rec) => { await new Promise<void>((r) => { release = r; }); return write(rec); };
+    const sampler = makeSampler();
+    const store = makeStore(sampler, kv, 10);
+    store.attach();
+    sampler.set(0, makeStubBuffer());
+    sampler.set(1, makeStubBuffer());
+    await vi.advanceTimersByTimeAsync(10); // slot 0's write is in flight
+
+    let ended = false;
+    const suspended = store.suspend().then((resume) => { ended = true; return resume; });
+    sampler.set(2, makeStubBuffer());
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(ended).toBe(false);
+    release();
+    const resume = await suspended;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(calls.write).toBe(1);
+
+    kv.write = write;
+    resume();
+    await vi.advanceTimersByTimeAsync(10);
+    await settle();
+    expect([0, 1, 2].every((slot) => get(A, slot))).toBe(true);
+    expect(calls.write).toBe(3);
+  });
+
   it('never re-encodes an unchanged buffer (REQ-a-write-pass-reconciles-every-slot)', async () => {
     const { kv, calls } = makeKv();
     const sampler = makeSampler();

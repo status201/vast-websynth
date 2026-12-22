@@ -1,6 +1,6 @@
 // The About card itself: brand, version/copyright/source link, the tour-replay
 // button, the signal-flow map's door, the shortcut reference, Play offline, the
-// factory reset, and the Debug section.
+// workspace file, the factory reset, and the Debug section.
 //
 // This is the lazy half of the About split — `about-button.ts` stays on the boot
 // path and `import()`s this module on the click that opens it
@@ -15,6 +15,7 @@ import { confirmDialog } from './dialog';
 import { restoreFactorySettings } from '../../state/factory-reset';
 import { buildShortcuts } from './about-shortcuts';
 import { buildOfflineSection } from './about-offline';
+import { buildWorkspaceSection } from './about-workspace';
 import { buildDebugSection } from './about-debug';
 import { openSignalFlow } from '../signal-flow/open';
 import type { AboutDeps } from './about-button';
@@ -86,9 +87,11 @@ export function buildModal(close: () => void, engine: StudioApi, deps: AboutDeps
 
   const shortcuts = buildShortcuts();
 
-  // Save every app file on the device (play-offline.md) — above the reset, the
-  // constructive action before the destructive one.
+  // Save every app file on the device (play-offline.md), then everything the player
+  // made to a file (workspace.md) — above the reset, the constructive actions before
+  // the destructive one.
   const offline = buildOfflineSection();
+  const workspace = buildWorkspaceSection();
 
   const factoryReset = buildFactoryResetButton();
 
@@ -108,6 +111,7 @@ export function buildModal(close: () => void, engine: StudioApi, deps: AboutDeps
   card.appendChild(shortcuts.row);
   card.appendChild(shortcuts.keys);
   card.appendChild(offline.root);
+  card.appendChild(workspace);
   card.appendChild(factoryReset);
   card.appendChild(debug.header);
   card.appendChild(debug.body);
@@ -130,7 +134,7 @@ function buildFactoryResetButton(): HTMLButtonElement {
     onClick: async () => {
       const ok = await confirmDialog({
         title: 'Restore to Factory Settings',
-        message: 'Are you sure? This erases all presets, songs, and settings saved on this device, then reloads the app. '
+        message: 'Are you sure? This erases all presets, songs, and settings saved on this device, then reloads the app. Export workspace, above this button, keeps a copy. '
           // What happens to a saved offline copy (factory-reset.md REQ-reset-redownloads-the-offline-copy/REQ-reset-never-strands-an-offline-device).
           // onLine is only a hint; the reset itself probes the server before deleting.
           + (navigator.onLine === false

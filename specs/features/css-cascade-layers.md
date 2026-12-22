@@ -113,7 +113,7 @@ theme:       src/styles/theme.css            # the custom properties (Dark's val
 app-layout:  src/styles/layout.css           # the .app grid
 controls:    leaf controls other modules decorate — switch, segmented, tabs,
              knob, dropdown, step-button, strip, section-title, value-bubble,
-             progress-bar, resize-handle, brand, gr-meter
+             progress-bar, status-line, resize-handle, brand, gr-meter
 components:  widgets and dialogs built from controls — modal, dialog, toast,
              bank-bar, step-settings, scope, keyboard, xy-pad, tour, the export /
              preset / record dialogs, …

@@ -41,6 +41,11 @@ layer import it. [Architecture](../architecture.md) owns the layer rules themsel
   value made a knob flip between `+0st` and `-0st` as it crossed zero, and a
   number written out by hand drifts back into that, so every signed readout
   uses the one helper.
+- **REQ-a-stopped-debounce-owes-its-run** — `Debounce` is the one debounced write that
+  can be suspended; the session and the clip autosave are both built on it. While it is
+  suspended nothing runs, and a run that was pending or asked for is owed: resuming arms
+  it again, so a failed import loses no edit ([workspace](workspace.md)
+  REQ-the-autosaves-stop-before-a-store-is-replaced).
 
 ## Technical design
 
@@ -69,6 +74,7 @@ utils/listeners.ts:  ListenerSet<Args> — add(fn) -> disposer · emit(...args)
 utils/async.ts:      delay(ms, signal?) · withTimeout(p, ms, fallback)   # bounded waits; never reject
                      # the Engine's resume verify, the factory reset's capped wipes,
                      # the offline copy's worker poll
+utils/debounce.ts:   Debounce(run, ms) — arm() · cancel() -> was pending · suspend() -> resume   # both autosaves
 utils/format.ts:     plural(n, noun) · formatBytes(bytes) · megabytes(bytes) · signed(v, digits)
                      # every count and size the UI spells out ("3 presets", "7.1 MB", "35 kB"),
                      # and every signed readout (REQ-a-signed-readout-is-signed-after-rounding)

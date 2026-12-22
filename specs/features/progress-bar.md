@@ -8,6 +8,8 @@ owner: core
 related:
   - audio-export     # first consumer: the export dialog's render + encode view
   - play-offline     # second consumer: the About card's offline download
+  - workspace        # third consumer: the About card's workspace export
+  - status-line      # the line above it
   - typography
 source:
   - src/ui/components/progress-bar.ts
@@ -64,6 +66,7 @@ ProgressBar:
 ```yaml
 export-audio-modal.ts: progress view -> [status <p>, createProgressBar({testId: export-audio-progress})]
 about-offline.ts:      section -> [button, status, createProgressBar({testId: play-offline-progress})]
+about-workspace.ts:    section -> [buttons, status, createProgressBar({testId: workspace-progress})]
 progress-bar.module.css: .track, .fill, .indeterminate (moved from export-audio-modal.module.css)
 ```
 

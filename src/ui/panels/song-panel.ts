@@ -396,6 +396,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   // file path above, presets through the manager's review step (paste-import.md).
   const pasteRoutes = {
     onSong: io.importBytes,
+    onZip: io.importFile, // a project or a workspace (workspace.md)
     onPresets: (parse: PresetParse) => bridge.openPresetImport(parse),
     onMidi: io.importMidi, // midi-import.md REQ-a-midi-file-opens-the-review
     bus, // so a pasted preset is checked against the registry too (REQ-deserialized-state-is-validated-never-cast)

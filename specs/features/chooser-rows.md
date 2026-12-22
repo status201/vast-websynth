@@ -19,7 +19,7 @@ source:
 ## Background / Why
 
 Three dialogs ask the user to pick from a short list of described choices: the
-Export chooser (Song / Project), the Preset manager's home step (Save, Export,
+Export chooser (Song / Project / Workspace), the Preset manager's home step (Save, Export,
 Import, AI Prompt, Delete) and, for its label-plus-control rows, the Export audio dialog.
 Each built the same card button by hand (a title over a one-line description),
 and the Preset manager's stylesheet was a copy of the Export one, kept in step only
