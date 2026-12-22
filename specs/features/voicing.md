@@ -131,7 +131,9 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   entry is dropped. The invariant: *a voice appears in at most one `heldNotes`
   entry*. Without it, releasing the robbed note stops the thief. **Mono is not
   exempt**: in mono every note plays `voices[0..count-1]`, so `evictVoice` runs
-  there too, leaving one entry, the newest note. Which held key that note belongs
+  there too, leaving one entry, the newest note. A mono note also releases any voice
+  an older note still holds above the current unison count, since UNI may have come
+  down while the key was held. Which held key that note belongs
   to, and what sounds when it is let go, is not this rule's business: that is
   note priority (REQ-mono-keys-fall-back-by-priority).
   A note never steals a voice it has just taken for another of its own unison copies,
@@ -402,6 +404,12 @@ Scenario: A unison chord too big for the pool keeps whole notes (REQ-a-stolen-vo
   Given 8 voices and 4 unison copies
   When a four-note chord is struck at one time
   Then the last two notes each sound on four different voices
+# pinned by: tests/audio/polyphony.test.ts
+
+Scenario: Lowering UNI under a held mono key hangs nothing (REQ-a-stolen-voice-leaves-the-held-list, regression #250)
+  Given mono with 4 unison copies and a held key
+  When UNI goes down to 1, another key is played, and both are released in either order
+  Then every voice is released
 # pinned by: tests/audio/polyphony.test.ts
 
 Scenario: A stolen note stops when it is stolen, not when its key is released (REQ-a-stolen-voice-leaves-the-held-list)

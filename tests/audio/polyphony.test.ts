@@ -65,6 +65,20 @@ describe('Polyphony', () => {
     expect([...note.values()].sort()).toEqual([67, 67, 67, 67, 71, 71, 71, 71]);
   });
 
+  // voicing.md REQ-a-stolen-voice-leaves-the-held-list (regression #250): the copies
+  // above the new count kept sounding, claimed by an entry nothing released.
+  it.each([[[60, 64]], [[64, 60]]])('lowering UNI under a held mono key hangs nothing, releasing %j', (order) => {
+    const { voices, poly } = build();
+    poly.setPoly(false);
+    poly.setUnisonCount(4);
+    poly.pressKey(60, 0.8);
+    poly.setUnisonCount(1);
+    poly.pressKey(64, 0.8);
+    expect(voices.map((v) => v.state)).toEqual(['playing', 'releasing', 'releasing', 'releasing']);
+    for (const n of order) poly.releaseKeys([n]);
+    expect(voices.every((v) => v.state === 'releasing')).toBe(true);
+  });
+
   it('steals the oldest playing voice when all are busy', () => {
     const { voices, poly } = build(2);
     poly.playNote(60, 0.8, 0); // → voice0
