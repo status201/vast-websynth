@@ -234,7 +234,7 @@ key tab:                     # features/scale-quantization.md, features/chord-to
                                            #   the SEMITONE, so 0..11 is octave 1
 
 mod matrix window:                                  # features/mod-matrix.md
-  mod-window · mod-row-<0..7> · mod-hint
+  mod-window · mod-macros · mod-row-<0..7> · mod-hint   # the macro knobs are knob-macro.<a|b>
   mod-src-<2..7> · mod-dst-<0..7>    # rows 0-1 are the LFOs: fixed source, so no
                                      #   src picker, and their dst/amt bind to
                                      #   lfo.dest / lfo.amount (REQ-containers-mint-from-their-own-id)

@@ -3,7 +3,7 @@
 ```yaml
 id: xy-pad
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - architecture
@@ -11,7 +11,8 @@ related:
   - song-mode
   - performance
   - resize-handle       # the corner grip (REQ-the-pad-is-resizable)
-  - motion-sequencer    # the snapshot overlay a held param reuses (REQ-a-held-param-saves-its-return-value)
+  - motion-sequencer    # the lanes that drive the same params
+  - param-holds         # who is heard, and the value the pad returns to
   - touch-press         # the HOLD button's onPress
   - runtime-performance # REQ-boot-cost-matches-the-request: the pad loads on first open
   - lazy-load-failure
@@ -79,15 +80,16 @@ subscribes to the assigned params.
   `filter.cutoff`, Y = `filter.resonance`.
 - **REQ-drag-drives-both-params-through-the-taper** — **Drag drives both params
   through the taper**: pointer position normalises to `nx = x/width`, `ny = 1 -
-  y/height` (up = more), then `bus.set(id, fromNorm(def, n))` per axis. The dot
+  y/height` (up = more), then `bus.hold('pad', id, fromNorm(def, n))` per axis. The dot
   renders from the live value via `toNorm`, so the correct taper (e.g.
   `filter.resonance`'s `power` curve) is honoured in both directions — never a
   linear approximation.
 - **REQ-gesture-end-springs-back** — **Spring-back (momentary)**: on gesture end
-  both params ramp back to their pre-gesture values over ~180 ms (rAF, eased
-  `1-(1-k)²`, exact snap at the end). Restarting a gesture mid-ramp cancels the
-  ramp and **keeps the original `pre`** (so a flurry of gestures still returns
-  to the true starting point, not a half-sprung one).
+  both params ramp back over ~180 ms (rAF, eased `1-(1-k)²`, exact at the end) to
+  what is beneath the pad's hold ([param-holds](param-holds.md)): their pre-gesture
+  values, or a motion lane's. Restarting a gesture mid-ramp cancels the ramp and
+  **keeps the hold** (so a flurry of gestures still returns to the true starting
+  point, not a half-sprung one).
 - **REQ-wheel-nudges-the-dot** — **Trackpad two-finger scroll**: a `wheel`
   gesture over the pad nudges the dot without clicking (`nx += deltaX·K`, `ny -=
   deltaY·K`, `K ≈ 1/400`); a visible hint (`xypad-hint`) advertises it. A wheel
@@ -110,7 +112,7 @@ subscribes to the assigned params.
     (REQ-drag-drives-both-params-through-the-taper). Two arrows held move both
     axes, a diagonal.
   - **Holding the arrows is the touch.** The first arrow down starts a gesture
-    (`'key'`) from the dot's current position, keeping the original `pre` like any
+    (`'key'`) from the dot's current position, keeping the hold like any
     restart (REQ-gesture-end-springs-back). Releasing the **last** held arrow ends
     it: a spring-back, or a park under HOLD (REQ-hold-parks-the-pad). So with
     HOLD off a single tap moves the dot and sends it home, and stepping the dot
@@ -184,7 +186,7 @@ subscribes to the assigned params.
   - **On:** a gesture's end — release, `pointercancel`, or the pointer leaving
     after a wheel sweep — leaves both params where the gesture put them:
     **parked**, with no spring-back. A new gesture while parked keeps the
-    original `pre`, as a mid-ramp restart does (REQ-gesture-end-springs-back), so
+    hold, as a mid-ramp restart does (REQ-gesture-end-springs-back), so
     the pad can be re-parked anywhere and still returns to the true start.
   - **Off while parked:** both params spring back over the usual ramp. Off during
     a drag changes nothing until the release, which then springs back.
@@ -194,23 +196,29 @@ subscribes to the assigned params.
     `endGesture()` path as REQ-wheel-nudges-the-dot), and HOLD stays on for the
     next open. **Minimising keeps it parked**: the window is still there, and its
     HOLD button stays reachable.
+  - **A change of axes keeps the park.** When the axes move to other params (the next
+    motion bank's own axes, Stop, or a pick in the gear) while HOLD is on, the old
+    params stay parked, and a gesture still live ends there as a release would. The dot
+    and labels go to the new axes, which can be parked as well. HOLD off, or closing the
+    window, springs back every parked param, on an axis or not. A param that returns as
+    an axis is still parked. With HOLD off, a change of axes lets go at once.
   - Wired with `onPress` ([touch-press](touch-press.md)), so it toggles while
     the other hand holds a chord.
 - **REQ-a-held-param-saves-its-return-value** (v7) — **A capture stores where the
-  pad will return to, not where it is.** While the pad holds a param — during a
-  gesture, its spring-back, or a park — its `pre` value is registered with
-  `ParamBus.addSnapshotOverlay`, the way the motion sequencer registers its
-  baselines ([motion-sequencer](motion-sequencer.md)
-  REQ-a-capture-mid-play-stores-the-baselines). So a song save, preset save,
-  export, share link or [session autosave](session-autosave.md) taken while
-  parked stores the authored value. `get()`, the knobs and the audio keep the
-  live value.
-  - **An edit or a load replaces the return value.** A user edit of a held param
-    (the bus's `onChange`, never the pad's own writes) or a bulk apply that sets
-    it (`onBulkApply`: a Load, New, Undo) becomes its `pre`, so turning HOLD off
-    afterwards never brings back a value the player has replaced.
-  - This holds for every gesture, not only a park: a drag held still past the
-    autosave's debounce no longer stores the swept value.
+  pad will return to, not where it is.** During a gesture, its spring-back or a park the
+  pad is a holder of the param ([param-holds](param-holds.md)), so a song save, preset
+  save, export, share link or [session autosave](session-autosave.md) stores the authored
+  value. `get()`, the knobs and the audio keep the live value.
+  - **An edit or a load replaces the return value** and is heard at once; it ends the
+    pad's hold on that param, so turning HOLD off afterwards never brings back a value
+    the player has replaced. HOLD itself stays on for the next sweep.
+- **REQ-the-pad-plays-over-motion** (v10) — **On a param a motion lane is driving, the
+  pad is heard while it is held or parked**, and the lane after
+  ([param-holds](param-holds.md) REQ-the-top-hold-is-heard). The spring-back glides to
+  the lane's value as it moves; with no lane it glides to the authored value.
+- **REQ-pad-use-is-not-an-edit** (v10) — Sweeping the pad never marks the sound as
+  edited and never arms the autosave ([param-holds](param-holds.md)
+  REQ-a-hold-is-not-an-edit): it always goes back.
 
 ## Technical design
 
@@ -228,10 +236,10 @@ createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLE
   # endGesture(): spring back any live gesture or park (the window controller calls it on close)
   # the HOLD button (xypad-hold) is inside `el`; its state is the pad's own (REQ-hold-parks-the-pad)
   # builds the window content; `gear` is the assign-row toggle button the caller
-  # places in the window's title bar (`leading` slot). destroy() aborts any
-  # gesture (snap to pre), unsubscribes the bus + store + axes source, and
+  # places in the window's title bar (`leading` slot). destroy() lets go of
+  # every held param at once, unsubscribes the bus + store + axes source, and
   # destroys the dropdowns.
-  # `effective` (state/xy-effective.ts, built in shell/pattern-row.ts from the motion play
+  # `effective` (state/xy-effective.ts, built in shell/windows.ts from the motion play
   # bank — motion-panel.md REQ-the-xy-window-axes-follow-motion): when passed, the pad's AXES — labels,
   # dot, drag/wheel targets — follow the effective assignment; the gear
   # dropdowns still show/edit the base store. Omitted (tests) = store-only,
@@ -242,22 +250,21 @@ createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLE
 
 ```yaml
 state: 'idle' | 'drag' | 'wheel' | 'key'
-pre:   Map<ParamId, number>            # raw values captured at gesture start; empty = not holding.
-                                       # Registered once as a snapshot overlay (REQ-a-held-param-saves-its-return-value)
+left:  Set<paramId>                      # parked on earlier axes (REQ-hold-parks-the-pad)
+held:  bus.isHeld('pad', ax | ay | left) # the bus keeps the hold and the value beneath it (param-holds.md)
 hold:  boolean                         # the HOLD toggle (REQ-hold-parks-the-pad)
 rampRaf: number                        # active spring-back rAF handle (0 = none)
-# parked = state 'idle' && pre non-empty && rampRaf == 0
+# parked = state 'idle' && held && rampRaf == 0
 
 startGesture(next):
   cancelRamp()
-  if pre is empty: pre = { ax: bus.get(ax), ay: bus.get(ay) }   # mid-ramp or parked -> KEEP pre
-  state = next
+  state = next                         # mid-ramp or parked: the hold stands
 
 release():                             # every gesture end
   if hold: state = 'idle'              # parked
   else:    springBack()
 HOLD toggled off: if parked -> springBack()
-bus.onChange(id, v) not from the pad / bus.onBulkApply(ids): pre[id] = the new value, if held
+an edit or a load of a held param ends the hold on it (the bus does this)
 
 drag:  pointerdown -> startGesture('drag') + apply; pointermove (while 'drag') -> apply;
        pointerup / pointercancel -> release()
@@ -271,9 +278,10 @@ key:   keydown arrow (no Ctrl/Alt/Meta) -> consume; if 'drag' ignore;
        keyup arrow -> remove from heldArrows; none left and state === 'key' -> release()
        blur -> heldArrows.clear(); state === 'key' -> release()
 
-apply(nx, ny): bus.set(ax, fromNorm(def_x, clamp01(nx)));
-               bus.set(ay, fromNorm(def_y, clamp01(ny)))
-springBack(): rAF ramp raw pre over ~180 ms, eased 1-(1-k)^2, then exact snap;
+apply(nx, ny): bus.hold('pad', ax, fromNorm(def_x, clamp01(nx)));
+               bus.hold('pad', ay, fromNorm(def_y, clamp01(ny)))
+springBack(): ax, ay and `left`: rAF ramp to bus.under('pad', id), read per frame, over ~180 ms, eased
+              1-(1-k)^2, then bus.letGo; an axis whose hold ended meanwhile is left alone;
               state -> 'idle' immediately (rampRaf tracks the in-flight ramp)
 ```
 
@@ -282,7 +290,8 @@ springBack(): rAF ramp raw pre over ~180 ms, eased 1-(1-k)^2, then exact snap;
 ```yaml
 dropdown.onChange(v) -> xy.set({ x|y: v })          # the store is the single writer
 xy.onChange(a) -> dd.setValue(a.x/.y); if changed:
-    abortGesture()      # snap the OLD axis to pre, cancel ramp
+    leaveAxes()         # HOLD on, no ramp: held old axes join `left`, state -> 'idle'
+                        # else: abortGesture() lets go of everything, cancels the ramp
     ax/ay = a.x/a.y
     re-subscribe the dot to the new params (bus.subscribe fires immediately -> repaint)
 # a song load calls xyStore.set(...) too, so it flows through the SAME path
@@ -294,7 +303,7 @@ xy.onChange(a) -> dd.setValue(a.x/.y); if changed:
 The dot subscribes to the two assigned params via `bus.subscribe` (fires
 immediately, so it self-positions on open and re-subscribe). Position:
 `left = toNorm(def, value)·100%`, `top = (1 - toNorm(def, value))·100%`. Because
-spring-back and drag both go through `bus.set`, the dot tracks for free.
+spring-back and drag both go through the bus, the dot tracks for free.
 
 ### Persistence (SongFile v3)
 
@@ -521,6 +530,32 @@ Scenario: HOLD off during a drag takes effect at the release (v7, REQ-hold-parks
   Then both params spring back
 # pinned by: tests/ui/xy-pad.test.ts
 
+Scenario: A park outlives a change of axes (regression, REQ-hold-parks-the-pad)
+  Given HOLD is on and the pad is parked on cutoff and resonance
+  When the axes move to delay mix and resonance
+  Then cutoff and resonance keep the parked values, and the dot follows delay mix
+  When the pad is swept and parked on the new axes and HOLD goes off
+  Then cutoff, resonance and delay mix all spring back to where each started
+# pinned by: tests/ui/xy-pad.test.ts, e2e/xy-pad.spec.ts
+
+Scenario: A change of axes ends a live drag where it is (REQ-hold-parks-the-pad, edge)
+  Given HOLD is on and the pad is being dragged on cutoff
+  When the axes move to delay time and delay mix
+  Then cutoff stays parked, and moving the pointer on moves nothing
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: With HOLD off a change of axes lets go at once (REQ-hold-parks-the-pad, edge)
+  Given HOLD is off and the pad is being dragged on cutoff
+  When the axes move to other params
+  Then cutoff is back at its authored value
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: A param left parked is taken back by an edit or a load (REQ-a-held-param-saves-its-return-value, edge)
+  Given cutoff is still parked from earlier axes
+  When the player turns the cutoff knob, or a song loads
+  Then that value is heard, and HOLD off does not move it
+# pinned by: tests/ui/xy-pad.test.ts
+
 Scenario: Closing the window releases a park; minimising keeps it (v7, REQ-hold-parks-the-pad)
   Given HOLD is on and the pad is parked
   When the window is minimised
@@ -555,12 +590,23 @@ Scenario: A song loaded while parked is not undone by HOLD off (v7, REQ-a-held-p
   And HOLD is turned off
   Then cutoff stays at 40
 # pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: The spring-back lands on a lane that is still moving (REQ-the-pad-plays-over-motion)
+  Given a motion lane driving cutoff while the pad is dragged and released
+  When the lane's value changes during the spring-back
+  Then the ramp ends on the lane's latest value, and the lane carries on from there
+# pinned by: tests/ui/xy-pad-motion.test.ts, e2e/xy-pad.spec.ts
+
+Scenario: A pad gesture leaves the sound unedited (REQ-pad-use-is-not-an-edit)
+  When the pad is dragged, released and springs back
+  Then the global change signal never fired
+# pinned by: tests/ui/xy-pad.test.ts
 ```
 
 ## Tests & verification
 
 - Unit: `tests/state/xy-pad.test.ts` (store), `tests/ui/xy-pad.test.ts` (surface,
-  HOLD and the capture overlay), `tests/ui/xy-pad-window.test.ts` (close vs minimise),
+  HOLD and what a capture stores), `tests/ui/xy-pad-motion.test.ts` (over a playing lane), `tests/ui/xy-pad-window.test.ts` (close vs minimise),
   `tests/ui/floating-window.test.ts` (host), plus `tests/state/song.test.ts` /
   `tests/state/serialize.test.ts` / `tests/state/song-validate.test.ts` (v3
   persistence) — `npm test`.

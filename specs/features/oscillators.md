@@ -3,7 +3,7 @@
 ```yaml
 id: oscillators
 status: implemented
-version: 8
+version: 9
 owner: core
 related:
   - architecture
@@ -79,6 +79,19 @@ so it snapshots into presets and songs for free.
   same as a sounding one. Under FM a swap costs several render quanta
   ([cross-modulation](cross-modulation.md)
   REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair).
+- **REQ-width-swaps-take-turns-in-gecko** — (v9) **On Gecko a sweep never swaps every
+  voice's wave in one tick.** Each control tick hands the new width to every oscillator,
+  so a sleeping voice and the sync pair stay current, but only the oscillators whose turn
+  it is swap. The turn goes round those that would swap: heard, native and square. Eight
+  rebuilds in one tick land in one device callback, which then runs past its deadline and
+  crackles.
+  - **How many per tick** keeps every oscillator at `PWM_CONTROL_HZ ÷ PWM_RATE_MAX` or
+    more updates per LFO cycle, which is what the fastest sweep gets anyway. At
+    `PWM_RATE_MAX` every oscillator swaps every tick.
+  - **A jump is taken together.** On the edge of a square or saw LFO, and on the first tick
+    of a sweep, every oscillator swaps at once, so an edge is not smeared over the voices.
+  - Gecko is recognised by `isGecko(ctx)` ([live-trigger-timing](live-trigger-timing.md)).
+    Elsewhere a swap is nearly free and every oscillator follows every tick.
 - **REQ-pulse-destination-sweeps-unipolar** — (v2) The LFO's `pulse` destination
   sweeps **upward** from the knob: `width = base + depth·(lfo+1)/2·(0.95−base)`.
   Duty `d` and `1−d` have identical magnitude spectra, so a bipolar sweep around
@@ -128,7 +141,8 @@ mixer.noise:     { range: 0..1, default: 0 }      # no-op default
 ```yaml
 Osc:
   setWave(idx)          # re-applies the current width when entering/leaving square
-  setPulseWidth(0.5..0.95)
+  setPulseWidth(0.5..0.95, swap = true)   # swap false = stored + mirrored, the node waits its turn
+  swapsWaves            # would a width move swap this node's wave: heard, native, square
   # width is ignored unless the wave is square; 0.5 restores osc.type='square'
   # the native node runs through a unity `fade` gain (oscillator-sync crossfades it)
   setAwake(on)          # the voice's wake/sleep; asleep = wave + width stored, not applied
@@ -142,7 +156,7 @@ pwm.ts:
   PwmDriver.setBase(i, width) / dispose
   PwmDriver.setDest(src, d) / setAmount(src, a) / setRate(src, hz) / setWave(src, i)
     # src = the LFO index; setBase is osc-owned and takes no src
-  PwmDriver(voices, now, onOwner?)  # onOwner: told when the owner changes hands
+  PwmDriver(voices, now, onOwner?, takeTurns = false)  # onOwner: told when the owner changes hands
   PwmDriver.pwmOwner                # the LFO index sweeping the width, or null
 ```
 
@@ -232,6 +246,25 @@ Scenario: An idle voice takes no width swaps (regression, REQ-wave-writes-reach-
   When the voice wakes
   Then the current width is applied once, and waking again without a move applies nothing
 # pinned by: tests/audio/oscillator-pwm.test.ts, tests/audio/voice-sync.test.ts
+
+Scenario: Voices take turns on a slow sweep in Gecko (regression, REQ-width-swaps-take-turns-in-gecko)
+  Given eight heard square oscillators, a 1 Hz sine LFO on pulse, and takeTurns
+  When the control loop runs
+  Then each tick after the first swaps one oscillator, going round all eight
+  And every oscillator is handed every width, swapped or not
+# pinned by: tests/audio/pwm.test.ts, tests/audio/oscillator-pwm.test.ts
+
+Scenario: A fast sweep takes more turns per tick (REQ-width-swaps-take-turns-in-gecko, edge)
+  Given the same oscillators
+  When the LFO runs at half PWM_RATE_MAX, then at PWM_RATE_MAX
+  Then half of them swap per tick, then all of them
+# pinned by: tests/audio/pwm.test.ts
+
+Scenario: A square LFO's edge reaches every voice at once (REQ-width-swaps-take-turns-in-gecko, edge)
+  Given takeTurns and a square LFO on pulse
+  When the LFO flips
+  Then every oscillator swaps in that tick
+# pinned by: tests/audio/pwm.test.ts
 
 Scenario: An idle voice takes no wave writes either (REQ-wave-writes-reach-only-a-heard-oscillator)
   Given the voice is asleep on a saw
@@ -329,6 +362,16 @@ Scenario: The rate cap is shown on the knob, not only in prose (REQ-pwm-rate-is-
   | Gecko, 440 Hz | 0.47 | 2.2 | 11.4 | — |
 
   A render quantum is 2.67 ms at 48 kHz.
+
+- **What taking turns saves** (REQ-width-swaps-take-turns-in-gecko). Firefox on the Blue
+  Monday demo, bars 9 to 11: eight voices and a 0.95 Hz sweep of OSC 2. A worklet on the
+  context times each device callback; alternating runs of 3.7 s each.
+
+  | sweep | swaps/s | callbacks of 8 ms or more | longest |
+  | --- | --- | --- | --- |
+  | all voices per tick | 411 / 378 / 331 | 73 / 52 / 51 | 18 / 15 / 16 ms |
+  | in turns | 177 / 172 / 142 | 3 / 2 / 5 | 12 / 10 / 12 ms |
+  | no sweep | 0 / 0 | 0 / 0 | 6 / 5 ms |
 
 ## Open questions / future
 

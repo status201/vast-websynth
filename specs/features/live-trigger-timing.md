@@ -12,7 +12,7 @@ related:
   - envelopes        # REQ-envelope-scheduling-is-future-time-safe: the attack this protects
   - ../decisions/adr-010-musical-stable-cheap-dsp
 source:
-  - src/audio/param-utils.ts                  # liveStartTime, LIVE_MARGIN_MAX_S, moveLag, rampTo
+  - src/audio/param-utils.ts                  # liveStartTime, LIVE_MARGIN_MAX_S, isGecko, moveLag, rampTo
   - src/audio/lifecycle.ts                    # the master volume's move
   - src/audio/polyphony.ts
   - src/audio/transport/drum-machine.ts
@@ -80,6 +80,7 @@ reports the burst as `baseLatency`.
 // src/audio/param-utils.ts
 export const LIVE_MARGIN_MAX_S = 0.02;
 export function liveStartTime(ctx: BaseAudioContext): number;
+export function isGecko(ctx: BaseAudioContext): boolean;  // a baseLatency of 0
 export function moveLag(ctx: BaseAudioContext): number;   // seconds a move made now starts late
 export function afterFadeMs(ctx: BaseAudioContext, fadeMs: number): number;   // the timer for an edit under a fade
 ```

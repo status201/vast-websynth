@@ -360,6 +360,11 @@ ${CUSTOM_WAVE_NOTE}
   allowed, though: the app stopped blocking it once every route gained its own depth (lfo.md
   REQ-destinations-are-no-longer-exclusive), and duplicates stay bounded.
   The mod wheel adds depth to LFO 1 only.
+- To move several synth params with ONE motion lane or XY axis, use a macro. "macro.a" and "macro.b"
+  (0-1, 0 by default) do nothing alone; a matrix row reads one as its source ("mod.0.src": 10 for
+  macro a, 11 for macro b) into a destination at its own depth. Point the lane at "macro.a" and every
+  row that reads it moves, e.g. "mod.0.dst": 1, "mod.0.amt": 0.4 (cutoff up) with "mod.1.dst": 2,
+  "mod.1.amt": -0.3 (resonance down).
 - Use "prob" (< 1) for evolving hats/ghost notes, "ratchet" (2-4) for rolls, and "tie" + "mixer.glide"
   for acid slides. A tie CONTINUES the note: the next step sounds without a new attack (same pitch = one
   long note, a new pitch = a legato slide), per track, in Poly too. The held note glides to each tied
@@ -419,8 +424,8 @@ ${DUCK_NOTE} "fx.sampler.duck.*" is the same on the sampler channel.
 - AUTOMATE THROUGH "motionTracks", NOT THROUGH THE XY LANE. Each motion bank has ${MOTION_TRACK_COUNT}
   single-parameter lanes, and each one names its own param — that is ${MOTION_TRACK_COUNT} moving params per bank
   before you touch the pad. The XY lane ("motion" anchors + "xy"/"assign") drives the XY Pad's own two
-  axes, which means that while it plays, a human cannot grab the pad: you have spent the one surface the
-  instrument keeps for live performance. Reach for "xy"/"motion" only when the song really wants a
+  axes, so a human who plays the pad interrupts the lane until they let go: your automation and the one
+  surface the instrument keeps for live performance compete for the same two params. Reach for "xy"/"motion" only when the song really wants a
   recorded pad move; otherwise leave them out and let the player have the pad.
 
 PARAMS (id, range, default, discrete value map)
@@ -454,7 +459,7 @@ TOP-LEVEL SHAPE
   // ---- v5 extra motion lanes, OPTIONAL — and the PREFERRED way to automate ----
   // Per bank, ${MOTION_TRACK_COUNT} automation lanes (A-D) that each drive ONE param of your
   // choice — so a bank can move up to ${MOTION_TRACK_COUNT + 2} params, or move just these ${MOTION_TRACK_COUNT} and keep
-  // the XY Pad free to play live (the XY lane is what costs you the pad).
+  // the XY Pad's own two params for the player (the XY lane drives those).
   // A lane is { "param": "<ParamBus id>", "steps": [{ "step": 0-15, "v": 0-1 }] }
   // or null. Same slide/step curve rules as the XY anchors, but each lane has
   // its OWN mode param: "motion.t0.slide" … "motion.t${MOTION_TRACK_COUNT - 1}.slide" (1 = slide, default).

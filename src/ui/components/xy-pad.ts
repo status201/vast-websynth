@@ -12,9 +12,10 @@ import { onPress } from '../press';
 /**
  * XY Pad surface — a Kaoss-pad-style square whose two axes each drive an
  * assignable `ParamBus` param. Dragging (or two-finger scroll) sweeps both
- * params through their tapers; on gesture end both **spring back** to their
- * pre-gesture values (momentary DJ-FX semantics) — unless HOLD is on, which
- * leaves a released sweep parked (REQ-hold-parks-the-pad). The axis assignment lives in
+ * params through their tapers; on gesture end both **spring back** (momentary
+ * DJ-FX semantics) — unless HOLD is on, which leaves a released sweep parked
+ * (REQ-hold-parks-the-pad). The pad is a *holder* of both: it is heard over a
+ * motion lane, and the bus keeps what they return to (param-holds.md). The axis assignment lives in
  * the pure `XyPadStore` (persisted via SongFile v3). No audio wiring here —
  * assignable params drive the live graph through the existing `bus.subscribe`.
  * See `specs/features/xy-pad.md`.
@@ -164,30 +165,16 @@ export function createXyPad(
 
   // --- Gesture state ---
   let state: GestureState = 'idle';
-  /**
-   * The value each held param returns to; empty = holding nothing. It is also a
-   * snapshot overlay, so a capture taken mid-gesture or while parked stores
-   * these, not the swept values (REQ-a-held-param-saves-its-return-value).
-   */
-  const pre = new Map<string, number>();
-  const removeOverlay = bus.addSnapshotOverlay(pre);
   /** HOLD: a gesture's end parks instead of springing back (REQ-hold-parks-the-pad). */
   let hold = false;
   let rampRaf = 0;
-  /** True while the pad itself writes, so its own writes never move `pre`. */
-  let selfWrite = false;
-  const write = (id: string, v: number): void => {
-    selfWrite = true;
-    try { bus.set(id, v); } finally { selfWrite = false; }
-  };
-  // A user edit or a load of a held param replaces what it returns to, so
-  // HOLD off never brings back a value the player has replaced.
-  const unsubEdit = bus.onChange((id, v) => {
-    if (!selfWrite && pre.has(id)) pre.set(id, v);
-  });
-  const unsubBulk = bus.onBulkApply((ids) => {
-    for (const id of ids) if (pre.has(id)) pre.set(id, bus.get(id));
-  });
+  /** Params parked on earlier axes: they stay until HOLD goes off (REQ-hold-parks-the-pad). */
+  const left = new Set<string>();
+  /** Every param the pad may have. */
+  const mine = (): string[] => [...new Set([ax, ay, ...left])];
+  /** The pad has one of them. An edit or a load of one takes it back, so HOLD
+   *  off never brings back a value the player has replaced. */
+  const holding = (): boolean => mine().some((id) => bus.isHeld('pad', id));
   // Running normalized position for the incremental gestures (wheel and keys).
   let wheelNx = 0;
   let wheelNy = 0;
@@ -213,8 +200,8 @@ export function createXyPad(
   function apply(nx: number, ny: number): void {
     const dx = bus.def(ax);
     const dy = bus.def(ay);
-    if (dx) write(ax, fromNorm(dx, clamp01(nx)));
-    if (dy) write(ay, fromNorm(dy, clamp01(ny)));
+    if (dx) bus.hold('pad', ax, fromNorm(dx, clamp01(nx)));
+    if (dy) bus.hold('pad', ay, fromNorm(dy, clamp01(ny)));
   }
 
   function applyFromEvent(e: PointerEvent): void {
@@ -233,18 +220,15 @@ export function createXyPad(
   }
 
   function startGesture(next: GestureState): void {
-    // A restart mid-ramp or while parked keeps the ORIGINAL pre, so a flurry of
-    // gestures still returns to the true starting point.
+    // A restart mid-ramp or while parked keeps the hold, so a flurry of gestures
+    // still returns to the true starting point.
+    if (rampRaf) letGoLeft(); // already on their way home, and out of this gesture's reach
     cancelRamp();
-    if (pre.size === 0) {
-      pre.set(ax, bus.get(ax));
-      pre.set(ay, bus.get(ay));
-    }
     state = next;
   }
 
   /** Parked: HOLD left a released gesture where it was. */
-  const parked = (): boolean => state === 'idle' && pre.size > 0 && rampRaf === 0;
+  const parked = (): boolean => state === 'idle' && rampRaf === 0 && holding();
 
   /** Every gesture's end: park under HOLD, else spring back. */
   function release(): void {
@@ -254,44 +238,58 @@ export function createXyPad(
 
   function springBack(): void {
     state = 'idle';
-    if (pre.size === 0) return;
-    const axL = ax;
-    const ayL = ay;
-    const fromX = bus.get(axL);
-    const fromY = bus.get(ayL);
-    // `pre` stays set for the duration of the ramp: a gesture that restarts
-    // mid-ramp (startGesture cancels the ramp but keeps `pre`) must spring back
-    // to the ORIGINAL start, not the half-sprung value. It is cleared only when
-    // the ramp actually completes (below) or a gesture aborts (abortGesture).
-    // Read per frame: an edit during the ramp moves where it lands.
-    const toX = (): number => pre.get(axL) ?? fromX;
-    const toY = (): number => pre.get(ayL) ?? fromY;
+    if (!holding()) return;
+    const home = mine().map((id) => ({ id, from: bus.get(id) }));
+    // The holds last as long as the ramp: a gesture that restarts mid-ramp must
+    // still return to the ORIGINAL start, not the half-sprung value.
     const t0 = performance.now();
+    /** One param toward what is beneath the pad — read per frame, since that can be a
+     *  lane that is still moving (REQ-the-pad-plays-over-motion). A param an edit
+     *  or a load took back meanwhile is left alone. */
+    const ease = (id: string, from: number, e: number): void => {
+      if (bus.isHeld('pad', id)) bus.hold('pad', id, from + (bus.under('pad', id) - from) * e);
+    };
     const tick = (): void => {
       const k = Math.min(1, (performance.now() - t0) / SPRING_MS);
-      const e = 1 - (1 - k) * (1 - k); // ease-out
-      write(axL, fromX + (toX() - fromX) * e);
-      write(ayL, fromY + (toY() - fromY) * e);
       if (k < 1) {
+        const e = 1 - (1 - k) * (1 - k); // ease-out
+        for (const p of home) ease(p.id, p.from, e);
         rampRaf = requestAnimationFrame(tick);
       } else {
-        write(axL, toX()); // exact snap
-        write(ayL, toY());
         rampRaf = 0;
-        pre.clear(); // ramp finished cleanly -> next gesture recaptures fresh
+        for (const p of home) bus.letGo('pad', p.id); // lands exactly
+        left.clear();
       }
     };
     cancelRamp();
     rampRaf = requestAnimationFrame(tick);
   }
 
-  /** Snap the held params back to `pre` and drop the gesture — used on axis
-   *  reassignment and destroy. */
+  function letGoLeft(): void {
+    for (const id of left) bus.letGo('pad', id);
+    left.clear();
+  }
+
+  /** Let go of every param at once and drop the gesture. */
   function abortGesture(): void {
     cancelRamp();
-    for (const [id, v] of pre) write(id, v);
-    pre.clear();
+    letGoLeft();
+    bus.letGo('pad', ax);
+    bus.letGo('pad', ay);
     state = 'idle';
+  }
+
+  /** The axes are about to move. Under HOLD the old params stay parked and a live
+   *  gesture ends there (REQ-hold-parks-the-pad); otherwise they are let go. */
+  function leaveAxes(next: XyAssign): void {
+    if (!hold || rampRaf) {
+      abortGesture();
+      return;
+    }
+    state = 'idle';
+    for (const id of [ax, ay]) if (bus.isHeld('pad', id)) left.add(id);
+    left.delete(next.x);
+    left.delete(next.y);
   }
 
   // --- HOLD (REQ-hold-parks-the-pad): onPress, so it toggles while the other
@@ -402,7 +400,7 @@ export function createXyPad(
 
   const unsubAxes = axes.onChange((a: XyAssign) => {
     if (a.x === ax && a.y === ay) return;
-    abortGesture(); // snap the OLD axes home before switching
+    leaveAxes(a);
     ax = a.x;
     ay = a.y;
     syncLabels();
@@ -428,9 +426,6 @@ export function createXyPad(
 
   function destroy(): void {
     abortGesture();
-    removeOverlay();
-    unsubEdit();
-    unsubBulk();
     unPressHold();
     unsubX();
     unsubY();
@@ -455,7 +450,10 @@ function labeled(text: string, control: HTMLElement): HTMLElement {
 }
 
 /** Short display name for a param id: its last dotted segment, lowercased
- *  (`filter.cutoff` -> `cutoff`). Used for the on-surface axis labels. */
+ *  (`filter.cutoff` -> `cutoff`), with the one before it when that is a single
+ *  letter (`macro.a` -> `macro a`). Used for the on-surface axis labels. */
 function shortName(id: string): string {
-  return (id.split('.').pop() ?? id).toLowerCase();
+  const parts = id.toLowerCase().split('.');
+  const last = parts.pop() ?? id;
+  return last.length > 1 ? last : [parts.pop(), last].join(' ').trim();
 }

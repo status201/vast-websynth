@@ -141,22 +141,22 @@ Schemas: [`llms.txt`](llms.txt).
 - "arp.rate": number  // range 0..3, default 2, step 1, values 0=1/4 1=1/8 2=1/16 3=1/32
 - "arp.octaves": number  // range 1..4, default 1, step 1
 - "arp.gate": number  // range 0.05..1, default 0.5
-- "mod.0.src": number  // range 0..9, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure
+- "mod.0.src": number  // range 0..11, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure 10=macro a 11=macro b
 - "mod.0.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.0.amt": number  // range -1..1, default 0
-- "mod.1.src": number  // range 0..9, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure
+- "mod.1.src": number  // range 0..11, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure 10=macro a 11=macro b
 - "mod.1.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.1.amt": number  // range -1..1, default 0
-- "mod.2.src": number  // range 0..9, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure
+- "mod.2.src": number  // range 0..11, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure 10=macro a 11=macro b
 - "mod.2.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.2.amt": number  // range -1..1, default 0
-- "mod.3.src": number  // range 0..9, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure
+- "mod.3.src": number  // range 0..11, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure 10=macro a 11=macro b
 - "mod.3.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.3.amt": number  // range -1..1, default 0
-- "mod.4.src": number  // range 0..9, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure
+- "mod.4.src": number  // range 0..11, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure 10=macro a 11=macro b
 - "mod.4.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.4.amt": number  // range -1..1, default 0
-- "mod.5.src": number  // range 0..9, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure
+- "mod.5.src": number  // range 0..11, default 0, step 1, values 0=off 1=lfo 1 2=lfo 2 3=mod wheel 4=random 5=filter env 6=amp env 7=velocity 8=key 9=pressure 10=macro a 11=macro b
 - "mod.5.dst": number  // range 0..11, default 0, step 1, values 0=none 1=cutoff 2=resonance 3=pitch 4=shape 5=amp 6=drive 7=pan 8=sync 9=fm 10=morph 1 11=morph 2
 - "mod.5.amt": number  // range -1..1, default 0
 
@@ -268,6 +268,8 @@ Schemas: [`llms.txt`](llms.txt).
 - "transport.swing": number  // range -1..1, default 0
 - "transport.beats": number  // range 2..12, default 4, step 1
 - "transport.beatUnit": number  // range 0..1, default 0, step 1, values 0=1/4 1=1/8
+- "macro.a": number  // range 0..1, default 0
+- "macro.b": number  // range 0..1, default 0
 - "scale.root": number  // range 0..11, default 0, step 1, values 0=C 1=C# 2=D 3=D# 4=E 5=F 6=F# 7=G 8=G# 9=A 10=A# 11=B
 - "scale.type": number  // range 0..10, default 0, step 1, values 0=chromatic 1=major 2=minor 3=dorian 4=mixolydian 5=phrygian 6=lydian 7=harm minor 8=pent maj 9=pent min 10=blues
 - "scale.extra": number  // range 0..5, default 0, step 1, values 0=none 1=blue b5 2=blue b3 3=b7 4=maj 7 5=bebop

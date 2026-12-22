@@ -3,7 +3,7 @@
 ```yaml
 id: mod-matrix
 status: implemented
-version: 10
+version: 11
 owner: core
 related:
   - architecture
@@ -15,11 +15,13 @@ related:
   - floating-window
   - cross-modulation             # the `fm` destination
   - midi-input                   # what presses: aftertouch, per key
+  - xy-pad                       # what sweeps a macro, as a motion lane does
 source:
   - src/audio/mod-matrix.ts        # route table, fan-out, source/dest wiring
   - src/audio/engine.ts            # builds the matrix in the voice loop; subscribes mod.*
   - src/audio/voice.ts             # exposes the per-voice sources
   - src/audio/sample-hold.ts       # the random source and its smoother
+  - src/audio/macro-sources.ts     # the macros as signals
   - src/state/params.ts            # mod.* params + the two append-only label arrays
   - src/ui/components/mod-matrix-window.ts
   - src/ui/components/mod-matrix-table.ts  # the window's rows, imported on the first open; buildMatrix(bus, { testIdPrefix }) — the widget's is 'modwd'
@@ -72,7 +74,7 @@ So this feature adds gains and lets the player address them.
 - **REQ-resonance-becomes-reachable** — `filter.resonance`, an a-rate worklet
   `AudioParam` nothing else addresses, is a destination.
 - **REQ-per-voice-sources-cannot-drive-bus-destinations** — Sources are **global**
-  (LFO 1/2, mod wheel, random) or **per-voice** (filter env, amp env, velocity,
+  (LFO 1/2, mod wheel, random, the macros) or **per-voice** (filter env, amp env, velocity,
   key, pressure). Eight voices' envelopes into one `StereoPannerNode` is mush. So a bus-wide
   destination under a per-voice source is **greyed with the reason shown, never
   removed** (`Dropdown.setDisabledOptions`), and the audio layer holds that route at
@@ -117,6 +119,22 @@ So this feature adds gains and lets the player address them.
   - A value moves with the app's standard ramp, so MIDI's 127 steps do not zipper.
   - A voice builds the source when a route first reads it. Until then pressing
     writes no automation and renders no node (REQ-an-unselected-source-costs-nothing).
+- **REQ-a-macro-is-a-value-with-no-target** — `macro.a` and `macro.b` are params, 0
+  to 1, that do nothing by themselves. Each is a matrix source, so one gesture can
+  move several destinations, each by its own depth. They are the way automation enters
+  the graph ([ADR-017](../decisions/adr-017-modulation-in-graph.md)): an
+  [XY Pad](xy-pad.md) axis or a [motion](motion-sequencer.md) lane pointed at a macro
+  drives every route that reads it, at audio rate and over the depth's sign.
+  - Two knobs, **MACRO A** and **MACRO B**, stand above the rows of the window and the
+    widget. They show what the pad or a lane is doing, and work by hand.
+  - A macro's value belongs to the song, never to a preset, as the mod wheel's does
+    ([presets](presets.md) REQ-a-preset-is-only-a-sound). A preset may carry a route
+    that reads one.
+  - The value moves with the app's standard ramp. The node behind it is built when a
+    route first reads it (REQ-an-unselected-source-costs-nothing).
+  - A motion lane or pad axis pointed at `mod.<n>.src` keeps the range it had before
+    the macros joined the list ([custom-waves](custom-waves.md)
+    REQ-automation-keeps-its-range).
 - **REQ-random-steps-are-smoothed** — The sample-&-hold's steps reach the matrix
   through the same control smoother as the LFO taps ([lfo](lfo.md)
   REQ-amplitude-destinations-are-smoothed), so a new value arrives as a ~3 ms
@@ -138,9 +156,9 @@ So this feature adds gains and lets the player address them.
   control. Knobs self-wire (ADR-008) and subscribe only when something can
   modulate them.
 - **REQ-a-known-source-shows-its-position** (v2) — A source whose current value the
-  main thread already holds also draws a **position tick**. Only the **mod wheel**
-  qualifies (a `ParamBus` param). The tick sits at `value + wheel × depth` and is
-  drawn even at wheel zero. The other sources live on the audio thread, most of
+  main thread already holds also draws a **position tick**. The **mod wheel** and the
+  two **macros** qualify (a `ParamBus` param each, `MOD_SRC_PARAM`). The tick sits at
+  `value + source × depth` and is drawn even with the source at zero. The other sources live on the audio thread, most of
   them per voice, so they get the band only. Without the tick, a `mod wheel →
   resonance` route changed the sound while nothing on screen moved. The wheel's
   contribution to LFO 1's depth widens the band and is **not** also counted in the
@@ -172,6 +190,13 @@ src/state/mod-routing.ts:              # pure, UI-and-audio-shared
   MOD_DEST_LABELS: string[]            # APPEND-ONLY; index 0 === 'none'
   MOD_DEST_SCALE: number[]             # the depth table, per destination
   blockedDests(src): number[]          # bus-wide dests under a per-voice source
+  MACRO_PARAMS: [macro.a, macro.b]
+  MOD_SRC_PARAM: Record<src, paramId>  # the sources whose value the bus holds
+
+src/audio/macro-sources.ts:
+  MacroSources:
+    constructor(ctx, bus)
+    node(paramId): AudioNode           # built, and subscribed, on the first call
 ```
 
 ### Data shapes (registry)
@@ -180,6 +205,7 @@ src/state/mod-routing.ts:              # pure, UI-and-audio-shared
 mod.<n>.src: { discrete, labels: MOD_SOURCE_LABELS, range: 0..N, default: 0 }   # off
 mod.<n>.dst: { discrete, labels: MOD_DEST_LABELS,   range: 0..M, default: 0 }   # none
 mod.<n>.amt: { range: -1..1, default: 0 }                                        # bipolar, no-op
+macro.a | macro.b: { range: 0..1, default: 0 }                                    # inert until a route reads one
 # n = 0..5 -> 18 params. Rows 0-1 reuse lfo.dest/lfo.amount and add nothing.
 ```
 
@@ -228,7 +254,7 @@ picker: its open menu is a DOM child and would turn translucent
 
 ```yaml
 construction (engine): ModMatrix is built with ModSources
-  { lfo1: lfo.modTap, lfo2: lfo2.modTap, modWheel, random }, BEFORE the voice
+  { lfo1: lfo.modTap, lfo2: lfo2.modTap, modWheel, random, macro(id) }, BEFORE the voice
   loop, so connectVoice() runs inside it beside connectLfoToVoice. Pitch bend is
   NOT a matrix source: it wires straight to the osc detune params.
 engine (subscribeParams):
@@ -244,7 +270,7 @@ ui: src/ui/components/mod-matrix-window.ts, launched from the LFO panel + Live F
 
 ### Persistence
 
-`mod.*` persist as ordinary params. **Not** persisted: the live modulation value and
+`mod.*` and `macro.*` persist as ordinary params; `macro.*` stays out of presets. **Not** persisted: the live modulation value and
 the window's open state.
 
 ## Scenarios (BDD)
@@ -298,6 +324,30 @@ Scenario: With the arp on, the strongest pressure reaches every voice (REQ-press
   Then every sounding voice, and the next note the arp plays, has that pressure
   And with the arp off again it does not linger
 # pinned by: tests/audio/polyphony.test.ts, tests/audio/engine-pressure.test.ts
+
+Scenario: One gesture moves several destinations (REQ-a-macro-is-a-value-with-no-target)
+  Given two rows that read macro A, one into cutoff and one inverted into resonance
+  When an XY Pad axis on macro A is swept
+  Then both routes hear it, each at its own depth
+  And letting go puts the macro back
+# pinned by: tests/audio/mod-matrix.test.ts, e2e/mod-matrix.spec.ts
+
+Scenario: An unrouted macro builds nothing (REQ-a-macro-is-a-value-with-no-target)
+  Given no route reads a macro
+  When macro.a moves
+  Then no node exists for it and nothing is scheduled
+# pinned by: tests/audio/macro-sources.test.ts
+
+Scenario: A macro is the song's, not the sound's (REQ-a-macro-is-a-value-with-no-target)
+  Given macro A at 0.6 in a song
+  When another preset is loaded
+  Then macro A is still 0.6, and a preset saved now does not carry it
+# pinned by: tests/state/preset-session.test.ts
+
+Scenario: A lane on a row's source still picks the source it did (REQ-a-macro-is-a-value-with-no-target, back-compat)
+  Given a motion lane on mod.0.src stored before the macros existed
+  Then its top is still pressure
+# pinned by: tests/state/mod-params.test.ts
 
 Scenario: Unrouted pressure builds nothing (REQ-pressure-is-a-per-voice-source)
   Given no route reads pressure
@@ -398,6 +448,11 @@ Scenario: A mod-wheel route draws a tick that follows the wheel (REQ-a-known-sou
   And moving the wheel moves the tick
 # pinned by: tests/ui/knob.test.ts, tests/state/mod-depth.test.ts
 
+Scenario: A macro route draws a tick too (REQ-a-known-source-shows-its-position)
+  Given a route runs from macro B to cutoff
+  Then the tick follows macro.b
+# pinned by: tests/state/mod-depth.test.ts
+
 Scenario: The tick shows at wheel zero, sitting on the value (REQ-a-known-source-shows-its-position, edge)
   Given a mod-wheel route and the wheel down
   Then the tick is drawn, so the travel about to happen is visible
@@ -437,7 +492,8 @@ Scenario: The matrix does not run on the main thread (REQ-one-gain-per-route-rew
 
 ## Tests & verification
 
-- Unit: `tests/audio/mod-matrix.test.ts`, `tests/state/mod-params.test.ts`,
+- Unit: `tests/audio/mod-matrix.test.ts`, `tests/audio/macro-sources.test.ts`,
+  `tests/state/mod-params.test.ts`,
   `tests/state/mod-depth.test.ts`, `tests/ui/mod-matrix-window.test.ts`,
   `tests/ui/knob.test.ts` — `npm test`. E2E: `e2e/mod-matrix.spec.ts`.
   `npm run check:params` after a param change.
@@ -453,8 +509,5 @@ Scenario: The matrix does not run on the main thread (REQ-one-gain-per-route-rew
   arguing for a detector.
 - **Live modulation position on the knobs** would need a port message per frame,
   and it is per-voice, so "which voice?" needs an answer first.
-- **XY Pad and motion lanes as matrix sources** are blocked on the automation
-  defect ADR-017 records: three uncoordinated restore caches over one `ParamBus`
-  slot. (issue #166)
 - Six free rows is fixed. A pool would make the params non-scalar, which costs a
   `SONG_VERSION` bump.

@@ -1,5 +1,5 @@
 import { LFO_DEST_LABELS } from './params';
-import { MOD_ROWS, MOD_DST, MOD_SRC, MOD_DEST_SCALE } from './mod-routing';
+import { MOD_ROWS, MOD_DST, MOD_SRC, MOD_SRC_PARAM, MOD_DEST_SCALE } from './mod-routing';
 import { LFO_DEST_SCALE } from './lfo-routing';
 
 /**
@@ -62,7 +62,7 @@ export function modDepthDeps(paramId: string): string[] {
   const out: string[] = [];
   for (let n = 0; n < MOD_ROWS; n++) out.push(`mod.${n}.src`, `mod.${n}.dst`, `mod.${n}.amt`);
   for (const p of ['lfo', 'lfo2']) out.push(`${p}.dest`, `${p}.amount`);
-  out.push('master.modWheel');
+  for (const id of Object.values(MOD_SRC_PARAM)) if (id !== undefined) out.push(id);
   return out;
 }
 
@@ -79,13 +79,13 @@ export function modDepthDeps(paramId: string): string[] {
  * Where modulation currently *has* this param, in its own units — but only from
  * sources the main thread already knows the value of, and `null` when there are none.
  *
- * Today that means exactly one source: the **mod wheel**. The distinction is not
- * arbitrary. The LFOs, the envelopes and random live on the audio thread, so reading
+ * That means the **mod wheel** and the two **macros** (`MOD_SRC_PARAM`). The
+ * distinction is not arbitrary. The LFOs, the envelopes and random live on the audio thread, so reading
  * their instantaneous value would cost a port message per frame; the envelopes and
  * velocity are additionally **per-voice**, so "where is it now?" has eight different
- * answers. The mod wheel is a `ParamBus` param — its value is already here, exactly,
- * for free — and it is the one source a player is physically holding, so it is also
- * the one where a static band reads as a broken feature.
+ * answers. These three are `ParamBus` params — the value is already here, exactly,
+ * for free — and they are the sources a player is physically holding, so they are also
+ * the ones where a static band reads as a broken feature.
  *
  * Signed, unlike `modDepthFor`: a negative amount moves the marker the other way.
  * The wheel's own contribution to LFO 1's *depth* (lfo.md REQ-the-mod-wheel-feeds-lfo-one-only) is deliberately not
@@ -97,11 +97,12 @@ export function modOffsetFor(paramId: string, read: (id: string) => number): num
   let found = false;
 
   for (let n = 0; n < MOD_ROWS; n++) {
-    if (Math.round(read(`mod.${n}.src`)) !== MOD_SRC.modWheel) continue;
+    const held = MOD_SRC_PARAM[Math.round(read(`mod.${n}.src`))];
+    if (held === undefined) continue;
     const dst = Math.round(read(`mod.${n}.dst`));
     if (DEST_PARAM[dst] !== paramId) continue;
     found = true;
-    offset += read('master.modWheel') * read(`mod.${n}.amt`) * (MOD_DEST_SCALE[dst] ?? 0);
+    offset += read(held) * read(`mod.${n}.amt`) * (MOD_DEST_SCALE[dst] ?? 0);
   }
 
   return found ? offset : null;

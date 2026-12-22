@@ -244,12 +244,19 @@ export class Osc {
   /** Pulse width (duty cycle), `0.5`..`0.95` — `0.5` is a plain square wave.
    *  Ignored unless this oscillator's wave is square (oscillators.md REQ-oscillators-have-a-pulse-width).
    *  Called from the PWM control loop at `PWM_CONTROL_HZ`, so it must stay cheap
-   *  and do nothing when the duty has not moved to a new bank entry. */
-  setPulseWidth(width: number): void {
+   *  and do nothing when the duty has not moved to a new bank entry. `swap` false
+   *  leaves the node's own wave for a later turn
+   *  (oscillators.md REQ-width-swaps-take-turns-in-gecko). */
+  setPulseWidth(width: number, swap = true): void {
     if (!Number.isFinite(width)) return;
     this.pulseWidth = Math.max(PWM_MIN_WIDTH, Math.min(PWM_MAX_WIDTH, width));
-    if (this.waveIdx === SQUARE) this.applyShape();
+    if (swap && this.waveIdx === SQUARE) this.applyShape();
     this.mirror?.width(this.pulseWidth);
+  }
+
+  /** Whether a width move swaps the native node's wave: heard, native and square. */
+  get swapsWaves(): boolean {
+    return this.awake && this.nativeOn && this.waveIdx === SQUARE;
   }
 
   /** Bring the native node to the current wave and width, writing only what moved. */

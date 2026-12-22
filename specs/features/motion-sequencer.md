@@ -3,7 +3,7 @@
 ```yaml
 id: motion-sequencer
 status: implemented
-version: 22
+version: 23
 owner: core
 related:
   - xy-pad
@@ -20,6 +20,7 @@ related:
   - dropdown
   - motion-panel          # the Motion tab: step pads, lanes, fold, graph
   - motion-lane-mute
+  - param-holds           # who owns a param, and the value it returns to
 source:
   - src/audio/transport/motion-curve.ts     # pure anchor/interpolation math
   - src/audio/transport/motion-machine.ts   # transport-driven param writer
@@ -28,7 +29,6 @@ source:
   - src/state/patterns.ts                   # motion banks + per-bank assigns + tracks
   - src/utils/taper.ts                      # norm<->value mapping
   - src/state/xy-effective.ts               # observable effective-assignment resolver
-  - src/state/params.ts                     # snapshot overlay: a capture stores the baselines
   - src/ui/panels/motion-panel.ts
   - src/state/serialize.ts
   - src/ui/panels/song-panel.ts
@@ -44,8 +44,9 @@ sweeps, no delay throws, no per-bar scenes. Motion is a 4th machine (16 steps ×
 banks, like the others). It has one **XY lane**, whose steps hold `(x, y)` anchors
 driving the two params assigned to the XY Pad, plus **four single-param lanes** (A–D),
 each picking its own parameter: the Electribe/MPC "motion lane". Only the XY lane
-costs you the pad, so a bank can automate four params and keep the pad free for live
-playing. The tab sits between Sampler and Song.
+shares its params with the pad, which interrupts it while played
+([param-holds](param-holds.md)), so a bank can automate four params and leave the pad's
+own two to the player. The tab sits between Sampler and Song.
 
 ## Requirements
 
@@ -104,35 +105,32 @@ playing. The tab sits between Sampler and Song.
 
 ### Writes and baselines
 
-- **REQ-motion-writes-go-through-bus-set** — Writes go through `bus.set`, so knobs and
-  the XY dot track them. The machine records a param's baseline the first time it
-  writes it in a play session (`Map<paramId, baseline>`) and restores *all* of them on
-  stop and on `motion.on → 0`. It never subscribes to what it writes.
-- **REQ-motion-baselines-are-unchanged** — The map is keyed by param id, so track
-  writes join it. Stop, `motion.on → 0` and `motion.mute → 1` restore every baseline.
-- **REQ-a-load-or-an-edit-rebaselines** (v19) — A bulk apply (`ParamBus.restore` /
-  `resetDefaults`, reported by `ParamBus.onBulkApply(ids)`) re-baselines each id it
-  applied. A **user edit** (the global `onChange`) re-baselines that id. So a song
-  loaded mid-play, or a knob turned, is what Stop returns to; motion still wins on
-  its next frame. The machine's own writes run under `withoutChangeSignal`, and it
-  only *records* from these signals, so there is no loop.
+- **REQ-motion-writes-go-through-bus-set** — Writes go through the bus, as the
+  `motion` layer of [param-holds](param-holds.md) (`bus.hold('motion', id, v)`), so
+  knobs and the XY dot track them. A param's **baseline** is its home there: the
+  authored value, taken when the first holder claims it. The machine lets go of *every*
+  param it holds on stop and on `motion.on → 0`. It never subscribes to what it writes.
+- **REQ-motion-baselines-are-unchanged** — Holds are keyed by param id, so track
+  writes join them. Stop, `motion.on → 0` and `motion.mute → 1` let go of every one.
+- **REQ-a-load-or-an-edit-rebaselines** — A bulk apply or a **user edit** moves a held
+  param's home ([param-holds](param-holds.md) REQ-a-load-ends-the-holds,
+  REQ-an-edit-moves-the-home). So a song loaded mid-play, or a knob turned, is what Stop
+  returns to. After a load motion writes again on its next frame; after an edit, once
+  the hand has let go ([param-holds](param-holds.md)
+  REQ-a-hand-on-the-control-beats-motion).
 - **REQ-a-capture-mid-play-stores-the-baselines** — Automation is not the authored
-  sound, so a capture must not store it. The machine registers its baseline map with
-  `ParamBus.addSnapshotOverlay` once, and `ParamBus.snapshot()` reports each param in
-  it at its **baseline** instead of its live value. So a song save, slot, export,
-  share link, project zip, preset save or [session autosave](session-autosave.md)
-  taken mid-play stores exactly what Stop would return to. A knob turned mid-play is
-  captured, because it re-baselines (REQ-a-load-or-an-edit-rebaselines). `get()`,
-  the knobs and the audio keep the live value. The map is empty while stopped, so a
-  capture then is unchanged.
+  sound, so a song save, slot, export, share link, project zip, preset save or
+  [session autosave](session-autosave.md) taken mid-play stores each automated param's
+  baseline: exactly what Stop would return to ([param-holds](param-holds.md)
+  REQ-a-capture-stores-the-home). `get()`, the knobs and the audio keep the live value.
 - **REQ-motion-automation-is-not-an-edit** — Every machine write (axes, tracks,
-  restores) runs inside `ParamBus.withoutChangeSignal`. Per-param listeners still
-  fire. Only the global `onChange` ("the user changed the sound") is withheld, so the
-  [session autosave](session-autosave.md) debounce and the preset-dirty marker are not
-  re-armed at frame rate. The suppression belongs to the writer. The bracketed body is
-  pre-bound for the 60 fps path ([runtime-performance](runtime-performance.md)
-  REQ-automation-is-not-an-edit/REQ-no-allocation-in-a-hot-loop). The XY Pad's
-  spring-back *is* a gesture and stays on the normal path.
+  restores) is a hold, which fires per-param listeners and never the global `onChange`
+  ("the user changed the sound"), so the [session autosave](session-autosave.md) debounce
+  and the preset-dirty marker are not re-armed at frame rate. The frame also runs inside
+  `ParamBus.withoutChangeSignal`, for a write one of those listeners makes in turn. The
+  bracketed body is pre-bound for the 60 fps path
+  ([runtime-performance](runtime-performance.md)
+  REQ-automation-is-not-an-edit/REQ-no-allocation-in-a-hot-loop).
 - **REQ-motion-mute-is-an-ordinary-param** — `motion.mute` (default 0, persisted like
   `<lane>.mute`) is toggled from the Song-tab Motion card (`switch-motion.mute`). The
   machine is active only while `motion.on ≥ 0.5 && motion.mute < 0.5`
@@ -269,8 +267,8 @@ The Motion tab — the step pads, the lanes, folding, the graph and their gestur
   `setMuted(m)`, `setLaneMuted(lane, m)`, `setSlide(on)`, `setTrackSlide(track, on)`, `onStep(cb)`; a
   `clock.onStop` restore and a `clock.onSeek` jump mark. Latch state `held` (the bank
   whose writes are live, `-1` while resting) drives the park, cleared on start,
-  at a heard jump and by every restore. The baseline map is registered as the bus's snapshot
-  overlay at construction and never removed (REQ-a-capture-mid-play-stores-the-baselines). Built by `Engine.init()` after the sampler; exposed
+  at a heard jump and by every restore. The baselines are the bus's
+  ([param-holds](param-holds.md)); the machine keeps only which lane wrote what. Built by `Engine.init()` after the sampler; exposed
   as `StudioApi.motion`. `MotionMachineOptions`: `now`, `fps`, `raf`/`caf`, `timer?:
   TickTimer` (default `defaultTickTimer()`), `doc?` (default `document`). The machine
   lives as long as the page, so its `visibilitychange` listener is never removed.
@@ -354,7 +352,7 @@ Author dialect:
   Presets carry only the motion params (`motion.on`, the slide params), not pattern
   data.
 - Lane folds: `websynth.ui.collapsed.motiontrack.<i>`.
-- Not persisted: the Y/X view toggle and the baseline map.
+- Not persisted: the Y/X view toggle and the baselines.
 
 ## Scenarios (BDD)
 
@@ -558,7 +556,7 @@ Scenario: Saving mid-play stores the authored value, not the automated one (REQ-
 Scenario: A knob turned mid-play is what a mid-play save stores (REQ-a-capture-mid-play-stores-the-baselines)
   Given motion drives filter.cutoff and the user turns it to 75 mid-play
   When a song is captured before the next stop
-  Then the captured filter.cutoff is 75
+  Then the captured filter.cutoff is 75, whatever is heard by then
 # pinned by: tests/audio/transport/motion-machine.test.ts
 
 Scenario: A capture while stopped is unchanged (REQ-a-capture-mid-play-stores-the-baselines, back-compat)
@@ -667,8 +665,9 @@ Scenario: Dialect motion bank expands
 
 ## Pitfalls (documented behaviour)
 
-- Dragging an automated knob mid-play: motion wins next write, and Stop returns to
-  where you left the knob (REQ-a-load-or-an-edit-rebaselines).
+- Dragging an automated knob mid-play: the hand is heard until it lets go, motion then
+  takes the param back, and Stop returns to where you left the knob
+  ([param-holds](param-holds.md) REQ-a-hand-on-the-control-beats-motion).
 - Assigning `transport.bpm` is allowed (tempo automation); slave-sync gating prevents
   clock conflicts.
 - When the chain leaves a bank whose override drove other params, those params hold

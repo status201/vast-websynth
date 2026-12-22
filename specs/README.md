@@ -380,6 +380,7 @@ specs/
     preset-share-link.md ·  #preset= sound links → the import wizard (Import and load) + the manager's Share link
     share-dialog.md    ·  the share window: a link as a QR, as text and as Copy link (lazy, shared QR renderer)
     param-catalogue.md ·  published param list (/params.json, /params.md) + format/version table
+    param-holds.md     ·  one owner per automated param: Tape Stop, the XY Pad, motion, then the authored value
     param-reset-baseline.md ·  knob double-tap resets to the loaded preset/song value
     ai-prompt.md       ·  copyable prompt that has an AI generate a song or a sound
     paste-import.md    ·  paste song/preset JSON (AI reply) instead of importing a file
@@ -524,6 +525,7 @@ specs/
     adr-037-a-playlist-lands-its-next-song-inside-the-step-router.md  ·  the next song applies synchronously in the clock's router, on the bar line, not from a timer
     adr-038-the-meters-read-the-output.md  ·  VU and Spectrum add the master gain in dB to what they tap, so 0 dB is the output's clip point
     adr-039-a-workspace-is-a-raw-snapshot-that-replaces.md  ·  a workspace copies the stores as they are, and importing one replaces instead of merging
+    adr-040-one-owner-per-automated-param.md  ·  the bus keeps one return value per automated param and one order of who is heard
 ```
 
 > Coverage note: the feature set above documents the current system. New features

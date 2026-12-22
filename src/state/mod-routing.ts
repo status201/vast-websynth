@@ -14,7 +14,7 @@
  */
 export const MOD_SOURCE_LABELS = [
   'off', 'lfo 1', 'lfo 2', 'mod wheel', 'random', 'filter env', 'amp env', 'velocity', 'key',
-  'pressure',
+  'pressure', 'macro a', 'macro b',
 ];
 
 /** APPEND-ONLY, same reason. Index 0 must stay `none`. */
@@ -30,7 +30,20 @@ export const MOD_ROWS = 6;
 export const MOD_SRC = {
   off: 0, lfo1: 1, lfo2: 2, modWheel: 3, random: 4,
   filEnv: 5, ampEnv: 6, velocity: 7, key: 8, pressure: 9,
+  macroA: 10, macroB: 11,
 } as const;
+
+/** Two values that do nothing until a route reads them: where the XY Pad and a motion
+ *  lane enter the matrix (mod-matrix.md REQ-a-macro-is-a-value-with-no-target). */
+export const MACRO_PARAMS = ['macro.a', 'macro.b'] as const;
+
+/** The sources that are a `ParamBus` param, so the main thread knows where they are
+ *  (mod-matrix.md REQ-a-known-source-shows-its-position). */
+export const MOD_SRC_PARAM: Partial<Record<number, string>> = {
+  [MOD_SRC.modWheel]: 'master.modWheel',
+  [MOD_SRC.macroA]: MACRO_PARAMS[0],
+  [MOD_SRC.macroB]: MACRO_PARAMS[1],
+};
 
 /** Destination indices. */
 export const MOD_DST = {

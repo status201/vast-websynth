@@ -205,6 +205,94 @@ describe('PwmDriver rate cap (REQ-lfo-sync-locks-rate-to-tempo)', () => {
   });
 });
 
+describe('PwmDriver taking turns (REQ-width-swaps-take-turns-in-gecko)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** Eight voices whose OSC 2 is a heard square; `ticks()` = per tick, who swapped. */
+  function turns(opts: { rate: number; wave?: number; takeTurns?: boolean; asleep?: number[] }) {
+    /** One entry per control tick. */
+    let log: number[][] = [];
+    let handed = 0;
+    const asleep = new Set(opts.asleep ?? []);
+    const osc = (i: number, square: boolean): PwmVoice['osc1'] => ({
+      get swapsWaves() { return square && !asleep.has(i); },
+      setPulseWidth: (_w: number, swap = true) => {
+        if (!square) return;
+        if (handed++ % 8 === 0) log.push([]);
+        if (swap) log[log.length - 1]!.push(i);
+      },
+    }) as unknown as PwmVoice['osc1'];
+    const voices: PwmVoice[] = Array.from({ length: 8 }, (_, i) => ({ osc1: osc(i, false), osc2: osc(i, true) }));
+    let t = 0;
+    const pwm = new PwmDriver(voices, () => t, undefined, opts.takeTurns ?? true);
+    pwm.setAmount(0, 1);
+    pwm.setRate(0, opts.rate);
+    pwm.setWave(0, opts.wave ?? 0);
+    pwm.setDest(0, PULSE);
+    const ticks = (n: number): number[][] => {
+      log = [];
+      for (let i = 0; i < n; i++) { t += TICK_MS / 1000; vi.advanceTimersByTime(TICK_MS); }
+      return log;
+    };
+    return { pwm, ticks, asleep, log: () => log };
+  }
+  const ALL = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  it('a slow sweep swaps one oscillator per tick, going round them all', () => {
+    const r = turns({ rate: 1 });
+    const seen = r.ticks(20);
+    expect(seen[0]).toEqual(ALL); // the first tick lands everyone
+    expect(seen.slice(1, 9).map((s) => s.length)).toEqual(Array(8).fill(1));
+    expect(seen.slice(1, 9).flat().sort()).toEqual(ALL);
+  });
+
+  it('keeps 24 updates per cycle: half of them at half the cap, all of them at the cap', () => {
+    const half = turns({ rate: PWM_RATE_MAX / 2 }).ticks(10).slice(1);
+    expect(half.map((s) => s.length)).toEqual(half.map(() => 4));
+    expect([...half[0]!, ...half[1]!].sort()).toEqual(ALL);
+    const full = turns({ rate: PWM_RATE_MAX }).ticks(10);
+    expect(full).toEqual(full.map(() => ALL));
+  });
+
+  it('a square LFO flips every oscillator in one tick', () => {
+    const seen = turns({ rate: 1, wave: 3 }).ticks(200); // one flip, at half a cycle
+    expect(seen.filter((s) => s.length === 8).length).toBe(2); // the start and the flip
+  });
+
+  it('gives no turn to an oscillator that would not swap', () => {
+    const r = turns({ rate: 1, asleep: [0, 1, 2, 3, 4, 5] });
+    const seen = r.ticks(12).slice(1);
+    expect(new Set(seen.flat())).toEqual(new Set([6, 7]));
+    expect(seen.map((s) => s.length)).toEqual(seen.map(() => 1));
+    r.asleep.add(6).add(7);
+    expect(r.ticks(5).flat()).toEqual([]);
+  });
+
+  it('stopping lands every oscillator at its knob', () => {
+    const r = turns({ rate: 1 });
+    r.ticks(5);
+    r.pwm.setDest(0, CUTOFF);
+    expect(r.log().at(-1)).toEqual(ALL);
+  });
+
+  it('hands every width to every oscillator, in turn or not', () => {
+    const { voices, widths } = fakeVoices(8);
+    let t = 0;
+    const pwm = new PwmDriver(voices, () => t, undefined, true);
+    pwm.setAmount(0, 1);
+    pwm.setDest(0, PULSE);
+    for (let i = 0; i < 10; i++) { t += TICK_MS / 1000; vi.advanceTimersByTime(TICK_MS); }
+    expect(widths[1].length % 8).toBe(0);
+    expect(new Set(widths[1]).size).toBe(widths[1].length / 8);
+  });
+
+  it('is off unless asked for: every oscillator swaps every tick', () => {
+    const seen = turns({ rate: 1, takeTurns: false }).ticks(20);
+    expect(seen).toEqual(seen.map(() => ALL));
+  });
+});
+
 describe('PwmDriver background throttling (REQ-there-are-two-lfos)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());

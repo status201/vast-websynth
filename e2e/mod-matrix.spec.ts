@@ -45,6 +45,40 @@ test.describe('mod matrix', () => {
       (window as any).__synth.bus.get('mod.0.src') as number)).toBe(0);
   });
 
+  // REQ-a-macro-is-a-value-with-no-target: pad -> macro -> two routes -> back.
+  test('an XY Pad axis on a macro drives the routes that read it, and gives it back', async ({ page }) => {
+    await gotoAndStart(page);
+    await openMatrix(page);
+    await expect(page.getByTestId('mod-macros')).toBeVisible();
+    await busSet(page, 'mod.0.src', 10);     // macro a
+    await busSet(page, 'mod.0.dst', 1);      // cutoff
+    await busSet(page, 'mod.0.amt', 0.5);
+    await busSet(page, 'mod.1.src', 10);
+    await busSet(page, 'mod.1.dst', 2);      // resonance, inverted
+    await busSet(page, 'mod.1.amt', -0.5);
+    const macro = () => page.evaluate(() => (window as any).__synth.bus.get('macro.a') as number);
+    const heard = () => page.evaluate(() => {
+      const from = (window as any).__synth.engine.modMatrix.perVoice;
+      return [from[0][0].wiredFrom?.offset.value, from[1][0].wiredFrom?.offset.value] as number[];
+    });
+
+    // A resting voice's modulation is not rendered, so its nodes keep an old value.
+    await page.evaluate(() => (window as any).__synth.bus.noteOn(60, 0.8));
+
+    await page.evaluate(() => (window as any).__synth.xy.set({ x: 'macro.a' }));
+    await page.getByTestId('perf-mod').click(); // out of the pad's way
+    await page.getByTestId('perf-xypad').click();
+    await expect(page.getByTestId('xypad-axis-x')).toHaveText('macro a');
+    const box = (await page.getByTestId('xypad-surface').boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await expect.poll(macro).toBeCloseTo(0.75, 1);
+    await expect.poll(async () => (await heard()).every((v) => v > 0.7)).toBe(true);
+    await page.mouse.up();
+    await expect.poll(macro).toBe(0);
+    await expect.poll(async () => (await heard()).every((v) => v < 0.01)).toBe(true);
+  });
+
   test('pan is greyed while the source is per-voice, and freed again', async ({ page }) => {
     await gotoAndStart(page);
     await openMatrix(page);

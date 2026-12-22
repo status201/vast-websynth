@@ -1,7 +1,7 @@
 import type { Voice } from './voice';
 import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, afterFadeMs } from './param-utils';
 import {
-  MOD_ROWS, MOD_SRC, MOD_DST, MOD_DEST_SCALE, isPerVoiceSource, isBusWideDest,
+  MOD_ROWS, MOD_SRC, MOD_SRC_PARAM, MOD_DST, MOD_DEST_SCALE, isPerVoiceSource, isBusWideDest,
 } from '../state/mod-routing';
 
 /**
@@ -20,6 +20,8 @@ export interface ModSources {
   lfo2: AudioNode;
   modWheel: AudioNode;
   random: AudioNode;
+  /** A macro's node, built on the first call (macro-sources.ts). */
+  macro(paramId: string): AudioNode;
 }
 
 /** One route's live wiring, per voice (or the single bus-wide chain). */
@@ -190,6 +192,8 @@ export class ModMatrix {
       case MOD_SRC.lfo2: return this.sources.lfo2;
       case MOD_SRC.modWheel: return this.sources.modWheel;
       case MOD_SRC.random: return this.sources.random;
+      case MOD_SRC.macroA:
+      case MOD_SRC.macroB: return this.sources.macro(MOD_SRC_PARAM[src]!);
       default: return null;
     }
   }

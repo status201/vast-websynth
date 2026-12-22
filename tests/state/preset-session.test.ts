@@ -148,7 +148,7 @@ describe('isPatchParam', () => {
     for (const id of [
       'transport.bpm', 'seq.on', 'drum.t0.vol', 'sampler.master',
       'fx.drum.delay.on', 'fx.sampler.reverb.mix',
-      'master.pitchBend', 'master.modWheel', 'fx.djfilter', 'keyboard.transpose', 'master.volume',
+      'master.pitchBend', 'master.modWheel', 'macro.a', 'macro.b', 'fx.djfilter', 'keyboard.transpose', 'master.volume',
     ]) {
       expect(isPatchParam(id), id).toBe(false);
     }

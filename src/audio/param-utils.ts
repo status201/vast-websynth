@@ -48,13 +48,18 @@ export function liveStartTime(ctx: BaseAudioContext): number {
   return ctx.currentTime + Math.min(LIVE_MARGIN_MAX_S, Math.max(quantum, burst));
 }
 
+/** Gecko: the one engine reporting a `baseLatency` of 0. */
+export function isGecko(ctx: BaseAudioContext): boolean {
+  return (ctx as Partial<AudioContext>).baseLatency === 0;
+}
+
 /**
  * Seconds a control move made now starts late (live-trigger-timing.md
- * REQ-a-control-move-starts-ahead-in-gecko). Gecko, the one engine reporting a
- * `baseLatency` of 0, steps into an approach anchored in the past; Blink does not.
+ * REQ-a-control-move-starts-ahead-in-gecko). Gecko steps into an approach anchored
+ * in the past; Blink does not.
  */
 export function moveLag(ctx: BaseAudioContext): number {
-  return (ctx as Partial<AudioContext>).baseLatency === 0 ? LIVE_MARGIN_MAX_S : 0;
+  return isGecko(ctx) ? LIVE_MARGIN_MAX_S : 0;
 }
 
 /**

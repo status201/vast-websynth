@@ -67,6 +67,18 @@ test.describe('song panel live FX', () => {
     await expect.poll(() => busGet(page, 'master.pitchBend')).toBeGreaterThanOrEqual(0);
   });
 
+  // performance.md REQ-tape-stop-owns-the-tempo (regression)
+  test('the tempo knob does not pull a held Tape Stop up, and is where it recovers to', async ({ page }) => {
+    const running = (): Promise<number> => page.evaluate(() => (window as any).__synth.engine.clock.bpm as number);
+    const tape = page.getByTestId('perf-tapestop');
+    await tape.dispatchEvent('pointerdown');
+    await expect.poll(running).toBe(20);
+    await page.evaluate(() => (window as any).__synth.engine.bus.set('transport.bpm', 90));
+    expect(await running()).toBe(20);
+    await tape.dispatchEvent('pointerup');
+    await expect.poll(running).toBe(90);
+  });
+
   test('Stutter toggles its held state and its size selector activates', async ({ page }) => {
     const stutter = page.getByTestId('perf-stutter');
     await stutter.dispatchEvent('pointerdown');

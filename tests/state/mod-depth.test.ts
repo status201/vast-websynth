@@ -191,6 +191,13 @@ describe('modOffsetFor', () => {
       .toBeCloseTo(1.05, 5);
   });
 
+  it('tracks a macro the same way, each by its own param', () => {
+    const route = { 'mod.0.src': MOD_SRC.macroB, 'mod.0.dst': MOD_DST.cutoff, 'mod.0.amt': 0.5 };
+    expect(modOffsetFor('filter.cutoff', reader({ ...route, 'macro.b': 0.5 }))).toBe(12);
+    expect(modOffsetFor('filter.cutoff', reader({ ...route, 'macro.a': 1 }))).toBe(0);
+    expect(modDepthDeps('filter.cutoff')).toEqual(expect.arrayContaining(['master.modWheel', 'macro.a', 'macro.b']));
+  });
+
   it('is zero but NOT null with the wheel down, so the tick still shows', () => {
     const at = modOffsetFor('filter.cutoff', reader({
       'mod.0.src': MOD_SRC.modWheel, 'mod.0.dst': MOD_DST.cutoff, 'mod.0.amt': 1,

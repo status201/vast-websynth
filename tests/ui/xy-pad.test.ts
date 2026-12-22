@@ -290,7 +290,8 @@ describe('HOLD (xy-pad.md REQ-hold-parks-the-pad)', () => {
   function rig() {
     const raf = installRaf();
     const bus = mkBus();
-    const m = mountPad(bus, new XyPadStore());
+    const xy = new XyPadStore();
+    const m = mountPad(bus, xy);
     pads.push(m.pad);
     const hold = m.pad.el.querySelector('[data-testid="xypad-hold"]') as HTMLButtonElement;
     const cut = bus.def('filter.cutoff')!;
@@ -300,7 +301,7 @@ describe('HOLD (xy-pad.md REQ-hold-parks-the-pad)', () => {
       m.surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: nx * 200, clientY: (1 - ny) * 200 }));
       m.surface.dispatchEvent(new MouseEvent('pointerup', {}));
     };
-    return { raf, bus, ...m, hold, cut, res, dragTo };
+    return { raf, bus, xy, ...m, hold, cut, res, dragTo };
   }
 
   it('starts off, and toggles aria-pressed', () => {
@@ -327,6 +328,125 @@ describe('HOLD (xy-pad.md REQ-hold-parks-the-pad)', () => {
     raf.complete();
     expect(bus.get('filter.cutoff')).toBe(preCut);
     expect(bus.get('filter.resonance')).toBe(preRes);
+  });
+
+  describe('across a change of axes (regression)', () => {
+    const CUT = 'filter.cutoff';
+    const RES = 'filter.resonance';
+    const MIX = 'fx.delay.mix';
+    const TIME = 'fx.delay.time';
+
+    function parkedRig() {
+      const r = rig();
+      const start = Object.fromEntries([CUT, RES, MIX, TIME].map((id) => [id, r.bus.get(id)]));
+      r.hold.click();
+      r.dragTo(0.75, 0.75);
+      const at = (id: string, n: number): number => fromNorm(r.bus.def(id)!, n);
+      const expectAtStart = (...ids: string[]): void => {
+        expect(ids.map((id) => r.bus.get(id))).toEqual(ids.map((id) => start[id]));
+      };
+      return { ...r, start, at, expectAtStart };
+    }
+
+    it('the old params stay parked, and HOLD off sends every one home', () => {
+      const { raf, bus, xy, dot, hold, dragTo, start, at, expectAtStart } = parkedRig();
+      xy.set({ x: MIX }); // resonance is still the Y axis
+      expect(bus.get(CUT)).toBe(at(CUT, 0.75));
+      expect(bus.get(RES)).toBe(at(RES, 0.75));
+      expect(dot.style.left).toBe(`${toNorm(bus.def(MIX)!, start[MIX]!) * 100}%`);
+
+      dragTo(0.6, 0.4);
+      expect(bus.get(MIX)).toBe(at(MIX, 0.6));
+      expect(bus.get(CUT)).toBe(at(CUT, 0.75));
+      expect(bus.snapshot()).toMatchObject({ [CUT]: start[CUT], [RES]: start[RES], [MIX]: start[MIX] });
+
+      hold.click();
+      raf.complete();
+      expectAtStart(CUT, RES, MIX);
+      expect([CUT, RES, MIX].some((id) => bus.isHeld('pad', id))).toBe(false);
+    });
+
+    it('HOLD off right after the change still sends them home', () => {
+      const { raf, xy, hold, expectAtStart } = parkedRig();
+      xy.set({ x: TIME, y: MIX });
+      hold.click();
+      raf.complete();
+      expectAtStart(CUT, RES, TIME, MIX);
+    });
+
+    it('axes that come back are still parked, from the true start', () => {
+      const { raf, bus, xy, hold, dragTo, at, expectAtStart } = parkedRig();
+      xy.set({ x: TIME, y: MIX });
+      xy.set({ x: CUT, y: RES });
+      expect(bus.get(CUT)).toBe(at(CUT, 0.75));
+      dragTo(0.25, 0.25);
+      expect(bus.get(CUT)).toBe(at(CUT, 0.25));
+      hold.click();
+      raf.complete();
+      expectAtStart(CUT, RES);
+    });
+
+    it('a live drag ends where it is', () => {
+      const { bus, xy, surface, at, expectAtStart } = parkedRig();
+      surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 100, clientY: 100 }));
+      xy.set({ x: TIME, y: MIX });
+      surface.dispatchEvent(new MouseEvent('pointermove', { clientX: 20, clientY: 20 }));
+      expect(bus.get(CUT)).toBe(at(CUT, 0.5));
+      expectAtStart(TIME, MIX);
+    });
+
+    it('with HOLD off it lets go at once', () => {
+      const { bus, xy, surface } = rig();
+      const pre = bus.get(CUT);
+      surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 20, clientY: 100 }));
+      expect(bus.get(CUT)).not.toBe(pre);
+      xy.set({ x: TIME });
+      expect(bus.get(CUT)).toBe(pre);
+    });
+
+    it('an edit or a load takes a param left behind back', () => {
+      const { raf, bus, xy, hold, expectAtStart } = parkedRig();
+      xy.set({ x: TIME, y: MIX });
+      bus.set(CUT, 77);
+      hold.click();
+      raf.complete();
+      expect(bus.get(CUT)).toBe(77);
+      expectAtStart(RES);
+
+      hold.click();
+      bus.hold('pad', TIME, 0.5);
+      xy.set({ x: CUT });
+      bus.restore({ [TIME]: 0.3 });
+      hold.click();
+      raf.complete();
+      expect(bus.get(TIME)).toBe(0.3);
+    });
+
+    it('a gesture over the way home drops them there, never half way', () => {
+      const { raf, bus, xy, hold, dragTo, expectAtStart } = parkedRig();
+      xy.set({ x: TIME, y: MIX });
+      raf.setNow(1000);
+      hold.click(); // on its way home
+      raf.setNow(1050);
+      raf.flush();
+      hold.click();
+      dragTo(0.5, 0.5);
+      expectAtStart(CUT, RES);
+      expect(bus.isHeld('pad', TIME)).toBe(true);
+    });
+
+    it('closing the window and destroy let go of all of them', () => {
+      const a = parkedRig();
+      a.xy.set({ x: TIME, y: MIX });
+      a.pad.endGesture();
+      a.raf.complete();
+      a.expectAtStart(CUT, RES);
+
+      const b = parkedRig();
+      b.xy.set({ x: TIME, y: MIX });
+      b.pad.destroy();
+      b.expectAtStart(CUT, RES);
+    });
   });
 
   it('re-parking keeps the true start', () => {
@@ -434,7 +554,49 @@ describe('a held param saves its return value (xy-pad.md REQ-a-held-param-saves-
     expect(bus.get('filter.cutoff')).toBe(40);
   });
 
-  it('destroy() unregisters the overlay', () => {
+  it('a song loaded while parked is heard as authored, and HOLD stays lit (param-holds.md REQ-a-load-ends-the-holds)', () => {
+    const { bus, hold, park } = rig();
+    park();
+    bus.restore({ 'filter.cutoff': 40 });
+    expect(bus.get('filter.cutoff')).toBe(40);
+    expect(hold.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('an edit during the spring-back stands (edge)', () => {
+    const { raf, bus, surface } = rig();
+    surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 190, clientY: 100 }));
+    surface.dispatchEvent(new MouseEvent('pointerup', {}));
+    raf.setNow(60);
+    raf.flush();
+    bus.set('filter.cutoff', 75);
+    raf.setNow(90);
+    raf.flush();
+    expect(bus.get('filter.cutoff')).toBe(75);
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(75);
+  });
+
+  it('a gesture never fires the change signal (REQ-pad-use-is-not-an-edit)', () => {
+    const { raf, bus, surface } = rig();
+    const edits = vi.fn();
+    bus.onChange(edits);
+    surface.dispatchEvent(new MouseEvent('pointerdown', { clientX: 190, clientY: 100 }));
+    surface.dispatchEvent(new MouseEvent('pointerup', {}));
+    raf.complete();
+    expect(bus.get('filter.cutoff')).toBe(60);
+    expect(edits).not.toHaveBeenCalled();
+  });
+
+  it('names a one-letter param by its group, so a macro axis reads as one', () => {
+    installRaf();
+    const xy = new XyPadStore();
+    const { pad } = mountPad(mkBus(), xy);
+    pads.push(pad);
+    xy.set({ x: 'macro.a' });
+    expect(pad.el.querySelector('[data-testid="xypad-axis-x"]')!.textContent).toBe('macro a');
+  });
+
+  it('destroy() lets go of a parked param', () => {
     const { bus, pad, park } = rig();
     park();
     pad.destroy();

@@ -3,6 +3,7 @@ import { Voice } from './voice';
 import { LFO, LfoDest } from './lfo';
 import { ModFeed } from './edges';
 import { SampleHold } from './sample-hold';
+import { MacroSources } from './macro-sources';
 import { PwmDriver } from './pwm';
 import { OscPairPolicy } from './osc-pair-policy';
 import { CustomWaves } from './custom-waves';
@@ -13,7 +14,7 @@ import { LimiterNode } from './limiter/node';
 import { createSynthChain, createDrumChain, createSamplerChain } from './effects/fx-chain';
 import { CompressorNode } from './compressor/node';
 import { ParamBus, registerDefaults, DEFAULT_NOTE_SOURCE, type NoteSource } from '../state/params';
-import { rampTo, RAMP_FAST, RAMP_MEDIUM } from './param-utils';
+import { isGecko, rampTo, RAMP_FAST, RAMP_MEDIUM } from './param-utils';
 import { forceStereo } from './stereo';
 import { DISCONNECT_DELAY_MS, butterworth } from './effects/effect';
 import { Polyphony } from './polyphony';
@@ -417,11 +418,13 @@ export class Engine {
     // a slew rather than a click (mod-matrix.md REQ-random-steps-are-smoothed).
     this.randomSource = new SampleHold(this.ctx);
 
+    const macros = new MacroSources(this.ctx, this.bus);
     this.modMatrix = new ModMatrix(this.ctx, {
       lfo1: this.lfo.modTap,
       lfo2: this.lfo2.modTap,
       modWheel: this.modWheelSource,
       random: this.randomSource.out,
+      macro: (id) => macros.node(id),
     });
     this.modMatrix.setPanTarget(this.synthPan.pan);
 
@@ -494,7 +497,9 @@ export class Engine {
       morphRouted: (osc) => this.modMatrix.usesDest(osc === 'osc1' ? MOD_DST.morph1 : MOD_DST.morph2),
     });
     this.waves = new CustomWaves(this.ctx, this.bus, this.voices, this.pairs);
-    this.pwm = new PwmDriver(this.voices, () => this.ctx.currentTime, () => this.pairs.refreshPairFree());
+    this.pwm = new PwmDriver(
+      this.voices, () => this.ctx.currentTime, () => this.pairs.refreshPairFree(), isGecko(this.ctx),
+    );
 
     // Arrangement first so its clock tick runs before the machines read
     // the play banks for the same tick.
@@ -1045,7 +1050,9 @@ export class Engine {
     // (midi-clock-sync REQ-slave-follows-tempo-from-pulses). `activeMode`, not `mode`, so a selected-but-
     // disconnected Slave leaves the knob in charge (REQ-selected-mode-versus-active-role).
     bus.subscribe('transport.bpm', (b) => {
-      if (this.sync.activeMode !== 'slave') this.clock.setBpm(b);
+      // Nor while Tape Stop has the tempo: its recovery lands on the knob
+      // (performance.md REQ-tape-stop-owns-the-tempo).
+      if (this.sync.activeMode !== 'slave' && !this.perf.ownsTempo) this.clock.setBpm(b);
       // A tempo-locked LFO tracks the tempo, including a slave's incoming clock
       // (lfo.md REQ-lfo-sync-locks-rate-to-tempo) — each LFO subscribes transport.bpm in its own bind().
     });

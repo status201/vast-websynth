@@ -51,6 +51,16 @@ describe('mod matrix window', () => {
     expect(root.querySelector('[data-testid="mod-row-8"]')).toBeNull();
   });
 
+  it('stands the two macro knobs above the rows (REQ-a-macro-is-a-value-with-no-target)', async () => {
+    const { bus, root } = await build();
+    const macros = byId(root, 'mod-macros');
+    expect(macros.querySelector('[data-testid="knob-macro.a"]')).not.toBeNull();
+    expect(macros.querySelector('[data-testid="knob-macro.b"]')).not.toBeNull();
+    expect(macros.compareDocumentPosition(byId(root, 'mod-row-0')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    bus.hold('motion', 'macro.a', 0.5); // what a lane is doing shows on the knob
+    expect(macros.querySelector('[data-testid="knob-macro.a"] [role="slider"]')!.getAttribute('aria-valuenow')).toBe('0.5');
+  });
+
   it('gives the LFO rows no source picker, because their source cannot change', async () => {
     const { root } = await build();
     // A dropdown with one option is a control that lies about being a choice.

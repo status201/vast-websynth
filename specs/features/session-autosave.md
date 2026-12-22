@@ -67,10 +67,8 @@ happy path.
   re-arms the debounce**, param writes included. The two lane gates above cover
   the `Arrangement`'s per-bar firings; the third source is *param automation* —
   the [motion sequencer](motion-sequencer.md) writes its lanes at frame rate,
-  and a Tape Stop ramps `master.pitchBend` per frame. Those go through
-  `ParamBus.withoutChangeSignal` at the writer (see
-  [`runtime-performance.md`](runtime-performance.md)
-  REQ-automation-is-not-an-edit), so they never reach the trigger in
+  and a Tape Stop ramps `master.pitchBend` per frame. Those are holds
+  ([param-holds](param-holds.md) REQ-a-hold-is-not-an-edit), so they never reach the trigger in
   REQ-the-working-session-is-captured-whole at all. Gating here instead would be
   the wrong place: the distinction is *who wrote it*, which only the writer
   knows. Without it a sliding motion lane re-armed the 1.5 s debounce every ~16

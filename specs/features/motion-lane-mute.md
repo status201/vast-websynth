@@ -8,6 +8,7 @@ owner: core
 related:
   - motion-sequencer      # the machine whose lanes these mute
   - motion-panel          # where the switches sit
+  - param-holds           # the value a muted lane's params go back to
   - presets               # why a lane mute is not part of a sound
   - runtime-performance   # the frame loop's cost contract
   - untrusted-input       # a refused target warns like an unknown one
@@ -104,9 +105,10 @@ resolver all derive from it (ADR-022's rule, one level in).
 - `MotionMachine.setLaneMuted(lane, m)`, bound by the Engine to each
   `motionLaneMuteId(l)` after the slide params. It marks the lane and stamps
   `mutedAt[lane]` with the frame count; `sweepMuted()` runs at the end of an
-  evaluated frame while one is pending. The owner map lives beside the baseline
-  map; `write(id, norm, lane)` and `release(id)` are the machine's only writers to
-  either.
+  evaluated frame while one is pending. The owner map says which lane last wrote a
+  param motion holds ([param-holds](param-holds.md)); `write(id, norm, lane)` and
+  `release(id)` are its only writers. A write refused because a hand is on the control
+  still counts as the lane's.
 - `unresolvedTargets(file)` also reports a known id that `motionTargetAllowed`
   refuses for the lane it sits in.
 - `createEffectiveXy` also re-resolves on `motion.xy.mute`.
@@ -121,7 +123,7 @@ MotionMachine (private):
   laneMuted: boolean[MOTION_LANE_COUNT]
   mutedAt: number[MOTION_LANE_COUNT]   # frameSeq when the lane last muted
   frameSeq: number                     # evaluated frames; a frame with no cell does not count
-  owner: Map<paramId, lane>            # the last writer; only beside a baseline
+  owner: Map<paramId, lane>            # the last writer of each param motion holds
 ```
 
 ### Persistence

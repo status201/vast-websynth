@@ -160,6 +160,66 @@ test.describe('XY Pad', () => {
     await expect.poll(() => busGet(page, 'filter.cutoff')).toBeCloseTo(pre, 2);
   });
 
+  // xy-pad.md REQ-hold-parks-the-pad (regression, #166): a motion bank with its own
+  // axes used to drop the park while HOLD stayed lit.
+  test('a park outlives a motion bank with its own axes, until HOLD goes off', async ({ page }) => {
+    const authored = await busGet(page, 'filter.cutoff');
+    await page.getByTestId('perf-xypad').click();
+    const surface = page.getByTestId('xypad-surface');
+    const box = (await surface.boundingBox())!;
+    await page.getByTestId('xypad-hold').click();
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.up();
+    const parked = await busGet(page, 'filter.cutoff');
+    expect(parked).toBeGreaterThan(authored);
+
+    await page.evaluate(() => {
+      const { engine } = (window as any).__synth;
+      engine.patterns.setMotionAssign({ x: 'fx.delay.mix' });
+      engine.bus.set('motion.on', 1);
+    });
+    await expect(page.getByTestId('xypad-axis-x')).toHaveText('mix');
+    await expect(page.getByTestId('xypad-hold')).toHaveAttribute('aria-pressed', 'true');
+    expect(await busGet(page, 'filter.cutoff')).toBe(parked);
+
+    await page.getByTestId('xypad-hold').click();
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBe(authored);
+  });
+
+  // xy-pad.md REQ-the-pad-plays-over-motion (regression, #166): the pad used to be
+  // overwritten every frame, and one touch lost the authored value for good.
+  test('the pad is heard over a playing motion lane, and Stop brings the authored value back', async ({ page }) => {
+    const authored = await busGet(page, 'filter.cutoff');
+    const lane = await page.evaluate(() => {
+      const s = (window as any).__synth;
+      const p = s.engine.patterns;
+      p.setMotionStep(0, { on: true, x: 0.95, y: 0.2 });
+      p.setMotionStep(8, { on: true, x: 0.85, y: 0.2 });
+      s.engine.bus.set('motion.on', 1);
+      const d = s.engine.bus.def('filter.cutoff');
+      return d.min + (d.max - d.min) * 0.8;
+    });
+    await page.getByTestId('perf-xypad').click();
+    const surface = page.getByTestId('xypad-surface');
+    const box = (await surface.boundingBox())!;
+    await page.getByTestId('transport-play').click();
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBeGreaterThan(lane);
+
+    // Held still at the left for longer than the idle time: the hand, not the lane.
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+    await page.mouse.down();
+    const hand = await busGet(page, 'filter.cutoff');
+    expect(hand).toBeLessThan(lane);
+    await page.waitForTimeout(700);
+    expect(await busGet(page, 'filter.cutoff')).toBe(hand);
+
+    await page.mouse.up();
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBeGreaterThan(lane);
+    await page.getByTestId('transport-play').click();
+    await expect.poll(() => busGet(page, 'filter.cutoff')).toBe(authored);
+  });
+
   // REQ-the-pad-is-resizable — the corner grip grows the square; the size is
   // remembered; double-click goes back to 240.
   test('the corner grip grows the pad, which stays square, mapped and remembered', async ({ page }) => {

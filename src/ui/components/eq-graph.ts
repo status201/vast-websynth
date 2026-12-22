@@ -113,6 +113,9 @@ export class EqGraph {
   /** The pointer driving the stroke (runtime-performance REQ-a-drag-follows-only-its-own-pointer). */
   private dragPointer = -1;
   private lastBand = -1;
+  /** The bands this stroke has drawn: each keeps its value over a motion lane until
+   *  the hand lifts (param-holds.md REQ-a-hand-on-the-control-beats-motion). */
+  private readonly drawn = new Set<string>();
   private lastY = 0;
   private lastTapAt = 0;
   private lastTapBand = -1;
@@ -330,11 +333,17 @@ export class EqGraph {
     const id = `${this.prefix}.b${i}`;
     const target = this.dbForY(y);
     const v = fine ? this.bus.get(id) + (target - this.bus.get(id)) * 0.25 : target;
+    if (!this.drawn.has(id)) {
+      this.drawn.add(id);
+      this.bus.touch(id);
+    }
     this.bus.set(id, v);
   }
 
   private detachDrag(): void {
     this.dragging = false;
+    for (const id of this.drawn) this.bus.untouch(id);
+    this.drawn.clear();
     this.rect = null;
     if (this.onMove) window.removeEventListener('pointermove', this.onMove);
     if (this.onUp) {

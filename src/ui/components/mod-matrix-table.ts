@@ -1,7 +1,7 @@
 import type { ParamBus } from '../../state/params';
 import { LFO_DEST_LABELS } from '../../state/params';
 import {
-  MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, blockedDests,
+  MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, MACRO_PARAMS, blockedDests,
 } from '../../state/mod-routing';
 import { Dropdown } from './dropdown';
 import { ParamDropdown } from './param-dropdown';
@@ -13,7 +13,7 @@ const NONE_SRC = MOD_SOURCE_LABELS[MOD_SRC.off]!;
 const OFF_DEST = LFO_DEST_LABELS.indexOf('off');
 
 /**
- * The mod matrix window's table: a header row, the two LFO rows, then the six free rows.
+ * The mod matrix window's table: the two macro knobs, a header row, the two LFO rows, then the six free rows.
  * Imported on the first open (mod-matrix.md REQ-the-matrix-loads-on-first-open).
  */
 export function buildMatrix(bus: ParamBus, opts: { testIdPrefix?: string } = {}): HTMLElement {
@@ -22,6 +22,15 @@ export function buildMatrix(bus: ParamBus, opts: { testIdPrefix?: string } = {})
   const p = opts.testIdPrefix ?? 'mod';
   const root = document.createElement('div');
   root.className = styles.matrix!;
+
+  // Above the rows that read them (mod-matrix.md REQ-a-macro-is-a-value-with-no-target).
+  const macros = document.createElement('div');
+  macros.className = styles.macros!;
+  macros.dataset.testid = `${p}-macros`;
+  for (const paramId of MACRO_PARAMS) {
+    macros.appendChild(new Knob({ bus, paramId, label: paramId.replace('.', ' '), size: 32 }).el);
+  }
+  root.appendChild(macros);
 
   const head = document.createElement('div');
   head.className = `${styles.row!} ${styles.head!}`;
@@ -46,7 +55,7 @@ export function buildMatrix(bus: ParamBus, opts: { testIdPrefix?: string } = {})
   // destination. Without it the short list reads as an omission.
   hint.textContent = 'Routes are summed in the audio engine, so they cost nothing to '
     + 'run. To move anything else — effect mixes, levels, tempo — use a Motion lane '
-    + 'or the XY Pad.';
+    + 'or the XY Pad. Point one of those at macro a or b to drive the routes that read it.';
   root.appendChild(hint);
 
   return root;

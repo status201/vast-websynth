@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   here. It replaces everything once you confirm, and changes nothing if any of it
   cannot be stored. Choose **Keep mine** to leave this device's theme, size and
   other settings alone (#240).
+- **Two macros in the Mod matrix.** **Macro A** and **Macro B** are knobs that do
+  nothing until a row uses one as its source; then one turn moves every row that reads
+  it, each by its own amount. Put a macro on an XY Pad axis or a motion lane to sweep
+  several parts of the sound with one gesture (#166).
 - **Aftertouch, per note.** The Mod matrix has a new source, **pressure**: how hard
   you press a held key. On a keyboard with polyphonic aftertouch, pressing one key
   of a chord opens up that note alone; with channel aftertouch the whole chord
@@ -45,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Your hand wins over a motion lane.** Drag a knob, a strip, the EQ or the XY Pad
+  on something a motion lane is moving and you hear your hand until you let go; then
+  the lane takes over again. A pad parked with **HOLD** keeps winning until you turn
+  HOLD off. The wheel, arrow keys and MIDI controllers hand back after half a second.
+  Playing the XY Pad also no longer marks your sound as changed (#166).
 - **A knob's arc starts where the knob does nothing.** Pan, swing, modulation
   amounts and every other knob that turns both ways now light from the top, so 0
   shows no arc and -20% reaches left. The EQ's LP and a compressor's THRESHOLD
@@ -55,6 +64,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The XY Pad no longer loses your settings when motion is playing.** Touching the pad
+  on a parameter a motion lane was moving could leave it at the wrong value after Stop,
+  and in the saved song. Stop, HOLD off and every save now use the value you set (#166).
+- **Firefox crackles less on a sound with an LFO on PULSE.** Each step of the sweep made
+  Firefox rebuild a wave for every sounding note at the same instant. The notes now take
+  turns, so Blue Monday's synth line no longer overloads it. Chrome is unchanged.
+- **HOLD on the XY Pad keeps a sweep when the pad's axes change.** A motion bank with
+  its own axes, or picking another axis, used to drop a held sweep while HOLD stayed
+  lit. It now stays until HOLD goes off, which sends everything home (#166).
+- **Tape Stop gives back what was there.** A held pitch wheel, or a motion lane on the
+  pitch bend, no longer ends up flattened or stuck low after a Tape Stop, and turning
+  the tempo during one no longer pulls it out of the dive (#166).
 - **Restore to Factory Settings no longer brings your last song back.** An edit
   made just before the reset was saved again while the page reloaded. **Clear
   session** in the Debug section had the same fault.
