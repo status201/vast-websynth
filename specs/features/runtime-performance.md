@@ -38,6 +38,7 @@ source:
   - src/ui/components/eq-graph.ts          # REQ-a-drag-follows-only-its-own-pointer
   - src/ui/components/floating-window.ts   # REQ-a-drag-follows-only-its-own-pointer
   - src/ui/components/resize-handle.ts     # REQ-a-drag-follows-only-its-own-pointer
+  - src/ui/components/scratch-graph.ts     # REQ-a-drag-follows-only-its-own-pointer
   - src/ui/components/pointer-drag.ts      # REQ-a-drag-follows-only-its-own-pointer — is the drag still live?
   - src/ui/panels/step-panel-scaffold.ts
   - src/ui/components/visibility-gate.ts   # VisibilityGate: a hidden panel does no playhead work
@@ -187,8 +188,8 @@ so a reviewer has something concrete to hold a new feature against.
   further `pointerdown` while the stroke is live (on a `Knob` that finger makes
   the drag fine, and moves nothing: [knob-drag](knob-drag.md)
   REQ-a-second-finger-makes-the-drag-fine). This applies to `Knob`,
-  `Strip`, the EQ graph, the step-settings slider, a floating window's title bar
-  and the resize grip. Without the filter, on a
+  `Strip`, the EQ graph, the step-settings slider, a floating window's title bar,
+  the resize grip and the scratch graph. Without the filter, on a
   touch screen, a second finger playing the keyboard or holding another knob
   either drove the first knob to its own Y or ended the first finger's drag when
   it lifted. A control knows a stroke is still live because the starting
@@ -497,13 +498,14 @@ Scenario: a deferred surface whose import rejects reports instead of doing nothi
 #            (behaviour spec'd in full at lazy-load-failure.md)
 
 Scenario: a second finger does not steal a drag (v13, REQ-a-drag-follows-only-its-own-pointer, regression)
-  Given one finger dragging a knob, strip, EQ band, step-settings slider, window or resize grip
+  Given one finger dragging a knob, strip, EQ band, step-settings slider, window, resize grip
+        or scratch point
   When a second finger moves elsewhere on the page and then lifts
   Then the control's value follows only the first finger, and its drag is still live
   And if the first finger's pointerup was lost (its capture gone), the next touch drives the control
 # pinned by: tests/ui/knob.test.ts, tests/ui/strip.test.ts, tests/ui/eq-graph.test.ts,
 #            tests/ui/step-settings.test.ts, tests/ui/floating-window.test.ts,
-#            tests/ui/resize-handle.test.ts
+#            tests/ui/resize-handle.test.ts, tests/ui/scratch-graph.test.ts
 
 Scenario: an open dialog does not cost the app its frame rate (REQ-no-viewport-scaled-compositing-on-hot-surfaces, regression)
   Given the transport is playing

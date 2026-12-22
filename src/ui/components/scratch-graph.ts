@@ -6,6 +6,7 @@ import {
 } from '../../audio/recorder/scratch-curve';
 import { MAX_SCRATCH_POINTS, MAX_SCRATCH_RATE } from '../../state/limits';
 import { DOUBLE_TAP_MS } from './gesture-timing';
+import { dragStillHeld } from './pointer-drag';
 import { clamp01 } from '../../utils/math';
 import { signed } from '../../utils/format';
 import { onPaletteChange, paletteDerived, rgba } from '../theme-colors';
@@ -118,6 +119,8 @@ export class ScratchGraph {
   private barTicks = 16;
 
   private drag: Drag = null;
+  /** The pointer that owns the drag. */
+  private dragPointer = -1;
   private lastTapAt = 0;
   private lastTapIdx = -1;
   private bw = 0;
@@ -129,7 +132,7 @@ export class ScratchGraph {
 
   private readonly onDown: (e: PointerEvent) => void;
   private readonly onMove: (e: PointerEvent) => void;
-  private readonly onUp: () => void;
+  private readonly onUp: (e: PointerEvent) => void;
 
   constructor(opts: ScratchGraphOptions) {
     this.opts = opts;
@@ -156,7 +159,7 @@ export class ScratchGraph {
 
     this.onDown = (e): void => this.handleDown(e);
     this.onMove = (e): void => this.handleMove(e);
-    this.onUp = (): void => this.handleUp();
+    this.onUp = (e): void => this.handleUp(e);
     this.canvas.addEventListener('pointerdown', this.onDown);
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -245,6 +248,11 @@ export class ScratchGraph {
   /* -------------------------------------------------------------- gestures */
 
   private handleDown(e: PointerEvent): void {
+    // One pointer owns the drag (runtime-performance.md REQ-a-drag-follows-only-its-own-pointer).
+    if (this.drag && e.pointerId !== this.dragPointer && dragStillHeld(this.canvas, this.dragPointer)) {
+      e.preventDefault();
+      return;
+    }
     const { x, y } = this.posOf(e);
 
     if (y >= SOURCE_Y) {
@@ -307,6 +315,7 @@ export class ScratchGraph {
 
   private beginDrag(e: PointerEvent, d: Drag): void {
     this.drag = d;
+    this.dragPointer = e.pointerId;
     this.canvas.setPointerCapture?.(e.pointerId);
     // Drag listeners are attached for the stroke and removed when it ends, so a
     // finished gesture leaves nothing on the element (add-a-ui-component.md).
@@ -324,7 +333,7 @@ export class ScratchGraph {
 
   private handleMove(e: PointerEvent): void {
     const d = this.drag;
-    if (!d) return;
+    if (!d || e.pointerId !== this.dragPointer) return;
     const { x, y } = this.posOf(e);
     if (d.kind === 'cue') { this.applyCue(x); return; }
 
@@ -353,7 +362,8 @@ export class ScratchGraph {
     showValueBubble(this.canvas, rateLabel(v));
   }
 
-  private handleUp(): void {
+  private handleUp(e: PointerEvent): void {
+    if (e.pointerId !== this.dragPointer) return;
     const wasPoint = this.drag?.kind === 'point';
     this.detachDrag();
     hideValueBubble();
