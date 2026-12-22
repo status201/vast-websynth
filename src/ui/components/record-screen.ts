@@ -89,10 +89,12 @@ export function buildRecordScreen(deps: RecordScreenDeps): RecordScreen {
   screen.dataset.testid = 'rec-screen-record';
   screen.classList.remove(recStyles.recording!);
 
+  let restoreBtn: HTMLButtonElement | null = null;
   if (deps.restore) {
     const banner = el('div', recStyles.banner);
     banner.append(el('span', undefined, `Your last recording (${deps.restore.seconds.toFixed(1)} s) was discarded.`));
-    banner.append(createButton({ label: 'Restore', testId: 'rec-restore', onClick: deps.restore.onRestore }));
+    restoreBtn = createButton({ label: 'Restore', testId: 'rec-restore', onClick: deps.restore.onRestore });
+    banner.append(restoreBtn);
     screen.appendChild(banner);
   }
 
@@ -151,6 +153,10 @@ export function buildRecordScreen(deps: RecordScreenDeps): RecordScreen {
   const paint = (count?: number): void => {
     recBtn.dataset.state = state;
     recBtn.disabled = state === 'opening' || state === 'stopping' || state === 'error';
+    // Restoring leaves this screen, which would drop a running take unasked
+    // (REQ-nothing-closes-the-studio-by-accident). Disabled rather than hidden, so
+    // the record button does not move under the finger that just pressed it.
+    if (restoreBtn) restoreBtn.disabled = state === 'counting' || state === 'recording' || state === 'stopping';
     screen.classList.toggle(recStyles.recording!, state === 'recording');
     recFace.replaceChildren();
     switch (state) {

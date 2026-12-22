@@ -31,9 +31,9 @@ function stubRaf(): { pending: number; flush(): void } {
   };
 }
 
-const pointer = (type: string, clientY: number): PointerEvent => {
+const pointer = (type: string, clientY: number, id = 1): PointerEvent => {
   const e = new MouseEvent(type, { clientY, bubbles: true, button: 0 });
-  Object.defineProperty(e, 'pointerId', { value: 1 });
+  Object.defineProperty(e, 'pointerId', { value: id });
   return e as PointerEvent;
 };
 
@@ -158,6 +158,19 @@ describe('ResizeHandle — drag', () => {
     expect(h.commits).toEqual([]); // nothing persisted mid-stroke
     window.dispatchEvent(pointer('pointerup', 460));
     expect(h.commits).toEqual([SCOPE_H_DEFAULT + 40]);
+  });
+
+  it('follows only the finger that started it (runtime-performance.md REQ-a-drag-follows-only-its-own-pointer, #270)', () => {
+    const h = mount(SCOPE_H_DEFAULT);
+    h.handle.el.dispatchEvent(pointer('pointerdown', 500));
+    window.dispatchEvent(pointer('pointermove', 100, 2));
+    window.dispatchEvent(pointer('pointerup', 100, 2));
+    h.raf.flush();
+    expect(h.handle.value).toBe(SCOPE_H_DEFAULT);
+    expect(h.commits).toEqual([]);
+    window.dispatchEvent(pointer('pointermove', 470));
+    window.dispatchEvent(pointer('pointerup', 470));
+    expect(h.commits).toEqual([SCOPE_H_DEFAULT + 30]);
   });
 
   it('a cancelled stroke still tears down cleanly', () => {

@@ -1263,7 +1263,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'The lane above it shows what will come out, laid over the sixteenths of your bar, so ' +
       'you can see the scratch land on the beat before you hear it. The thin band at the top ' +
       'is the <em>crossfader</em> — tap it to cut the sound out under a stroke, which is what ' +
-      'turns a wobble into a scratch. Start from a preset (<em>Baby</em> is the classic short, ' +
+      'turns a wobble into a scratch. The strip at the bottom is the clip itself: drag the marker to ' +
+      'choose where the needle drops, or double-tap it to put it back. Start from a preset (<em>Baby</em> is the classic short, ' +
       'short, long), roll a random one, hit <strong>Preview</strong> to hear it, and ' +
       '<strong>Scratch</strong> to print it into the clip. Undo takes it straight back.</p>' +
       '<p>The <strong>Vocoder</strong> tab makes the clip talk. Press <strong>Record voice</strong>: ' +

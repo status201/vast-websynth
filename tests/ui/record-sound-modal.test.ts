@@ -32,6 +32,30 @@ vi.mock('../../src/audio/recorder/mic-capture', async (importOriginal) => {
   };
 });
 
+const encoder = vi.hoisted(() => ({ fail: false }));
+vi.mock('../../src/audio/recorder/encode', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/audio/recorder/encode')>();
+  return {
+    ...real,
+    encodeMp3: async (...a: Parameters<typeof real.encodeMp3>) => {
+      if (encoder.fail) throw new Error('Failed to fetch dynamically imported module');
+      return real.encodeMp3(...a);
+    },
+  };
+});
+
+const dsp = vi.hoisted(() => ({ failReverse: false }));
+vi.mock('../../src/audio/recorder/buffer-dsp', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/audio/recorder/buffer-dsp')>();
+  return {
+    ...real,
+    reverse: (a: CapturedAudio): CapturedAudio => {
+      if (dsp.failReverse) throw new RangeError('Array buffer allocation failed');
+      return real.reverse(a);
+    },
+  };
+});
+
 const SR = 48000;
 
 /** The studio with a stub for the header's Play — the only way it moves the transport. */
@@ -156,6 +180,8 @@ async function recordTake(c = clip()): Promise<void> {
 beforeEach(() => {
   document.body.innerHTML = '';
   resetStudioMemory();
+  encoder.fail = false;
+  dsp.failReverse = false;
   mic.resolveStop = null;
   mic.disposed = 0;
   mic.started = 0;
@@ -454,6 +480,157 @@ describe('the tools are tabs (REQ-the-tools-are-tabs)', () => {
     expect(visible('stretch')).toBe(true);
     expect(visible('effects')).toBe(false);
     escape();
+  });
+});
+
+describe('nothing slow or stray touches a new take (#267, #268, regression)', () => {
+  /** An OfflineAudioContext whose render finishes when the test says so. */
+  function heldRender(): { finish(): void } {
+    let finish: (() => void) | null = null;
+    vi.stubGlobal('OfflineAudioContext', class {
+      destination = {};
+      constructor(_ch: number, private readonly n: number, readonly sampleRate: number) {}
+      createBuffer(_ch: number, n: number) { return { copyToChannel() {}, getChannelData: () => new Float32Array(n) }; }
+      createBufferSource() { return { buffer: null, playbackRate: { value: 1 }, connect() {}, start() {} }; }
+      startRendering() {
+        return new Promise((res) => {
+          finish = () => res({ numberOfChannels: 2, getChannelData: () => new Float32Array(this.n) });
+        });
+      }
+    });
+    return { finish: () => finish!() };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('an effect still rendering is dropped by Re-record, and Reset and Load wait for it', async () => {
+    const render = heldRender();
+    const h = harness();
+    openStudio(h.engine, { slot: 0, source: clip() });
+    q<HTMLButtonElement>('mic-fx-octave-up')!.click();
+    await flush();
+    expect(q<HTMLButtonElement>('mic-reset')!.disabled).toBe(true);
+    expect(q<HTMLButtonElement>('mic-load')!.disabled).toBe(true);
+
+    q<HTMLButtonElement>('mic-rerecord')!.click();
+    await flush();
+    q<HTMLButtonElement>('mic-record-toggle')!.click();
+    render.finish();
+    await flush();
+    expect(h.engine.clipPreview.play).not.toHaveBeenCalled();
+    expect(q<HTMLButtonElement>('mic-record-toggle')!.dataset.state).toBe('recording');
+
+    // The new take is the material, whatever the old effect came back with.
+    q<HTMLButtonElement>('mic-record-toggle')!.click();
+    await flush();
+    mic.resolveStop!(clip(9600));
+    await flush();
+    q<HTMLButtonElement>('mic-load')!.click();
+    expect(h.setBuffer.mock.calls[0]![1].length).toBe(9600);
+  });
+
+  it('a finished effect gives Reset and Load back', async () => {
+    const render = heldRender();
+    openStudio(harness().engine, { slot: 0, source: clip() });
+    q<HTMLButtonElement>('mic-fx-octave-up')!.click();
+    await flush();
+    render.finish();
+    await flush();
+    expect(q('mic-status')!.textContent).toMatch(/Octave Up applied/);
+    expect(q<HTMLButtonElement>('mic-reset')!.disabled).toBe(false);
+    expect(q<HTMLButtonElement>('mic-load')!.disabled).toBe(false);
+    q<HTMLButtonElement>('mic-load')!.click();
+  });
+
+  it('an effect that throws at once does not lock the studio (regression)', async () => {
+    dsp.failReverse = true;
+    openStudio(harness().engine, { slot: 0, source: clip() });
+    q<HTMLButtonElement>('mic-fx-reverse')!.click();
+    await flush();
+    expect(q('mic-status')!.textContent).toMatch(/Reverse could not be applied/);
+    for (const id of ['mic-reset', 'mic-load', 'mic-fx-reverse']) {
+      expect(q<HTMLButtonElement>(id)!.disabled).toBe(false);
+    }
+    expect(q<HTMLButtonElement>('mic-undo')!.disabled).toBe(true); // nothing was applied
+    q<HTMLButtonElement>('mic-load')!.click();
+  });
+
+  it('Restore is out of reach while a take runs', async () => {
+    const h = await openRecord();
+    await recordTake();
+    escape();
+    await answer(true);
+    await openRecord(h);
+    const restore = q<HTMLButtonElement>('rec-restore')!;
+    expect(restore.disabled).toBe(false);
+    const rec = q<HTMLButtonElement>('mic-record-toggle')!;
+    rec.click();
+    expect(restore.disabled).toBe(true);
+    restore.click();
+    await flush();
+    expect(rec.dataset.state).toBe('recording');
+    rec.click(); // finishing: the last batch is still on its way
+    expect(restore.disabled).toBe(true);
+    mic.resolveStop!(clip());
+    await flush();
+    q<HTMLButtonElement>('mic-load')!.click();
+  });
+});
+
+describe('an MP3 that cannot be written (REQ-save-or-load-the-recorded-result, #272, regression)', () => {
+  it('says so, and the take still counts as unsaved', async () => {
+    encoder.fail = true;
+    await openRecord();
+    await recordTake();
+    q<HTMLButtonElement>('mic-save-mp3')!.click();
+    await flush();
+    expect(q('mic-status')!.textContent).toMatch(/Couldn't write the MP3/);
+    escape();
+    expect(confirmShowing()).toBe(true);
+    await answer(true);
+  });
+});
+
+describe('a crop after a chop (sample-chop.md REQ-chop-divides-the-selection, #269, regression)', () => {
+  const at = (type: string, x: number): Event => {
+    const e = new MouseEvent(type, { clientX: x, bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'pointerId', { value: 1 });
+    return e;
+  };
+  const drag = (target: Element, from: number, to: number): void => {
+    target.dispatchEvent(at('pointerdown', from));
+    target.dispatchEvent(at('pointermove', to));
+    target.dispatchEvent(at('pointerup', to));
+  };
+
+  it('counts only the slices inside, and a hidden cut cannot be grabbed', () => {
+    const W = 400;
+    const proto = HTMLElement.prototype;
+    vi.spyOn(proto, 'clientWidth', 'get').mockReturnValue(W);
+    proto.setPointerCapture = () => {};
+    proto.releasePointerCapture = () => {};
+    try {
+      openStudio(harness().engine, { slot: 0, source: clip() });
+      q<HTMLButtonElement>('ptab-sample-chop')!.click();
+      q<HTMLButtonElement>('chop-equal')!.click(); // cuts at 100, 200 and 300 px
+      const row = q('chop-row')!;
+      expect(row.textContent).toContain('4 slices → S1–S4');
+
+      const canvas = q('rec-screen-edit')!.querySelector('canvas')!;
+      const right = canvas.parentElement!.querySelector('.right')!;
+      drag(right, 400, 160);
+      expect(row.textContent).toContain('2 slices → S1–S2');
+
+      drag(canvas, 300, 120); // where the third cut was drawn
+      drag(right, 160, 400);
+      expect(row.textContent).toContain('4 slices → S1–S4');
+
+      drag(right, 400, 60); // no cut left inside
+      expect(q<HTMLButtonElement>('chop-spread')!.disabled).toBe(true);
+    } finally {
+      Reflect.deleteProperty(proto, 'setPointerCapture');
+      Reflect.deleteProperty(proto, 'releasePointerCapture');
+      escape();
+    }
   });
 });
 

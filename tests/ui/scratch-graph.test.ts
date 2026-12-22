@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ScratchGraph, rateLabel } from '../../src/ui/components/scratch-graph';
-import type { ScratchCurve } from '../../src/audio/recorder/scratch-curve';
+import { autoCue, type ScratchCurve } from '../../src/audio/recorder/scratch-curve';
 
 const W = 400;
 const RECT = {
@@ -193,6 +193,57 @@ describe('ScratchGraph', () => {
     move(canvas, W * 0.75, Y_SOURCE);
     expect(latest!.cue).toBeCloseTo(0.75, 6);
     up(canvas);
+  });
+
+  it('picks up a point added a while ago instead of deleting it (#264, regression)', () => {
+    vi.useFakeTimers();
+    const { canvas } = mount(curve([[0, 1]]));
+    down(canvas, W / 2, Y_RATE_UNITY);
+    up(canvas);
+    expect(latest!.points).toHaveLength(2);
+    vi.advanceTimersByTime(1000);
+    down(canvas, W / 2, Y_RATE_UNITY);
+    expect(latest!.points).toHaveLength(2);
+    move(canvas, W * 0.75, Y_RATE_UNITY);
+    up(canvas);
+    expect(latest!.points.map((p) => p.t)).toEqual([0, 0.75]);
+  });
+
+  it('drags a point past its neighbour and back, leaving the neighbour alone (#265, regression)', () => {
+    const { canvas } = mount(curve([[0, 0], [0.25, 1], [0.5, -2]]));
+    down(canvas, W / 4, Y_RATE_UNITY);
+    for (let x = 110; x <= 320; x += 10) {
+      move(canvas, x, Y_RATE_UNITY);
+      expect(latest!.points).toContainEqual({ t: 0.5, v: -2, cut: false, hold: false });
+    }
+    expect(latest!.points.map((p) => [p.t, p.v])).toEqual([[0, 0], [0.5, -2], [0.8125, 1]]);
+    for (let x = 310; x >= 100; x -= 10) {
+      move(canvas, x, Y_RATE_UNITY);
+      expect(latest!.points).toContainEqual({ t: 0.5, v: -2, cut: false, hold: false });
+    }
+    up(canvas);
+    expect(latest!.points.map((p) => [p.t, p.v])).toEqual([[0, 0], [0.25, 1], [0.5, -2]]);
+  });
+
+  it('a double-tap on the cue returns it to auto (#273, regression)', () => {
+    vi.useFakeTimers();
+    const c = curve([[0, -1], [0.5, 1]]); // pulls back first, so auto is not 0
+    const { g, canvas } = mount(c);
+    g.setSource(new Float32Array(64), 4000);
+    g.setGrid(16, 16, 2000);
+    const auto = autoCue(c, 4000, 2000);
+    expect(auto).toBeGreaterThan(0);
+    const tap = (x: number): void => { down(canvas, x, Y_SOURCE); up(canvas); };
+
+    tap(300);
+    expect(latest!.cue).toBeCloseTo(0.75, 6);
+    vi.advanceTimersByTime(1000);
+    tap(300); // too late to be a double
+    expect(latest!.cue).toBeCloseTo(0.75, 6);
+    tap(100); // quick, but somewhere else: a plain move
+    expect(latest!.cue).toBeCloseTo(0.25, 6);
+    tap(100);
+    expect(latest!.cue).toBeCloseTo(auto, 6);
   });
 
   it('reports a finished gesture once, for the audition hook', () => {

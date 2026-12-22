@@ -20,7 +20,9 @@ related:
 source:
   - src/audio/recorder/buffer-dsp.ts        # sliceEqual / detectOnsets (pure)
   - src/audio/recorder/buffer-edit.ts       # crop / fades / peakOf: the boot half buffer-dsp re-exports
-  - src/ui/components/record-sound-modal.ts # the chop row, markers, Spread
+  - src/ui/components/studio-tools.ts       # buildChopPage: the chop row and Spread
+  - src/ui/components/studio-waveform.ts    # the markers: drawn, hit-tested, dragged
+  - src/ui/components/record-sound-modal.ts # owns the marks and the selection
   - src/audio/transport/sampler-machine.ts  # setBuffer — the one fill path
 ```
 
@@ -64,7 +66,9 @@ hits suits the chop.
 - **REQ-chop-divides-the-selection** — **The chop divides the current selection,
   not the whole file.** The modal's rule is already "effects apply to the
   selection"; chopping follows it, so topping and tailing a break before cutting
-  it is the same gesture it always was.
+  it is the same gesture it always was. A crop moved **after** the chop hides the
+  cuts outside it: they are not drawn, grabbed, counted in the row's label, or
+  spread. Widening the crop brings them back.
 
 - **REQ-two-ways-to-place-the-cuts** — **Two ways to place the cuts, and the
   markers are draggable after either.** `sliceEqual(n)` divides the selection
@@ -229,6 +233,13 @@ Scenario: The chop divides the selection, not the file (REQ-chop-divides-the-sel
   Then the two slices together are that middle half — the topped and tailed
     audio is not chopped and not spread
 # pinned by: tests/audio/buffer-dsp.test.ts
+
+Scenario: Cropping after a chop counts only the slices inside (REQ-chop-divides-the-selection, regression #269)
+  Given a clip chopped into four
+  When the right crop handle is dragged to 40 %
+  Then the row reads 2 slices and names two slots, as Spread will fill them
+  And pressing the waveform where a hidden cut was moves nothing
+# pinned by: tests/ui/record-sound-modal.test.ts
 
 Scenario: Transient detection finds the hits (REQ-detect-onsets-is-pure-and-cheap)
   Given a click train with four hits at known offsets

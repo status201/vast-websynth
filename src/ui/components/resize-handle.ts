@@ -2,6 +2,7 @@ import styles from '../styles/resize-handle.module.css';
 import { LONG_DOUBLE_TAP_MS as DOUBLE_TAP_MS } from './gesture-timing';
 import { UI_ICONS } from './ui-icons';
 import { toLocal } from '../ui-scale';
+import { dragStillHeld } from './pointer-drag';
 
 /**
  * The shared resize grip — the ARIA window-splitter (specs/features/resize-handle.md).
@@ -108,6 +109,9 @@ export class ResizeHandle {
   private lo: number;
   private hi: number;
   private dragging = false;
+  /** The pointer that owns the drag, and the element holding its capture. */
+  private dragPointer = -1;
+  private dragEl: Element | null = null;
   private moved = false;
   private startX = 0;
   private startY = 0;
@@ -259,7 +263,11 @@ export class ResizeHandle {
     // Stops the page scrolling out from under a touch drag, and stops the
     // browser starting a text selection on a mouse drag.
     e.preventDefault();
-    (e.target as Element).setPointerCapture?.(e.pointerId); // jsdom has none
+    // One pointer owns the drag (runtime-performance.md REQ-a-drag-follows-only-its-own-pointer).
+    if (this.dragging && e.pointerId !== this.dragPointer && dragStillHeld(this.dragEl, this.dragPointer)) return;
+    this.dragPointer = e.pointerId;
+    this.dragEl = e.target as Element;
+    this.dragEl.setPointerCapture?.(e.pointerId); // jsdom has none
 
     const now = performance.now();
     if (now - this.lastTap < DOUBLE_TAP_MS) {
@@ -284,7 +292,7 @@ export class ResizeHandle {
   };
 
   private onPointerMove = (e: PointerEvent): void => {
-    if (!this.dragging) return;
+    if (!this.dragging || e.pointerId !== this.dragPointer) return;
     // The pointer moves in viewport px, the size is local px (ui-scale.md
     // REQ-coordinates-are-converted-at-the-read), so the grip stays under the finger.
     const next = this.clamp(this.startValue + this.dir.grow(toLocal(e.clientX - this.startX), toLocal(e.clientY - this.startY)));
@@ -293,7 +301,8 @@ export class ResizeHandle {
     this.schedule(next);
   };
 
-  private onPointerUp = (_: PointerEvent): void => {
+  private onPointerUp = (e: PointerEvent): void => {
+    if (e.pointerId !== this.dragPointer) return;
     this.detachDragListeners();
     if (!this.dragging) return;
     this.dragging = false;

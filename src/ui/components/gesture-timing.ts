@@ -21,8 +21,8 @@
  *
  * The *extra* conditions stay with their controls, because they genuinely
  * differ: the EQ graph also requires the second tap to be near the same band's
- * centre, the scratch graph requires the same breakpoint, and the others only
- * require the window. Only the numbers and the clock rule are shared.
+ * centre, the scratch graph requires the same breakpoint or the cue marker, and the
+ * others only require the window. Only the numbers and the clock rule are shared.
  */
 
 /** The common window: knob, EQ graph, scratch graph. */

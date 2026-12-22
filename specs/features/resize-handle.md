@@ -134,6 +134,7 @@ spec adds only what differs (its limits, a deviation it takes).
 | long-press · right-click · `Delete` | — | — |
 | Shift + drag | — 1 px per pixel is already fine | — |
 | wheel | — the page or the content scrolls here | — |
+| a second finger during a drag | — the drag follows the finger that started it | [runtime-performance](runtime-performance.md) REQ-a-drag-follows-only-its-own-pointer |
 
 `dblclick` is unreliable on touch, so double-tap is hand-rolled from
 `pointerdown` timestamps on the shared `LONG_DOUBLE_TAP_MS` window

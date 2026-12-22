@@ -120,6 +120,9 @@ higher" (ADR-014 law 2). The resulting position is drawn as a preview
 - **REQ-the-scratch-gesture-inventory** — See the inventory. A drag's x snaps to a
   32nd and y to quarter-rates. **Shift frees both axes together**, so "fine" means
   one thing. The rate snap matters because unity sits ~15 px from the centre.
+  A point dragged **past another** changes places with it: the drag stays on the
+  point it picked up, and the one it passed keeps its time and rate. A double-tap
+  counts only within `DOUBLE_TAP_MS`, on the same point or on the cue marker.
 - **REQ-scratch-presets-are-pure-generators** — Generators over a **normalised**
   time axis: Baby (short-short-long, the default), Transformer, Chirp, Tear,
   Flare, Scribble, Stab, plus a random generator behind a dice button.
@@ -284,7 +287,7 @@ the studio's Scratch tab
 | a curve point | selects it | x = timing (snaps to a 32nd), y = rate (snaps to quarters); **Shift** frees both | — | deletes the point | — |
 | empty rate lane | adds a point there | adds a point, then drags it | — | — | — |
 | a segment's cut band | toggles the crossfader closed / open | — | — | — | — |
-| the cue marker | — | moves where the needle starts in the source | — | returns it to auto | — |
+| the cue marker | moves it to the tap | moves where the needle starts in the source | — | returns it to auto (REQ-the-cue-auto-places-from-the-excursion) | — |
 | the preview lane | auditions the current curve | — | — | — | — |
 | `scratch-length` | opens the list | — | — | — | inherited from [dropdown](dropdown.md) |
 | `scratch-preset` | opens the list | — | — | — | inherited from [dropdown](dropdown.md) |
@@ -379,6 +382,25 @@ Scenario: a point is dragged, added, deleted and cut
   Given the graph over a stubbed rect
   When the lane is tapped, a point dragged, a point double-tapped and a cut band tapped
   Then the curve gains a point, moves it on the 32nd grid, loses it, and toggles the cut
+# pinned by: tests/ui/scratch-graph.test.ts
+
+Scenario: a point just added can be picked up again (REQ-the-scratch-gesture-inventory, regression #264)
+  Given a point added by tapping the rate lane
+  When it is pressed again after the double-tap window has passed
+  Then it is dragged, not deleted
+# pinned by: tests/ui/scratch-graph.test.ts
+
+Scenario: a point dragged past its neighbour leaves it alone (REQ-the-scratch-gesture-inventory, regression #265)
+  Given points at 0, 0.25 and 0.5
+  When the one at 0.25 is dragged to 0.8 in small steps, and later back again
+  Then the one at 0.5 keeps its time and rate throughout
+# pinned by: tests/ui/scratch-graph.test.ts
+
+Scenario: a double-tap on the cue returns it to auto (REQ-the-cue-auto-places-from-the-excursion, regression #273)
+  Given a cue dragged away from its automatic place
+  When the cue marker is double-tapped
+  Then the cue is where autoCue puts it for the curve on screen
+  And two quick taps in different places only move the cue
 # pinned by: tests/ui/scratch-graph.test.ts
 
 Scenario: a scratch is applied to a slot and taken back

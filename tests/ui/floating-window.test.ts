@@ -227,6 +227,29 @@ describe('FloatingWindow', () => {
     expect(root.style.left).toBe('150px');
   });
 
+  it('a second finger does not move or end a drag (#270, regression)', () => {
+    const w = mk({ title: 'X', initial: { left: 100, top: 100 } });
+    w.open();
+    const root = inDoc()!;
+    const at = (type: string, x: number, y: number, id: number): Event => {
+      const e = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
+      Object.defineProperty(e, 'pointerId', { value: id });
+      return e;
+    };
+    const bar = root.querySelector(`.${FloatingWindow.titleBarClass}`)!;
+    bar.dispatchEvent(at('pointerdown', 100, 100, 1));
+    bar.dispatchEvent(at('pointerdown', 300, 100, 2)); // the bar again: still finger 1's drag
+    window.dispatchEvent(at('pointermove', 500, 400, 2));
+    expect(root.style.left).toBe('100px');
+    window.dispatchEvent(at('pointerup', 500, 400, 2));
+    window.dispatchEvent(at('pointermove', 150, 130, 1));
+    expect(root.style.left).toBe('150px');
+    expect(root.style.top).toBe('130px');
+    window.dispatchEvent(at('pointerup', 150, 130, 1));
+    window.dispatchEvent(at('pointermove', 200, 200, 1));
+    expect(root.style.left).toBe('150px');
+  });
+
   it('opening re-clamps a stale off-screen position into the viewport', () => {
     // A position saved for a wider/taller viewport must not survive off-screen.
     const w = mk({ title: 'X', initial: { left: 5000, top: 5000 } });

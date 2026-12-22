@@ -4,6 +4,7 @@ import type { StudioApi } from '../studio-api';
 import type { XyPadWindowController } from '../components/xy-pad-window';
 import type { PatternUndo } from '../../state/pattern-undo';
 import type { UiBridge } from '../ui-bridge';
+import { onPress } from '../press'; // touch-press.md
 import { createUndoButtons } from '../components/undo-button';
 import { Switch } from '../components/switch';
 import { Segmented } from '../components/segmented';
@@ -393,7 +394,7 @@ export function buildMotionPanel(
   resetBtn.dataset.testid = 'motion-assign-reset';
   resetBtn.innerHTML = iconLabel('reset', 'inherit');
   resetBtn.title = "Clear this bank's override and follow the XY Pad assignment";
-  resetBtn.addEventListener('click', () => patterns.setMotionAssign(null));
+  onPress(resetBtn, () => patterns.setMotionAssign(null));
   xyHeader.appendChild(resetBtn);
 
   const hint = document.createElement('span');

@@ -7,6 +7,7 @@ import { beatOfCell, isBeatCell, laneCellAt, laneGrid, onLaneGridChange } from '
 import styles from '../styles/playhead-ruler.module.css';
 import { UI_ICONS } from './ui-icons';
 import { audibleTimeline } from '../audible';
+import { onPress } from '../press'; // touch-press.md
 
 export type RulerLane = 'seq' | 'drum' | 'sampler' | 'motion';
 
@@ -101,7 +102,7 @@ export function buildPlayheadRuler(
     b.className = styles.barNav!;
     b.dataset.testid = `ruler-${lane}-bar-${delta < 0 ? 'prev' : 'next'}`;
     b.innerHTML = glyph;
-    b.addEventListener('click', () => {
+    onPress(b, () => {
       const pos = position();
       const bars = api.arrangement.songBars();
       // Preserve the 16th — the whole point of this control, since Shift+arrows
@@ -129,7 +130,7 @@ export function buildPlayheadRuler(
     t.type = 'button';
     t.className = styles.tick!;
     t.dataset.testid = `ruler-${lane}-${i}`;
-    t.addEventListener('click', () => {
+    onPress(t, () => {
       // Seek within the bar currently displayed, so the click lands where the
       // user is looking even when the song is many bars in. A cell of THIS lane,
       // which at a coarser rate is several 16ths wide.

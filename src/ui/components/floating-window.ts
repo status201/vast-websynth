@@ -2,6 +2,7 @@ import styles from '../styles/floating-window.module.css';
 import { clamp } from '../../utils/math';
 import { UI_ICONS } from './ui-icons';
 import { ResizeHandle } from './resize-handle';
+import { dragStillHeld } from './pointer-drag';
 import { toLocal, viewportWidth, viewportHeight } from '../ui-scale';
 
 /**
@@ -80,6 +81,9 @@ export class FloatingWindow {
 
   // Drag state.
   private dragging = false;
+  /** The pointer that owns the drag, and the element holding its capture. */
+  private dragPointer = -1;
+  private dragEl: Element | null = null;
   private startX = 0;
   private startY = 0;
   private startLeft = 0;
@@ -290,7 +294,11 @@ export class FloatingWindow {
 
   private readonly onDragStart = (e: PointerEvent): void => {
     e.preventDefault();
-    (e.target as Element).setPointerCapture?.(e.pointerId);
+    // One pointer owns the drag (runtime-performance.md REQ-a-drag-follows-only-its-own-pointer).
+    if (this.dragging && e.pointerId !== this.dragPointer && dragStillHeld(this.dragEl, this.dragPointer)) return;
+    this.dragPointer = e.pointerId;
+    this.dragEl = e.target as Element;
+    this.dragEl.setPointerCapture?.(e.pointerId);
     this.dragging = true;
     this.startX = e.clientX;
     this.startY = e.clientY;
@@ -302,7 +310,7 @@ export class FloatingWindow {
   };
 
   private readonly onDragMove = (e: PointerEvent): void => {
-    if (!this.dragging) return;
+    if (!this.dragging || e.pointerId !== this.dragPointer) return;
     // The pointer moves in viewport px, the window in local px (ui-scale.md
     // REQ-coordinates-are-converted-at-the-read): 1:1 under the finger at any scale.
     this.applyClampedPos(
@@ -334,7 +342,9 @@ export class FloatingWindow {
     this.refreshSize();
   };
 
-  private readonly onDragEnd = (): void => { this.endDrag(); };
+  private readonly onDragEnd = (e: PointerEvent): void => {
+    if (e.pointerId === this.dragPointer) this.endDrag();
+  };
 
   private endDrag(): void {
     if (!this.dragging) return;

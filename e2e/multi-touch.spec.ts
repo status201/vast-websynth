@@ -92,6 +92,24 @@ test('a Segmented option and a bank letter answer a tap while a key is held', as
   });
 });
 
+test('the ruler, the scope buttons, the tempo lock and Clear answer a tap while a key is held (#266, regression)', async ({ page }) => {
+  const { cdp } = await setup(page);
+  const tapUnderKey = async (testid: string, check: () => Promise<void>): Promise<void> => {
+    // Both scrolled into view first: measuring one must not move the other.
+    await pointOf(page, testid, null, 2);
+    const key = await pointOf(page, null, '[data-testid="keyboard"] [data-note]', 1);
+    const target = await pointOf(page, testid, null, 2);
+    await tapWhileHolding(cdp, key, target, check);
+  };
+
+  await tapUnderKey('ruler-seq-4', () =>
+    expect.poll(() => page.evaluate(() => (window as any).__synth.engine.clock.cue as number)).toBe(4));
+  await tapUnderKey('scope-toggle', () => expect(page.getByTestId('scope-toggle')).toHaveText('Spectrum'));
+  await tapUnderKey('scope-channels-toggle', () => expect(page.getByTestId('scope-channels-toggle')).toHaveText('Stereo'));
+  await tapUnderKey('tempolock-lfo.rate', () => expect.poll(() => param(page, 'lfo.sync')).toBeGreaterThan(0));
+  await tapUnderKey('clear-seq', () => expect(page.getByTestId('clear-seq-bank')).toBeVisible());
+});
+
 /** One lone touch tap: down and up, nothing else held — the browser follows it with a click. */
 async function loneTap(cdp: CDPSession, p: Pt): Promise<void> {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });

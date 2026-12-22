@@ -181,6 +181,6 @@ function overlayButton(cls: string, testId: string, text: string, onClick: () =>
   b.className = `${switchStyles.root!} ${cls}`;
   b.dataset.testid = testId;
   b.textContent = text;
-  b.addEventListener('click', onClick);
+  onPress(b, onClick);
   return b;
 }

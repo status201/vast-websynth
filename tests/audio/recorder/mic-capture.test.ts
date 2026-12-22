@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { openMicSession, MicCaptureError, type MicError } from '../../../src/audio/recorder/mic-capture';
+import { RecorderNode } from '../../../src/audio/recorder/node';
 import { makeMockAudioContext } from '../mock-audio-context';
 
 /**
@@ -84,6 +85,21 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'mediaDevices');
   Reflect.deleteProperty(window, 'isSecureContext');
+});
+
+describe('openMicSession after the permission (REQ-the-recorder-node-is-released-with-the-session)', () => {
+  it('lets the mic go when the graph cannot be built (#271, regression)', async () => {
+    const stop = vi.fn();
+    stubMediaDevices({ getUserMedia: async () => ({ getTracks: () => [{ stop }], getAudioTracks: () => [] }) });
+    const ctx = makeCtx();
+    ctx.createMediaStreamSource.mockImplementation(() => { throw new Error('sample rates differ'); });
+    await expect(openMicSession(ctx)).rejects.toThrow('sample rates differ');
+    expect(stop).toHaveBeenCalledTimes(1);
+
+    vi.mocked(RecorderNode.create).mockRejectedValueOnce(new Error('no worklet'));
+    await expect(openMicSession(makeCtx())).rejects.toThrow('no worklet');
+    expect(stop).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('openMicSession refusals (sample-recorder.md)', () => {

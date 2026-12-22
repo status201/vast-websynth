@@ -383,6 +383,7 @@ Scenario: Unknown drum track key
   Given drums:[{cowbell:[0]}]
   When expandAuthorSong runs
   Then the error lists the valid track names
+  And a key that names a built-in object property, "constructor", errors the same way (regression #274)
 # pinned by: tests/state/song-author.test.ts (drum + sampler hit banks)
 
 Scenario: Machines with hits play after import (regression — REQ-machines-with-content-auto-enable)
