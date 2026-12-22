@@ -337,7 +337,8 @@ function resolveRowKey(kind: 'drums' | 'sampler', key: string, rows: number): nu
     const i = Number(norm);
     return i < rows ? i : null;
   }
-  if (kind === 'drums') return DRUM_ALIASES[norm] ?? null;
+  // hasOwn: "constructor" is on every object, and is no drum.
+  if (kind === 'drums') return Object.hasOwn(DRUM_ALIASES, norm) ? DRUM_ALIASES[norm]! : null;
   const m = /^s([1-8])$/.exec(norm);
   return m ? Number(m[1]) - 1 : null;
 }

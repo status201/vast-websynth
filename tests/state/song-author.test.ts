@@ -240,6 +240,8 @@ describe('drum + sampler hit banks', () => {
   it('an unknown track key errors and lists the valid names', () => {
     const errs = expandErrors(base({ drums: [{ cowbell: [0] }] }));
     expect(errs[0]).toMatch(/cowbell/);
+    // A built-in object property is no drum either (#274, regression).
+    expect(expandErrors(base({ drums: [{ constructor: [0] }] }))[0]).toMatch(/constructor/);
     expect(errs[0]).toMatch(/kick/);
     expect(errs[0]).toMatch(/clap/);
   });
