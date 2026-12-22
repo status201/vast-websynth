@@ -79,6 +79,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   hidden steps past the end; it now wraps to step 1 (#253).
 - **Importing presets with Rename never loses one.** A renamed sound could land on the
   name of another sound in the same file, and one of the two was gone (#252).
+- **A long playlist Fade no longer makes the level jump.** When a Fade was longer than
+  half the song, the next one started near full volume. Such a song now fades in over
+  its first half and out over its second (#257).
+- **Scrolling up over a playlist song's passes adds one.** It took one away (#258).
+- **CHOKE works in a drum Fill too.** A closed hat in the fill now cuts a ringing open
+  hat (#259).
+- **The sampler's FIT button keeps up with the tempo.** What it says it will do, and
+  whether you can press it, now follow a tempo or time signature change (#260).
+- **Pressing Play while an export records its tail** no longer puts the new audio in the
+  file: the file ends there (#261).
+- **Rare cases.** Letting go of a key after Panic no longer cuts a sequencer note on the
+  same pitch, a held Stutter starts over when you press Play, and a volume change as the
+  app goes to the background no longer brings the sound back. A motion bank with its own
+  X/Y is not removed until you reset it. A song you load while an import is asking a
+  question keeps its own name, and a song or preset can be called "constructor" (#262).
 - **A tied note keeps its key lit.** On the on-screen keyboard a legato tie blinked
   at every step, though the note never stopped. The key now stays lit until the note
   ends. With TIES on Re-strike it still blinks, as each step is struck again (#245).
