@@ -567,6 +567,7 @@ export class Engine {
         sink: bankRenderNode.input,
         laneMixer: this.laneMixer,
         arrangement: this.arrangement,
+        clock: this.clock,
       }, source),
       // Any capture, manual or automatic: both drive the transport, and a bank
       // render would fight whichever one is holding it.

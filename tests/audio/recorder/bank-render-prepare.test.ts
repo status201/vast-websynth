@@ -18,6 +18,7 @@ function rig(params: Record<string, number>) {
     drum: lane([2, 3], true),
     setSeqChain: vi.fn((steps: number[], enabled: boolean) => { arrangement.seq = lane(steps, enabled); }),
     setDrumChain: vi.fn((steps: number[], enabled: boolean) => { arrangement.drum = lane(steps, enabled); }),
+    seekTo: vi.fn(),
   };
   const r = {
     bus: { get: (id: string) => params[id] ?? 0 },
@@ -26,6 +27,7 @@ function rig(params: Record<string, number>) {
     sink: fakeNode('sink', log),
     laneMixer: { setMute: vi.fn(), setSolo: vi.fn() },
     arrangement,
+    clock: { playing: false, step: 0 },
   };
   return { r, log, rig: r as unknown as BankRenderRig };
 }
@@ -74,6 +76,21 @@ describe('prepareBankRender', () => {
     restore();
     expect(log).toEqual(['synthPan.connect', 'synthPan.disconnect']);
     expect(r.arrangement.seq).toMatchObject({ steps: [0, 1], enabled: true });
+  });
+
+  // REQ-play-in-the-tail-ends-the-render: a replaced chain restarts at slot 0,
+  // whatever bar the new run starts on.
+  it('restored into a run that has just started, puts the lanes on its bar', () => {
+    const { r, rig: g } = rig({});
+    prepareBankRender(g, 'seq')();
+    expect(r.arrangement.seekTo).not.toHaveBeenCalled(); // stopped: the next start seeks
+    const restore = prepareBankRender(g, 'seq');
+    r.clock.playing = true;
+    r.clock.step = 48;
+    restore();
+    expect(r.arrangement.seekTo).toHaveBeenCalledWith(48);
+    expect(r.arrangement.seekTo.mock.invocationCallOrder[0])
+      .toBeGreaterThan(r.arrangement.setSeqChain.mock.invocationCallOrder.at(-1)!);
   });
 
   it('touches no solo when nothing else is soloed', () => {

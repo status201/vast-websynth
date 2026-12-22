@@ -2,6 +2,7 @@ import type { BankSource } from './bank-render';
 import type { ParamBus } from '../../state/params';
 import type { LaneMixer } from '../lane-mixer';
 import type { Arrangement } from '../transport/arrangement';
+import type { Clock } from '../transport/clock';
 import { LANE_IDS } from '../transport/lane-mix';
 
 /** What a bank render's `prepare` reaches into — the Engine's parts, named. */
@@ -13,7 +14,8 @@ export interface BankRenderRig {
   /** The render's `RecorderNode` input. */
   sink: AudioNode;
   laneMixer: Pick<LaneMixer, 'setMute' | 'setSolo'>;
-  arrangement: Pick<Arrangement, 'seq' | 'drum' | 'setSeqChain' | 'setDrumChain'>;
+  arrangement: Pick<Arrangement, 'seq' | 'drum' | 'setSeqChain' | 'setDrumChain' | 'seekTo'>;
+  clock: Pick<Clock, 'playing' | 'step'>;
 }
 
 /**
@@ -54,6 +56,8 @@ export function prepareBankRender(rig: BankRenderRig, source: BankSource): () =>
     laneMixer.setMute(source, muted);
     laneMixer.setSolo(source, solo);
     setChain(chainSteps, chainEnabled);
+    // A replaced chain restarts at slot 0; a run that began in the tail may start elsewhere.
+    if (rig.clock.playing) arrangement.seekTo(rig.clock.step);
     tap.disconnect(rig.sink);
   };
 }

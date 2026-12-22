@@ -219,7 +219,11 @@ describe('BankRenderController', () => {
     const { ctrl, clock, ctx, node, restore } = harness();
     const p = ctrl.render('seq');
     while (clock.playing) { ctx.currentTime += 0.025; vi.advanceTimersByTime(25); }
+    // The lanes must not hand out a step under the render's forced state.
+    const restoredAtStep: number[] = [];
+    clock.onTick(() => restoredAtStep.push(restore.mock.calls.length));
     clock.start(0);
+    expect(restoredAtStep[0]).toBe(1);
     expect(node.calls).toContain('node.stop');
     expect((await p).left.length).toBe(16000);
     expect(restore).toHaveBeenCalledTimes(1);

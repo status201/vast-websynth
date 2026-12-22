@@ -91,9 +91,10 @@ export class BankRenderController {
     if (this.blocked()) throw new Error('the song recorder is capturing');
     this.source = source;
     this.notify();
-    let restore: () => void = () => {};
+    let undo: (() => void) | null = null;
+    const restore = (): void => { undo?.(); undo = null; };
     try {
-      restore = this.prepare(source);
+      undo = this.prepare(source);
       return await new Promise<CapturedAudio>((resolve, reject) => {
         let step0Time = -1;
         let sixteenthS = 0;
@@ -131,7 +132,7 @@ export class BankRenderController {
           const timer = window.setTimeout(finish, RENDER_TAIL_MS + this.clock.swingReach() * 1000);
           // Play in the tail: hand the transport over now, before its first step
           // (REQ-play-in-the-tail-ends-the-render).
-          this.unsubStart = this.clock.onStart(finish);
+          this.unsubStart = this.clock.onStart(() => { finish(); restore(); });
         });
         // Explicit 0: the crop is frame arithmetic off the absolute `step === 0`,
         // and a plain start() now resumes from the user's cue (transport.md REQ-the-cue-is-where-start-begins).
