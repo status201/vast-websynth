@@ -1,5 +1,6 @@
 import type { Clock } from '../clock';
-import { PEER_NOTE_SOURCE, type SyncMessage, type SyncStatus, type SyncTransport, type SyncMode, type TransportId } from './sync-types';
+import { PEER_NOTE_SOURCE } from '../../../state/note-source';
+import type { SyncMessage, SyncStatus, SyncTransport, SyncMode, TransportId } from './sync-types';
 import { readSendNotes, readSyncMode, writeSendNotes, writeSyncMode } from '../../../state/sync-mode';
 import { type TickTimer, TimeoutTimer } from '../tick-timer';
 import type { SyncMaster } from './sync-master';

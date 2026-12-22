@@ -71,6 +71,7 @@ const SHORTCUTS: Array<[Combo, string]> = [
   [[at('KeyF'), t(' (hold)')], 'Drum fill'],
   [['Shift', t(' + '), 'Space'], 'Pause / continue'],
   [['Shift', t(' + '), 'L'], 'Loop on / off'],
+  [['Shift', t(' + '), 'H'], 'Latch on / off'],
   [['Shift', t(' + '), 'R'], 'Open / close the Record window'],
   [['Esc'], 'Panic — all notes off'],
   [['Delete'], 'Clear the selected step'],

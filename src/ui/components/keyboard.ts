@@ -273,6 +273,18 @@ export class Keyboard {
   }
 
   /**
+   * Keep a latched key lit (note-latch.md REQ-a-latched-key-stays-lit). A finger and
+   * a computer key put out their own light as they let go, so a latched note of
+   * theirs gets one more. `funnelLit` names the sources `showNotesFrom` already
+   * keeps lit until their note-off arrives.
+   */
+  showLatchedNotes(funnelLit: readonly NoteSource[]): () => void {
+    return this.bus.onLatchedNote((latched, note, source) => {
+      if (!funnelLit.includes(source)) this.highlight(note, latched);
+    });
+  }
+
+  /**
    * Sequencer-playback highlight — a distinct class from the user-pressed
    * `.active` so the two never clobber each other's state. A note outside the
    * visible range lights once its key is drawn.

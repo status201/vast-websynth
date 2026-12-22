@@ -121,6 +121,7 @@ function releaseVanishedPorts(access: MIDIAccess, m: MidiInState): void {
       // on a device still plugged in stays down, and goes on sustaining them.
       if (holds.pedal?.port === portId) liftPedal(m);
       for (const key of keys) keyUp(m, portId, key);
+      m.bus.releaseLatched(MIDI_NOTE_SOURCE); // note-latch.md REQ-midi-can-end-its-latched-notes
     });
     if (holds.bend?.port === portId) centreBend(m);
     if (m.pressure.clearPort(portId)) sharePressure(m);
@@ -143,12 +144,13 @@ function centreBend(m: MidiInState): void {
   m.bus.set('master.pitchBend', 0);
 }
 
-/** A held key came up: released, or sustained by the pedal and so no longer pressed
- *  (REQ-pressure-belongs-to-its-keys). */
+/** A held key came up: released, or sustained by the pedal or by Latch and so no
+ *  longer pressed (REQ-pressure-belongs-to-its-keys). */
 function keyUp(m: MidiInState, portId: string, key: number): void {
   const note = key % 128;
   const pressed = m.pressure.releaseKey(portId, key);
-  if (!noteOff(note, m) && m.engine.pressureRouted) m.engine.setKeyPressure(note, 0);
+  const sounds = !noteOff(note, m) || m.bus.isLatched(note, MIDI_NOTE_SOURCE);
+  if (sounds && m.engine.pressureRouted) m.engine.setKeyPressure(note, 0);
   if (pressed) sharePressure(m);
 }
 
@@ -200,13 +202,15 @@ function letGo(cc: number, portId: string, channel: number, m: MidiInState): voi
     }
     return;
   }
-  const keys = holds.sounding.get(portId);
-  if (!keys) return;
-  for (const key of keys) {
+  for (const key of holds.sounding.get(portId) ?? []) {
     if (channelOf(key) !== channel) continue;
-    keys.delete(key);
+    holds.sounding.get(portId)!.delete(key);
     keyUp(m, portId, key);
   }
+  // A latched note has no holder left, so only the listened channel can end it
+  // (note-latch.md REQ-midi-can-end-its-latched-notes).
+  const wanted = midiInputChannel();
+  if (cc === ALL_SOUND_OFF && (wanted === 0 || wanted === channel)) m.bus.releaseLatched(MIDI_NOTE_SOURCE);
 }
 
 function handleMessage(ev: MIDIMessageEvent, portId: string, m: MidiInState): void {

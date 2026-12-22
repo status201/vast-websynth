@@ -25,6 +25,7 @@ export const SIGNAL_FLOW_LINKS: Partial<Record<TopicId, readonly string[]>> = {
   transpose: ['kbd'],
   pitchBend: ['wheels'],
   modWheel: ['wheels'],
+  latch: ['kbd'],
   'song.fx': ['livefx'],
   'motion.xy': ['motion'],
   key: ['key'],

@@ -161,7 +161,8 @@ ParamBus:        # src/state/params.ts
   resetDefaults()                # every param back to default
   onBulkApply(fn) -> unsub       # fn(ids) after restore()/resetDefaults() — the ids a bulk
                                  #   apply set, without the edit signal
-  onNote / noteOn / noteOff      # note event path
+  onNote / noteOn / noteOff      # note event path; Latch holds note-offs back here (note-latch.md)
+  noteBatch(fn) / onNoteBatch    # note events of one gesture (voicing.md)
 
 Engine:          # src/audio/engine.ts
   init()                         # async: loads worklets, builds voices + transport

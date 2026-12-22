@@ -675,6 +675,22 @@ describe('installShortcuts Shift+L loops and Shift+Space pauses', () => {
     expect(played).toEqual([]);
   });
 
+  // note-latch.md REQ-shift-h-toggles-latch
+  it('Shift+H toggles Latch and plays no note; a bare h plays one', () => {
+    const { bus } = setup();
+    const played: number[] = [];
+    bus.onNote((on, note) => { if (on) played.push(note); });
+    expect(modKeydown(document.body, 'H', { shiftKey: true, code: 'KeyH' })).toBe(false);
+    expect(bus.latchOn).toBe(true);
+    modKeydown(document.body, 'H', { shiftKey: true, code: 'KeyH' });
+    expect(bus.latchOn).toBe(false);
+    expect(played).toEqual([]);
+    keydown(document.body, 'h', 'KeyH');
+    expect(bus.latchOn).toBe(false);
+    expect(played).toEqual([68]);
+    window.dispatchEvent(new Event('blur'));
+  });
+
   it('a bare l does not toggle the loop', () => {
     const { engine } = setup();
     keydown(document.body, 'l');

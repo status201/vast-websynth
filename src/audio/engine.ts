@@ -33,7 +33,7 @@ import { ModMatrix } from './mod-matrix';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../state/mod-routing';
 import { Performance } from './transport/performance';
 import { SyncController } from './transport/sync/sync-controller';
-import { PEER_NOTE_SOURCE } from './transport/sync/sync-types';
+import { PEER_NOTE_SOURCE } from '../state/note-source';
 import { TransportLoop } from './transport/transport-loop';
 import { LoopDriver } from './transport/loop-driver';
 import { StepRouterChain } from './transport/step-router-chain';
@@ -549,6 +549,7 @@ export class Engine {
     this.recorder = new RecorderController(
       this.clock, this.arrangement, this.recorderNode,
       () => this.bankRender.isRendering(),
+      () => this.bus.releaseLatched(), // note-latch.md REQ-a-capture-starts-without-latched-notes
     );
 
     // Bank resample (render-to-sampler.md): a second zero-output tap, fed by
@@ -562,15 +563,18 @@ export class Engine {
     this.bankRender = new BankRenderController(
       this.clock,
       bankRenderNode,
-      (source) => prepareBankRender({
-        bus: this.bus,
-        machines: { seq: this.seq, drum: this.drums },
-        taps: { seq: this.synthPan, drum: this.drumOut },
-        sink: bankRenderNode.input,
-        laneMixer: this.laneMixer,
-        arrangement: this.arrangement,
-        clock: this.clock,
-      }, source),
+      (source) => {
+        this.bus.releaseLatched(); // note-latch.md REQ-a-capture-starts-without-latched-notes
+        return prepareBankRender({
+          bus: this.bus,
+          machines: { seq: this.seq, drum: this.drums },
+          taps: { seq: this.synthPan, drum: this.drumOut },
+          sink: bankRenderNode.input,
+          laneMixer: this.laneMixer,
+          arrangement: this.arrangement,
+          clock: this.clock,
+        }, source);
+      },
       // Any capture, manual or automatic: both drive the transport, and a bank
       // render would fight whichever one is holding it.
       () => this.recorder.isCapturing(),
@@ -852,9 +856,19 @@ export class Engine {
     }
   }
 
+  /**
+   * MONO | POLY. The switch silences every voice, so a latched note goes with them
+   * (note-latch.md REQ-silenced-notes-are-not-latched) — except under the arp,
+   * which strikes its chord again on the next step.
+   */
+  setPoly(on: boolean): void {
+    if (this.polyphony.setPoly(on) && !this.arpPassthroughSuppressed) this.bus.dropHeldNotes();
+  }
+
   /** Stop the transport AND silence everything (Panic button / Esc). */
   panic(): void {
     this.clock.stop();
+    this.bus.dropHeldNotes();
     this.polyphony.killAll();
     // The map names voices that no longer exist; leaving entries would make the next
     // note-off release notes that were already killed (voicing.md REQ-passthrough-remembers-what-it-played).
@@ -998,7 +1012,7 @@ export class Engine {
     const bus = this.bus;
 
     // Voicing (poly/mono, unison, glide, drift all live in Polyphony)
-    bus.subscribe('voicing.mode', (v) => this.polyphony.setPoly(v >= 0.5));
+    bus.subscribe('voicing.mode', (v) => this.setPoly(v >= 0.5));
 
     // Mod matrix (mod-matrix.md). `src`/`dst` re-patch under a mute ramp; `amt` is a
     // gain write, so it is safe to drag. None of this runs per frame (ADR-017).

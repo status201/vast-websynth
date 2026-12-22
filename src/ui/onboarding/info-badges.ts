@@ -175,6 +175,7 @@ const ANCHORS: Anchor[] = [
   { topic: 'transpose', find: () => byTestId('strip-keyboard.transpose') },
   { topic: 'modWheel', find: () => byTestId('strip-master.modWheel') },
   { topic: 'priority', find: () => byTestId('seg-voicing.priority') },
+  { topic: 'latch', find: () => byTestId('seg-latch') },
   { topic: 'scope', find: () => byTestId('scope-toggle') },
   // The shortcut dock (shortcut-dock.md REQ-the-dock-carries-a-help-badge).
   { topic: 'dock', find: () => byTestId('dock') },

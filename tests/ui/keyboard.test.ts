@@ -4,7 +4,7 @@ import { readKeyState } from '../../src/ui/key-roles';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { SCALE_LABELS, CHORD_LABELS, EXTRA_LABELS } from '../../src/utils/music';
 import { MIDI_NOTE_SOURCE } from '../../src/state/midi-channel';
-import { PEER_NOTE_SOURCE } from '../../src/audio/transport/sync/sync-types';
+import { PEER_NOTE_SOURCE } from '../../src/state/note-source';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -52,6 +52,30 @@ describe('Keyboard.showNotesFrom', () => {
     bus.noteOn(60, 0.8, 'midi'); // struck again under the pedal: no new hold
     bus.noteOff(60, 'midi');     // pedal-up ends it once
     expect(lit(keyEl(60))).toBe(false);
+  });
+
+  // note-latch.md REQ-a-latched-key-stays-lit
+  it.each(['keys', 'pointer:1', 'midi'])('keeps a latched %s key lit until its note is let go', (source) => {
+    const { bus, kb, keyEl } = mount();
+    kb.showNotesFrom(['midi', 'peer']);
+    kb.showLatchedNotes(['midi']);
+    // What the source does to its own light: MIDI's follows the funnel.
+    const own = (on: boolean): void => { if (source !== 'midi') kb.highlight(60, on); };
+    const press = (): void => { own(true); bus.noteOn(60, 0.8, source); };
+    const lift = (): void => { own(false); bus.noteOff(60, source); };
+    bus.setLatch(true);
+    press(); lift();
+    expect(lit(keyEl(60))).toBe(true);
+    press(); lift(); // struck again: still one light to put out
+    bus.setLatch(false);
+    expect(lit(keyEl(60))).toBe(false);
+    press(); lift();
+    expect(lit(keyEl(60))).toBe(false);
+  });
+
+  it('is told of latched notes where MIDI and peer notes are', () => {
+    const shell = readFileSync(resolve(__dirname, '../../src/ui/shell/bottom.ts'), 'utf8');
+    expect(shell).toContain('keyboard.showLatchedNotes([MIDI_NOTE_SOURCE])');
   });
 
   it('ignores a note-off for a note it never lit', () => {

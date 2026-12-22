@@ -27,6 +27,7 @@ function rig(scale = new ScaleQuantizer()) {
   const arpOut = { playNote: vi.fn(), releaseNote: vi.fn() };
   const arp = new Arpeggiator(arpOut, bus, clock, scale);
   const stub = {
+    bus,
     scale,
     arp,
     clock,

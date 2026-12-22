@@ -79,7 +79,9 @@ releasing the last key stops it again (only if the arp was what started it).
 
 - **REQ-a-held-key-starts-the-transport** — Holding a key auto-starts the
   transport; releasing the last key auto-stops it — but only if the arp started
-  it (`startedTransport`).
+  it (`startedTransport`). Inside a note batch the stop waits for the batch to close,
+  so replacing a latched chord never stops the transport
+  ([note-latch](note-latch.md) REQ-a-new-chord-replaces-the-latched-one).
 - **REQ-an-external-stop-clears-ownership** — If the transport stops by other
   means (Play, panic, export), the arp resets its auto-start ownership.
 - **REQ-a-held-chord-changes-hands** — **Switching the arp while keys are held

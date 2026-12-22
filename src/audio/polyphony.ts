@@ -65,10 +65,12 @@ export class Polyphony {
 
   // ---------- Voicing setters (driven by ParamBus subscriptions) ----------
 
-  setPoly(on: boolean): void {
-    if (this.polyMode === on) return;
+  /** True when the mode changed, which silenced every voice. */
+  setPoly(on: boolean): boolean {
+    if (this.polyMode === on) return false;
     this.polyMode = on;
     this.killAll(); // no notes hang across the mode change
+    return true;
   }
   setUnisonCount(n: number): void { this.unisonCount = Math.max(1, Math.round(n)); }
   setUnisonDetune(cents: number): void { this.unisonDetune = cents; }

@@ -47,10 +47,6 @@ export type SyncMessage =
   // before the scale. `velocity` is 0..1; a note-off carries 0.
   | { type: 'note'; on: boolean; note: number; velocity: number };
 
-/** The bus note source a peer's notes play under (sync-note-forwarding.md
- *  REQ-a-slave-voices-a-peers-notes) — and the one source a master never sends back. */
-export const PEER_NOTE_SOURCE = 'peer';
-
 /**
  * A wire for sync messages. Timestamps on both sides are in the
  * `performance.now()` domain — exactly what `MIDIOutput.send(data, timestamp)`

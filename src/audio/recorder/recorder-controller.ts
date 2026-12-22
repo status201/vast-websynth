@@ -89,12 +89,15 @@ export class RecorderController {
    * @param blocked  refuses a new capture while something else owns the transport
    *   — the Engine passes `bankRender.isRendering()` (REQ-a-capture-waits-for-a-bank-render): an export
    *   started mid-render stopped the clock under it and stranded the render.
+   * @param releaseLatched  lets go of the notes Latch holds as an export starts
+   *   (note-latch.md REQ-a-capture-starts-without-latched-notes).
    */
   constructor(
     private readonly clock: Clock,
     private readonly arrangement: Arrangement,
     private readonly node: RecorderNode,
     private readonly blocked: () => boolean = () => false,
+    private readonly releaseLatched: () => void = () => {},
   ) {}
 
   /** Whether a new capture would be refused right now (REQ-a-capture-waits-for-a-bank-render). */
@@ -286,6 +289,7 @@ export class RecorderController {
       : TAIL_MS;
 
     this.clock.stop();
+    this.releaseLatched();
     this.exporting = true;
     this.stopAtStep = stopAtStep;
     this.elapsedSteps = 0;

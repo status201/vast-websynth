@@ -203,6 +203,14 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
       return;
     }
 
+    // Shift+H — Latch on/off (note-latch.md REQ-shift-h-toggles-latch). H for hold;
+    // Shift like the two above, since a bare `h` is a note key.
+    if (e.shiftKey && (k === 'H' || k === 'h')) {
+      e.preventDefault();
+      bus.setLatch(!bus.latchOn);
+      return;
+    }
+
     // Delete/Backspace — clear the selected step on the active machine tab
     // (step-grid-editing.md REQ-delete-clears-the-selected-step). Scoped exactly like Ctrl+Z above, so it can
     // never reach a grid that is off screen.
