@@ -93,11 +93,16 @@ function isOlderSeedValue(stored: unknown, current: Snapshot): boolean {
 /** The volume a preset's own `master.volume` was relative to: the knob's default. */
 const PRESET_VOLUME_REF = 0.8;
 
+/** The factory sound called `name`, if there is one: `constructor` is not
+ *  (untrusted-input.md REQ-a-name-finds-only-what-was-stored). */
+const factorySound = (name: string): Snapshot | undefined =>
+  FACTORY && Object.hasOwn(FACTORY, name) ? FACTORY[name] : undefined;
+
 /** A stored slot as a sound, whatever it holds: `null` when it is not one. */
 function readStored(name: string, raw: string): Snapshot | null {
   try {
     const parsed: unknown = JSON.parse(raw);
-    const current = FACTORY?.[name];
+    const current = factorySound(name);
     if (current && isOlderSeedValue(parsed, current)) return current;
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
     const snap: Snapshot = {};
@@ -117,7 +122,7 @@ function readStored(name: string, raw: string): Snapshot | null {
  */
 function isModified(name: string, stored: Snapshot): boolean {
   if (!Presets.isFactory(name)) return true;
-  const factory = FACTORY?.[name];
+  const factory = factorySound(name);
   return factory ? !sameSnapshot(factory, stored) : false;
 }
 
@@ -225,7 +230,7 @@ export const Presets = {
    */
   load(name: string): Snapshot | null {
     const raw = store.readRaw(name);
-    if (!raw) return FACTORY?.[name] ?? (name === 'basic' ? BASIC_PRESET : null);
+    if (!raw) return factorySound(name) ?? (name === 'basic' ? BASIC_PRESET : null);
     return readStored(name, raw);
   },
 

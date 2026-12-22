@@ -107,11 +107,13 @@ describe('note passthrough — key quantization', () => {
     expect(heldIn.size).toBe(0);
   });
 
-  it('still releases a note-off that never had a note-on (edge)', () => {
-    // A stuck MIDI message, or a key held across a panic that cleared the map.
-    const { releaseNote, noteOff } = engineLike(inKey('major'));
+  it('a key let go after a panic releases nothing (regression #262)', () => {
+    // Panic cleared the map; the pitch may be a sequencer's note by now.
+    const { heldIn, releaseNote, noteOn, noteOff } = engineLike(inKey('major'));
+    noteOn(61);
+    heldIn.clear();
     noteOff(61);
-    expect(notes(releaseNote)).toEqual([60]);
+    expect(releaseNote).not.toHaveBeenCalled();
   });
 });
 

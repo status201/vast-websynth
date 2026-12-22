@@ -106,7 +106,8 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   map is bounded (128 keys × ≤4 notes) and cleared with `killAll`.
   **A note the passthrough played is always released, arp or no arp**: the arp
   gate applies to note-on only. A note-off for a key the passthrough never played
-  (pressed while the arp owned the stream) is ignored. Switching the arp mid-hold
+  (pressed while the arp owned the stream), or that a Panic has silenced since, is
+  ignored: released by pitch it would cut a sequencer's note on the same one. Switching the arp mid-hold
   moves the held keys between the two paths ([arpeggiator](arpeggiator.md)
   REQ-a-held-chord-changes-hands). *Accepted:* two
   *different* keys can quantize onto one note, so releasing either stops it.
@@ -389,6 +390,12 @@ Scenario: Changing the key while a note is held never hangs it (REQ-passthrough-
   Given a key is held and sounding through the passthrough
   When scale.root changes and the key is then released
   Then the note that was started is the note released, and no voice is left sounding
+# pinned by: tests/audio/engine-scale.test.ts
+
+Scenario: A key let go after a Panic releases nothing (REQ-passthrough-remembers-what-it-played, regression #262)
+  Given a key held across a Panic, and a sequencer note sounding on the same pitch since
+  When the key is released
+  Then no note is released
 # pinned by: tests/audio/engine-scale.test.ts
 
 Scenario: Releasing a key whose voice was stolen leaves the thief sounding (REQ-a-stolen-voice-leaves-the-held-list, regression)

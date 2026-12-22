@@ -102,7 +102,10 @@ export class Performance {
     // jump `mapStep` would fold the new position back into the *old* window —
     // a backwards jump replaying it forever (performance.md REQ-a-seek-re-anchors-stutter). Nothing to
     // do while stutter is off: mapStep is the identity then.
-    clock.onSeek(() => { if (this.stutterOn) this.anchor = this.clock.step; });
+    // A start picks a new position just the same.
+    const reAnchor = (): void => { if (this.stutterOn) this.anchor = this.clock.step; };
+    clock.onSeek(reAnchor);
+    clock.onStart(reAnchor);
   }
 
   // ---- Stutter ----

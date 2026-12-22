@@ -129,7 +129,9 @@ happy path.
   another apply (or Undo) lands. A demo still downloading is such work too: it
   is dropped, unapplied and unreported, when another demo is asked for or any
   apply lands before it arrives, so the last thing the user chose is what
-  loads ([song-mode](song-mode.md) REQ-drop-in-demos-are-fetched-on-click).
+  loads ([song-mode](song-mode.md) REQ-drop-in-demos-are-fetched-on-click). An import
+  answered after another song was loaded still saves its slot, and leaves the loaded
+  song's name and slot alone.
 - **REQ-the-autosave-carries-names-not-clips** — This key carries `sampleNames`
   only; binary clips don't fit localStorage. Sampler *audio* is persisted
   separately in IndexedDB and restored alongside this session at boot — see
@@ -499,6 +501,12 @@ Scenario: A suspended autosave writes nothing, not even on unload (REQ-a-suspend
   When it is resumed
   Then the pending edit is saved after the debounce
 # pinned by: tests/state/session-autosave.test.ts
+
+Scenario: A song loaded while an import asks keeps its own slot (REQ-superseded-async-work-must-not-leak, regression #262)
+  Given an import is asking whether to replace a saved song
+  When another song is loaded, and the question is then answered yes
+  Then the import is saved and listed, and the loaded song's slot and picker entry stay
+# pinned by: tests/ui/song-io.test.ts
 
 Scenario: The last demo clicked is the one that loads (REQ-superseded-async-work-must-not-leak, regression)
   Given a fetched demo is still downloading

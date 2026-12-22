@@ -168,12 +168,14 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
     }
     // A demo syncs the picker the way applyDemo always has; an import only
     // once its slot exists (a declined overwrite leaves the old selection).
-    if (saved || !persist) {
-      picker.refresh();
-      picker.select(name);
+    if (saved || !persist) picker.refresh();
+    // The question may have waited while another song was loaded: that one keeps its
+    // own name and slot (session-autosave.md REQ-superseded-async-work-must-not-leak).
+    if (token === song.applyToken) {
+      if (saved || !persist) picker.select(name);
+      song.slot = saved ? file.name : null;
+      bridge.cuePlay(); // imports + zip demos are silent until Play (play-button-blink.md REQ-silent-actions-arm-a-green-cue)
     }
-    song.slot = saved ? file.name : null;
-    bridge.cuePlay(); // imports + zip demos are silent until Play (play-button-blink.md REQ-silent-actions-arm-a-green-cue)
     const failures = decoded.failed;
     if (failures.length > 0) {
       await alertDialog({

@@ -116,10 +116,11 @@ export class AudioLifecycle {
    * scheduled (REQ-nothing-is-audible-before-the-first-start): any earlier write
    * would undo the seeded silence, and that fade reads the bus itself. During a
    * fade the glide waits for its end: a linear ramp lands on its own value whatever
-   * is scheduled inside it, so a glide from now would be lost.
+   * is scheduled inside it, so a glide from now would be lost. Held at silence by the
+   * glitch fade-out it is inert too: the fade back in reads the bus.
    */
   retargetMaster(): void {
-    if (this.fadeInFrom === -Infinity) return;
+    if (this.fadeInFrom === -Infinity || this.glitchMuted) return;
     const level = masterGain(this.bus.get('master.volume'), this.bus.get('master.expression'));
     const at = Math.max(this.ctx.currentTime + moveLag(this.ctx), this.fadeInFrom + RESUME_FADE_S);
     this.master.gain.setTargetAtTime(level, at, RAMP_MEDIUM);

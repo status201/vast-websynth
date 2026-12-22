@@ -702,7 +702,10 @@ const BUILTIN_DEMOS: Record<string, SongFile> = {
  * project bundles are `ZIP_DEMOS`; `SongPanel.loadDemo` dispatches across all
  * three, and `demoNames()` lists them in button order.
  */
-export const DEMO_SONGS: Record<string, SongFile> = { ...BUILTIN_DEMOS };
+// No prototype: it is asked for names a player chose, and `constructor` is no demo
+// (untrusted-input.md REQ-a-name-finds-only-what-was-stored).
+export const DEMO_SONGS: Record<string, SongFile> = Object.assign(
+  Object.create(null) as Record<string, SongFile>, BUILTIN_DEMOS);
 
 // Project-zip demos (project-export.md REQ-zip-demos-auto-register): any *.websynth.zip dropped into
 // ./demos registers as a demo button, fetched lazily on click (a user gesture)

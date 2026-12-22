@@ -106,8 +106,9 @@ also records why the count is the array length).
   the machine's *highest* bank**, never the selected one, so no surviving bank is
   renumbered — chain slots, undo entries and the edit cursors are all bare
   indices and a renumbering would silently rewrite every one. It refuses unless
-  the count is above `MIN_BANK_COUNT`, the highest bank has no content, and no
-  chain lane references it; the `−` arm renders disabled with a tooltip naming
+  the count is above `MIN_BANK_COUNT`, the highest bank has no content, a motion
+  bank has no X/Y assignment of its own (reset it first: it lights no content dot, but
+  is the player's work), and no chain lane references it; the `−` arm renders disabled with a tooltip naming
   which of those is false. Because a bank can be empty *because it was cleared*,
   and a clear is undoable, `removeBank` also **prunes undo entries naming that
   bank** ([pattern-undo](pattern-undo.md) REQ-undo-restores-a-copied-bank) — otherwise an undo restores into
@@ -323,6 +324,12 @@ Scenario: Removing the bank being edited repaints the grid (regression)
   Then the edit bank is D and the grid repaints as D
   And it does not go on showing E's cells until some unrelated event repaints it
 # pinned by: tests/state/patterns.test.ts
+
+Scenario: A motion bank with only its own X/Y is not dropped (REQ-a-bank-is-removed-only-when-unused, regression #262)
+  Given motion has five banks and bank E has no steps but its own X/Y assignment
+  Then the − arm is disabled and says to reset it first
+  And once the assignment is reset, − drops the bank
+# pinned by: tests/ui/step-panel-scaffold.test.ts
 
 Scenario: A file with no sampler section inherits the sampler whole (regression)
   Given the Sampler was grown to six banks and bank F holds steps

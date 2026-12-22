@@ -345,6 +345,13 @@ describe('Presets', () => {
   });
 
   describe('save() / load()', () => {
+    // untrusted-input.md REQ-a-name-finds-only-what-was-stored, regression #262
+    it.each(['constructor', 'toString', '__proto__'])('"%s" is not a preset', async (name) => {
+      await Presets.ready();
+      expect(Presets.load(name)).toBeNull();
+      expect(Presets.isOwnSound(name, '{"filter.cutoff":60}')).toBe(true);
+    });
+
     it('round-trips a saved snapshot and indexes its name', () => {
       Presets.save('mine', { 'filter.cutoff': 70, 'master.volume': 0.5 });
       expect(Presets.load('mine')).toEqual({ 'filter.cutoff': 70, 'master.volume': 0.5 });
