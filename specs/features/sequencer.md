@@ -225,6 +225,10 @@ scoped to its own visible grid and pinned to one bank.
   A whole-store overwrite (`PatternStore.onBulkRestore`: song/demo load, import, New,
   session-undo) disarms too. Deliberately **not** gated on DOM focus: the on-screen
   keyboard's keys are plain `div`s, so clicking one blurs the step button.
+- **REQ-step-input-wraps-at-the-lane** — The cursor advances around the steps the lane
+  plays ([meter](meter.md) REQ-each-machine-has-a-loop-length), so no note lands in a
+  hidden step. With the cursor already past the end, because the bar was shortened
+  under it, the next note goes to step 1.
 - **REQ-a-take-is-bank-pinned** — Arming turns the panel's **Follow** off
   ([banks](banks.md) REQ-follow-tracks-the-play-bank), so the arrangement cannot swap
   the edit bank mid-take. Disarming leaves Follow off. A *manual* bank click while
@@ -536,6 +540,13 @@ Scenario: Step Input fills steps from played notes and advances
   Given the Sequencer tab is open and Step Input is armed with the cursor at step 0
   When the user plays two notes
   Then they land in steps 0 and 1 and the cursor advances one step per note
+# pinned by: e2e/patterns.spec.ts
+
+Scenario: Step Input wraps at the end of a short bar (REQ-step-input-wraps-at-the-lane, regression #253)
+  Given Step Input is armed in 3/4, with the cursor on step 12
+  When the user plays two notes
+  Then they land in steps 12 and 1, and steps 13 to 16 stay empty
+  And with the cursor on a step a shorter bar has since hidden, the next note lands in step 1
 # pinned by: e2e/patterns.spec.ts
 
 Scenario: Leaving the tab disarms Step Input (regression, REQ-step-input-arms-only-on-screen)

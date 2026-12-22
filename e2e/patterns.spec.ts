@@ -52,6 +52,28 @@ test.describe('pattern grids', () => {
     expect(await seqNote(page, 8)).toBe(72);
   });
 
+  // sequencer.md REQ-step-input-wraps-at-the-lane (regression #253): it wrapped at
+  // 16, so a 3/4 bar took four of every sixteen notes into hidden steps.
+  test('Step Input wraps at the end of a short bar', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-seq').click();
+    await busSet(page, 'transport.beats', 3);
+    await page.getByTestId('seq-step-input').click();
+    await page.getByTestId('seq-step-11').click();
+    await playNote(page, 64);
+    await playNote(page, 67);
+    expect(await seqNote(page, 11)).toBe(64);
+    expect(await seqNote(page, 0)).toBe(67);
+    expect(await seqOn(page, 12)).toBe(false);
+
+    // The cursor is on step 12 when the bar shrinks to 8 steps.
+    await page.getByTestId('seq-step-11').click();
+    await busSet(page, 'transport.beats', 2);
+    await playNote(page, 72);
+    expect(await seqNote(page, 0)).toBe(72);
+    expect(await seqNote(page, 11)).toBe(64);
+  });
+
   // sequencer.md REQ-step-input-arms-only-on-screen — Step Input listens on the global note funnel, so
   // without this gate any note played anywhere in the app overwrote the grid.
   test('leaving the tab disarms Step Input, so other tabs cannot record', async ({ page }) => {
