@@ -3,7 +3,7 @@
 ```yaml
 id: session-autosave
 status: implemented
-version: 11
+version: 12
 owner: websynth
 related:
   - architecture
@@ -86,6 +86,15 @@ happy path.
 - **REQ-a-pending-save-flushes-on-unload** — A pending (debounced, unwritten)
   save is flushed synchronously on `pagehide` and on `visibilitychange →
   hidden`. No `beforeunload` handler.
+- **REQ-a-suspended-autosave-writes-nothing** — `suspend()` stops every write,
+  the unload flush included, for a caller about to replace or wipe the store
+  ([workspace](workspace.md) REQ-the-autosaves-stop-before-a-store-is-replaced,
+  [factory-reset](factory-reset.md) REQ-the-reset-stops-the-autosaves-first). It
+  returns a resume function; an edit that was pending, or arrived meanwhile, is
+  then saved after the usual debounce.
+- **REQ-the-payload-can-be-had-without-a-write** — `payload()` returns the string a
+  write would store, now, for a workspace export
+  ([workspace](workspace.md) REQ-the-open-song-is-exported-as-it-is-now).
 - **REQ-boot-restores-an-autosave-silently** — Boot: a valid autosave is
   restored **silently** into the working session before the UI mounts (controls
   construct reading restored values); the header label becomes the saved song
@@ -252,6 +261,8 @@ export class SessionAutosave {
   attach(deps: { bus: ParamBus; patterns: PatternStore; arr: Arrangement; xy: XyPadStore }): void;
   touch(): void;             // arm/re-arm the debounce
   flush(): void;             // synchronous write if a save is pending
+  suspend(): () => void;     // no write until the returned resume() (REQ-a-suspended-autosave-writes-nothing)
+  payload(): string;         // what a write would store now (REQ-the-payload-can-be-had-without-a-write)
   static hasStored(): boolean;     // any session key stored — decides whether boot fetches the validator
   static load(validate: SongValidator): SongFile | null;  // validated; clears the key on corrupt payloads
   static loadSession(validate: SongValidator): { key: string; file: SongFile; base: string | null } | null;  // load() plus which key it came from, and its baseline
@@ -456,6 +467,14 @@ Scenario: undo mid-import cancels stale clip decodes
   When the user clicks Undo before decoding finishes
   Then remaining clips never overwrite the restored session's slots
 # pinned by: apply-token guard in song-io.ts (applyProjectBundle)
+
+Scenario: A suspended autosave writes nothing, not even on unload (REQ-a-suspended-autosave-writes-nothing, regression)
+  Given a pending save
+  When the autosave is suspended and the page is hidden or unloads
+  Then no session key is written
+  When it is resumed
+  Then the pending edit is saved after the debounce
+# pinned by: tests/state/session-autosave.test.ts
 
 Scenario: The last demo clicked is the one that loads (REQ-superseded-async-work-must-not-leak, regression)
   Given a fetched demo is still downloading

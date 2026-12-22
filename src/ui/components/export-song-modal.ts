@@ -8,13 +8,14 @@ import { chooserNote, chooserRow, chooserRows, optionRow } from './chooser';
 
 /**
  * The Export chooser (project-export.md REQ-export-modal-offers-song-or-project): Song (.json) — the unchanged
- * default — or Project (.zip, song + sampler audio clips). Built on the shared
+ * default — or Project (.zip, song + sampler audio clips), or the whole Workspace
+ * (.zip, everything in this browser; workspace.md). Built on the shared
  * {@link Modal}. The Project row is disabled with an explanation when no
  * sampler slot has audio loaded; picking Project reveals a local-state WAV/MP3
  * clip-format toggle (WAV default; MP3 shows a length caveat).
  */
 
-export type ExportKind = 'json' | 'project';
+export type ExportKind = 'json' | 'project' | 'workspace';
 export type ClipFormat = 'wav' | 'mp3';
 
 export interface ExportSongModalOptions {
@@ -36,7 +37,7 @@ export function openExportSongModal(opts: ExportSongModalOptions): void {
   let confirmed = false;
 
   const modal = new Modal({
-    title: 'Export song',
+    title: 'Export',
     onClose: () => {
       if (confirmed) opts.onExport(kind, fmt);
     },
@@ -48,7 +49,9 @@ export function openExportSongModal(opts: ExportSongModalOptions): void {
   const jsonRow = chooserRow('Song (.json)', 'Patterns, params and arrangement — audio not included.', 'export-kind-json');
   const projectRow = chooserRow('Project (.zip)', 'The song plus every loaded sampler clip, importable in one step.', 'export-kind-project');
   rows.appendChild(jsonRow);
+  const workspaceRow = chooserRow('Workspace (.zip)', 'Everything in this browser: all songs with their samples, sounds, playlists and settings.', 'export-kind-workspace');
   rows.appendChild(projectRow);
+  rows.appendChild(workspaceRow);
   modal.body.appendChild(rows);
 
   const projectNote = chooserNote('No sampler audio loaded — a project would contain only the song.');
@@ -106,17 +109,20 @@ export function openExportSongModal(opts: ExportSongModalOptions): void {
   const render = (): void => {
     jsonRow.classList.toggle('on', kind === 'json');
     projectRow.classList.toggle('on', kind === 'project');
+    workspaceRow.classList.toggle('on', kind === 'workspace');
     projectRow.disabled = !opts.hasSamplerAudio;
     projectNote.style.display = opts.hasSamplerAudio ? 'none' : '';
     fmtRow.style.display = kind === 'project' ? '' : 'none';
     mp3Note.style.display = kind === 'project' && fmt === 'mp3' ? '' : 'none';
     if (shareBtn) {
-      // A share URL embeds only the song JSON — it can never carry the
-      // project's sampler audio (song-share-link.md REQ-export-modal-copies-a-link).
-      shareBtn.disabled = kind === 'project';
-      shareBtn.title = kind === 'project'
-        ? "Share links can't include sampler audio — choose Song (.json) to copy a link."
-        : 'Copy a shareable URL that opens this song';
+      // A share URL embeds only the song JSON — it can never carry sampler audio
+      // or a workspace (song-share-link.md REQ-export-modal-copies-a-link).
+      shareBtn.disabled = kind !== 'json';
+      shareBtn.title = {
+        json: 'Copy a shareable URL that opens this song',
+        project: "Share links can't include sampler audio — choose Song (.json) to copy a link.",
+        workspace: 'A share link holds one song — choose Song (.json) to copy a link.',
+      }[kind];
     }
   };
 
@@ -126,6 +132,8 @@ export function openExportSongModal(opts: ExportSongModalOptions): void {
     kind = 'project';
     render();
   });
+
+  workspaceRow.addEventListener('click', () => { kind = 'workspace'; render(); });
 
   render();
   modal.open();

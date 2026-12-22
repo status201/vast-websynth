@@ -1,7 +1,7 @@
 import { savedParams, type ParamBus } from './params';
 import { roundParams } from './serialize';
 import { sameSnapshot } from './preset-compare';
-import { SlotStore } from './slot-store';
+import { SlotStore, type SlotKeys } from './slot-store';
 import { RESERVED_KEYS } from './limits';
 import { cleanName } from './names';
 import { isPatchParam, patchSnapshot } from './preset-session';
@@ -93,6 +93,34 @@ function isOlderSeedValue(stored: unknown, current: Snapshot): boolean {
 /** The volume a preset's own `master.volume` was relative to: the knob's default. */
 const PRESET_VOLUME_REF = 0.8;
 
+/** A stored slot as a sound, whatever it holds: `null` when it is not one. */
+function readStored(name: string, raw: string): Snapshot | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const current = FACTORY?.[name];
+    if (current && isOlderSeedValue(parsed, current)) return current;
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    const snap: Snapshot = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (RESERVED_KEYS.includes(k)) continue;
+      if (typeof v === 'number' && Number.isFinite(v)) snap[k] = v;
+    }
+    return snap;
+  } catch { return null; }
+}
+
+/**
+ * Made or changed by the user: a name that is not a factory name, or a factory
+ * sound that differs from its definition. Without the bank a factory slot cannot be
+ * compared, so it never counts: never a false "modified"
+ * (presets.md REQ-the-factory-bank-loads-after-boot).
+ */
+function isModified(name: string, stored: Snapshot): boolean {
+  if (!Presets.isFactory(name)) return true;
+  const factory = FACTORY?.[name];
+  return factory ? !sameSnapshot(factory, stored) : false;
+}
+
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /**
@@ -116,6 +144,9 @@ export function upgradePresetVolume(snap: Snapshot): Snapshot {
 }
 
 export const Presets = {
+  /** Which stored keys are sounds (workspace.md). */
+  slotKeys: store as SlotKeys,
+
   /**
    * Load the factory sounds (presets.md REQ-the-factory-bank-loads-after-boot):
    * one `import()`, shared by every caller. A failed load is forgotten, so the
@@ -195,18 +226,7 @@ export const Presets = {
   load(name: string): Snapshot | null {
     const raw = store.readRaw(name);
     if (!raw) return FACTORY?.[name] ?? (name === 'basic' ? BASIC_PRESET : null);
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      const current = FACTORY?.[name];
-      if (current && isOlderSeedValue(parsed, current)) return current;
-      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-      const snap: Snapshot = {};
-      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-        if (RESERVED_KEYS.includes(k)) continue;
-        if (typeof v === 'number' && Number.isFinite(v)) snap[k] = v;
-      }
-      return snap;
-    } catch { return null; }
+    return readStored(name, raw);
   },
 
   save(rawName: string, snap: Snapshot): void {
@@ -263,19 +283,16 @@ export const Presets = {
    * dirty flag is persisted, so this can never go stale or need migrating.
    */
   modified(): string[] {
-    // Without the bank a factory slot cannot be compared, so only the presets
-    // whose names are not factory names count: never a false "modified"
-    // (presets.md REQ-the-factory-bank-loads-after-boot).
-    const bank = FACTORY;
     return Presets.list().filter((name) => {
       const stored = Presets.load(name);
-      if (!stored) return false;
-      if (Presets.isFactory(name)) {
-        const factory = bank?.[name];
-        return factory ? !sameSnapshot(factory, stored) : false;
-      }
-      return true;
+      return stored !== null && isModified(name, stored);
     });
+  },
+
+  /** The same question of one stored string, wherever it is from: a workspace file (workspace.md). */
+  isOwnSound(name: string, raw: string): boolean {
+    const stored = readStored(name, raw);
+    return stored !== null && isModified(name, stored);
   },
 
   /** Snapshots for a list of names, skipping any that fail to load. */

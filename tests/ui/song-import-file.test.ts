@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { anything } from './song-panel-harness';
 import { buildSongPanel } from '../../src/ui/panels/song-panel';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { UiBridge } from '../../src/ui/ui-bridge';
+import { loadSongValidator } from '../../src/state/song';
 import { MAX_SONG_JSON_BYTES, MAX_ZIP_TOTAL_BYTES } from '../../src/state/limits';
 
 /**
@@ -28,9 +29,19 @@ function panel() {
 /** A File stand-in whose bytes would have to be fetched — so a read is observable. */
 function sizedFile(name: string, size: number) {
   const arrayBuffer = vi.fn(async () => new TextEncoder().encode('{}').buffer);
-  return { file: { name, type: '', size, arrayBuffer } as unknown as File, arrayBuffer };
+  // A zip's directory is read first, a slice at a time (workspace.md): this one has none.
+  const slice = (): Blob => new Blob(['no zip here, and longer than 22 bytes']);
+  return { file: { name, type: '', size, arrayBuffer, slice } as unknown as File, arrayBuffer };
 }
 
+// A zip passes the lazy workspace reader first; a cold load outlasts `waitFor`.
+beforeAll(async () => {
+  await Promise.all([
+    import('../../src/ui/panels/song-io-impl'),
+    import('../../src/ui/components/workspace-import-modal'),
+    loadSongValidator(),
+  ]);
+}, 30_000);
 afterEach(() => { document.body.innerHTML = ''; });
 
 describe('SongPanel.importFile — sized before it is read', () => {

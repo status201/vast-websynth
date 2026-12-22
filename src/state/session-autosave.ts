@@ -5,6 +5,8 @@ import type { Arrangement } from '../audio/transport/arrangement';
 import type { XyPadStore } from './xy-pad';
 import type { SongValidation } from './song-validate';
 import { compactSongForExport } from './serialize';
+import { storedEntries } from './slot-store';
+import { Debounce } from '../utils/debounce';
 
 /**
  * Continuous working-session autosave — the "tab close loses nothing" half of
@@ -31,6 +33,9 @@ export const SESSION_KEY = 'websynth.session';
 
 /** Per-tab session keys: `websynth.session.<tabId>` (REQ-each-tab-autosaves-to-its-own-key). */
 const SESSION_PREFIX = 'websynth.session.';
+
+/** Any session key: the pre-v8 single one, or a tab's. */
+export const isSessionKey = (key: string): boolean => key === SESSION_KEY || key.startsWith(SESSION_PREFIX);
 
 /** Where a tab remembers its own id. sessionStorage is per-tab by definition. */
 const TAB_ID_KEY = 'websynth.session.tab';
@@ -84,12 +89,8 @@ function tabId(): string {
 function storedSessions(): { key: string; savedAt: number }[] {
   const out: { key: string; savedAt: number }[] = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key) continue;
-      if (key !== SESSION_KEY && !key.startsWith(SESSION_PREFIX)) continue;
-      if (key === TAB_ID_KEY) continue;
-      const value = localStorage.getItem(key);
+    for (const [key, value] of storedEntries(SESSION_KEY)) {
+      if (!isSessionKey(key) || key === TAB_ID_KEY) continue;
       if (value) out.push({ key, savedAt: readSavedAt(value) ?? 0 });
     }
   } catch {
@@ -118,8 +119,7 @@ function removeKey(key: string): void {
 }
 
 export class SessionAutosave {
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private readonly debounceMs: number;
+  private readonly debounce: Debounce;
   /** This tab's own key - the only one this instance ever writes (REQ-each-tab-autosaves-to-its-own-key). */
   private readonly key = SessionAutosave.ownKey();
   /** Told after each write of this tab's key (sample-persistence.md REQ-a-session-is-written-before-its-clips). */
@@ -132,7 +132,7 @@ export class SessionAutosave {
     private readonly capture: () => SongFile,
     opts?: { debounceMs?: number; base?: () => string | null },
   ) {
-    this.debounceMs = opts?.debounceMs ?? DEFAULT_DEBOUNCE_MS;
+    this.debounce = new Debounce(() => this.write(), opts?.debounceMs ?? DEFAULT_DEBOUNCE_MS);
     this.base = opts?.base ?? (() => null);
   }
 
@@ -187,31 +187,38 @@ export class SessionAutosave {
 
   /** Arm (or re-arm) the debounced write. */
   touch(): void {
-    if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      this.write();
-    }, this.debounceMs);
+    this.debounce.arm();
   }
 
   /** Write immediately if (and only if) a save is pending. */
   flush(): void {
-    if (this.timer === undefined) return;
-    clearTimeout(this.timer);
-    this.timer = undefined;
-    this.write();
+    if (this.debounce.cancel()) this.write();
+  }
+
+  /**
+   * Stop every write, the unload flush included, until the returned function is
+   * called (REQ-a-suspended-autosave-writes-nothing): the store is about to be
+   * replaced or wiped, and the reload that follows would flush the old song into it.
+   */
+  suspend(): () => void {
+    return this.debounce.suspend();
+  }
+
+  /** What a write would store now (REQ-the-payload-can-be-had-without-a-write). Throws if the capture does. */
+  payload(): string {
+    const payload: SessionPayload = {
+      v: 1,
+      savedAt: Date.now(), // stays ahead of `file` (REQ-stats-never-parses-the-payload)
+      base: this.base(),
+      file: compactSongForExport(this.capture()),
+    };
+    return JSON.stringify(payload);
   }
 
   private write(): void {
     let json: string;
     try {
-      const payload: SessionPayload = {
-        v: 1,
-        savedAt: Date.now(), // stays ahead of `file` (REQ-stats-never-parses-the-payload)
-        base: this.base(),
-        file: compactSongForExport(this.capture()),
-      };
-      json = JSON.stringify(payload);
+      json = this.payload();
     } catch {
       return; // capture/serialize failed - nothing to store
     }

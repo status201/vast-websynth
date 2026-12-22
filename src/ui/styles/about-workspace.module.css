@@ -1,0 +1,22 @@
+/* The About card's Workspace section (specs/features/workspace.md): two actions side by
+   side over the shared status line and progress bar. The row takes Modal.closeBtnClass's
+   22px top margin, so the section keeps the card's rhythm of full-width actions. */
+
+@layer components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .row > button {
+    flex: 1 1 150px;
+    justify-content: center;
+  }
+}

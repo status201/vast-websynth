@@ -14,6 +14,7 @@ import { copyText, flashCopied } from '../clipboard';
 import { isIOS } from '../../platform/ios';
 import { perfDiagnostics } from '../../state/perf-mode';
 import { SessionAutosave } from '../../state/session-autosave';
+import { suspendAutosaves } from '../../state/autosave-control';
 import { SampleAutosave, LEGACY_CLIP_SESSION } from '../../state/sample-autosave';
 import { storageUsage } from '../../state/slot-store';
 import { SAMPLER_SLOT_COUNT } from '../../state/patterns';
@@ -211,7 +212,13 @@ export function buildDebugSection(engine: StudioApi): {
       message: 'Forget the working session restored at boot. Saved songs and presets are untouched; the app reloads.',
       confirmLabel: 'Clear session',
     },
-    onClick: () => { SessionAutosave.clear(); location.reload(); },
+    onClick: () => {
+      // Or the reload flushes a pending edit into the key just cleared
+      // (factory-reset.md REQ-the-reset-stops-the-autosaves-first).
+      void suspendAutosaves();
+      SessionAutosave.clear();
+      location.reload();
+    },
   });
   sessionVal.dataset.testid = 'debug-session';
   const storageVal = addRow('Local storage');

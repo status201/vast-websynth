@@ -447,6 +447,10 @@ Every key in the three stores (`localStorage`, `sessionStorage` and the IndexedD
 clip store) is listed in [storage-keys](features/storage-keys.md), with the module
 that owns it; a change that adds, renames or retires a key edits that list.
 
+The two durable stores leave and enter the browser whole as a
+[workspace](features/workspace.md) file: a raw copy, so a new key needs no export code
+([ADR-039](decisions/adr-039-a-workspace-is-a-raw-snapshot-that-replaces.md)).
+
 All three stores are wiped together by **Restore to Factory Settings**
 (`state/factory-reset.ts`): `localStorage.clear()` + `sessionStorage.clear()`, then
 an awaited-but-capped IndexedDB wipe, then a reload — the reload is what resets the

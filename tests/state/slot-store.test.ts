@@ -63,6 +63,16 @@ describe('SlotStore.save', () => {
     expect(map.get('websynth.test.song')).toBe('{"old":true}');
   });
 
+  it('reads a key back to the name it was made from (workspace.md REQ-a-workspace-is-a-raw-copy-of-the-stores)', () => {
+    const store = new SlotStore('websynth.test.');
+    for (const name of ['song', 'index', '_index', '__index', 'My index', 'a.b', '']) {
+      expect(store.nameOf(store.keyOf(name)), name).toBe(name);
+    }
+    expect(store.owns('websynth.test.index')).toBe(true);
+    expect(store.nameOf('websynth.test.index')).toBeNull();
+    expect(store.nameOf('websynth.other.song')).toBeNull();
+  });
+
   it('writes both when nothing is refused', () => {
     const map = installLocalStorageMock();
     const store = new SlotStore('websynth.test.');

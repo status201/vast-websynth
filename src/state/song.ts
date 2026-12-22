@@ -13,7 +13,7 @@ import { XY_DEFAULT_ASSIGN } from './xy-pad';
 import type { SongValidation } from './song-validate';
 import { isAuthorSong } from './song-author-format';
 import { compactSongForExport } from './serialize';
-import { SlotStore } from './slot-store';
+import { SlotStore, type SlotKeys } from './slot-store';
 import { SONG_VERSION } from './song-version';
 import { upgradeChannelStrips } from './channel-strip';
 import { upgradeSwingMotion } from './swing-motion';
@@ -513,6 +513,9 @@ export const Song = {
   clipOwner(name: string): string {
     return store.keyOf(name);
   },
+
+  /** Which stored keys are saved songs (workspace.md). */
+  slotKeys: store as SlotKeys,
 
   /** Every saved song's clip owner — what the boot sweep keeps (REQ-a-deleted-song-takes-its-clips). */
   clipOwners(): string[] {

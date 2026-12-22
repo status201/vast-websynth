@@ -4,12 +4,15 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { importDroppedFile, installFileDrop, type DropRoutes } from '../../src/ui/file-drop';
 import { MAX_SONG_JSON_BYTES } from '../../src/state/limits';
 
-function routes(): DropRoutes & { songs: string[]; presets: unknown[] } {
+function routes(): DropRoutes & { songs: string[]; zips: File[]; presets: unknown[] } {
   const songs: string[] = [];
+  const zips: File[] = [];
   const presets: unknown[] = [];
   return {
     songs,
+    zips,
     presets,
+    onZip: vi.fn(async (f: File) => { zips.push(f); return true; }),
     onSong: vi.fn(async (_b: Uint8Array, name: string) => { songs.push(name); return true; }),
     onPresets: vi.fn((p: unknown) => { presets.push(p); }),
   };
@@ -31,10 +34,14 @@ describe('importDroppedFile', () => {
     expect(r.presets).toHaveLength(1);
   });
 
-  it('hands a zip to the song import untouched', async () => {
+  it('hands a zip on unread: a project or a workspace, its door decides and sizes it', async () => {
     const r = routes();
-    await importDroppedFile(new File([new Uint8Array([0x50, 0x4b, 3, 4])], 'p.websynth.zip'), r);
-    expect(r.songs).toEqual(['p.websynth.zip']);
+    const zip = new File([new Uint8Array([0x50, 0x4b, 3, 4])], 'p.websynth.zip');
+    const read = vi.spyOn(zip, 'arrayBuffer');
+    await importDroppedFile(zip, r);
+    expect(r.zips).toEqual([zip]);
+    expect(read).not.toHaveBeenCalled();
+    expect(r.songs).toEqual([]);
   });
 
   it('explains instead of importing an audio file, a stranger, or JSON with no format', async () => {

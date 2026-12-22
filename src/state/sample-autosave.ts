@@ -1,5 +1,6 @@
 import { SAMPLER_SLOT_COUNT } from './patterns';
 import { IdbClipKv, LEGACY_CLIP_SESSION } from './idb-clip-kv';
+import { Debounce } from '../utils/debounce';
 import { encodeClipWav } from '../audio/recorder/encode';
 import { audioBufferView } from '../audio/recorder/audio-buffer';
 
@@ -83,16 +84,15 @@ export async function encodeClip(buf: AudioBuffer): Promise<Uint8Array> {
 }
 
 /** One shared connection for the whole app — opened lazily on first use. */
-let defaultKv: ClipKv | undefined;
-function sharedKv(): ClipKv {
+let defaultKv: IdbClipKv | undefined;
+export function sharedClipKv(): IdbClipKv {
   defaultKv ??= new IdbClipKv();
   return defaultKv;
 }
 
 export class SampleAutosave {
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly debounce: Debounce;
   private readonly kv: ClipKv;
-  private readonly debounceMs: number;
   private readonly session: string;
   private readonly sessionExists: () => boolean;
   /** What is currently in storage per slot, by AudioBuffer *reference* — the
@@ -115,8 +115,8 @@ export class SampleAutosave {
     kv: ClipKv | undefined,
     opts: SampleAutosaveOptions,
   ) {
-    this.kv = kv ?? sharedKv();
-    this.debounceMs = opts.debounceMs ?? DEFAULT_DEBOUNCE_MS;
+    this.kv = kv ?? sharedClipKv();
+    this.debounce = new Debounce(() => void this.run(), opts.debounceMs ?? DEFAULT_DEBOUNCE_MS);
     this.session = opts.session;
     this.sessionExists = opts.sessionExists;
   }
@@ -143,19 +143,22 @@ export class SampleAutosave {
 
   /** Arm (or re-arm) the debounced reconcile. */
   touch(): void {
-    if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      void this.run();
-    }, this.debounceMs);
+    this.debounce.arm();
   }
 
   /** Run a pending reconcile now; resolves when the in-flight pass settles. */
   flush(): Promise<void> {
-    if (this.timer === undefined) return this.pass;
-    clearTimeout(this.timer);
-    this.timer = undefined;
-    return this.run();
+    return this.debounce.cancel() ? this.run() : this.pass;
+  }
+
+  /**
+   * Stop every write at once; resolves, to the resume function, when the pass in
+   * flight has ended (REQ-a-suspended-clip-store-writes-nothing). Then nothing of
+   * this store's races a caller that replaces or wipes it.
+   */
+  suspend(): Promise<() => void> {
+    const resume = this.debounce.suspend();
+    return this.pass.then(() => resume);
   }
 
   /**
@@ -228,6 +231,7 @@ export class SampleAutosave {
   private async reconcile(): Promise<void> {
     let complete = true;
     for (let slot = 0; slot < SAMPLER_SLOT_COUNT; slot++) {
+      if (this.debounce.suspended) { this.touch(); return; } // owed: resuming runs the rest
       const buf = this.sampler.buffers[slot] ?? null;
       if (buf === this.written[slot]) continue; // unchanged (covers null/null)
       try {
@@ -262,7 +266,7 @@ export class SampleAutosave {
    * or, when it has none of its own, the v2 store's (REQ-legacy-clips-are-adopted-once).
    * Never rejects (no clips on failure).
    */
-  static async loadFor(session: string, kv: ClipKv = sharedKv()): Promise<ClipRestore> {
+  static async loadFor(session: string, kv: ClipKv = sharedClipKv()): Promise<ClipRestore> {
     try {
       const own = await kv.readSession(session);
       if (own.length > 0) return { from: session, clips: own };
@@ -274,7 +278,7 @@ export class SampleAutosave {
   }
 
   /** Drop one session's clip for one slot (an orphan at restore time). Never rejects. */
-  static async drop(session: string, slot: number, kv: ClipKv = sharedKv()): Promise<void> {
+  static async drop(session: string, slot: number, kv: ClipKv = sharedClipKv()): Promise<void> {
     try {
       await kv.delete(session, slot);
     } catch {
@@ -283,7 +287,7 @@ export class SampleAutosave {
   }
 
   /** Drop every clip of one session — it was removed (REQ-clips-go-with-their-session). Never rejects. */
-  static async dropSession(session: string, kv: ClipKv = sharedKv()): Promise<void> {
+  static async dropSession(session: string, kv: ClipKv = sharedClipKv()): Promise<void> {
     try {
       await kv.deleteSession(session);
     } catch {
@@ -297,7 +301,7 @@ export class SampleAutosave {
    * read AFTER the store is listed, so a session another tab stores meanwhile
    * (and then writes clips under) is counted as live. Never rejects.
    */
-  static async sweep(keep: () => readonly string[], kv: ClipKv = sharedKv()): Promise<void> {
+  static async sweep(keep: () => readonly string[], kv: ClipKv = sharedClipKv()): Promise<void> {
     try {
       const present = await kv.sessions();
       const keepSet = new Set(keep());
@@ -310,7 +314,7 @@ export class SampleAutosave {
   }
 
   /** Wipe the store, saved songs' clips included (factory reset). Never rejects. */
-  static async clear(kv: ClipKv = sharedKv()): Promise<void> {
+  static async clear(kv: ClipKv = sharedClipKv()): Promise<void> {
     try {
       await kv.clear();
     } catch {
@@ -322,7 +326,7 @@ export class SampleAutosave {
    * Every clip one owner holds, in slot order — a saved song's, for its Load
    * (REQ-loading-a-saved-song-restores-its-clips). Never rejects (none on failure).
    */
-  static async readOwner(owner: string, kv: ClipKv = sharedKv()): Promise<StoredClip[]> {
+  static async readOwner(owner: string, kv: ClipKv = sharedClipKv()): Promise<StoredClip[]> {
     try {
       return await kv.readSession(owner);
     } catch {
@@ -341,7 +345,7 @@ export class SampleAutosave {
    * store**, or null: a song's failure is reported (REQ-a-song-clip-failure-says-so),
    * but a failed delete of an empty slot's record loses nothing the player has.
    */
-  static async storeOwner(owner: string, slots: readonly ClipInput[], kv: ClipKv = sharedKv()): Promise<unknown> {
+  static async storeOwner(owner: string, slots: readonly ClipInput[], kv: ClipKv = sharedClipKv()): Promise<unknown> {
     let failure: unknown = null;
     for (let slot = 0; slot < SAMPLER_SLOT_COUNT; slot++) {
       const input = slots[slot] ?? null;

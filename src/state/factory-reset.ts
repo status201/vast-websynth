@@ -1,4 +1,5 @@
 import { SampleAutosave } from './sample-autosave';
+import { suspendAutosaves } from './autosave-control';
 import { requestOfflineRedownload } from './offline-redownload';
 import {
   OFFLINE_CACHE_PREFIX,
@@ -42,6 +43,11 @@ export async function restoreFactorySettings(
   reload: () => void = () => location.reload(),
   deps: FactoryResetDeps = {},
 ): Promise<void> {
+  // Stopped before anything is cleared, or the reload's own `pagehide` flushes a
+  // pending edit and brings the song back (REQ-the-reset-stops-the-autosaves-first).
+  // The stop is immediate; the promise is the clip pass in flight ending.
+  const quiet = suspendAutosaves();
+
   // Started first — it only reads and deletes caches, never storage — so it runs
   // alongside the storage clears rather than after them.
   const cacheStep = withTimeout(clearOfflineCopy(deps), CACHE_STEP_TIMEOUT_MS, { redownload: false });
@@ -52,7 +58,7 @@ export async function restoreFactorySettings(
   // SampleAutosave.clear never rejects; the cap only guards a hang.
   const [{ redownload }] = await Promise.all([
     cacheStep,
-    withTimeout(SampleAutosave.clear(), CLIP_CLEAR_TIMEOUT_MS, undefined),
+    withTimeout(quiet.then(() => SampleAutosave.clear()), CLIP_CLEAR_TIMEOUT_MS, undefined),
   ]);
   // After the clear, so this one intent survives the reload and nothing else does.
   if (redownload) requestOfflineRedownload();

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { restoreFactorySettings, type FactoryResetDeps } from '../../src/state/factory-reset';
 import { OFFLINE_REDOWNLOAD_KEY } from '../../src/state/offline-redownload';
 import { OFFLINE_MARKER_URL, offlineCacheName } from '../../src/utils/offline-copy';
+import { bindAutosaves } from '../../src/state/autosave-control';
 import { installLocalStorageMock, installSessionStorageMock } from '../storage-mock';
 import { FakeCacheStorage } from '../fixtures/offline-fakes';
 
@@ -29,6 +30,22 @@ describe('restoreFactorySettings', () => {
     expect(local.size).toBe(0);
     expect(session.size).toBe(0);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  // REQ-the-reset-stops-the-autosaves-first (regression): the reload's own pagehide
+  // used to flush a pending edit back into the storage just cleared.
+  it('stops the autosaves before it clears, and never resumes them', async () => {
+    local.set('websynth.song.A', '{}');
+    const resume = vi.fn();
+    let storedWhenStopped = -1;
+    bindAutosaves({
+      suspend: () => { storedWhenStopped = local.size; return Promise.resolve(resume); },
+      openSong: { payload: () => '', buffers: [], unsaved: () => false },
+    });
+    await restoreFactorySettings(vi.fn());
+    bindAutosaves(null);
+    expect(storedWhenStopped).toBe(1);
+    expect(resume).not.toHaveBeenCalled();
   });
 
   it('still reloads when a storage clear throws', async () => {

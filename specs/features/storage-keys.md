@@ -3,7 +3,7 @@
 ```yaml
 id: storage-keys
 status: implemented
-version: 1
+version: 2
 owner: state
 related:
   - architecture          # "Persistence": the prefs.ts rule, SlotStore, the factory reset that wipes all three stores
@@ -11,6 +11,7 @@ related:
   - session-autosave      # the per-tab session keys
   - sample-persistence    # the IndexedDB clip store
   - factory-reset         # wipes every key below
+  - workspace             # copies every key below to a file, and back
 source:
   - src/state/prefs.ts            # the device-scoped preferences' one try/catch
   - src/state/slot-store.ts       # the named-slot stores (presets, songs)
@@ -32,6 +33,13 @@ against every existing one, and Restore to Factory Settings
   gives the module that owns the key, and the spec that governs it where there is
   one. A change that adds, renames or retires a key edits this list in the same
   change. Anything deliberately not stored is listed under `not_persisted`.
+
+- **REQ-a-key-is-work-or-a-setting** — A workspace import can leave this browser's
+  settings alone ([workspace](workspace.md) REQ-settings-are-optional-on-import), so
+  every `localStorage` key is one or the other. Work is what `isWorkKey`
+  (`state/workspace.ts`) names: presets, songs, playlists and sessions. Every other key
+  is a setting with no further action. A change that adds a key holding something the
+  player *made* adds it there.
 
 ## Technical design
 

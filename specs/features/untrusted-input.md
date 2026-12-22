@@ -3,7 +3,7 @@
 ```yaml
 id: untrusted-input
 status: implemented
-version: 18
+version: 19
 owner: core
 related:
   - architecture
@@ -71,7 +71,8 @@ decision and the alternatives. This spec is the contract.
 
 - **REQ-the-untrusted-surfaces-are-enumerated** — **The surfaces are
   enumerated.** The trust boundary is: `#song=`, `#songUrl=`, `#preset=`, the file input
-  (`.json`/`.zip`/`.mid`) and a **file dropped on the window**, the PWA `launchQueue`, paste, demo fetches, the WebRTC
+  (`.json`/`.zip`/`.mid`, and a **workspace** `.zip`, [workspace](workspace.md)
+  REQ-a-workspace-is-bounded-and-checked) and a **file dropped on the window**, the PWA `launchQueue`, paste, demo fetches, the WebRTC
   data channel, a scanned QR blob, rehydration from `localStorage` / IndexedDB,
   MCP tool arguments, **`POST` bodies to the public MCP endpoint** and
   a **Standard MIDI File**, handed to `read_midi`/`draft_midi` or imported in the app
@@ -212,7 +213,10 @@ decision and the alternatives. This spec is the contract.
   The Import button and the `launchQueue` share one entry, `SongPanel.importFile`
   (reached through `UiBridge.importSongFile`), so they cannot drift apart again;
   the drop keeps its own routing, because it also takes presets, but asks the
-  same function.
+  same function, and hands a zip to `importFile` unread. A zip is a project or a
+  [workspace](workspace.md), and only its directory says which: `importFile` holds it
+  to `MAX_WORKSPACE_BYTES`, reads the directory and the manifest, and holds anything
+  that is not a workspace to the project cap before reading the rest.
 
 - **REQ-deserialized-state-is-validated-never-cast** — **Deserialized state is
   validated, never cast.** Anything reaching `JSON.parse` is passed through a
@@ -383,6 +387,9 @@ export const MAX_SONG_JSON_BYTES: number;   // decodeSongPayload + fetched songU
 export const MAX_ZIP_ENTRY_BYTES: number;   // one zipRead entry
 export const MAX_ZIP_TOTAL_BYTES: number;   // summed across entries
 export const MAX_ZIP_ENTRIES: number;       // central-directory count
+export const MAX_WORKSPACE_BYTES: number;        // a workspace file, and its contents summed (workspace.md)
+export const MAX_WORKSPACE_ENTRY_BYTES: number;  // one sample or JSON in it
+export const MAX_WORKSPACE_ENTRIES: number;      // its central-directory count
 export const MAX_SIGNAL_BYTES: number;      // decodeSignal (WebRTC / QR)
 export const MAX_SYNC_JOIN_LEAD_MS: number; // how far ahead a peer's join `at` may point (midi-clock-sync REQ-a-join-is-timed-by-its-first-pulse)
 export const MAX_CHAIN_STEPS: number;       // arrangement chain length
@@ -407,7 +414,7 @@ export function reservedKeyIn(o: object): string | null;  // REQ-reserved-keys-a
 export function inflateRaw(bytes: Uint8Array, maxBytes?: number): Promise<Uint8Array>;
 // throws when the *running* output total exceeds maxBytes; cancels the reader
 
-// src/utils/zip.ts — unchanged signature; caps applied internally
+// src/utils/zip.ts — the project caps, unless openZip is given others (project-export.md REQ-one-codec-two-shapes)
 export function zipRead(bytes: Uint8Array): Promise<ZipEntry[]>;  // throws ZipError
 
 // src/state/song-validate.ts — REQ-an-unresolvable-target-warns: warnings ride the success branch, so

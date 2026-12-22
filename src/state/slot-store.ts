@@ -14,15 +14,13 @@
  * panel's storage row (debug-panel.md). `bytes` counts key + value characters,
  * which is what browsers bill against the ~5 MB origin quota.
  */
-export function storageUsage(prefix = 'websynth.'): { keys: number; bytes: number } {
+export function storageUsage(prefix = STORAGE_PREFIX): { keys: number; bytes: number } {
   let keys = 0;
   let bytes = 0;
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key === null || !key.startsWith(prefix)) continue;
+    for (const [key, value] of storedEntries(prefix)) {
       keys++;
-      bytes += key.length + (localStorage.getItem(key)?.length ?? 0);
+      bytes += key.length + value.length;
     }
   } catch {
     // storage unavailable — report nothing rather than throwing in a readout
@@ -30,7 +28,28 @@ export function storageUsage(prefix = 'websynth.'): { keys: number; bytes: numbe
   return { keys, bytes };
 }
 
-export class SlotStore {
+/** What every key of ours starts with (storage-keys.md). */
+export const STORAGE_PREFIX = 'websynth.';
+
+/** Every stored key under `prefix`, with its string. Throws where storage is unavailable. */
+export function* storedEntries(prefix = STORAGE_PREFIX): Generator<[key: string, value: string]> {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key === null || !key.startsWith(prefix)) continue;
+    const value = localStorage.getItem(key);
+    if (value !== null) yield [key, value];
+  }
+}
+
+/** Reading a store's keys without the store: all a workspace needs of one (workspace.md). */
+export interface SlotKeys {
+  /** Is this one of the store's keys, its name index included? */
+  owns(key: string): boolean;
+  /** The name of the slot `key` holds, or null when it is not a slot. */
+  nameOf(key: string): string | null;
+}
+
+export class SlotStore implements SlotKeys {
   private readonly indexKey: string;
 
   constructor(private readonly prefix: string) {
@@ -88,6 +107,17 @@ export class SlotStore {
    */
   keyOf(name: string): string {
     return this.prefix + (/^_*index$/.test(name) ? `_${name}` : name);
+  }
+
+  owns(key: string): boolean {
+    return key.startsWith(this.prefix);
+  }
+
+  /** The inverse of `keyOf`, its escape included. */
+  nameOf(key: string): string | null {
+    if (!this.owns(key) || key === this.indexKey) return null;
+    const name = key.slice(this.prefix.length);
+    return /^_+index$/.test(name) ? name.slice(1) : name;
   }
 
   /** The stored JSON for `name`, or null when the slot is empty — or when the

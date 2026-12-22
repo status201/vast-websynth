@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Export and import your whole workspace.** Every song with its samples, your
+  own sounds, playlists and settings go into one zip, as a backup or to move to
+  another browser or device. **Export workspace** and **Import workspace…** are in
+  Help & About, and Export in the Song tab offers it too. Importing, or dropping
+  the file on the window, first shows what the file holds beside what you have
+  here. It replaces everything once you confirm, and changes nothing if any of it
+  cannot be stored. Choose **Keep mine** to leave this device's theme, size and
+  other settings alone (#240).
 - **Aftertouch, per note.** The Mod matrix has a new source, **pressure**: how hard
   you press a held key. On a keyboard with polyphonic aftertouch, pressing one key
   of a chord opens up that note alone; with channel aftertouch the whole chord
@@ -47,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Restore to Factory Settings no longer brings your last song back.** An edit
+  made just before the reset was saved again while the page reloaded. **Clear
+  session** in the Debug section had the same fault.
 - **Keys played on a MIDI keyboard light up on screen.** The on-screen key now
   lights while the note sounds, so one held by the sustain pedal stays lit until
   the pedal comes up. A Slave's keyboard also lights the notes its Master sends

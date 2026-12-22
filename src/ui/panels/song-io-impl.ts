@@ -7,7 +7,7 @@
  *   different saved song by it;
  * - **the project-bundle apply** — shared with the zip demos;
  * - **export** — Song (.json) or Project (.zip with the loaded clips), and the
- *   share link;
+ *   share link; a whole workspace, either way, is `workspace-*.ts`'s;
  * - **the failure dialogs** both directions use.
  *
  * State lives in the SongSession (song-session.ts); this module holds none.
@@ -24,15 +24,18 @@ import { buildFailureReport } from '../failure-report';
 import { describePresetPayload } from '../../state/preset-file';
 import { fileKindOf, oversizedFileMessage } from '../../state/import-cap';
 import { loadSurface } from '../components/lazy-load-toast';
+import { showToast } from '../components/toast';
+import type { ExportKind } from '../components/export-song-modal';
 import { Song, type SongFile } from '../../state/song';
 import {
-  buildProjectZip, encodeClip, projectFilename, parseSongOrProject,
+  buildProjectZip, encodeClip, projectFilename, parseSongOrProject, sniffImportKind,
   type ProjectClipOut, type ProjectClipIn,
 } from '../../state/project';
 import { encodeSongPayload, buildShareUrl } from '../../state/song-link';
 import { triggerDownload } from '../../utils/download';
 import { audioBufferView } from '../../audio/recorder/audio-buffer';
 import { SAMPLER_SLOT_COUNT } from '../../state/patterns';
+import { MAX_WORKSPACE_BYTES } from '../../state/limits';
 import type { SlotPicker, SongSession } from './song-session';
 import type { SongClips } from './song-clips';
 import { decodeClipsInOrder } from './clip-decode';
@@ -104,15 +107,15 @@ export interface SongIo {
   ): Promise<boolean>;
   /** Sniff → parse → apply raw song/project bytes. Resolves to whether it applied. */
   importBytes(bytes: Uint8Array, name: string): Promise<boolean>;
-  /** A song/project `File`, sized before it is read. Resolves to whether it applied. */
+  /** A song, project or workspace `File`, sized before it is read. Resolves to whether a song applied. */
   importFile(file: File): Promise<boolean>;
   /**
    * A Standard MIDI File: sized, read, then the review dialog (midi-import.md
    * REQ-a-midi-file-opens-the-review). Resolves once the dialog closes, to whether it imported.
    */
   importMidi(file: File): Promise<boolean>;
-  /** Export the current song as JSON or a project zip; a failure says so. */
-  runExport(kind: 'json' | 'project', fmt: 'wav' | 'mp3'): Promise<void>;
+  /** Export the current song as JSON or a project zip, or everything as a workspace; a failure says so. */
+  runExport(kind: ExportKind, fmt: 'wav' | 'mp3'): Promise<void>;
   /** The current song as a `#song=` share URL (song-share-link.md REQ-export-modal-copies-a-link). */
   makeShareUrl(): Promise<string>;
 }
@@ -198,6 +201,14 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
         });
         return false;
       }
+      // Only a link hands over a workspace's bytes; every file door has routed it by now.
+      if (sniffImportKind(bytes.subarray(0, 4), name) === 'zip' && await holdsWorkspace(bytes)) {
+        await alertDialog({
+          title: 'That is a workspace file',
+          message: `"${name}" holds everything from someone's browser, not one song, and a link may not replace yours.\n\nTo use it, download the file and open it with Import.`,
+        });
+        return false;
+      }
       await showImportErrors(res.errors, name);
       return false;
     }
@@ -213,11 +224,26 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
     }
   };
 
+  const loadWorkspaceImport = (retry: () => void): Promise<typeof import('../components/workspace-import-modal') | null> =>
+    loadSurface('the workspace import', () => import('../components/workspace-import-modal'), retry);
+
+  /** For a refusal's wording alone, so a reader that will not load is just "no". */
+  const holdsWorkspace = (bytes: Uint8Array): Promise<boolean> =>
+    import('../../state/workspace').then((m) => m.isWorkspace(new Blob([bytes as BlobPart])), () => false);
+
   // Sized before it is read (untrusted-input.md REQ-a-file-is-sized-before-it-is-read):
   // `File.size` is free, and a cap applied after `arrayBuffer()` has already
   // spent the memory.
   const importFile: SongIo['importFile'] = async (file) => {
-    if (fileKindOf(file) === 'midi') return importMidi(file);
+    const kind = fileKindOf(file);
+    if (kind === 'midi') return importMidi(file);
+    // A zip is a project or a workspace, and only its directory says which: that is
+    // read first, by itself. The project cap below holds for everything else.
+    if (kind !== 'json' && file.size <= MAX_WORKSPACE_BYTES) {
+      const m = await loadWorkspaceImport(() => void importFile(file));
+      if (!m) return false;
+      if ((await m.openWorkspaceFile(file)).kind === 'workspace') return false;
+    }
     const oversized = oversizedFileMessage(file);
     if (oversized) {
       await showImportErrors([oversized], file.name);
@@ -263,7 +289,7 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
 
   // Export: Song (.json, the unchanged path) or Project (.zip with the loaded
   // sampler clips) — chosen in a modal (project-export.md REQ-export-modal-offers-song-or-project).
-  const doExport = async (kind: 'json' | 'project', fmt: 'wav' | 'mp3'): Promise<void> => {
+  const doExport = async (kind: Exclude<ExportKind, 'workspace'>, fmt: 'wav' | 'mp3'): Promise<void> => {
     const name = exportName();
     const file = song.capture(name);
     if (kind === 'json') {
@@ -288,6 +314,16 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
     song.markSaved(file);
   };
 
+  // Everything in this browser (workspace.md). The session is not marked saved: the
+  // only way back to it is replacing everything (REQ-the-open-song-is-exported-as-it-is-now).
+  const exportWorkspace = async (): Promise<void> => {
+    const m = await loadSurface('the workspace export', () => import('../components/workspace-export'), () => void exportWorkspace());
+    if (!m) return;
+    showToast({ message: m.EXPORTING, durationMs: 0, testId: 'workspace-toast' });
+    const { message } = await m.exportWorkspace();
+    showToast({ message, testId: 'workspace-toast' });
+  };
+
   return {
     applyProjectBundle,
     importBytes,
@@ -296,6 +332,7 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
     // An export that fails says so — the zip codec is a lazy chunk, and a
     // rejection here used to vanish into `void` (project-export.md REQ-the-zip-codec-loads-with-the-first-zip).
     async runExport(kind, fmt) {
+      if (kind === 'workspace') return exportWorkspace();
       try {
         await doExport(kind, fmt);
       } catch (e) {

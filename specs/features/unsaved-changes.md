@@ -54,7 +54,8 @@ asks only when something would be lost (the user's decision on the issue).
   - after Save writes its slot, and after Save's fallback download when the slot
     is refused (the file holds the work either way);
   - after an Export of the song or the project.
-  Copy Link does not move it: a link is a way to share, not where work is kept.
+  Copy Link does not move it: a link is a way to share, not where work is kept. Nor does
+  a workspace export ([workspace](workspace.md) REQ-the-open-song-is-exported-as-it-is-now).
   Undo of a load restores the baseline the stashed session had, so undoing a
   load of unsaved work brings back unsaved work.
 

@@ -336,7 +336,7 @@ describe('About modal — Debug section', () => {
     expect(clipsClearBtn()?.disabled).toBe(false);
   });
 
-  it('places Play offline, then the factory-reset button, between the shortcuts grid and Debug', async () => {
+  it('places Play offline, Workspace, then the factory-reset button, between the shortcuts grid and Debug', async () => {
     const { engine } = stubEngine();
     document.body.appendChild(createAboutButton(engine, TOUR));
     await openModal(document.body.firstElementChild as HTMLButtonElement);
@@ -344,9 +344,11 @@ describe('About modal — Debug section', () => {
     const reset = document.querySelector('[data-testid="factory-reset"]') as HTMLElement;
     expect(reset).not.toBeNull();
     expect(reset.textContent).toBe('Restore to Factory Settings');
-    // play-offline.md REQ-the-about-card-hosts-play-offline / factory-reset.md REQ-about-modal-has-a-reset-button (v4): shortcuts grid →
-    // Play offline → Restore to Factory Settings → Debug header.
-    const offline = reset.previousElementSibling as HTMLElement;
+    // play-offline.md REQ-the-about-card-hosts-play-offline / factory-reset.md REQ-about-modal-has-a-reset-button : shortcuts grid →
+    // Play offline → Workspace → Restore to Factory Settings → Debug header.
+    const workspace = reset.previousElementSibling as HTMLElement;
+    expect(workspace.dataset.testid).toBe('workspace');
+    const offline = workspace.previousElementSibling as HTMLElement;
     expect(offline.dataset.testid).toBe('play-offline');
     expect(offline.querySelector('[data-testid="play-offline-button"]')?.textContent).toBe('Play offline');
     expect(offline.previousElementSibling?.textContent).toContain('Play / stop transport');

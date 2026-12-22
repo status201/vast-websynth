@@ -57,9 +57,9 @@ the day it ships.
 ## Requirements
 
 - **REQ-the-about-card-hosts-play-offline** (placement) — The About card shows a
-  **Play offline** section directly **above Restore to Factory Settings** and
-  below the Keyboard Shortcuts grid ([factory-reset](factory-reset.md)
-  REQ-about-modal-has-a-reset-button names this as its upper neighbour). The
+  **Play offline** section directly **below the Keyboard Shortcuts grid**, with the
+  [Workspace](workspace.md) section and then Restore to Factory Settings under it
+  ([factory-reset](factory-reset.md) "Layer touchpoints" holds the whole order). The
   section is one wrapper (`play-offline`) holding, in order: a full-width button
   in the card's action style (`switch` root + `Modal.closeBtnClass`, testid
   `play-offline-button`) with a leading drawn icon; a status line
@@ -381,10 +381,10 @@ sw.js install: addAll(CORE_ASSETS) -> hadOfflineCopy() -> refreshOfflineCopy(cac
 ## Scenarios (BDD)
 
 ```gherkin
-Scenario: The section sits above Restore to Factory Settings (REQ-the-about-card-hosts-play-offline)
+Scenario: The section sits between the shortcuts and Workspace (REQ-the-about-card-hosts-play-offline)
   Given the About modal is open
   Then the play-offline section follows the shortcuts grid
-   And the factory-reset button follows the play-offline section
+   And the workspace section and then the factory-reset button follow it
 # pinned by: tests/ui/about.test.ts
 
 Scenario: The build lists every file except the named exclusions (REQ-the-build-writes-the-file-list)

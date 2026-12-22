@@ -69,9 +69,9 @@ the Import button, so canonical files, authoring-dialect files, and (via
   action (testid `song-share-link`): `Song.capture` → `toJSON` →
   `encodeSongPayload` → `buildShareUrl(origin, payload)` → clipboard via the
   shared `copyText`/`flashCopied`. The action does not close the modal. It is
-  **disabled while the Project (.zip) kind is selected**: a share URL
-  embeds only the song JSON and can never carry the project's sampler audio, so
-  offering it there would mislead — the disabled button's `title` explains why
+  **disabled while the Project (.zip) or Workspace (.zip) kind is selected**: a
+  share URL embeds only the song JSON and can never carry sampler audio, let alone a
+  whole [workspace](workspace.md), so offering it there would mislead — the disabled button's `title` explains why
   and points back to Song (.json). Selecting Song (.json) re-enables it and
   restores its normal tooltip.
 
@@ -180,11 +180,11 @@ Scenario: Copy Link puts a share URL on the clipboard
 # pinned by: e2e/song-link.spec.ts (Copy Link puts a decodable share URL on the
 #            clipboard)
 
-Scenario: Copy Link is disabled for a Project (.zip) export (v2)
+Scenario: Copy Link is disabled for a zip export (v2)
   Given the export modal is open with sampler audio loaded
-  When the user selects the Project (.zip) kind
+  When the user selects the Project (.zip) or the Workspace (.zip) kind
   Then the Copy Link button is disabled
-  And its title explains a link cannot include sampler audio
+  And its title explains why, and points at Song (.json)
   When the user selects Song (.json) again
   Then Copy Link is enabled with its normal tooltip
 # pinned by: tests/ui/export-song-modal.test.ts

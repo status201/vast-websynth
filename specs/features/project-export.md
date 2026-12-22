@@ -3,7 +3,7 @@
 ```yaml
 id: project-export
 status: implemented
-version: 10
+version: 11
 owner: core
 related:
   - song-mode
@@ -12,6 +12,7 @@ related:
   - sample-recorder
   - dialog
   - untrusted-input
+  - workspace             # the Export dialog's third row, and the codec's other user
   - ../decisions/adr-015-untrusted-input-is-bounded
 source:
   - src/utils/compression.ts            # shared deflate-raw helpers (extracted from webrtc-signaling)
@@ -61,6 +62,13 @@ so future demos can ship as zips with audio. The `.json` song format is untouche
   `MAX_ZIP_TOTAL_BYTES`. Previously the declared size was read but only compared
   *after* a full uncapped inflate, so a deflate bomb was spent before it was
   noticed.
+- **REQ-one-codec-two-shapes** — The codec has one writer and one reader, each in two
+  shapes. `zipWrite`/`zipRead` take and give whole byte arrays, for a project.
+  `zipBlob` writes from an async iterable into a `Blob`, so only one entry's bytes are
+  in memory at a time; `openZip` reads a `Blob`'s central directory first and each
+  entry on demand. Both readers run every check of
+  REQ-zip-codec-is-hand-written-and-budgeted. The limits are the project's unless the
+  caller passes its own, as a [workspace](workspace.md) does.
 - **REQ-the-zip-codec-loads-with-the-first-zip** — **The zip codec loads with the
   first zip** ([runtime-performance](runtime-performance.md)
   REQ-boot-cost-matches-the-request). `project.ts` (the import router) is itself
@@ -95,7 +103,8 @@ so future demos can ship as zips with audio. The `.json` song format is untouche
   `src/utils/compression.ts` (extracted from `webrtc-signaling.ts`, behaviour
   identical) so the zip module does not depend on an audio/signaling module.
 - **REQ-export-modal-offers-song-or-project** — **Export** opens a modal
-  offering **Song (.json)** (default) and **Project (.zip)**. The Project row is
+  offering **Song (.json)** (default), **Project (.zip)** and **Workspace (.zip)**,
+  which is everything in this browser and is [workspace](workspace.md)'s to define. The Project row is
   **disabled with an explanation when no sampler slot has audio loaded**.
   Project export offers a WAV (default) / MP3 clip-format toggle; MP3 shows a
   caveat that encoder padding slightly alters clip length. Clip extension
@@ -197,6 +206,8 @@ zip:  # src/utils/zip.ts (pure; async only for the Compression/DecompressionStre
   ZipEntry: { name: string, data: Uint8Array }
   zipWrite(entries): Promise<Uint8Array>   # UTF-8 names (bit 11), fixed DOS timestamp (deterministic)
   zipRead(bytes): Promise<ZipEntry[]>      # skips directory entries; CRC-verified
+  zipBlob(entries: AsyncIterable<ZipEntry>): Promise<Blob>   # REQ-one-codec-two-shapes
+  openZip(file: Blob, limits?: ZipLimits): Promise<ZipArchive>   # { entries: { name, size }[], read(entry) }
   crc32(bytes): number                     # table-based; exported for tests
   ZipError extends Error                   # mirrors SignalDecodeError idiom
 
@@ -222,7 +233,7 @@ project:  # src/state/project.ts (pure — no AudioContext, no DOM beyond Blob)
 
 ui:  # src/ui/components/export-song-modal.ts
   openExportSongModal({ hasSamplerAudio, onExport }): void
-  # onExport(kind: 'json' | 'project', fmt: 'wav' | 'mp3')
+  # onExport(kind: 'json' | 'project' | 'workspace', fmt: 'wav' | 'mp3')
 ```
 
 ### Data shapes (the zip layout)
@@ -326,6 +337,13 @@ Scenario: A hand-re-zipped project still imports (edge)
   When parseProjectZip runs
   Then song.json is found by basename and clips match by the samples/<slot>- pattern
 # pinned by: tests/state/project.test.ts, tests/utils/zip.test.ts
+
+Scenario: The Blob shapes write and read the same archive (REQ-one-codec-two-shapes)
+  Given the same entries
+  When one archive is written with zipWrite and one with zipBlob
+  Then the bytes are equal, and openZip reads each entry zipRead reads
+  And openZip refuses what zipRead refuses, at the limits it was given
+# pinned by: tests/utils/zip.test.ts
 
 Scenario: A missing or undecodable clip degrades to needs-reload (failure)
   Given a project zip whose sampleNames name a slot with no clip entry

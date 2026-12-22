@@ -369,6 +369,7 @@ specs/
     midi-file-reader.md ·  pure SMF parser + an arranger's analysis (grid, repeats, parts) for read_midi
     midi-import.md     ·  a .mid → a drafted song: the drafter (also MCP draft_midi), the review dialog, the Import/drop door
     project-export.md  ·  song + sampler audio in one .websynth.zip (zero-dep zip codec)
+    workspace.md       ·  everything in this browser in one zip, and back: a raw copy of both stores that replaces
     session-autosave.md ·  working-session autosave + load-undo toast safety net
     unsaved-changes.md ·  a load over work in no saved song or file asks first; a saved session loads at once
     storage-failures.md ·  a refused localStorage write never stops the boot, and a refused save says so
@@ -401,7 +402,8 @@ specs/
     failure-report.md  ·  the copyable diagnostic block behind a failed import's Copy button
     chooser-rows.md    ·  the described card buttons + LABEL: [control] rows the Export / Preset dialogs share
     toast.md           ·  transient bottom-center notification with one action (Undo)
-    progress-bar.md    ·  shared determinate/indeterminate progress bar (export, offline download)
+    progress-bar.md    ·  shared determinate/indeterminate progress bar (export, offline download, workspace)
+    status-line.md     ·  shared line under an action in a modal: what it does, is doing, and how it ended
     lazy-load-failure.md ·  what every deferred surface says when its import() rejects
     version-skew.md    ·  an old tab after a deploy: a failed load asks the server's version and offers Reload
     build-id.md        ·  __APP_VERSION__ (the release, compared) vs __APP_BUILD__ (2.22.1+7.c09145c, shown in About)
@@ -521,6 +523,7 @@ specs/
     adr-036-the-master-limiter-holds-true-peak.md  ·  4x true-peak detection, -1 dBTP default; v13 moves a stored 0 to -1 (not exact)
     adr-037-a-playlist-lands-its-next-song-inside-the-step-router.md  ·  the next song applies synchronously in the clock's router, on the bar line, not from a timer
     adr-038-the-meters-read-the-output.md  ·  VU and Spectrum add the master gain in dB to what they tap, so 0 dB is the output's clip point
+    adr-039-a-workspace-is-a-raw-snapshot-that-replaces.md  ·  a workspace copies the stores as they are, and importing one replaces instead of merging
 ```
 
 > Coverage note: the feature set above documents the current system. New features

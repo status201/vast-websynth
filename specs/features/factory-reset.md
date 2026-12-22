@@ -3,7 +3,7 @@
 ```yaml
 id: factory-reset
 status: implemented
-version: 5
+version: 6
 owner: core
 related:
   - architecture
@@ -13,6 +13,7 @@ related:
   - brand
   - sample-persistence   # the one non-localStorage store this must also wipe
   - play-offline         # the section above this button, and the copy it re-downloads
+  - workspace            # the section above this button; it stops the same autosaves
   - pwa-install          # the worker whose caches REQ-reset-redownloads-the-offline-copy deletes
 source:
   - src/state/factory-reset.ts
@@ -38,11 +39,12 @@ downloaded.
 
 - **REQ-about-modal-has-a-reset-button** — The About modal
   (`ui/components/about-modal.ts`) shows a full-width **"Restore to Factory
-  Settings"** button placed **below the Play offline section and above the Debug
-  section header** (v4: the [Play offline](play-offline.md) section, REQ-the-about-card-hosts-play-offline
-  there, was inserted between the Keyboard Shortcuts grid and this button; the
+  Settings"** button placed **below the Workspace section and above the Debug
+  section header**. Above it come the [Play offline](play-offline.md) section
+  (REQ-the-about-card-hosts-play-offline there) and the [Workspace](workspace.md)
+  section: what keeps the player's work stands before what erases it. The
   shortcuts grid, folded by the v15 About rework — [onboarding](onboarding.md)
-  REQ-the-key-list-folds-to-six-rows — sits directly above it). It carries `data-testid="factory-reset"`
+  REQ-the-key-list-folds-to-six-rows, sits above both. It carries `data-testid="factory-reset"`
   and is styled as a destructive action (the dialog module's `danger` recolour
   composed onto the shared switch button style).
 
@@ -51,7 +53,8 @@ downloaded.
   `confirm()`. The message asks **"Are you sure?"** and states what is erased
   *and that the app will reload*; below it, rendered in *italics*, the detail
   line with curly quotes: **“Everything not saved will be lost.”** (the classic
-  Nintendo exit dialog). This uses `ConfirmOptions.detail` (dialog spec v2).
+  Nintendo exit dialog). The message also says that **Export workspace** keeps a
+  copy. This uses `ConfirmOptions.detail` (dialog spec v2).
 
 - **REQ-reset-clears-every-store** — On confirm, `restoreFactorySettings()`
   (`state/factory-reset.ts`) clears **both** `localStorage` and `sessionStorage`
@@ -60,6 +63,13 @@ downloaded.
   ([sample-persistence](sample-persistence.md) REQ-factory-reset-clears-the-clip-store), and the service worker's
   caches (REQ-reset-redownloads-the-offline-copy), and then reloads the page.
   Cancel / Escape / backdrop-click leaves all storage untouched.
+
+- **REQ-the-reset-stops-the-autosaves-first** — Before it clears anything the reset
+  calls `suspendAutosaves()` ([workspace](workspace.md)
+  REQ-the-autosaves-stop-before-a-store-is-replaced). An edit still inside the
+  session autosave's debounce is otherwise flushed on `pagehide`, which is the
+  reload itself, and the next boot restores the song that was just erased. The
+  Debug panel's **Clear session** does the same.
 
 - **REQ-reset-reload-is-mandatory** — The reload is **mandatory**, not cosmetic:
   clearing storage does not reset live in-memory state (`ParamBus` values,
@@ -119,6 +129,7 @@ downloaded.
 ```yaml
 # src/state/factory-reset.ts
 restoreFactorySettings(reload?: () => void, deps?: { caches?, fetch? }): Promise<void>
+  # suspendAutosaves() (REQ-the-reset-stops-the-autosaves-first),
   # starts the offline-copy step (REQ-reset-never-strands-an-offline-device probe -> deleteOfflineCopies), capped at 4 s,
   # clears localStorage + sessionStorage (each guarded by try/catch),
   # awaits SampleAutosave.clear() capped at 500 ms and the cache step,
@@ -136,9 +147,10 @@ requestOfflineRedownload(): void    # sessionStorage websynth.offline.redownload
 src/ui/components/about-modal.ts:
   buildModal: card children order ->            # v3: tourBtn + the folded key list
     [brand, meta, tourBtn, flowBtn, shortcuts sec, layout row, keys,
-     play-offline section, FACTORY-RESET BUTTON, debug.header, debug.body, closeBtn]
+     play-offline section, workspace section, FACTORY-RESET BUTTON, debug.header, debug.body, closeBtn]
     # flowBtn: "Explore the signal flow" — features/signal-flow-map.md
     # v4: play-offline section — features/play-offline.md REQ-the-about-card-hosts-play-offline
+    # workspace section — features/workspace.md
     # `brand` is the shared block (features/brand.md), not a title/tag pair;
     # `layout row` is the gear's picker (features/keyboard-layout.md), which
     # sits between the foldable header and the grid it folds
@@ -146,8 +158,10 @@ src/ui/components/about-modal.ts:
 src/ui/components/dialog.ts: ConfirmOptions.detail (italic second paragraph — see dialog.md REQ-confirm-detail-is-a-muted-italic-line)
 ```
 
-There are no unload-time storage writes in `src/`, so nothing can re-persist a
-key between the clear and the reload.
+The two autosaves are the only code that writes storage while the page unloads
+(`SessionAutosave` on `pagehide`, both on hidden visibility), and
+REQ-the-reset-stops-the-autosaves-first stops them, so nothing re-persists a key
+between the clear and the reload.
 
 ### Persistence
 
@@ -161,10 +175,10 @@ when a complete offline copy was deleted: `sessionStorage`
 ## Scenarios (BDD)
 
 ```gherkin
-Scenario: The button sits between Play offline and Debug
+Scenario: The button sits between Workspace and Debug
   Given the About modal is open
   Then a "Restore to Factory Settings" button (testid factory-reset) exists
-  And it appears after the play-offline section and before the Debug section header
+  And it appears after the play-offline and workspace sections and before the Debug section header
 # pinned by: tests/ui/about.test.ts
 
 Scenario: Confirming wipes all local data and reloads
@@ -172,6 +186,12 @@ Scenario: Confirming wipes all local data and reloads
   When the user clicks Restore to Factory Settings and confirms
   Then both storages are empty and the app reloads
 # pinned by: tests/ui/about.test.ts (reload via injected spy), tests/state/factory-reset.test.ts
+
+Scenario: A pending autosave does not bring the erased song back (REQ-the-reset-stops-the-autosaves-first, regression)
+  Given an edit made less than the autosave's debounce ago
+  When the user confirms Restore to Factory Settings and the page unloads
+  Then no session key is stored when the app starts again
+# pinned by: tests/state/factory-reset.test.ts, e2e/workspace.spec.ts
 
 Scenario: The reload happens even without IndexedDB (failure)
   Given IndexedDB is unavailable, so the clip wipe cannot run

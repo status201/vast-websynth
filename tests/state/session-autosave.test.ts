@@ -125,6 +125,35 @@ describe('SessionAutosave', () => {
     expect(capture).toHaveBeenCalledTimes(1);
   });
 
+  it('writes nothing while suspended, on unload included, and saves the edit once resumed (REQ-a-suspended-autosave-writes-nothing)', () => {
+    const { bus, autosave } = build();
+    bus.set('filter.cutoff', 50);
+    const resume = autosave.suspend();
+    bus.set('filter.cutoff', 51);
+    window.dispatchEvent(new Event('pagehide'));
+    vi.advanceTimersByTime(10_000);
+    expect(sessionKeys(store)).toEqual([]);
+    resume();
+    vi.advanceTimersByTime(1500);
+    expect(JSON.parse(store.get(ownKey())!).file.params['filter.cutoff']).toBe(51);
+  });
+
+  it('resuming with nothing pending writes nothing', () => {
+    const { autosave, capture } = build();
+    autosave.suspend()();
+    vi.advanceTimersByTime(10_000);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it('payload() is what a write stores, without a write (REQ-the-payload-can-be-had-without-a-write)', () => {
+    const { bus, autosave } = build();
+    bus.set('filter.cutoff', 50);
+    const payload = autosave.payload();
+    expect(sessionKeys(store)).toEqual([]);
+    autosave.flush();
+    expect(store.get(ownKey())).toBe(payload);
+  });
+
   it('load() round-trips a valid autosave', () => {
     const { bus } = build();
     bus.set('transport.bpm', 133);

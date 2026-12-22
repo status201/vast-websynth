@@ -114,7 +114,8 @@ vite-plugin-pwa/workbox), per ADR-003's precedent.
   second launch focuses the running instance — two live instances would both
   make audio), `file_handlers` accepting `.json` + `.zip` + `.mid`/`.midi`
   (single-suffix only; a `.websynth.zip` ends in `.zip`, and content sniffing
-  disambiguates; a `.mid` opens the MIDI import review, [midi-import](midi-import.md)), and
+  disambiguates; a `.mid` opens the MIDI import review, [midi-import](midi-import.md), and a
+  workspace zip its own, [workspace](workspace.md)), and
   `screenshots` for the richer install prompt. Files delivered via
   `window.launchQueue` route through the same import path as the Import button
   (REQ-one-import-parse-path).
