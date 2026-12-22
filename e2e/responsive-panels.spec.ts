@@ -392,7 +392,7 @@ test.describe('responsive synth panels', () => {
     expect(Math.abs(after - before), 'the destination holds its line with the hint shown').toBeLessThanOrEqual(1);
   });
 
-  // voicing.md REQ-priority-sits-beside-the-wheels: LAST / LOW / HIGH stands right
+  // voicing.md REQ-priority-sits-beside-the-wheels: LST / LO / HI stands right
   // of MOD in the wheels box, its segments stacked, inside the box at every width.
   test('note priority stacks beside the wheels', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });

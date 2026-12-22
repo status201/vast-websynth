@@ -320,7 +320,8 @@ on-screen keyboard: src/ui/components/keyboard.ts -> bus.noteOn/noteOff directly
   activeByPointer: Map<pointerId, {key, sounding}> # release `sounding` (REQ-a-note-off-names-the-pressed-note)
   setKeyRoles(state|null): el.dataset.role per key # REQ-a-third-highlight-layer — keyed by midi % 12, no refcount
 shell/bottom.ts wiring: bridge.pressKey/releaseKey -> keyboard.highlight(note, true/false)
-  keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE])  # state/midi-channel.ts, sync/sync-types.ts
+  keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE])  # state/midi-channel.ts, state/note-source.ts
+  keyboard.showLatchedNotes([MIDI_NOTE_SOURCE])                 # note-latch.md REQ-a-latched-key-stays-lit
   engine.seq.onNote(on, note, when) -> keyboard.seqHighlight(note, on), once heard
                                                 # (sequencer.md REQ-a-tied-note-keeps-its-key-lit)
   onKeyChange(bus, ...) -> keyboard.setKeyRoles(...)  # src/ui/key-roles.ts owns the vocabulary

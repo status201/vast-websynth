@@ -11,6 +11,7 @@ related:
   - sample-recorder
   - record-window        # the manual-capture surface built on the capture phases
   - transport-position   # only an EXPORT blocks a seek
+  - note-latch           # an export lets go of latched notes first
   - pwa-install
   - progress-bar
 source:
@@ -42,7 +43,9 @@ reuses it. `lamejs` is large and pre-minified, so it is a lazy chunk
   tapped off `master` post-volume.
 - **REQ-export-song-renders-from-the-top** — `exportSong(fmt, opts?)` calls
   **`clock.start(0)` explicitly** (a plain `start()` begins at the cue,
-  [transport](transport.md) REQ-the-cue-is-where-start-begins). It renders `runs`
+  [transport](transport.md) REQ-the-cue-is-where-start-begins), after letting go of any
+  latched notes ([note-latch](note-latch.md)
+  REQ-a-capture-starts-without-latched-notes). It renders `runs`
   passes of the song, auto-stops and downloads. The song is
   `Arrangement.songBars()`, the longest enabled [arrangement](arrangement.md)
   chain across **all four** lanes, motion included: the same length the transport

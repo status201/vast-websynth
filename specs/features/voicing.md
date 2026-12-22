@@ -287,7 +287,8 @@ keyboard.transpose:{ discrete, range: -2..2, default: 0 }
 
 ```yaml
 engine (subscribeParams → bindVoiceParams, engine-params.ts) -> Polyphony setters (poly/unison/glide/drift live there):
-  voicing.mode  -> polyphony.setPoly(v >= 0.5)        # kills all voices on change
+  voicing.mode  -> Engine.setPoly(v >= 0.5) -> polyphony.setPoly   # kills all voices on change, and with
+                                                     #   them the latched notes (note-latch.md)
   voicing.priority -> polyphony.setPriority(x)        # mono key stack only
   unison.voices -> polyphony.setUnisonCount(x)        # max(1, round(x))
   unison.detune -> polyphony.setUnisonDetune(x)

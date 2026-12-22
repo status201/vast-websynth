@@ -69,7 +69,8 @@ performer's hands, not to a sound, which is why they are never saved.
   while the pedal is down (CC64 value ≥ 64) a MIDI note-off (0x80, or 0x90
   vel 0) is **deferred** — it never reaches `bus.noteOff`; the note is
   remembered as *sustained*. Pedal release (value < 64) flushes `bus.noteOff`
-  for every sustained note. A note re-pressed while sustained is live again (its
+  for every sustained note, as one batch ([voicing](voicing.md)
+  REQ-notes-let-go-together-fall-back-once). A note re-pressed while sustained is live again (its
   later note-off obeys the pedal state at that moment — no stuck note, no double
   note-off). The pedal sits **before** the bus funnel, so it applies to MIDI
   input only (on-screen / computer keys are unaffected) and every bus consumer

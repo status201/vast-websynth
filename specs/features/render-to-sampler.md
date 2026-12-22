@@ -12,6 +12,7 @@ related:
   - sequencer
   - drum-machine
   - arrangement
+  - note-latch          # a render lets go of latched notes first
   - song-mode           # the LaneMixer
   - meter
   - onboarding
@@ -89,7 +90,8 @@ the tapped node, the forced preconditions and the slot name differ.
   audible (mute/solo overridden at the `LaneMixer`) and **its chain lane
   disabled**, so pass 2 is the same bank (a disabled lane plays the edit bank).
   All three are restored from live state when the render ends, on success or
-  failure. The other lanes are left as they are.
+  failure. The other lanes are left as they are. Latched notes are let go of first, and
+  stay so ([note-latch](note-latch.md) REQ-a-capture-starts-without-latched-notes).
 - **REQ-a-render-is-refused-while-busy** — A render, of either source, is refused
   while another render or a `RecorderController` capture is in flight. The UI also
   disables it for an empty edit bank and in MIDI `slave` mode, since a slave does not own the clock.
