@@ -32,7 +32,7 @@ class FakeTransport implements SyncTransport {
   }
 }
 
-function setup(persist = false, lazyRoles = false) {
+function setup(persist = false, lazyRoles = false, meter?: () => { beats: number; unit: number }) {
   vi.useFakeTimers();
   const ctx = { currentTime: 0 } as unknown as AudioContext;
   const clock = new Clock(ctx, { timer: new TimeoutTimer() });
@@ -53,6 +53,7 @@ function setup(persist = false, lazyRoles = false) {
     // Injected, so roles run synchronously; `lazyRoles` exercises the real import
     // (midi-clock-sync.md REQ-the-sync-roles-load-with-the-mode).
     ...(lazyRoles ? {} : { roles }),
+    ...(meter ? { meter } : {}),
   });
   const transport = new FakeTransport();
   /** Advance the injected wall clock *and* let the watchdog fire. */
@@ -385,6 +386,24 @@ describe('SyncController', () => {
     clock.stop();
     expect(seen).toContain('master:play');
     expect(seen[seen.length - 1]).toBe('master:stop');
+  });
+});
+
+// meter.md REQ-meter-travels-on-the-wifi-wire (regression #254): a role that came up
+// with the link, stopped, announced its tempo and never its meter.
+describe('SyncController - a peer has the meter before the first Play', () => {
+  it.each(['mode first', 'link first'])('%s', (order) => {
+    const { clock, ctrl, transport } = setup(false, false, () => ({ beats: 7, unit: 1 }));
+    transport.setPorts(0, 0);
+    ctrl.addTransport('wifi', transport);
+    if (order === 'mode first') ctrl.setMode('master');
+    transport.setPorts(1, 1);
+    if (order === 'link first') ctrl.setMode('master');
+    clock.start();
+    const types = transport.sent.map((s) => s.msg.type);
+    expect(types.filter((t) => t === 'meter')).toHaveLength(1);
+    expect(types.indexOf('meter')).toBeLessThan(types.indexOf('start'));
+    ctrl.setMode('off');
   });
 });
 

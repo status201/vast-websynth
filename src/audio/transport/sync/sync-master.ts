@@ -96,12 +96,12 @@ export class SyncMaster {
       this.clock.onStop(this.onLocalStop),
       this.clock.onTick(this.onTick),
     );
-    if (this.clock.playing) {
-      this.announceTo(this.send); // mid-play enable: join without restarting slaves
-    } else {
-      this.sendTempo();           // announce current tempo on enable
-      this.startIdle();           // warm slaves with idle clock while stopped
-    }
+    // Tempo and meter, and mid-play the position, which joins slaves without
+    // restarting them. The controller announces nothing more to a link that came
+    // up with the role, so the meter has to go out here
+    // (meter.md REQ-meter-travels-on-the-wifi-wire).
+    this.announceTo(this.send);
+    if (!this.clock.playing) this.startIdle(); // warm slaves with idle clock while stopped
   }
 
   disable(): void {

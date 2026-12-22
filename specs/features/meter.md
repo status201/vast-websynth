@@ -395,6 +395,12 @@ Scenario: 5/4 is reachable at eighth-note resolution (REQ-each-machine-has-a-ste
   Then each lane loops 10 cells and one bar is 20 ticks
 # pinned by: tests/state/meter.test.ts
 
+Scenario: A peer has the meter before the first Play (REQ-meter-travels-on-the-wifi-wire, regression #254)
+  Given a stopped master in 7/8
+  When Master is selected and the link comes up, in either order
+  Then the peer is sent the meter once, before any start
+# pinned by: tests/audio/transport/sync/sync-controller.test.ts
+
 Scenario: A meter is not a sound (REQ-meter-is-two-bus-scalars, edge)
   Given a song in 7/8
   When a preset is loaded
