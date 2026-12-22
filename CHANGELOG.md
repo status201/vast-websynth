@@ -76,12 +76,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Chop counts what Spread will make.** After you narrow the selection, cuts outside it
   no longer count (#269).
 - **A second finger no longer moves a window you are dragging**, or the scope or window
-  you are resizing (#270).
+  you are resizing, or takes over a point in the scratch editor (#270, #276).
 - **Rare cases in the studio and in song files.** The microphone is switched off when
   recording cannot start. An MP3 that cannot be written says so, and so does an effect
   that fails on a very long clip, which used to lock the studio's buttons. A compact song
-  file with an unknown drum named "constructor" is refused like any other (#271, #272,
-  #274).
+  file with an unknown drum named "constructor" is refused like any other, and so is one
+  with more `seqTranspose` offsets than chain slots, which used to lose the extra ones.
+  A damaged widget list can no longer fill the page (#271, #272, #274, #277, #278).
 - **A duplicated tab no longer overwrites the original's song.** Duplicating the tab
   made both autosave to one place, so after a reload one tab's work replaced the
   other's. The copy now starts from the same song and samples and keeps its own from
