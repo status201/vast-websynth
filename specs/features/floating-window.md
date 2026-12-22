@@ -46,6 +46,8 @@ matrix) reuse it.
   on the title bar (but not on the close button) drags the whole window,
   updating `style.left`/`style.top`, clamped so it stays within the viewport.
   Uses `setPointerCapture?.()` (optional-chained — the unit suite runs without capture).
+  The drag follows only the pointer that started it
+  ([runtime-performance](runtime-performance.md) REQ-a-drag-follows-only-its-own-pointer).
 - **REQ-escape-does-not-close-a-window** — No Escape binding: pressing Escape
   does **not** close it (that key is owned by the global panic handler; a
   non-modal tool must not steal it). Closing is via the window's own × button or
@@ -331,6 +333,12 @@ Scenario: Dragging the title bar moves the window
   When the user pointer-drags the title bar by (dx, dy)
   Then style.left/top shift by (dx, dy) (clamped to the viewport)
 # pinned by: tests/ui/floating-window.test.ts, e2e/xy-pad.spec.ts
+
+Scenario: A second finger does not move a dragged window (REQ-dragged-by-its-title-bar, regression #270)
+  Given one finger dragging the title bar
+  When a second finger moves elsewhere on the page and lifts
+  Then the window stays under the first finger, which can go on dragging
+# pinned by: tests/ui/floating-window.test.ts
 
 Scenario: Escape does not close it (non-modal)
   Given an open FloatingWindow
