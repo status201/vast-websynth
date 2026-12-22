@@ -393,6 +393,75 @@ describe('SessionAutosave per-tab isolation (v8, REQ-each-tab-autosaves-to-its-o
     expect(SessionAutosave.load(validateSongFile)!.params['filter.cutoff']).toBe(42);
   });
 
+  // REQ-a-copied-tab-takes-its-own-id (regression #251)
+  describe('a duplicated tab', () => {
+    /** The locks other pages hold; a request here takes one for good, as a tab does. */
+    function installLocks(held: Set<string>): void {
+      vi.stubGlobal('navigator', {
+        locks: {
+          request: async (name: string, _o: unknown, cb: (lock: object | null) => unknown) => {
+            if (held.has(name)) return cb(null);
+            held.add(name);
+            return cb({ name });
+          },
+        },
+      });
+    }
+    const saveWith = (cutoff: number): void => {
+      const { bus } = build();
+      bus.set('filter.cutoff', cutoff);
+      vi.advanceTimersByTime(1500);
+    };
+    const claim = async (): Promise<void> => {
+      const done = SessionAutosave.claimTab();
+      await vi.advanceTimersByTimeAsync(1000);
+      await done;
+    };
+
+    it('takes an id of its own and starts from the original, not from a newer tab', async () => {
+      const held = new Set<string>();
+      installLocks(held);
+      saveWith(42);
+      const original = ownKey();
+      const payload = store.get(original);
+      held.add(original); // the original is open, and this tab has its sessionStorage
+      asOtherTab(() => saveWith(99)); // newer, and nothing to do with either
+
+      await claim();
+      expect(ownKey()).not.toBe(original);
+      expect(held.has(ownKey())).toBe(true); // a copy of the copy is told apart too
+      const restored = SessionAutosave.loadSession(validateSongFile)!;
+      expect(restored.key).toBe(original);
+      expect(restored.file.params['filter.cutoff']).toBe(42);
+      saveWith(77);
+      expect(store.get(original)).toBe(payload);
+    });
+
+    it('a reload keeps its id though the page it replaces still held it for a moment', async () => {
+      const held = new Set<string>();
+      installLocks(held);
+      saveWith(42);
+      const mine = ownKey();
+      held.add(mine);
+      const done = SessionAutosave.claimTab();
+      await vi.advanceTimersByTimeAsync(150);
+      held.delete(mine);
+      await vi.advanceTimersByTimeAsync(1000);
+      await done;
+      expect(ownKey()).toBe(mine);
+      expect(held.has(mine)).toBe(true);
+    });
+
+    it('without Web Locks the tab keeps the id it has', async () => {
+      vi.stubGlobal('navigator', {});
+      saveWith(42);
+      const mine = ownKey();
+      await claim();
+      expect(ownKey()).toBe(mine);
+      expect(SessionAutosave.load(validateSongFile)!.params['filter.cutoff']).toBe(42);
+    });
+  });
+
   it('falls back to the most recent session when this tab has none', () => {
     asOtherTab(() => {
       const other = build();

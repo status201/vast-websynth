@@ -272,7 +272,13 @@ export class PatternStore {
    */
   canRemoveBank(m: Machine): boolean {
     const n = this.bankCount(m);
-    return n > MIN_BANK_COUNT && !this.bankHasContent(m, n - 1);
+    return n > MIN_BANK_COUNT && !this.bankHasContent(m, n - 1) && !this.bankHasOwnAxes(m, n - 1);
+  }
+
+  /** Does motion bank `i` choose its own X/Y? Settings, so no content dot, but a
+   *  player's work all the same (banks.md REQ-a-bank-is-removed-only-when-unused). */
+  bankHasOwnAxes(m: Machine, i: number): boolean {
+    return m === 'motion' && this.motionAssigns[i] != null;
   }
 
   /** Does bank `i` of `m` hold anything? False for an index past the count. */

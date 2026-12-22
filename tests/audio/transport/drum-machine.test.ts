@@ -315,6 +315,19 @@ describe('DrumMachine hat choke group (REQ-a-closed-hat-cuts-an-open-hat)', () =
     expect(open()).toEqual([0.125]);
   });
 
+  // Regression #259: the fill fired its hats past the choke.
+  it.each([false, true])('a fill\'s closed hat cuts the open hat too, unless it is muted (%s)', (muted) => {
+    const perf = createPerfStub();
+    perf.fillActive = true;
+    const { clock, dm } = build(perf);
+    dm.setEnabled(true);
+    dm.setChokeEnabled(true);
+    dm.setTrackMute(2, muted);
+    const open = cuts(dm, 3);
+    clock.fireTick(0.125); // step 0 of a fill plays a closed hat
+    expect(open()).toEqual(muted ? [] : [0.125]);
+  });
+
   it('never chokes itself, or a kick', () => {
     const { clock, patterns, dm } = hats();
     const closed = cuts(dm, 2);

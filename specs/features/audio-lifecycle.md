@@ -257,6 +257,8 @@ shows. Its rules come from device reports that do not reproduce on a desktop:
   panel reads `running`. `suspendForGlitch()` also **cancels its own pending
   suspend** if the page becomes visible inside the `GLITCH_FADE_S` window, so a
   trip can no longer suspend a page that is already back in the foreground.
+  A volume change while the master is held silent waits for that ramp, which reads
+  the volume of then; one made while that resume is still pending lands as the ramp ends.
 
 - **REQ-nothing-suspends-for-silent-crackle** (v5) — **Nothing is suspended for
   crackle that is not making sound.** The trip is refused while the transport is
@@ -569,6 +571,13 @@ Scenario: A context that came back running is not left silent (v5, REQ-the-glitc
   When the context is running again and Engine.resume() runs
   Then the master is ramped back up even though the context was already running
    And a resume with no glitch mute outstanding still leaves a running context alone
+# pinned by: tests/audio/engine-resume.test.ts
+
+Scenario: A volume change does not undo the glitch fade-out (REQ-the-glitch-fade-out-is-always-undone, regression #262)
+  Given the watchdog is fading the master to zero before it suspends
+  When master.volume changes
+  Then nothing is scheduled on the master, and the resume fades up to the new volume
+   And a change made while that resume is pending is heard as the fade ends
 # pinned by: tests/audio/engine-resume.test.ts
 
 Scenario: The gesture-only work still happens, just later (v6, REQ-post-gesture-work-is-deferred)

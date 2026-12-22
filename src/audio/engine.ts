@@ -567,6 +567,7 @@ export class Engine {
         sink: bankRenderNode.input,
         laneMixer: this.laneMixer,
         arrangement: this.arrangement,
+        clock: this.clock,
       }, source),
       // Any capture, manual or automatic: both drive the transport, and a bank
       // render would fight whichever one is holding it.
@@ -596,6 +597,8 @@ export class Engine {
       localBpm: () => this.bus.get('transport.bpm'),
       // One-shot tempo handoff when a link drops mid-play (REQ-tempo-handoff-on-release).
       setLocalBpm: (b) => this.bus.set('transport.bpm', b),
+      // What the tempo locks read while slaved (tempo-lock.md REQ-a-lock-follows-the-running-tempo).
+      followTempo: (b) => this.bus.followTempo(b),
       // The meter travels the WiFi wire so peers agree what bar a Song Position
       // lands in (meter.md REQ-meter-travels-on-the-wifi-wire). Written to the bus like any other param, so
       // a followed meter shows in the picker and saves with the song.
@@ -746,10 +749,9 @@ export class Engine {
    * structural stub, as `seekTo`/`canSeek` are.
    */
   handleNote(on: boolean, note: number, velocity: number, source: NoteSource = DEFAULT_NOTE_SOURCE): void {
-    const suppressed = this.arpPassthroughSuppressed;
     const held = this.heldIn.get(note);
     if (on) {
-      if (suppressed) return; // an engaged arp owns the note stream
+      if (this.arpPassthroughSuppressed) return; // an engaged arp owns the note stream
       // Already sounding for some source (voicing.md REQ-a-note-sounds-while-any-source-holds-it):
       // re-strike the notes it IS sounding — never a fresh mapping, which a key
       // change mid-hold would make different, stranding the first ones — and add
@@ -765,24 +767,18 @@ export class Engine {
       for (const n of notes) this.pressKey(n, velocity);
       return;
     }
+    // Never played here — the arp owned the stream, or a Panic has killed it since.
+    // Releasing by pitch instead would cut a sequencer's note on the same one.
+    if (!held) return;
     // Another source still holds the key: it keeps sounding until the last lets
     // go — and a source that never pressed it releases nothing.
-    if (held) {
-      held.holders.delete(source);
-      if (held.holders.size > 0) return;
-    }
+    held.holders.delete(source);
+    if (held.holders.size > 0) return;
     // Note-offs are NOT gated by the arp (voicing.md REQ-passthrough-remembers-what-it-played): a key held as
     // the arp came on already sounded through here, and dropping its release left
     // the voice ringing until Panic. What this path played, it always releases.
-    const played = held?.notes;
-    // A key pressed while the arp owned the stream was never played here; its
-    // release is the arp's business.
-    if (!played && suppressed) return;
-    // The fallback only matters for a note-off with no matching note-on (a stuck
-    // MIDI message, or a key held across a panic) — otherwise the map always hits.
-    const notes = played ?? [this.scale.get(note)];
     this.heldIn.delete(note);
-    this.releaseKeys(notes);
+    this.releaseKeys(held.notes);
   }
 
   /** Whether a sound reads key pressure at all (midi-input.md
@@ -1053,8 +1049,6 @@ export class Engine {
       // Nor while Tape Stop has the tempo: its recovery lands on the knob
       // (performance.md REQ-tape-stop-owns-the-tempo).
       if (this.sync.activeMode !== 'slave' && !this.perf.ownsTempo) this.clock.setBpm(b);
-      // A tempo-locked LFO tracks the tempo, including a slave's incoming clock
-      // (lfo.md REQ-lfo-sync-locks-rate-to-tempo) — each LFO subscribes transport.bpm in its own bind().
     });
     bus.subscribe('transport.swing', (s) => this.clock.setSwing(s));
 

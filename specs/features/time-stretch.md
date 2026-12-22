@@ -91,7 +91,8 @@ material.
   `title` saying why.
 - **REQ-the-slot-fit-button-is-a-quick-fit** — Each slot row with a buffer has a
   **FIT** button. One click fits to the **nearest** of ¼ / ½ / 1 / 2 / 4 bars in
-  `'rhythmic'` mode. Its `title` states the outcome (`Fit to 2 bars — 1.03×`).
+  `'rhythmic'` mode. Its `title` states the outcome (`Fit to 2 bars — 1.03×`), and
+  follows the running tempo and the meter, as does whether it can be pressed.
 - **REQ-the-quick-fit-is-reversible** — A [toast](toast.md) (`fit-toast`) offers
   Undo, holding the previous `AudioBuffer` in a closure
   ([sample-chop](sample-chop.md) REQ-spreading-is-confirmed-then-reversible), with
@@ -272,6 +273,12 @@ Scenario: a quick fit is one click and undoable
   When FIT is pressed on its row and then Undo on the toast
   Then the slot's buffer is retimed and then restored, and its name never changed
 # pinned by: e2e/time-stretch.spec.ts
+
+Scenario: FIT follows a tempo and a meter change (REQ-the-slot-fit-button-is-a-quick-fit, regression #260)
+  Given a 2 s clip in a slot at 120 BPM in 4/4, so FIT reads "Fit to 1 bar — 1.00x"
+  When the tempo goes to 60, or the meter to 2/4
+  Then FIT reads "½ bar", or "2 bars", without the slot being touched
+# pinned by: tests/ui/sampler-panel.test.ts
 
 Scenario: fitting from the editor lands a bar-exact clip in the slot
   Given a clip open in the editor

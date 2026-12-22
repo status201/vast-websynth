@@ -82,6 +82,22 @@ describe('Knob tempo lock', () => {
     expect(b.get('fx.delay.time')).toBe(0.26); // the knob value is untouched
   });
 
+  // REQ-a-lock-follows-the-running-tempo (regression #255)
+  it('reads and picks at a sync master\'s tempo while slaved', () => {
+    const b = bus();
+    b.set('transport.bpm', 120);
+    b.set('fx.delay.sync', SYNC_LABELS.indexOf('1/8'));
+    const k = new Knob({ bus: b, paramId: 'fx.delay.time', label: 'TIME' });
+    expect(readout(k)).toBe('250ms');
+    b.followTempo(60);
+    expect(readout(k)).toBe('500ms');
+
+    b.set('fx.delay.sync', 0);
+    b.set('fx.delay.time', 0.5);
+    lockBtn(k, 'fx.delay.time')!.click();
+    expect(SYNC_LABELS[b.get('fx.delay.sync')]).toBe('1/8');
+  });
+
   it('swaps the dial for the chip and derives the readout (REQ-locked-the-division-replaces-the-dial)', () => {
     const b = bus();
     b.set('transport.bpm', 120);

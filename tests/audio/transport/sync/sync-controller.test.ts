@@ -32,7 +32,7 @@ class FakeTransport implements SyncTransport {
   }
 }
 
-function setup(persist = false, lazyRoles = false) {
+function setup(persist = false, lazyRoles = false, meter?: () => { beats: number; unit: number }) {
   vi.useFakeTimers();
   const ctx = { currentTime: 0 } as unknown as AudioContext;
   const clock = new Clock(ctx, { timer: new TimeoutTimer() });
@@ -42,22 +42,25 @@ function setup(persist = false, lazyRoles = false) {
   // tempo handoff (REQ-tempo-handoff-on-release) is observable.
   let nowMs = 0;
   const knobBpm = { value: 120 };
+  const followed: Array<number | null> = [];
   const ctrl = new SyncController(clock, {
     toPerfMs: (t) => t * 1000,
     toAudioTime: (ms) => ms / 1000,
     localBpm: () => knobBpm.value,
     setLocalBpm: (b) => { knobBpm.value = b; },
+    followTempo: (b) => { followed.push(b); },
     persist,
     nowMs: () => nowMs,
     watchdogTimer: new TimeoutTimer(),
     // Injected, so roles run synchronously; `lazyRoles` exercises the real import
     // (midi-clock-sync.md REQ-the-sync-roles-load-with-the-mode).
     ...(lazyRoles ? {} : { roles }),
+    ...(meter ? { meter } : {}),
   });
   const transport = new FakeTransport();
   /** Advance the injected wall clock *and* let the watchdog fire. */
   const advance = (ms: number): void => { nowMs += ms; vi.advanceTimersByTime(ms); };
-  return { clock, ctrl, transport, knobBpm, advance, ctx: ctx as unknown as { currentTime: number } };
+  return { clock, ctrl, transport, knobBpm, followed, advance, ctx: ctx as unknown as { currentTime: number } };
 }
 
 let store: Map<string, string>;
@@ -206,6 +209,19 @@ describe('SyncController', () => {
   });
 
   // ---- v4: a disconnected link must release the transport (REQ-selected-mode-versus-active-role..22) ----
+
+  // tempo-lock.md REQ-a-lock-follows-the-running-tempo (regression #255)
+  it('reports the tempo it follows, and gives it back when the role ends', () => {
+    const { ctrl, transport, followed, knobBpm } = setup();
+    ctrl.addTransport('wifi', transport);
+    ctrl.setMode('slave');
+    expect(followed.at(-1)).toBeNull(); // armed, nothing followed yet
+    transport.emit({ type: 'tempo', bpm: 60 });
+    expect(followed.at(-1)).toBeCloseTo(60, 6);
+    expect(knobBpm.value).toBe(120);
+    ctrl.setMode('off');
+    expect(followed.at(-1)).toBeNull();
+  });
 
   it('a slave with a link but no traffic is armed, not active', () => {
     const { ctrl, transport } = setup();
@@ -385,6 +401,24 @@ describe('SyncController', () => {
     clock.stop();
     expect(seen).toContain('master:play');
     expect(seen[seen.length - 1]).toBe('master:stop');
+  });
+});
+
+// meter.md REQ-meter-travels-on-the-wifi-wire (regression #254): a role that came up
+// with the link, stopped, announced its tempo and never its meter.
+describe('SyncController - a peer has the meter before the first Play', () => {
+  it.each(['mode first', 'link first'])('%s', (order) => {
+    const { clock, ctrl, transport } = setup(false, false, () => ({ beats: 7, unit: 1 }));
+    transport.setPorts(0, 0);
+    ctrl.addTransport('wifi', transport);
+    if (order === 'mode first') ctrl.setMode('master');
+    transport.setPorts(1, 1);
+    if (order === 'link first') ctrl.setMode('master');
+    clock.start();
+    const types = transport.sent.map((s) => s.msg.type);
+    expect(types.filter((t) => t === 'meter')).toHaveLength(1);
+    expect(types.indexOf('meter')).toBeLessThan(types.indexOf('start'));
+    ctrl.setMode('off');
   });
 });
 

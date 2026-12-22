@@ -66,6 +66,25 @@ describe('bankBarFor content dot (banks.md REQ-content-dot-covers-every-lane)', 
     expect(filled(banks[0])).toBe(false);
   });
 
+  // REQ-a-bank-is-removed-only-when-unused, regression #262
+  it('keeps a motion bank whose only work is its own X/Y, and says why', () => {
+    const { patterns, api } = harness();
+    Object.assign(api.arrangement, { chainReferences: () => false });
+    patterns.addBank('motion');
+    patterns.setMotionEditBank(4);
+    const { el } = bankBarFor(api, 'motion');
+    const minus = (): HTMLButtonElement =>
+      [...el.querySelectorAll('button')].find((b) => /Remove bank|Bank E/.test(b.title))!;
+    expect(minus().disabled).toBe(false);
+    patterns.setMotionAssign({ x: 'filter.cutoff' });
+    expect(minus().disabled).toBe(true);
+    expect(minus().title).toContain('its own X/Y');
+    expect(patterns.removeBank('motion')).toBe(false);
+    patterns.setMotionAssign(null);
+    expect(minus().disabled).toBe(false);
+    expect(patterns.removeBank('motion')).toBe(true);
+  });
+
   it('still lights an XY-only motion bank (no regression)', () => {
     const { patterns, api } = harness();
     const banks = bankButtons(bankBarFor(api, 'motion').el);

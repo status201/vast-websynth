@@ -36,7 +36,7 @@ function rig() {
     patterns: { sampleNames: ['kick.wav'], setSampleName: vi.fn() },
   };
   const io = createSongIo({ engine, bridge: { cuePlay: vi.fn() }, song, picker, clips } as never);
-  return { io, clips, song, engine };
+  return { io, clips, song, engine, picker };
 }
 
 beforeEach(() => { installLocalStorageMock(); });
@@ -64,6 +64,26 @@ describe("a persisted import and the song's sampler audio", () => {
     await io.applyProjectBundle({ file: songNamed('Zipped'), clips: zipClips }, { persist: true });
     expect(clips.storeBytes).toHaveBeenCalledWith('Zipped', zipClips);
     expect(clips.store).not.toHaveBeenCalled();
+  });
+
+  // session-autosave.md REQ-superseded-async-work-must-not-leak, regression #262
+  it.each([false, true])('ties the loaded song to the slot only while it is the import\'s (another loaded: %s)', async (other) => {
+    Song.saveSlot('Mine', songNamed('Mine'));
+    const file = songNamed('Mine');
+    file.params['transport.bpm'] = 99; // different music under the same name
+    const { io, song, picker } = rig();
+    song.slot = 'Before';
+    const done = io.applyProjectBundle({ file, clips: [] }, { persist: true });
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="dialog-confirm"]')).not.toBeNull());
+    if (other) { song.applyToken++; song.slot = 'Other'; }
+    document.querySelector<HTMLElement>('[data-testid="dialog-confirm"]')!.click();
+    expect(await done).toBe(true);
+    expect((await Song.loadSlot('Mine'))?.params['transport.bpm']).toBe(99);
+    expect(picker.refresh).toHaveBeenCalled();
+    expect(song.slot).toBe(other ? 'Other' : 'Mine');
+    expect(picker.select).toHaveBeenCalledTimes(other ? 0 : 1);
+    // A closed dialog fades out first; the next test must not find this one's button.
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="dialog-confirm"]')).toBeNull());
   });
 
   it('a demo writes no slot, so it stores nothing', async () => {

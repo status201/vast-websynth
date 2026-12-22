@@ -37,8 +37,13 @@ const SESSION_PREFIX = 'websynth.session.';
 /** Any session key: the pre-v8 single one, or a tab's. */
 export const isSessionKey = (key: string): boolean => key === SESSION_KEY || key.startsWith(SESSION_PREFIX);
 
-/** Where a tab remembers its own id. sessionStorage is per-tab by definition. */
+/** Where a tab remembers its own id. A duplicated tab starts with a copy of it: see `claimTab`. */
 const TAB_ID_KEY = 'websynth.session.tab';
+
+/** How often, and how far apart, a taken id is asked for again before this tab
+ *  counts as a copy: a reload can outrun the page it replaces. */
+const TAB_CLAIM_TRIES = 5;
+const TAB_CLAIM_RETRY_MS = 100;
 
 /**
  * How many sessions to keep. Two tabs is the case this exists for; three leaves
@@ -75,14 +80,30 @@ const readBase = (v: unknown): string | null => (typeof v === 'string' && BASE_R
  */
 function tabId(): string {
   try {
-    const existing = sessionStorage.getItem(TAB_ID_KEY);
-    if (existing) return existing;
-    const id = Math.random().toString(36).slice(2, 10) || '0';
-    sessionStorage.setItem(TAB_ID_KEY, id);
-    return id;
+    return sessionStorage.getItem(TAB_ID_KEY) || mintTabId();
   } catch {
     return '0';
   }
+}
+
+/** Throws when `sessionStorage` does. */
+function mintTabId(): string {
+  const id = Math.random().toString(36).slice(2, 10) || '0';
+  sessionStorage.setItem(TAB_ID_KEY, id);
+  return id;
+}
+
+/** The session of the tab this one was duplicated from, if it was. */
+let copiedFrom: string | null = null;
+
+/** Take `id`'s lock until this page goes; false when another page has it. */
+function holdTabId(id: string): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    navigator.locks.request(SESSION_PREFIX + id, { ifAvailable: true }, (lock) => {
+      resolve(lock !== null);
+      return lock ? new Promise<never>(() => {}) : undefined;
+    }).catch(reject);
+  });
 }
 
 /** Every stored session key, newest first. Includes the legacy single key. */
@@ -260,6 +281,28 @@ export class SessionAutosave {
     return () => { removedListeners.delete(fn); };
   }
 
+  /**
+   * Make this tab's id its own (REQ-a-copied-tab-takes-its-own-id). Once, at boot,
+   * before anything reads `ownKey` or loads a session. Never rejects: without Web
+   * Locks or storage the id stays as it is.
+   */
+  static async claimTab(): Promise<void> {
+    copiedFrom = null;
+    const id = tabId();
+    try {
+      for (let i = 1; ; i++) {
+        if (await holdTabId(id)) return;
+        if (i === TAB_CLAIM_TRIES) break;
+        await new Promise((r) => setTimeout(r, TAB_CLAIM_RETRY_MS));
+      }
+      const own = mintTabId();
+      copiedFrom = SESSION_PREFIX + id;
+      await holdTabId(own); // so a copy of this copy is told apart too
+    } catch {
+      // no locks or no storage: this tab keeps the id it has
+    }
+  }
+
   /** This tab's session key. */
   static ownKey(): string {
     return SESSION_PREFIX + tabId();
@@ -303,11 +346,12 @@ export class SessionAutosave {
    */
   static loadSession(validate: SongValidator): { key: string; file: SongFile; base: string | null } | null {
     // This tab's own session first, so a reload lands exactly where it was; then
-    // the most recent of anyone else's, which is what keeps "tab close loses
+    // the one it was duplicated from; then the most recent of anyone else's, which is what keeps "tab close loses
     // nothing" true once the tab that did the work is gone (REQ-each-tab-autosaves-to-its-own-key).
     const own = SESSION_PREFIX + tabId();
-    const rest = storedSessions().map((e) => e.key).filter((k) => k !== own);
-    for (const key of [own, ...rest]) {
+    const first = copiedFrom === null ? [own] : [own, copiedFrom];
+    const rest = storedSessions().map((e) => e.key).filter((k) => !first.includes(k));
+    for (const key of [...first, ...rest]) {
       const session = readSession(key, validate);
       if (session) return { key, ...session };
     }

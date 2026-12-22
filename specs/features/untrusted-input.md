@@ -175,6 +175,9 @@ decision and the alternatives. This spec is the contract.
   for uniformity, because a rule with exceptions cannot be applied without
   checking.
 
+- **REQ-a-name-finds-only-what-was-stored** — A song or preset name is free text,
+  so a lookup of a bundled demo or a factory sound by name never reaches an object's
+  built-in properties: `constructor` finds nothing.
 - **REQ-no-subscriber-can-wedge-the-clock** — **No subscriber can wedge the
   clock.** `Clock.tick` isolates each listener and advances `nextStepTime` /
   `_step` **regardless of a throw**, so a failing lane can never stop the
@@ -583,6 +586,12 @@ Scenario: A reserved key is refused
   When it is imported
   Then validation fails naming the key
 # pinned by: tests/state/song-validate.test.ts
+
+Scenario: A name that is a built-in property finds nothing (REQ-a-name-finds-only-what-was-stored, regression #262)
+  Given no song or preset called constructor, toString or __proto__
+  When one is loaded by that name
+  Then the answer is null, and it is no demo
+# pinned by: tests/state/song.test.ts, tests/state/preset.test.ts
 
 Scenario: songUrl requires https and consent
   Given a #songUrl= link pointing at an http:// address

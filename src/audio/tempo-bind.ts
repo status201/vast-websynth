@@ -26,13 +26,12 @@ export function bindTempoLocked(
   apply: (v: number) => void,
 ): void {
   const applyNow = (): void => {
-    apply(syncedValue(bus.get(syncId), bus.get('transport.bpm'), quantity) ?? bus.get(valueId));
+    apply(syncedValue(bus.get(syncId), bus.tempo, quantity) ?? bus.get(valueId));
   };
 
   bus.subscribe(valueId, applyNow);
   bus.subscribe(syncId, applyNow);
-  // A locked effect tracks the tempo, including a slave's incoming MIDI clock
-  // (midi-clock-sync.md). A no-op while the lock is free. Subscribed last so the
-  // immediate fire on the two above cannot read a half-built closure.
-  bus.subscribe('transport.bpm', applyNow);
+  // A locked effect tracks the running tempo, a slave's incoming clock included
+  // (REQ-a-lock-follows-the-running-tempo). A no-op while the lock is free.
+  bus.onTempo(applyNow);
 }

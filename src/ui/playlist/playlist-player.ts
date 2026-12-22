@@ -56,8 +56,11 @@ export interface PlaylistPlayer {
 const BPM = 'transport.bpm';
 const EXPRESSION = 'master.expression';
 
-/** `last` is what the ramp itself last left in the param: anything else is a hand on it. */
-interface Ramp { param: string; from: number; to: number; total: number; last: number }
+/**
+ * `last` is what the ramp itself last left in the param: anything else is a hand on
+ * it. `home` is what a cancel puts back: `from`, unless the ramp took over a fade-in.
+ */
+interface Ramp { param: string; from: number; home: number; to: number; total: number; last: number }
 
 export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
   const { engine, bus, bridge, store } = deps;
@@ -96,6 +99,9 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
   let fadeIn: { done: number; total: number; last: number; to: number } | null = null;
   /** A hand took the param this window (REQ-three-transitions): no new ramp, and no fade back in. */
   let taken = false;
+  /** 16ths since the last landing, and whether that landing faded in: what a Fade may use of the song. */
+  let played = 0;
+  let fadedIn = false;
   let offTick: (() => void) | null = null;
   const listeners = new Set<() => void>();
   const emit = (): void => { for (const l of [...listeners]) l(); };
@@ -179,15 +185,14 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
 
   /** REQ-a-cancelled-transition-puts-the-song-back. */
   const cancelRamp = (): void => {
-    if (ramp) put(ramp.param, ramp.from);
-    ramp = null;
-    taken = false;
+    dropRamp();
     if (fadeIn) { put(EXPRESSION, fadeIn.to); fadeIn = null; }
   };
 
-  /** A ramp outside its window — a wrap that did not land, a loop, a refused seek — is put back. */
+  /** A ramp outside its window — a wrap that did not land, a loop, a refused seek — is put back.
+   *  A fade-in is no part of a landing, so it goes on. */
   const dropRamp = (): void => {
-    if (ramp) put(ramp.param, ramp.from);
+    if (ramp) put(ramp.param, ramp.home);
     ramp = null;
     taken = false;
   };
@@ -215,6 +220,17 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     emit();
   };
 
+  /**
+   * How many 16ths a Fade of `bars` takes at either end of the song playing: no more
+   * than half of it once it faded in, or it would never be heard at its level
+   * (REQ-three-transitions). A press names its own bar line, so it is not cut short.
+   */
+  const fadeSpan = (bars: number): number => {
+    const full = bars * engine.barTicks;
+    const left = handover.ticksLeft();
+    return !fadedIn || manual || left === null ? full : Math.max(1, Math.min(full, Math.floor((played + left) / 2)));
+  };
+
   /** Land a prepared song now — inside the router, or straight from a press. */
   const landNow = (p: PreparedSong): void => {
     // A pedal that took the fade-out keeps the level: the next song does not fade in under it.
@@ -222,9 +238,9 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     taken = false;
     const bars = playlist()?.transition.bars ?? 1;
     // The level to come back up to: the player's own (a CC11 pedal's), not full.
-    const fadeTo = ramp?.param === EXPRESSION ? ramp.from : bus.get(EXPRESSION);
+    const fadeTo = ramp?.param === EXPRESSION ? ramp.home : fadeIn ? fadeIn.to : bus.get(EXPRESSION);
     // The outgoing song keeps its own tempo in the Undo toast's copy (REQ-a-cancelled-transition-puts-the-song-back).
-    if (ramp?.param === BPM) put(BPM, ramp.from);
+    if (ramp?.param === BPM) put(BPM, ramp.home);
     ramp = null;
     fadeIn = null;
     landingMine = true;
@@ -239,12 +255,14 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     moving = null;
     approved = false;
     asking = false;
-    // The next song comes up from silence (REQ-three-transitions).
-    if (fade && clock.playing) {
-      put(EXPRESSION, 0);
-      fadeIn = { done: 0, total: bars * engine.barTicks, last: bus.get(EXPRESSION), to: fadeTo };
-    }
     armAuto();
+    played = 0;
+    fadedIn = fade && clock.playing;
+    // The next song comes up from silence (REQ-three-transitions).
+    if (fadedIn) {
+      put(EXPRESSION, 0);
+      fadeIn = { done: 0, total: fadeSpan(bars), last: bus.get(EXPRESSION), to: fadeTo };
+    }
     void prepareNext();
     // Inside the router this is the clock's drain: the views repaint after it, not in it.
     queueMicrotask(emit);
@@ -329,6 +347,8 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     if (left === null || !p || !prepared || engine.loop.engaged || !engine.canSeek()) { dropRamp(); return; }
     const t = p.transition;
     const window = (t.kind === 'cut' ? 1 : t.bars) * engine.barTicks;
+    const span = t.kind === 'fade' ? fadeSpan(t.bars) : window;
+    played++;
     if (left > window) { dropRamp(); return; } // a wrap that did not land puts its ramp back
     if (!approved) {
       if (asking) return;
@@ -344,11 +364,15 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
       });
       return;
     }
+    if (left > span) { dropRamp(); return; }
     if (t.kind === 'cut' || taken) return;
     if (!ramp) {
       const param = t.kind === 'sweep' ? BPM : EXPRESSION;
       const from = bus.get(param);
-      ramp = { param, from, to: t.kind === 'sweep' ? prepared.bpm : 0, total: Math.max(1, left), last: from };
+      let home = from;
+      // Still fading in (a Next pressed early): down from there, and that is not a hand on it.
+      if (param === EXPRESSION && fadeIn) { home = fadeIn.to; fadeIn = null; }
+      ramp = { param, from, home, to: t.kind === 'sweep' ? prepared.bpm : 0, total: Math.max(1, left), last: from };
     }
     // A hand on the param (a CC11 pedal, the tempo knob) takes it over, where it left it.
     if (bus.get(ramp.param) !== ramp.last) { ramp = null; taken = true; return; }
@@ -421,7 +445,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
     if (!entry) return;
     const token = ++prepareToken;
     moving = key;
-    cancelRamp();
+    dropRamp();
     const res = prepared && entryKey(prepared.ref) === key ? prepared : await bridge.prepareSong(entry.ref);
     if (token !== prepareToken) return;
     // A move that fails or is refused leaves the auto-advance as it was: the
@@ -523,7 +547,7 @@ export function createPlaylistPlayer(deps: PlaylistPlayerDeps): PlaylistPlayer {
         manual = false;
         approved = false;
         prepared = null;
-        cancelRamp();
+        dropRamp();
         armAuto();
         void prepareNext();
         emit();

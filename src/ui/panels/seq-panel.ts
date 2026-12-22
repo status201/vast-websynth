@@ -329,8 +329,12 @@ export function buildSeqPanel(
   // belongs here: one source of truth, checked once.
   bus.onNote((on, note) => {
     if (!armed || !on) return;
-    engine.patterns.setSeqStep(cursor.selRow, cursor.selCol, { on: true, note });
-    setSelected(cursor.selRow, (cursor.selCol + 1) % ALL_CELLS);
+    // Around the lane's played steps, never the hidden ones past them; a cursor
+    // a shorter bar left out there starts over (REQ-step-input-wraps-at-the-lane).
+    const { cells } = laneGrid(bus, 'seq');
+    const col = cursor.selCol < cells ? cursor.selCol : 0;
+    engine.patterns.setSeqStep(cursor.selRow, col, { on: true, note });
+    setSelected(cursor.selRow, (col + 1) % cells);
   });
 
   const highlighter = wirePlayhead(engine, 'seq', stepBtns, restOverlay, gate);

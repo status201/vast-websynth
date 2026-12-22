@@ -103,7 +103,7 @@ patch have a filter sweep *and* a vibrato.
 - **REQ-lfo-sync-locks-rate-to-tempo** — (v6) `lfo.sync` index 0 is `free`, which
   is the default and an exact no-op. The rest are the note divisions from
   `utils/tempo.ts`. While synced, the rate is `1 / (beats * 60 / bpm)`,
-  recomputed on every `transport.bpm` change, so it follows a ramp or a MIDI clock.
+  recomputed on every change of the running tempo, so it follows a MIDI clock too.
   `lfo.rate` is **not rewritten**; it is what the knob returns to on `free`. The
   control is the knob's own note glyph, and the chosen division replaces the dial
   ([tempo-lock](tempo-lock.md)
@@ -208,7 +208,7 @@ LfoPulseSink:          # the slice of PwmDriver an LFO may drive; structural,
 LFO_PREFIXES:  ['lfo', 'lfo2']   # src/state/lfo-routing.ts
 ```
 
-`bind` follows ADR-008. Each LFO subscribes its own params, plus `transport.bpm`,
+`bind` follows ADR-008. Each LFO subscribes its own params, plus the running tempo,
 plus `modWheelId` when given (LFO 1 only). The rate/sync/BPM trio goes through
 `bindTempoLocked` ([tempo-lock](tempo-lock.md)
 REQ-audio-resolves-the-lock-in-one-place), and PWM rides the same callback. Only

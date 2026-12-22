@@ -81,7 +81,8 @@ localStorage:
   websynth.ui.widgets.layout : the widget area's ordered ids, JSON; absent = the defaults  # state/widgets.ts (features/widget-area.md)
 sessionStorage:
   websynth.session.tab : this tab's id, minting `websynth.session.<tab>` — dies with the tab,
-                         # survives its reload (features/session-autosave.md REQ-each-tab-autosaves-to-its-own-key)
+                         # survives its reload (features/session-autosave.md REQ-each-tab-autosaves-to-its-own-key);
+                         # a duplicated tab replaces the one it was copied with (REQ-a-copied-tab-takes-its-own-id)
   websynth.offline.redownload : "1" — a factory reset's one write-back, consumed at the next boot
                          # (features/play-offline.md REQ-the-copy-is-fetched-again-after-a-reset)
 indexedDB:               # db `websynth`, store `sessionClips` — state/idb-clip-kv.ts

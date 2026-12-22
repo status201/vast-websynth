@@ -101,6 +101,7 @@ function laneHooks(engine: StudioApi, lane: StepLane): LaneHooks {
       const letter = BANK_LABELS[top] ?? String(top + 1);
       if (n <= MIN_BANK_COUNT) return `${MIN_BANK_COUNT} banks is the minimum`;
       if (p.bankHasContent(lane, top)) return `Bank ${letter} has steps — clear it first`;
+      if (p.bankHasOwnAxes(lane, top)) return `Bank ${letter} has its own X/Y — reset it first`;
       if (a.chainReferences(lane, top)) return `Bank ${letter} is used in the Song chain`;
       return null;
     },
@@ -160,11 +161,13 @@ function laneHooks(engine: StudioApi, lane: StepLane): LaneHooks {
         // The predicate lives in the store so it stays index-safe: a BankBar can
         // ask about a bank one repaint after a load shortened the machine.
         hasContent: (i) => p.bankHasContent('motion', i),
-        // Both streams can flip that answer, so both must repaint the bar.
+        // Both streams can flip that answer, so both must repaint the bar; an axis
+        // override arrives as a bank repaint, and decides whether the bank may go.
         onContentChange: (fn) => {
           const offXy = p.onMotionChange(fn);
           const offTracks = p.onMotionTrackChange(fn);
-          return () => { offXy(); offTracks(); };
+          const offBank = p.onMotionBankChange(fn);
+          return () => { offXy(); offTracks(); offBank(); };
         },
         onStep: (fn) => engine.motion.onStep(fn),
         clearBank: () => p.clearMotionBank(),

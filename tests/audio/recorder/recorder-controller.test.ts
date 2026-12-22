@@ -214,6 +214,41 @@ describe('the export tail', () => {
     }
   });
 
+  // REQ-play-ends-the-tail, regression #261: the new run was recorded into the file.
+  it('Play in the tail ends the capture and still writes the file', async () => {
+    const { ctrl, clock, node, runTransport } = harness();
+    ctrl.exportSong('wav', { tailBar: true });
+    node.feed(1000);
+    runTransport();
+    vi.advanceTimersByTime(500);
+    expect(node.calls).not.toContain('stop');
+    let stoppedBeforeFirstStep = false;
+    clock.onTick(() => { stoppedBeforeFirstStep ||= node.calls.includes('stop'); });
+    clock.start(0);
+    expect(node.calls.filter((c) => c === 'stop')).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(stoppedBeforeFirstStep).toBe(true);
+    expect(downloads).toHaveLength(1);
+    expect(node.calls.filter((c) => c === 'stop')).toHaveLength(1);
+    expect(ctrl.phase).toBe('idle');
+    expect(ctrl.lastExportInterrupted()).toBe(false);
+    expect(clock.playing).toBe(true);
+    clock.stop();
+  });
+
+  it('a cancel in the tail lets go of Play', async () => {
+    const { ctrl, clock, node, runTransport } = harness();
+    ctrl.exportSong('wav', { tailBar: true });
+    node.feed(1000);
+    runTransport();
+    ctrl.cancelExport();
+    clock.start(0);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(downloads).toEqual([]);
+    expect(ctrl.phase).toBe('idle');
+    clock.stop();
+  });
+
   it('waits TAIL_MS by default — bar-exact, as the audio bench needs', () => {
     const { ctrl, node, runTransport } = harness();
     ctrl.exportSong('wav'); // no opts: the scripts/audio-bench.mjs call shape

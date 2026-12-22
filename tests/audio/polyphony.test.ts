@@ -65,6 +65,20 @@ describe('Polyphony', () => {
     expect([...note.values()].sort()).toEqual([67, 67, 67, 67, 71, 71, 71, 71]);
   });
 
+  // voicing.md REQ-a-stolen-voice-leaves-the-held-list (regression #250): the copies
+  // above the new count kept sounding, claimed by an entry nothing released.
+  it.each([[[60, 64]], [[64, 60]]])('lowering UNI under a held mono key hangs nothing, releasing %j', (order) => {
+    const { voices, poly } = build();
+    poly.setPoly(false);
+    poly.setUnisonCount(4);
+    poly.pressKey(60, 0.8);
+    poly.setUnisonCount(1);
+    poly.pressKey(64, 0.8);
+    expect(voices.map((v) => v.state)).toEqual(['playing', 'releasing', 'releasing', 'releasing']);
+    for (const n of order) poly.releaseKeys([n]);
+    expect(voices.every((v) => v.state === 'releasing')).toBe(true);
+  });
+
   it('steals the oldest playing voice when all are busy', () => {
     const { voices, poly } = build(2);
     poly.playNote(60, 0.8, 0); // → voice0
@@ -672,5 +686,15 @@ describe('Polyphony key pressure', () => {
     poly.setPoolPressure(0);
     poly.playNote(67, 0.8, 0);
     expect(at).toEqual([0, 0, 0]);
+  });
+
+  // Regression #256: the arp schedules a note's end with its start, which takes
+  // it out of the held notes while it still sounds.
+  it('the pool pressure reaches an arp note whose end is already scheduled, and no idle voice', () => {
+    const { poly, at } = pressable(2);
+    poly.playNote(60, 0.8, 1);
+    poly.releaseNote(60, 2);
+    poly.setPoolPressure(0.7);
+    expect(at).toEqual([0.7, 0]);
   });
 });

@@ -102,6 +102,10 @@ the tapped node, the forced preconditions and the slot name differ.
   capture, rejects `render()` with *render interrupted*, and restores the
   preconditions. A stopped clock never reaches the step limit, so without this
   the render would never end.
+- **REQ-play-in-the-tail-ends-the-render** — A transport start after the second bar
+  was handed out ends the render at once, so the forced state is given back before
+  the new run, whose lane then plays the chain slot of the bar it starts on. The clip is whole when the bar was fully captured, which is all but
+  the last look-ahead; inside that, `render()` rejects.
 - **REQ-the-slot-load-contract** — On success the buffer lands via
   `SamplerMachine.setBuffer(slot, buf)` + `PatternStore.setSampleName(slot, name)`,
   named `<source>-<bank letter>-<bpm>bpm` (`seq-A-120bpm`, `drum-B-96bpm`). The audio is then an ordinary clip: kept on
@@ -216,6 +220,14 @@ Scenario: A stop from outside aborts the render (regression, REQ-an-outside-stop
   When something else stops the transport before the second bar ends
   Then render() rejects, the forced state is restored, and a new render is accepted
 # pinned by: tests/audio/recorder/bank-render.test.ts
+
+Scenario: Play in a render's tail (REQ-play-in-the-tail-ends-the-render, regression #261)
+  Given a render whose second bar has played and whose tail is being captured
+  When the transport is started
+  Then the render finishes at once with its whole bar and restores the state once,
+    before the first step of the new run
+# pinned by: tests/audio/recorder/bank-render.test.ts,
+#            tests/audio/recorder/bank-render-prepare.test.ts
 
 Scenario: A drum bank renders through the drum chain only (REQ-a-drum-render-taps-the-drum-chain)
   Given a drum bank with active cells, drums off and the drum lane muted

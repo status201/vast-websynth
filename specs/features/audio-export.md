@@ -154,6 +154,10 @@ reuses it. `lamejs` is large and pre-minified, so it is a lazy chunk
     While encoding there is no action;
   - the backdrop does not dismiss (`dismissOnBackdrop: false`). Escape, and
     anything else that closes the modal mid-render, cancels it.
+- **REQ-play-ends-the-tail** — A transport start while the tail is captured ends
+  the capture there, before the first new step sounds, with a few ms of fade; the
+  file is written as usual. Starting is never refused: a sync slave's join or a MIDI
+  start must go through.
 - **REQ-an-outside-stop-ends-the-export** (v15) — A transport stop the export did
   not issue (a Media Session pause, Panic) takes the `cancelExport()` path:
   nothing is written, the phase returns to `idle`, and `lastExportInterrupted()`
@@ -413,6 +417,12 @@ Scenario: A stop from outside ends the export (REQ-an-outside-stop-ends-the-expo
   Then the recorder returns to idle, nothing downloads, lastExportInterrupted() is true
    And the modal says the render was stopped rather than Done, and a new export is accepted
 # pinned by: tests/audio/recorder/recorder-controller.test.ts, tests/ui/export-audio-modal.test.ts
+
+Scenario: Play during the tail stays out of the file (REQ-play-ends-the-tail, regression #261)
+  Given an export whose last bar has played and whose tail is being captured
+  When the transport is started
+  Then the capture stops at once, the file is written, and the transport keeps running
+# pinned by: tests/audio/recorder/recorder-controller.test.ts
 
 Scenario: A failed MP3 save keeps the take (REQ-a-failed-encode-keeps-the-take, regression)
   Given a take in review and an MP3 encoder that fails to load

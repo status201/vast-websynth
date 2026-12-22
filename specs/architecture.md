@@ -149,6 +149,9 @@ ParamBus:        # src/state/params.ts
                                  # automation's slot: motion, the XY Pad and Tape Stop claim a
                                  #   param, the topmost is heard, all return to one home, and none
                                  #   of it is an edit (features/param-holds.md, ADR-040)
+  tempo / followTempo / onTempo  # the BPM that plays: transport.bpm, or a sync master's while
+                                 #   slaved, which is never written to the param or saved
+                                 #   (features/tempo-lock.md)
   snapshot() / restore(snap)     # bulk save/load (restore suppresses onChange)
                                  #   a song stores savedParams(snapshot()), which drops
                                  #   UNSAVED_PARAMS (master.expression, master.pitchBend — midi-input.md

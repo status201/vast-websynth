@@ -295,6 +295,33 @@ describe('AudioLifecycle.resume glitch-mute restore (REQ-the-glitch-fade-out-is-
     expect((engine as unknown as { glitchMuted: boolean }).glitchMuted).toBe(false);
   });
 
+  it('a volume change during the glitch fade-out leaves it alone (regression #262)', async () => {
+    const { ctx, gain, engine, resume } = engineLike({ volume: 0.8 });
+    ctx.resume.mockImplementation(() => { ctx.state = 'running'; return Promise.resolve(); });
+    await resume();
+    ctx.currentTime = 20;
+    (engine as unknown as { suspendForGlitch: () => void }).suspendForGlitch();
+    gain.setTargetAtTime.mockClear();
+    engine.retargetMaster();
+    expect(gain.setTargetAtTime).not.toHaveBeenCalled();
+    await resume();
+    expect(gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(masterGain(0.8, 1), 20 + 0.15);
+  });
+
+  it('a volume change while the resume from a glitch mute is pending is kept', async () => {
+    const { ctx, gain, engine, resume } = engineLike({ volume: 0.8 });
+    ctx.resume.mockImplementation(() => { ctx.state = 'running'; return Promise.resolve(); });
+    await resume();
+    ctx.currentTime = 20;
+    (engine as unknown as { suspendForGlitch: () => void }).suspendForGlitch();
+    ctx.state = 'suspended';
+    const back = resume();      // the ramp is scheduled; ctx.resume() has not settled
+    gain.setTargetAtTime.mockClear();
+    engine.retargetMaster();
+    expect(gain.setTargetAtTime).toHaveBeenCalledWith(masterGain(0.8, 1), 20 + 0.15, expect.any(Number));
+    await back;
+  });
+
   it('anchors the glitch fade at the level the schedule has reached, never at .value (ADR-027, regression)', async () => {
     const { ctx, gain, engine, resume } = engineLike({ volume: 0.8 });
     ctx.resume.mockImplementation(() => { ctx.state = 'running'; return Promise.resolve(); });

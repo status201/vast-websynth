@@ -113,7 +113,8 @@ So this feature adds gains and lets the player address them.
     ([voicing](voicing.md) REQ-passthrough-remembers-what-it-played), unison copies
     included; in mono it is the sounding key's.
   - With the arp on, keys and notes no longer match, so the strongest pressure
-    reaches every voice.
+    reaches every sounding voice. That includes one whose end is already scheduled,
+    as every arp note's is from the moment it starts.
   - A new note starts at its key's own pressure: 0 for a sequenced note, and never
     the value of the note its voice was taken from.
   - A value moves with the app's standard ramp, so MIDI's 127 steps do not zipper.
@@ -330,6 +331,13 @@ Scenario: With the arp on, the strongest pressure reaches every voice (REQ-press
   Then every sounding voice, and the next note the arp plays, has that pressure
   And with the arp off again it does not linger
 # pinned by: tests/audio/polyphony.test.ts, tests/audio/engine-pressure.test.ts
+
+Scenario: Pressing harder moves the arp note that is sounding (REQ-pressure-is-a-per-voice-source, regression #256)
+  Given an arp note whose end is already scheduled but not reached
+  When a key is pressed harder
+  Then that note's voice gets the pressure, not only the next one
+  And an idle voice gets nothing
+# pinned by: tests/audio/polyphony.test.ts
 
 Scenario: One gesture moves several destinations (REQ-a-macro-is-a-value-with-no-target)
   Given two rows that read macro A, one into cutoff and one inverted into resonance

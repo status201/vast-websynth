@@ -136,6 +136,11 @@ export class Polyphony {
         });
         used.push(v);
       }
+      // What is still claimed sits above `count`: copies struck before UNI came
+      // down, which this note does not take over and no release would ever reach
+      // again (REQ-a-stolen-voice-leaves-the-held-list).
+      for (const vs of this.heldNotes.values()) for (const v of vs) v.noteOff(t);
+      this.heldNotes.clear();
       this.heldNotes.set(note, used);
       return;
     }
@@ -294,6 +299,9 @@ export class Polyphony {
     if (v === this.poolPressure) return;
     this.poolPressure = v;
     for (const n of this.heldNotes.keys()) this.applyPressure(n);
+    // The arp schedules a note's end with its start, so a note of its still
+    // sounding is no longer held: its voice is found by its state.
+    for (const voice of this.voices) if (voice.state === 'releasing') voice.setPressure(v);
   }
 
   private pressureOf(note: number): number {

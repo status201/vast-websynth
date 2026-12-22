@@ -1818,7 +1818,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'Sync row (shown with a MIDI keyboard connected).</p>' +
       '<p>The transition decides how one song hands over to the next: <strong>Cut</strong> ' +
       'just changes, <strong>Sweep</strong> moves the tempo to the next song\'s over the last ' +
-      'bars, and <strong>Fade</strong> fades out and brings the next song back in. Move the ' +
+      'bars, and <strong>Fade</strong> fades out and brings the next song back in (shorter than you ' +
+      'chose when the song itself is too short for it). Move the ' +
       'tempo or an expression pedal during one and it is yours from there. With the ' +
       'Loop on, the playlist waits: the loop holds the song until you turn it off.</p>' +
       '<p>If you have changed the song that is playing, you are asked before it is replaced. ' +

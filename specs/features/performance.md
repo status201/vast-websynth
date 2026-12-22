@@ -72,6 +72,7 @@ reaching into the machines.
   is engaged, re-anchors to the new `clock.step`
   ([transport-position.md](transport-position.md) REQ-every-relative-consumer-reacts-to-a-seek).
   Otherwise the old anchor would clamp the new position back into the old window.
+  A transport start re-anchors the same way: it too begins at a new step.
   Fill / Drop / DJ Filter / Tape Stop hold no position and are unaffected.
 - **REQ-stutter-composes-with-lane-length** — A trigger machine's `LaneMeter`
   folds the **absolute** step through `Performance.mapStep` before resolving a cell. So a
@@ -232,6 +233,12 @@ Scenario: A seek under active stutter re-anchors (REQ-a-seek-re-anchors-stutter)
   When the playhead is seeked backwards past a
   Then the window re-anchors to the new step instead of replaying [a, a+n)
   And with stutter off a seek changes nothing (mapStep stays the identity)
+# pinned by: tests/audio/transport/performance.test.ts
+
+Scenario: A start under active stutter re-anchors (REQ-a-seek-re-anchors-stutter, regression #262)
+  Given stutter is held with its window at step 40
+  When the transport is stopped and started from step 0
+  Then the window starts at step 0
 # pinned by: tests/audio/transport/performance.test.ts
 ```
 

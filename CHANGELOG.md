@@ -64,6 +64,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A duplicated tab no longer overwrites the original's song.** Duplicating the tab
+  made both autosave to one place, so after a reload one tab's work replaced the
+  other's. The copy now starts from the same song and samples and keeps its own from
+  there (#251).
+- **Mono: turning UNI down while holding a key no longer leaves notes ringing.** The
+  extra unison voices kept sounding after every key was up (#250).
+- **Aftertouch reaches the arp note you are hearing**, not only the next one (#256).
+- **Tempo-locked delays, LFOs and effects follow the sync master.** On a synced device
+  they stayed at its own BPM knob, so echoes ran out of time with the band (#255).
+- **WiFi sync agrees on the bar from the first Play.** A master sent its time signature
+  only when you changed it, so a second device could count bars differently (#254).
+- **Step Input stays in the bar.** In a bar shorter than 16 steps it recorded into the
+  hidden steps past the end; it now wraps to step 1 (#253).
+- **Importing presets with Rename never loses one.** A renamed sound could land on the
+  name of another sound in the same file, and one of the two was gone (#252).
+- **A long playlist Fade no longer makes the level jump.** When a Fade was longer than
+  half the song, the next one started near full volume. Such a song now fades in over
+  its first half and out over its second (#257).
+- **Scrolling up over a playlist song's passes adds one.** It took one away (#258).
+- **CHOKE works in a drum Fill too.** A closed hat in the fill now cuts a ringing open
+  hat (#259).
+- **The sampler's FIT button keeps up with the tempo.** What it says it will do, and
+  whether you can press it, now follow a tempo or time signature change (#260).
+- **Pressing Play while an export records its tail** no longer puts the new audio in the
+  file: the file ends there (#261).
+- **Rare cases.** Letting go of a key after Panic no longer cuts a sequencer note on the
+  same pitch, a held Stutter starts over when you press Play, and a volume change as the
+  app goes to the background no longer brings the sound back. A motion bank with its own
+  X/Y is not removed until you reset it. A song you load while an import is asking a
+  question keeps its own name, and a song or preset can be called "constructor" (#262).
 - **A tied note keeps its key lit.** On the on-screen keyboard a legato tie blinked
   at every step, though the note never stopped. The key now stays lit until the note
   ends. With TIES on Re-strike it still blinks, as each step is struck again (#245).

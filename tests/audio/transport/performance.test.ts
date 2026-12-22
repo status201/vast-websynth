@@ -139,6 +139,17 @@ describe('Performance stutter re-anchor on seek', () => {
     expect(perf.mapStep(12)).toBe(8);
   });
 
+  it('re-anchors on a transport start too (regression #262)', () => {
+    const { clock, perf } = makePerf();
+    clock.step = 40;
+    perf.setStutterSize(4);
+    perf.setStutter(true);
+    clock.fireStop();
+    clock.fireStart(0);
+    expect(perf.mapStep(0)).toBe(0);
+    expect(perf.mapStep(5)).toBe(1);
+  });
+
   it('changes nothing while stutter is off (mapStep stays the identity)', () => {
     const { clock, perf } = makePerf();
     clock.fireSeek(37);

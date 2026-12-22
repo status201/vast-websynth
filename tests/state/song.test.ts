@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { installLocalStorageMock } from '../storage-mock';
 import {
   Song, DEMO_SONGS, JSON_DEMOS, ZIP_DEMOS, demoNames, isDemoName, resolveDemoName,
-  compareSongNames,
+  compareSongNames, demoMetaFor,
 } from '../../src/state/song';
 import { DROP_IN_DEMOS, DROP_IN_NAMES } from './demo-files';
 import { fixtureSong, FIXTURE } from '../fixtures/song-fixture';
@@ -46,6 +46,13 @@ describe('Song', () => {
   it('fromJSON rejects valid JSON missing the song shape', async () => {
     expect(await Song.fromJSON(JSON.stringify({ format: 'websynth-song' }))).toBeNull();
     expect(await Song.fromJSON(JSON.stringify({ hello: 'world' }))).toBeNull();
+  });
+
+  // untrusted-input.md REQ-a-name-finds-only-what-was-stored, regression #262
+  it.each(['constructor', 'toString', '__proto__'])('"%s" is not a demo', async (name) => {
+    expect(await Song.loadSlot(name)).toBeNull();
+    expect(demoMetaFor(name)).toBeNull();
+    expect(isDemoName(name)).toBe(false);
   });
 
   describe('authoring-dialect routing (parse)', () => {

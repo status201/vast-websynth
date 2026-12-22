@@ -159,6 +159,15 @@ describe('planImport (REQ-preset-import-is-a-two-step-wizard)', () => {
     expect(plan.writes).toEqual([{ source: 'lead', target: 'lead 2', status: 'conflict' }]);
   });
 
+  // Regression #252: both were written to 'lead 2' and the first was lost.
+  it('never renames onto a name another incoming preset has', () => {
+    const targets = (incoming: Record<string, typeof A>) => Object.fromEntries(
+      planImport(incoming, { lead: A }, 'rename').writes.map((w) => [w.source, w.target]));
+    const want = { lead: 'lead 3', 'lead 2': 'lead 2' };
+    expect(targets({ lead: B, 'lead 2': B })).toEqual(want);
+    expect(targets({ 'lead 2': B, lead: B })).toEqual(want);
+  });
+
   // untrusted-input.md REQ-names-are-capped: a renamed copy of a 50-character
   // name must stay inside the cap, or the store shortens it back onto the original.
   it('shortens the base so a renamed copy fits the 50-character cap', () => {

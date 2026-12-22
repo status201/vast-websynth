@@ -179,7 +179,8 @@ broadcasts to both, and a slave follows whichever delivers.
   or different subnets; zero remote candidates → redo the exchange). The parse and
   summarize logic lives in `webrtc-diagnostics.ts` (no DOM/RTC).
 - **REQ-the-wire-carries-the-time-signature** — `{t:'meter', beats, unit}` on the
-  control channel is announced by a master on link-up and on every local meter change
+  control channel is announced by a master when its role starts, playing or stopped, to
+  a link that comes up later, and on every local meter change
   ([meter](meter.md) REQ-meter-travels-on-the-wifi-wire). Otherwise peers resolve one
   Song Position into different bars. It is guarded like every variant, and applied
   through the `ParamBus`, so a followed meter shows in the picker and saves with the

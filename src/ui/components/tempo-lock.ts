@@ -121,7 +121,7 @@ export function createTempoLock(opts: {
   const locked = (): boolean => syncIndex() > 0;
 
   const effectiveValue = (): number | null =>
-    syncedValue(syncIndex(), bus.get('transport.bpm'), quantity);
+    syncedValue(syncIndex(), bus.tempo, quantity);
 
   menu.onChange((v) => {
     const i = DIVISION_LABELS.indexOf(v);
@@ -134,7 +134,7 @@ export function createTempoLock(opts: {
     // the knob's own value was never rewritten, so it comes back exactly.
     bus.set(
       syncId,
-      locked() ? 0 : nearestDivision(bus.get(paramId), bus.get('transport.bpm'), quantity),
+      locked() ? 0 : nearestDivision(bus.get(paramId), bus.tempo, quantity),
     );
   });
 
@@ -146,7 +146,7 @@ export function createTempoLock(opts: {
    * any existing patch sounds.
    */
   const refreshReach = (): void => {
-    const bpm = bus.get('transport.bpm');
+    const bpm = bus.tempo;
     const reachable = new Set(
       sweetSpotsInRange(bpm, def.min, def.max, quantity).map((s) => s.label.replace(/\s+/g, '')),
     );
@@ -172,7 +172,7 @@ export function createTempoLock(opts: {
 
   const unsubs = [
     bus.subscribe(syncId, paint),
-    bus.subscribe('transport.bpm', () => {
+    bus.onTempo(() => {
       refreshReach();
       // A locked knob's readout is derived from the tempo, so it moves when the
       // tempo does even though its own param has not changed.

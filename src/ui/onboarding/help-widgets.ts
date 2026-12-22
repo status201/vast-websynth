@@ -19,8 +19,6 @@ import { envelopeGraph } from './envelope-graph';
 import { noteGlyph } from '../components/tempo-lock';
 import styles from '../styles/tour.module.css';
 
-const BPM_ID = 'transport.bpm';
-
 const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
   cls?: string,
@@ -50,7 +48,7 @@ const slug = (label: string): string => label.replace(/[^\w]/g, '');
 
 /**
  * The BPM-synced "sweet spots" list for a tempo knob. Reads the live
- * `transport.bpm` and the knob's range, lists the in-range note divisions, and
+ * running tempo and the knob's range, lists the in-range note divisions, and
  * snaps the knob (then closes) when one is clicked.
  */
 export function renderTempoSync(
@@ -59,7 +57,7 @@ export function renderTempoSync(
   quantity: TempoQuantity,
 ): HTMLElement {
   const { bus, close } = ctx;
-  const bpm = bus.get(BPM_ID);
+  const bpm = bus.tempo;
   const def = bus.def(paramId);
   const min = def?.min ?? 0;
   const max = def?.max ?? Number.POSITIVE_INFINITY;

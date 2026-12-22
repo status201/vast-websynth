@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures';
-import { gotoAndStart, startAudio, busGet, busSet, clickDemo, dropInDeclaring, otherBpm, loadAnyway } from './helpers';
+import { gotoAndStart, startAudio, busGet, busSet, clickDemo, dropInDeclaring, otherBpm, loadAnyway, ownSession } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const drumOn = (page: Page, t: number, s: number): Promise<boolean> =>
@@ -34,6 +34,40 @@ test.describe('session safety net', () => {
     await startAudio(page);
     expect(await busGet(page, 'filter.cutoff')).toBe(42);
     expect(await drumOn(page, 0, 3)).toBe(true);
+  });
+
+  // session-autosave.md REQ-a-copied-tab-takes-its-own-id (regression #251): a page
+  // opened by script gets a copy of sessionStorage, as a duplicated tab does.
+  test('a duplicated tab and its original each keep their own song', async ({ page }) => {
+    const savedCutoff = (p: Page): Promise<number | undefined> => p.evaluate(() => {
+      const raw = localStorage.getItem(`websynth.session.${sessionStorage.getItem('websynth.session.tab')}`);
+      return raw ? JSON.parse(raw).file.params['filter.cutoff'] : undefined;
+    });
+    await gotoAndStart(page);
+    await busSet(page, 'filter.cutoff', 42);
+    await expect.poll(() => savedCutoff(page), { timeout: 5000 }).toBe(42);
+    const original = await ownSession(page);
+    await page.reload();
+    await startAudio(page);
+    expect(await ownSession(page)).toBe(original); // a reload is not a copy
+
+    const opened = page.waitForEvent('popup');
+    await page.evaluate(() => { window.open(location.href); });
+    const copy = await opened;
+    await startAudio(copy);
+    expect(await ownSession(copy)).not.toBe(original);
+    expect(await busGet(copy, 'filter.cutoff')).toBe(42);
+
+    await busSet(copy, 'filter.cutoff', 77);
+    await expect.poll(() => savedCutoff(copy), { timeout: 5000 }).toBe(77);
+    await busSet(page, 'filter.cutoff', 55);
+    await expect.poll(() => savedCutoff(page), { timeout: 5000 }).toBe(55);
+
+    for (const [p, cutoff] of [[page, 55], [copy, 77]] as const) {
+      await p.reload();
+      await startAudio(p);
+      expect(await busGet(p, 'filter.cutoff')).toBe(cutoff);
+    }
   });
 
   // session-autosave.md REQ-the-validator-loads-only-with-a-stored-session: the validator is

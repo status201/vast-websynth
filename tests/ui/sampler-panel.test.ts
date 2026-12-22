@@ -44,6 +44,27 @@ describe('sampler panel slot writes', () => {
     expect(h.patterns.sampleNames[0]).toBe('fast.wav');
   });
 
+  // Regression #260: the plan was worked out only when the slot itself changed.
+  it('FIT says what it would do at the tempo and meter of now (REQ-the-slot-fit-button-is-a-quick-fit)', () => {
+    const h = harness();
+    let sixteenth = 0.125; // 120 BPM
+    let barTicks = 16;
+    h.engine.clock.sixteenthDuration = () => sixteenth;
+    Object.defineProperty(h.engine, 'barTicks', { get: () => barTicks });
+    h.buffers[0] = fakeBuffer(2);
+    h.patterns.setSampleName(0, 'loop.wav');
+    const fit = document.querySelector<HTMLButtonElement>('[data-testid="sampler-fit-0"]')!;
+    expect(fit.title).toContain('Fit to 1 bar — 1.00x');
+    sixteenth = 0.25;
+    h.bus.set('transport.bpm', 60);
+    expect(fit.title).toContain('Fit to ½ bar');
+    sixteenth = 0.125;
+    h.bus.set('transport.bpm', 120);
+    barTicks = 8;
+    h.bus.set('transport.beats', 2);
+    expect(fit.title).toContain('Fit to 2 bars');
+  });
+
   it('FIT\'s Undo does not overwrite a clip loaded since (REQ-the-quick-fit-is-reversible, regression)', async () => {
     const h = harness();
     const original = fakeBuffer(1.9); // near a bar at 120 BPM, so FIT has a target

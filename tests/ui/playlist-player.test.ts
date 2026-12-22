@@ -193,6 +193,48 @@ describe('PlaylistPlayer', () => {
     expect(r.params.get('master.expression')).toBe(1);
   });
 
+  // REQ-three-transitions (regression #257): the fade-in still running read as a hand
+  // on the pedal, so the fade-out was skipped and the next song landed near full.
+  it('a Fade longer than half the song goes all the way up, then all the way down', async () => {
+    const songs = { A: { bars: 2, bpm: 120 }, B: { bars: 2, bpm: 120 }, C: { bars: 2, bpm: 120 } };
+    const r = rig(songs, { names: ['A', 'B', 'C'], transition: { kind: 'fade', bars: 4 } });
+    await r.player.toggle(r.id);
+    await r.flush();
+    const level = (): number => r.params.get('master.expression')!;
+    while (r.landed.length < 2) await r.play(1);
+    const trace: number[] = [];
+    while (r.landed.length < 3) { trace.push(level()); await r.play(1); }
+    expect(Math.max(...trace)).toBe(1);
+    expect(trace[0]).toBeLessThan(0.2);
+    expect(trace.at(-1)).toBeLessThan(0.2);
+    trace.slice(1).forEach((v, i) => expect(Math.abs(v - trace[i]!)).toBeLessThan(0.2));
+    expect(level()).toBeLessThan(0.2); // C lands in silence as well
+  });
+
+  it('Next during a fade-in goes down from there, and a stop puts the level back', async () => {
+    const songs = { A: { bars: 2, bpm: 120 }, B: { bars: 8, bpm: 120 }, C: { bars: 8, bpm: 120 } };
+    const r = rig(songs, { names: ['A', 'B', 'C'], transition: { kind: 'fade', bars: 2 } });
+    await r.player.toggle(r.id);
+    await r.flush();
+    const level = (): number => r.params.get('master.expression')!;
+    while (r.landed.length < 2) await r.play(1);
+    while (r.clock.step < 16) await r.play(1);
+    let was = level();
+    expect(was).toBeGreaterThan(0.3);
+    expect(was).toBeLessThan(0.7);
+    await r.player.next(r.id);
+    for (let i = 0; i < 12; i++) {
+      await r.play(1);
+      expect(Math.abs(level() - was)).toBeLessThan(0.2);
+      was = level();
+    }
+    expect(r.landed).toHaveLength(2);
+    expect(was).toBeLessThan(0.4);
+    r.writes.length = 0;
+    r.clock.stop();
+    expect(r.writes.find(([id]) => id === 'master.expression')).toEqual(['master.expression', 1]);
+  });
+
   // REQ-three-transitions: a hand on the param takes the ramp over
   it('a CC11 pedal moved during a Fade takes it over, and the next song does not fade in', async () => {
     const r = rig({ A: { bars: 4, bpm: 120 }, B: { bars: 4, bpm: 120 } },

@@ -101,6 +101,7 @@ asks. Bulk tweaks (factory kits, randomize) are [drum-kits](drum-kits.md).
     don't reintroduce a per-track group gain that is restored after the cut; the
     350 ms tail it cut comes straight back.
   - It is scheduled at `when`, so it lands sample-accurately inside the look-ahead.
+  - A Fill's closed hats cut too: a fill is played by the same hats.
   - A closed hat does not choke itself, and nothing chokes kick/snare/tom. A general
     choke matrix is out of scope.
 - **REQ-every-sounded-hit-is-reported** (v7) — `onHit(track, when, velocity)` fires for
@@ -359,6 +360,12 @@ Scenario: The group follows the voice model, not the track (REQ-a-closed-hat-cut
   Given the O.Hat model has been moved onto another track
   When a closed hat fires
   Then the relocated open hat is choked and the vacated slot is not
+# pinned by: tests/audio/transport/drum-machine.test.ts
+
+Scenario: A Fill's closed hat cuts a ringing open hat (REQ-a-closed-hat-cuts-an-open-hat, regression #259)
+  Given drum.choke is on and Fill is held
+  When the fill plays a closed hat
+  Then every open-hat voice is told to cut at that time, and with the closed hat muted none is
 # pinned by: tests/audio/transport/drum-machine.test.ts
 
 Scenario: A ratcheted closed hat chokes on every sub-hit (REQ-a-closed-hat-cuts-an-open-hat, edge)

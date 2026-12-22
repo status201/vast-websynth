@@ -92,6 +92,27 @@ describe('FX tempo lock', () => {
     });
   });
 
+  // Regression #255: a slave's clock followed the master while its locked effects
+  // stayed at the BPM knob's tempo.
+  it('follows a sync master\'s tempo, and comes back to the knob\'s', () => {
+    const ctx = makeMockAudioContext();
+    const b = bus();
+    const delay = new Delay(ctx as unknown as AudioContext);
+    const delayTime = (ctx.createConstantSource.mock.results[0]!.value as { offset: MockAudioParam })
+      .offset;
+    delay.bind(b, 'fx.delay');
+    b.set('fx.delay.sync', EIGHTH);
+
+    b.followTempo(60);
+    expect(targeted(delayTime)).toBeCloseTo(0.5, 6);
+    expect(b.get('transport.bpm')).toBe(120); // the knob, and so a save, is untouched
+    b.set('transport.bpm', 90); // a song loaded while slaved: the master still rules
+    expect(targeted(delayTime)).toBeCloseTo(0.5, 6);
+
+    b.followTempo(null);
+    expect(targeted(delayTime)).toBeCloseTo(60 / 90 / 2, 6);
+  });
+
   // ADR-006: the whole back-compat story is that `free` changes nothing.
   it('is an exact no-op while free — a tempo change moves nothing', () => {
     const ctx = makeMockAudioContext();

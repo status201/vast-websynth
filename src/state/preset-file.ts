@@ -106,7 +106,7 @@ export function describePresetPayload(text: string): 'preset' | 'bank' | null {
 }
 
 /**
- * First free `name 2`, `name 3`, … avoiding both stored and already-planned
+ * First free `name 2`, `name 3`, … avoiding stored, incoming and already-planned
  * names. The base gives up room for the suffix so the candidate stays inside
  * the name cap (untrusted-input.md REQ-names-are-capped) — otherwise the store
  * would shorten `<50 chars> 2` straight back onto the preset it was renaming
@@ -135,7 +135,8 @@ export function planImport(
   policy: ImportPolicy,
   unreadable: readonly string[] = [],
 ): ImportPlan {
-  const taken = new Set([...Object.keys(existing), ...unreadable]);
+  // The incoming names too, or a rename could land on a name a later row brings.
+  const taken = new Set([...Object.keys(existing), ...unreadable, ...Object.keys(incoming)]);
   const blind = new Set(unreadable);
   const rows: ImportWrite[] = [];
 
@@ -143,7 +144,6 @@ export function planImport(
     const current = Object.hasOwn(existing, source) ? existing[source] : undefined;
     if (current === undefined && !blind.has(source)) {
       rows.push({ source, target: source, status: 'new' });
-      taken.add(source);
       continue;
     }
     if (current !== undefined && sameSnapshot(current, snap)) {

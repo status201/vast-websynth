@@ -106,7 +106,8 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   map is bounded (128 keys × ≤4 notes) and cleared with `killAll`.
   **A note the passthrough played is always released, arp or no arp**: the arp
   gate applies to note-on only. A note-off for a key the passthrough never played
-  (pressed while the arp owned the stream) is ignored. Switching the arp mid-hold
+  (pressed while the arp owned the stream), or that a Panic has silenced since, is
+  ignored: released by pitch it would cut a sequencer's note on the same one. Switching the arp mid-hold
   moves the held keys between the two paths ([arpeggiator](arpeggiator.md)
   REQ-a-held-chord-changes-hands). *Accepted:* two
   *different* keys can quantize onto one note, so releasing either stops it.
@@ -131,7 +132,9 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   entry is dropped. The invariant: *a voice appears in at most one `heldNotes`
   entry*. Without it, releasing the robbed note stops the thief. **Mono is not
   exempt**: in mono every note plays `voices[0..count-1]`, so `evictVoice` runs
-  there too, leaving one entry, the newest note. Which held key that note belongs
+  there too, leaving one entry, the newest note. A mono note also releases any voice
+  an older note still holds above the current unison count, since UNI may have come
+  down while the key was held. Which held key that note belongs
   to, and what sounds when it is let go, is not this rule's business: that is
   note priority (REQ-mono-keys-fall-back-by-priority).
   A note never steals a voice it has just taken for another of its own unison copies,
@@ -389,6 +392,12 @@ Scenario: Changing the key while a note is held never hangs it (REQ-passthrough-
   Then the note that was started is the note released, and no voice is left sounding
 # pinned by: tests/audio/engine-scale.test.ts
 
+Scenario: A key let go after a Panic releases nothing (REQ-passthrough-remembers-what-it-played, regression #262)
+  Given a key held across a Panic, and a sequencer note sounding on the same pitch since
+  When the key is released
+  Then no note is released
+# pinned by: tests/audio/engine-scale.test.ts
+
 Scenario: Releasing a key whose voice was stolen leaves the thief sounding (REQ-a-stolen-voice-leaves-the-held-list, regression)
   Given every voice in the pool is playing a held note
   When one more note is played, stealing the oldest voice
@@ -402,6 +411,12 @@ Scenario: A unison chord too big for the pool keeps whole notes (REQ-a-stolen-vo
   Given 8 voices and 4 unison copies
   When a four-note chord is struck at one time
   Then the last two notes each sound on four different voices
+# pinned by: tests/audio/polyphony.test.ts
+
+Scenario: Lowering UNI under a held mono key hangs nothing (REQ-a-stolen-voice-leaves-the-held-list, regression #250)
+  Given mono with 4 unison copies and a held key
+  When UNI goes down to 1, another key is played, and both are released in either order
+  Then every voice is released
 # pinned by: tests/audio/polyphony.test.ts
 
 Scenario: A stolen note stops when it is stolen, not when its key is released (REQ-a-stolen-voice-leaves-the-held-list)

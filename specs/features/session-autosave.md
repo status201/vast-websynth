@@ -129,7 +129,9 @@ happy path.
   another apply (or Undo) lands. A demo still downloading is such work too: it
   is dropped, unapplied and unreported, when another demo is asked for or any
   apply lands before it arrives, so the last thing the user chose is what
-  loads ([song-mode](song-mode.md) REQ-drop-in-demos-are-fetched-on-click).
+  loads ([song-mode](song-mode.md) REQ-drop-in-demos-are-fetched-on-click). An import
+  answered after another song was loaded still saves its slot, and leaves the loaded
+  song's name and slot alone.
 - **REQ-the-autosave-carries-names-not-clips** — This key carries `sampleNames`
   only; binary clips don't fit localStorage. Sampler *audio* is persisted
   separately in IndexedDB and restored alongside this session at boot — see
@@ -150,8 +152,9 @@ happy path.
   session's worth of automation went that way, which is what a safety net must
   never do.
 
-  - **Identity.** A tab takes an id from `sessionStorage`, which is per-tab by
-    definition and survives that tab's own reload. Its session lives at
+  - **Identity.** A tab takes an id from `sessionStorage`, which survives that
+    tab's own reload, and is the only open tab with it
+    (REQ-a-copied-tab-takes-its-own-id). Its session lives at
     `websynth.session.<id>`. Writes therefore never collide: last-writer-wins is
     gone because there is no shared writer.
   - **Restore order.** Boot prefers **this tab's own** session (so a reload
@@ -171,6 +174,18 @@ happy path.
   - **Storage disabled.** With no `sessionStorage` the id falls back to a
     constant, which is exactly the old single-key behaviour — degraded, not
     broken.
+- **REQ-a-copied-tab-takes-its-own-id** — A duplicated tab, or a page this one opened,
+  starts with a copy of `sessionStorage`, id included, and would write over the
+  original's session. So a tab holds a Web Lock named after its id for as long as it
+  is open. A boot that finds its id held mints a new one and restores the original's
+  session as its starting point, clips included; from there the two are separate.
+  - A reload can find the lock of the page it replaces not yet let go. It asks again
+    for up to `TAB_CLAIM_TRIES` times, `TAB_CLAIM_RETRY_MS` apart, before it calls
+    itself a copy, so a reload keeps its id. The claim runs beside the engine's boot,
+    so only a copied tab can wait for it.
+  - A closed, crashed or discarded tab holds nothing, so reopening it keeps its id.
+  - Without Web Locks (an insecure origin) or `sessionStorage`, a copy shares the
+    original's key: degraded, not broken.
 - **REQ-a-sessions-clips-follow-it** (v10) — Every removal of a session key
   (the prune, the quota retry, an invalid payload, a clear) is announced
   (`onRemoved`), and every write of this tab's key says whether the key was new
@@ -336,6 +351,19 @@ Scenario: A second tab cannot overwrite the first tab's session (v8, REQ-each-ta
   And each tab restores its own on reload
 # pinned by: tests/state/session-autosave.test.ts
 
+Scenario: A duplicated tab does not take over the original's session (REQ-a-copied-tab-takes-its-own-id, regression #251)
+  Given an open tab with an autosaved session, and a duplicate of it
+  When the duplicate boots
+  Then it shows the original's song under a tab id of its own
+  And after an edit in each, both reload with their own song
+# pinned by: e2e/session.spec.ts, tests/state/session-autosave.test.ts
+
+Scenario: A reload keeps its tab id while the old page lets go (REQ-a-copied-tab-takes-its-own-id, edge)
+  Given the page being replaced still holds the id's lock when the new one asks
+  When the lock is let go within the retries
+  Then the tab keeps its id
+# pinned by: tests/state/session-autosave.test.ts
+
 Scenario: A closed tab's session is still restored (v8, REQ-each-tab-autosaves-to-its-own-key)
   Given a stored session belonging to a tab id this tab does not have
   And no session of this tab's own
@@ -473,6 +501,12 @@ Scenario: A suspended autosave writes nothing, not even on unload (REQ-a-suspend
   When it is resumed
   Then the pending edit is saved after the debounce
 # pinned by: tests/state/session-autosave.test.ts
+
+Scenario: A song loaded while an import asks keeps its own slot (REQ-superseded-async-work-must-not-leak, regression #262)
+  Given an import is asking whether to replace a saved song
+  When another song is loaded, and the question is then answered yes
+  Then the import is saved and listed, and the loaded song's slot and picker entry stay
+# pinned by: tests/ui/song-io.test.ts
 
 Scenario: The last demo clicked is the one that loads (REQ-superseded-async-work-must-not-leak, regression)
   Given a fetched demo is still downloading
