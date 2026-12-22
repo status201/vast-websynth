@@ -12,7 +12,7 @@ related:
   - envelopes        # REQ-envelope-scheduling-is-future-time-safe: the attack this protects
   - ../decisions/adr-010-musical-stable-cheap-dsp
 source:
-  - src/audio/param-utils.ts                  # liveStartTime, LIVE_MARGIN_MAX_S, moveLag, rampTo
+  - src/audio/param-utils.ts                  # liveStartTime, LIVE_MARGIN_MAX_S, isGecko, moveLag, rampTo
   - src/audio/lifecycle.ts                    # the master volume's move
   - src/audio/polyphony.ts
   - src/audio/transport/drum-machine.ts

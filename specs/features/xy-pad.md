@@ -236,10 +236,10 @@ createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLE
   # endGesture(): spring back any live gesture or park (the window controller calls it on close)
   # the HOLD button (xypad-hold) is inside `el`; its state is the pad's own (REQ-hold-parks-the-pad)
   # builds the window content; `gear` is the assign-row toggle button the caller
-  # places in the window's title bar (`leading` slot). destroy() aborts any
-  # gesture (snap to pre), unsubscribes the bus + store + axes source, and
+  # places in the window's title bar (`leading` slot). destroy() lets go of
+  # every held param at once, unsubscribes the bus + store + axes source, and
   # destroys the dropdowns.
-  # `effective` (state/xy-effective.ts, built in shell/pattern-row.ts from the motion play
+  # `effective` (state/xy-effective.ts, built in shell/windows.ts from the motion play
   # bank — motion-panel.md REQ-the-xy-window-axes-follow-motion): when passed, the pad's AXES — labels,
   # dot, drag/wheel targets — follow the effective assignment; the gear
   # dropdowns still show/edit the base store. Omitted (tests) = store-only,

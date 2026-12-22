@@ -187,7 +187,7 @@ click through it area by area.
 - **Grid editing**: tap to toggle, **drag to paint** a run, **press-and-hold** (or right-click) to select a step without switching it off. **Clear ▾** wipes a bank or one row, or **shifts** it a step, with one-press Undo. A step switched off keeps its settings
 - **Pattern banks**: 4 per machine (A–D), growing to 16 (A–P), each copyable and chainable
 - **Song chains**: an arrangement per machine (`A A B A C A A D`), with **rest** bars, drag-to-reorder and, on the sequencer lane, a **transpose** per bar (`A+5`), so one bank becomes a progression
-- **Motion sequencer**: per-bank automation, an XY lane driving the XY Pad's two parameters plus four single-parameter lanes (A–D), so one bank moves up to **six** parameters. Each lane **slides** or **steps**, shows the value you are setting, folds away when empty and has its own **mute**, which another lane can automate. Everything it moves returns to where you left it on Stop
+- **Motion sequencer**: per-bank automation, an XY lane driving the XY Pad's two parameters plus four single-parameter lanes (A–D), so one bank moves up to **six** parameters. Each lane **slides** or **steps**, shows the value you are setting, folds away when empty and has its own **mute**, which another lane can automate. Your hand on a knob or the XY Pad wins until you let go, and everything it moves returns to where you left it on Stop
 - **Drum kits**: each of the 8 tracks picks its voice (the eight classics plus **Conga, Bongo, Cowbell, Clave and Shaker**) from **kit presets**, **randomize** or per track; an optional **hat choke** lets a closed hat cut an open one
 
 ### Performance

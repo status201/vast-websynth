@@ -424,8 +424,8 @@ ${DUCK_NOTE} "fx.sampler.duck.*" is the same on the sampler channel.
 - AUTOMATE THROUGH "motionTracks", NOT THROUGH THE XY LANE. Each motion bank has ${MOTION_TRACK_COUNT}
   single-parameter lanes, and each one names its own param — that is ${MOTION_TRACK_COUNT} moving params per bank
   before you touch the pad. The XY lane ("motion" anchors + "xy"/"assign") drives the XY Pad's own two
-  axes, which means that while it plays, a human cannot grab the pad: you have spent the one surface the
-  instrument keeps for live performance. Reach for "xy"/"motion" only when the song really wants a
+  axes, so a human who plays the pad interrupts the lane until they let go: your automation and the one
+  surface the instrument keeps for live performance compete for the same two params. Reach for "xy"/"motion" only when the song really wants a
   recorded pad move; otherwise leave them out and let the player have the pad.
 
 PARAMS (id, range, default, discrete value map)
@@ -459,7 +459,7 @@ TOP-LEVEL SHAPE
   // ---- v5 extra motion lanes, OPTIONAL — and the PREFERRED way to automate ----
   // Per bank, ${MOTION_TRACK_COUNT} automation lanes (A-D) that each drive ONE param of your
   // choice — so a bank can move up to ${MOTION_TRACK_COUNT + 2} params, or move just these ${MOTION_TRACK_COUNT} and keep
-  // the XY Pad free to play live (the XY lane is what costs you the pad).
+  // the XY Pad's own two params for the player (the XY lane drives those).
   // A lane is { "param": "<ParamBus id>", "steps": [{ "step": 0-15, "v": 0-1 }] }
   // or null. Same slide/step curve rules as the XY anchors, but each lane has
   // its OWN mode param: "motion.t0.slide" … "motion.t${MOTION_TRACK_COUNT - 1}.slide" (1 = slide, default).

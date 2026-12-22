@@ -1361,8 +1361,11 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       'parameter you choose yourself — and you choose it <em>per bank</em>, so bank A can ride the ' +
       'delay mix while bank B moves the drive. Drag a cell to set its level, double-click to clear ' +
       'it. Between the XY pair and these four, one bank can move up to <strong>six</strong> ' +
-      'parameters at once — or move just these four and leave the XY Pad free for you to play ' +
-      'live (using the XY lane is what costs you the pad).</p>' +
+      'parameters at once — or move just these four and leave the XY Pad\'s own two knobs to ' +
+      'you.</p>' +
+      '<p><strong>Your hand wins.</strong> Drag a knob or the XY Pad on something a lane is ' +
+      'moving and you hear your hand until you let go; then the lane takes over again. With ' +
+      '<strong>HOLD</strong> on, the pad keeps your sweep until you switch HOLD off.</p>' +
       '<p>There is no on/off tap here — a cell either holds a value or it does not — so ' +
       CLEAR_BTN + ' lists whichever lanes currently hold steps (XY, A-D) rather than ' +
       'a selected row. <strong>Ctrl+Z</strong> undoes the last edit, a bulk clear included, and ' +
@@ -1398,7 +1401,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p>Four lanes that each automate <strong>one parameter you choose</strong> — and you ' +
       'choose it <em>per bank</em> — so you can move four params here and keep the XY Pad ' +
       '<strong>free to play live</strong>, or add the XY lane on top for six in all. Automate ' +
-      'here first: the XY lane is the one that costs you the pad.</p>' +
+      'here first: the XY lane moves the pad\'s own two knobs, so playing the pad interrupts it.</p>' +
       '<p>An <strong>empty lane is folded</strong> to its header row, so four lanes cost no more ' +
       'height than the two used to. Pick a parameter, or click the <strong>caret</strong> beside ' +
       'the lane letter, and it opens. Clearing the parameter leaves it open — the caret folds it ' +

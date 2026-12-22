@@ -44,8 +44,9 @@ sweeps, no delay throws, no per-bar scenes. Motion is a 4th machine (16 steps ×
 banks, like the others). It has one **XY lane**, whose steps hold `(x, y)` anchors
 driving the two params assigned to the XY Pad, plus **four single-param lanes** (A–D),
 each picking its own parameter: the Electribe/MPC "motion lane". Only the XY lane
-costs you the pad, so a bank can automate four params and keep the pad free for live
-playing. The tab sits between Sampler and Song.
+shares its params with the pad, which interrupts it while played
+([param-holds](param-holds.md)), so a bank can automate four params and leave the pad's
+own two to the player. The tab sits between Sampler and Song.
 
 ## Requirements
 
