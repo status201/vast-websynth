@@ -44,6 +44,23 @@ test.describe('sampler clips per session', () => {
     expect((await clipKeys(page)).some(([s, slot]) => s === sessionB && slot === 0)).toBe(true);
   });
 
+  // session-autosave.md REQ-a-copied-tab-takes-its-own-id: a duplicate starts with the
+  // original's samples too, then keeps its own.
+  test('a duplicated tab starts with the original\'s samples', async ({ page }) => {
+    await gotoAndStart(page);
+    const original = await loadAndPersist(page, 'a.wav', 0.1);
+    const opened = page.waitForEvent('popup');
+    await page.evaluate(() => { window.open(location.href); });
+    const copy = await opened;
+    await startAudio(copy);
+    await copy.getByTestId('tab-sampler').click();
+    await expect(copy.getByTestId('sampler-name-0')).toHaveText('a.wav');
+    await expect.poll(() => slotSeconds(copy, 0)).toBeCloseTo(0.1, 2);
+
+    expect(await loadAndPersist(copy, 'b.wav', 0.3)).not.toBe(original);
+    expect((await clipKeys(page)).some(([s, slot]) => s === original && slot === 0)).toBe(true);
+  });
+
   // REQ-legacy-clips-are-adopted-once: a database from before v3 is upgraded and its clip adopted.
   test('a clip saved before v3 is adopted by the restored session', async ({ page }) => {
     await gotoAndStart(page);

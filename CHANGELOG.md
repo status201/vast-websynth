@@ -64,6 +64,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A duplicated tab no longer overwrites the original's song.** Duplicating the tab
+  made both autosave to one place, so after a reload one tab's work replaced the
+  other's. The copy now starts from the same song and samples and keeps its own from
+  there (#251).
+- **Mono: turning UNI down while holding a key no longer leaves notes ringing.** The
+  extra unison voices kept sounding after every key was up (#250).
+- **Aftertouch reaches the arp note you are hearing**, not only the next one (#256).
+- **Tempo-locked delays, LFOs and effects follow the sync master.** On a synced device
+  they stayed at its own BPM knob, so echoes ran out of time with the band (#255).
+- **WiFi sync agrees on the bar from the first Play.** A master sent its time signature
+  only when you changed it, so a second device could count bars differently (#254).
+- **Step Input stays in the bar.** In a bar shorter than 16 steps it recorded into the
+  hidden steps past the end; it now wraps to step 1 (#253).
+- **Importing presets with Rename never loses one.** A renamed sound could land on the
+  name of another sound in the same file, and one of the two was gone (#252).
 - **A tied note keeps its key lit.** On the on-screen keyboard a legato tie blinked
   at every step, though the note never stopped. The key now stays lit until the note
   ends. With TIES on Re-strike it still blinks, as each step is struck again (#245).
