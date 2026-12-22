@@ -1,7 +1,7 @@
 import styles from '../styles/scratch-graph.module.css';
 import { showValueBubble, hideValueBubble } from './value-bubble';
 import {
-  normalizeCurve, scratchPlan, segmentAt, rateIn, positionIn, cutIn, warpPeaks,
+  autoCue, normalizeCurve, scratchPlan, segmentAt, rateIn, positionIn, cutIn, warpPeaks,
   type ScratchCurve, type ScratchPoint,
 } from '../../audio/recorder/scratch-curve';
 import { MAX_SCRATCH_POINTS, MAX_SCRATCH_RATE } from '../../state/limits';
@@ -65,6 +65,8 @@ const SNAP_DIV = 2;
  * A finer step would be smaller than a pixel here and so no snap at all.
  */
 const RATE_SNAP = 0.25;
+/** `lastTapIdx` for a press on the cue lane; points are 0 and up, -1 is none. */
+const CUE_TAP = -2;
 /** Sixteenths in a quarter note — the lighter of the two grid accents. */
 const QUARTER = 4;
 
@@ -143,7 +145,8 @@ export class ScratchGraph {
     this.canvas.dataset.testid = 'scratch-canvas';
     this.canvas.style.touchAction = 'none';
     this.canvas.title = 'Drag a point to shape the speed. Tap the lane to add one, '
-      + 'double-tap a point to remove it, tap the top band to cut the fader.';
+      + 'double-tap a point to remove it, tap the top band to cut the fader. '
+      + 'Double-tap the cue at the bottom to put it back.';
     this.el.appendChild(this.canvas);
 
     this.legend = document.createElement('div');
@@ -246,6 +249,14 @@ export class ScratchGraph {
 
     if (y >= SOURCE_Y) {
       e.preventDefault();
+      // The first tap put the cue under the finger, so a second one there is on it.
+      const onCue = Math.abs(this.xOf(this.curve.cue) - x) < GRAB_PX;
+      if (this.isDoubleTap(CUE_TAP) && onCue) {
+        this.noteTap(-1);
+        this.commit({ ...this.curve, cue: autoCue(this.curve, this.srcFrames, this.outFrames) }, true);
+        return;
+      }
+      this.noteTap(CUE_TAP);
       this.beginDrag(e, { kind: 'cue' });
       this.applyCue(x);
       return;
@@ -263,16 +274,13 @@ export class ScratchGraph {
 
     const idx = this.hitPoint(x, y);
     if (idx >= 0) {
-      const now = performance.now();
-      if (idx === this.lastTapIdx && now - this.lastTapAt < DOUBLE_TAP_MS) {
+      if (this.isDoubleTap(idx)) {
         e.preventDefault();
-        this.lastTapAt = 0;
-        this.lastTapIdx = -1;
+        this.noteTap(-1);
         this.deletePoint(idx);
         return;
       }
-      this.lastTapAt = now;
-      this.lastTapIdx = idx;
+      this.noteTap(idx);
       e.preventDefault();
       this.beginDrag(e, { kind: 'point', idx });
       return;
@@ -283,9 +291,18 @@ export class ScratchGraph {
       this.tOf(x), Math.round(this.rateOfY(y) / RATE_SNAP) * RATE_SNAP,
     );
     if (added < 0) return;
-    this.lastTapAt = Date.now();
-    this.lastTapIdx = added;
+    this.noteTap(added);
     this.beginDrag(e, { kind: 'point', idx: added });
+  }
+
+  /** Remember a press for the double-tap check. One clock for both (gesture-timing.ts). */
+  private noteTap(idx: number): void {
+    this.lastTapAt = performance.now();
+    this.lastTapIdx = idx;
+  }
+
+  private isDoubleTap(idx: number): boolean {
+    return idx === this.lastTapIdx && performance.now() - this.lastTapAt < DOUBLE_TAP_MS;
   }
 
   private beginDrag(e: PointerEvent, d: Drag): void {
@@ -323,9 +340,15 @@ export class ScratchGraph {
     // Shift is one decision for both axes: off the grid horizontally and off the
     // rate steps vertically, so "fine" means the same thing whichever way you drag.
     const v = e.shiftKey ? rawV : Math.round(rawV / RATE_SNAP) * RATE_SNAP;
-    pts[d.idx] = { ...p, t, v };
-    // Re-sorting mid-drag would renumber the point under the finger. Ordering is
-    // settled once, on release, by normalizeCurve.
+    // Points are kept in time order, so passing a neighbour renumbers the one under
+    // the finger. Swap past it here and follow the point; the sort in
+    // normalizeCurve then has nothing left to move (REQ-the-scratch-gesture-inventory).
+    let i = d.idx;
+    while (i > 0 && i + 1 < pts.length && pts[i + 1]!.t < t) { pts[i] = pts[i + 1]!; i++; }
+    while (i > 1 && pts[i - 1]!.t > t) { pts[i] = pts[i - 1]!; i--; }
+    pts[i] = { ...p, t, v };
+    if (this.lastTapIdx === d.idx) this.lastTapIdx = i;
+    d.idx = i;
     this.commit({ ...this.curve, points: pts }, false);
     showValueBubble(this.canvas, rateLabel(v));
   }

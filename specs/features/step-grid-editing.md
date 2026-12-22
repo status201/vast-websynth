@@ -187,7 +187,8 @@ deliberately free (its inventory is in [motion-sequencer](motion-sequencer.md)).
 knob, EQ graph, scratch graph, resize handle and motion pad. Their windows live in
 `ui/components/gesture-timing.ts`, and there are **two** (300 ms and 350 ms). That is
 left as two on purpose: unifying them changes feel and wants someone at the controls.
-Three of the five read wall time and two read `performance.now()`.
+Four of the five read `performance.now()`; the motion pad still reads wall time, for
+the reason given there.
 
 `Clear ▾` → bank is also how a bank becomes removable: the bank bar's `−` refuses while
 the highest bank holds steps ([banks](banks.md) REQ-a-bank-is-removed-only-when-unused).
