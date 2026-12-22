@@ -364,7 +364,9 @@ export class DrumMachine {
     const half = Math.max(1, Math.round(n / 2));
     const rollStart = n - Math.max(1, Math.round(n / 4));
     const hit = (track: number, velocity: number): void => {
-      if (!this.muted[track]) this.fire(track, when, velocity);
+      if (this.muted[track]) return;
+      this.fire(track, when, velocity);
+      this.chokeOpenHats(track, when); // the fill's closed hats cut too (REQ-a-closed-hat-cuts-an-open-hat)
     };
     if (s % half === 0) hit(0, 0.85); // kick anchor
     if (s >= rollStart) {
