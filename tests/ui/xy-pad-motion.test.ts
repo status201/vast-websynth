@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createXyPad } from '../../src/ui/components/xy-pad';
 import { Knob } from '../../src/ui/components/knob';
+import { Strip } from '../../src/ui/components/strip';
 import { MotionMachine } from '../../src/audio/transport/motion-machine';
 import { Arrangement } from '../../src/audio/transport/arrangement';
 import { ParamBus, registerDefaults } from '../../src/state/params';
@@ -170,6 +171,35 @@ describe('a knob over a playing lane (param-holds.md REQ-a-hand-on-the-control-b
     expect(r.bus.get(CUT)).toBeCloseTo(r.high, 6);
     r.clock.fireStop();
     expect(r.bus.get(CUT)).toBe(left);
+  });
+
+  // A mouse keeps one pointerId, so its next press is not "another finger".
+  it('a mouse press after a lost pointerup is one touch, not two (regression)', () => {
+    const r = withKnob();
+    r.play();
+    r.dial.dispatchEvent(pointer('pointerdown', 0, 100)); // its pointerup never comes
+    now += 1000;
+    r.dial.dispatchEvent(pointer('pointerdown', 0, 100));
+    window.dispatchEvent(pointer('pointerup', 0, 100));
+    r.toStep8();
+    r.machine.frame(8 * STEP_S);
+    expect(r.bus.get(CUT)).toBeCloseTo(r.low, 6);
+  });
+
+  it('nor does a strip count it twice (regression)', () => {
+    const r = rig();
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} });
+    const strip = new Strip({ bus: r.bus, paramId: CUT, label: 'cutoff' });
+    document.body.appendChild(strip.el);
+    cleanups.push(() => strip.destroy());
+    r.play();
+    strip.el.dispatchEvent(pointer('pointerdown', 0, 10));
+    strip.el.dispatchEvent(pointer('pointerdown', 0, 10));
+    window.dispatchEvent(pointer('pointerup', 0, 10));
+    now += 1000;
+    r.toStep8();
+    r.machine.frame(8 * STEP_S);
+    expect(r.bus.get(CUT)).toBeCloseTo(r.low, 6);
   });
 
   it('a knob destroyed mid-drag lets go (edge)', () => {

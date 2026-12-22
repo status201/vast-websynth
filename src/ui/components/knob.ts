@@ -591,8 +591,8 @@ export class Knob {
 
   private onPointerDown = (e: PointerEvent): void => {
     if (this.disabled) return; // blocks drag AND double-tap reset
-    if (this.dragging && e.pointerId !== this.dragPointer) {
-      if (dragStillHeld(this.captureEl, this.dragPointer)) {
+    if (this.dragging) {
+      if (e.pointerId !== this.dragPointer && dragStillHeld(this.captureEl, this.dragPointer)) {
         // A second finger on a knob already held: it drives nothing, but makes
         // the drag fine until it lifts (knob-drag.md REQ-a-second-finger-makes-the-drag-fine).
         e.preventDefault();
@@ -601,7 +601,9 @@ export class Knob {
         this.measure(e.shiftKey);
         return;
       }
-      this.endDrag(); // its pointerup was lost: this touch takes over
+      // Its pointerup was lost: this touch takes over. A mouse comes back under the same
+      // id, and must not count as a second touch (param-holds.md).
+      this.endDrag();
     }
     e.preventDefault();
     (e.target as Element).setPointerCapture?.(e.pointerId);

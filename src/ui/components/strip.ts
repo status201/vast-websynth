@@ -63,9 +63,12 @@ export class Strip {
   }
 
   private onDown = (e: PointerEvent): void => {
-    if (this.dragging && e.pointerId !== this.dragPointer) {
-      if (dragStillHeld(this.captureEl, this.dragPointer)) return; // a second finger on a strip already held
-      this.endDrag(); // its pointerup was lost: this touch takes over
+    if (this.dragging) {
+      // A second finger on a strip already held.
+      if (e.pointerId !== this.dragPointer && dragStillHeld(this.captureEl, this.dragPointer)) return;
+      // Its pointerup was lost: this touch takes over. A mouse comes back under the same
+      // id, and must not count as a second touch (param-holds.md).
+      this.endDrag();
     }
     e.preventDefault();
     this.dragging = true;

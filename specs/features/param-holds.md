@@ -96,7 +96,9 @@ HAND_IDLE_MS: 500
 
 A control brackets its drag: `touch` on `pointerdown`, `untouch` wherever the drag ends,
 including a lost pointer and `destroy()`. A write that belongs to the release (a
-spring-back) comes before `untouch`.
+spring-back) comes before `untouch`. A press while a drag is still marked live ends that
+drag first, also when it is the same pointer: a mouse keeps one id for good, so its next
+press after a lost release would otherwise count twice and be let go once.
 
 ### Data shapes
 
@@ -113,7 +115,7 @@ touched: Map<ParamId, count>    # separate: a finger may be down before anything
 | Holder | Layer | Holds | Lets go |
 | --- | --- | --- | --- |
 | Tape Stop | `tape` | `master.pitchBend` | when the recovery ends |
-| XY Pad | `pad` | its two axes, from the first move | after the spring-back; under HOLD, when HOLD goes off |
+| XY Pad | `pad` | its two axes, from the first move, and under HOLD the params parked on earlier axes | after the spring-back; under HOLD, when HOLD goes off |
 | Motion lanes | `motion` | every param they write | Stop, `motion.on`/`motion.mute`, a lane's mute |
 
 The playlist's Sweep and Fade ([playlist-playback](playlist-playback.md)) are not
@@ -165,6 +167,12 @@ Scenario: A finger down before Play (REQ-a-hand-on-the-control-beats-motion, edg
   When motion starts writing that param
   Then the writes are refused until the finger lifts
 # pinned by: tests/state/param-holds.test.ts
+
+Scenario: A mouse whose release was lost does not leave the control touched (REQ-a-hand-on-the-control-beats-motion, regression)
+  Given a knob or a strip dragged with the mouse, and the pointerup never arrives
+  When the same mouse presses it again and lets go
+  Then the control is no longer touched, and motion's writes to its param are heard
+# pinned by: tests/ui/xy-pad-motion.test.ts
 
 Scenario: A knob turned while no lane is writing its param stays put (REQ-an-edit-moves-the-home)
   Given motion holds a param at a past bank's last anchor and no longer writes it
