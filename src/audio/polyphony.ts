@@ -299,6 +299,9 @@ export class Polyphony {
     if (v === this.poolPressure) return;
     this.poolPressure = v;
     for (const n of this.heldNotes.keys()) this.applyPressure(n);
+    // The arp schedules a note's end with its start, so a note of its still
+    // sounding is no longer held: its voice is found by its state.
+    for (const voice of this.voices) if (voice.state === 'releasing') voice.setPressure(v);
   }
 
   private pressureOf(note: number): number {

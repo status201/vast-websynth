@@ -687,4 +687,14 @@ describe('Polyphony key pressure', () => {
     poly.playNote(67, 0.8, 0);
     expect(at).toEqual([0, 0, 0]);
   });
+
+  // Regression #256: the arp schedules a note's end with its start, which takes
+  // it out of the held notes while it still sounds.
+  it('the pool pressure reaches an arp note whose end is already scheduled, and no idle voice', () => {
+    const { poly, at } = pressable(2);
+    poly.playNote(60, 0.8, 1);
+    poly.releaseNote(60, 2);
+    poly.setPoolPressure(0.7);
+    expect(at).toEqual([0.7, 0]);
+  });
 });
