@@ -168,9 +168,13 @@ export function createXyPad(
   /** HOLD: a gesture's end parks instead of springing back (REQ-hold-parks-the-pad). */
   let hold = false;
   let rampRaf = 0;
-  /** The pad has either param. An edit or a load of one takes it back, so HOLD
+  /** Params parked on earlier axes: they stay until HOLD goes off (REQ-hold-parks-the-pad). */
+  const left = new Set<string>();
+  /** Every param the pad may have. */
+  const mine = (): string[] => [...new Set([ax, ay, ...left])];
+  /** The pad has one of them. An edit or a load of one takes it back, so HOLD
    *  off never brings back a value the player has replaced. */
-  const holding = (): boolean => bus.isHeld('pad', ax) || bus.isHeld('pad', ay);
+  const holding = (): boolean => mine().some((id) => bus.isHeld('pad', id));
   // Running normalized position for the incremental gestures (wheel and keys).
   let wheelNx = 0;
   let wheelNy = 0;
@@ -218,6 +222,7 @@ export function createXyPad(
   function startGesture(next: GestureState): void {
     // A restart mid-ramp or while parked keeps the hold, so a flurry of gestures
     // still returns to the true starting point.
+    if (rampRaf) letGoLeft(); // already on their way home, and out of this gesture's reach
     cancelRamp();
     state = next;
   }
@@ -234,15 +239,12 @@ export function createXyPad(
   function springBack(): void {
     state = 'idle';
     if (!holding()) return;
-    const axL = ax;
-    const ayL = ay;
-    const fromX = bus.get(axL);
-    const fromY = bus.get(ayL);
+    const home = mine().map((id) => ({ id, from: bus.get(id) }));
     // The holds last as long as the ramp: a gesture that restarts mid-ramp must
     // still return to the ORIGINAL start, not the half-sprung value.
     const t0 = performance.now();
-    /** One axis toward what is beneath the pad — read per frame, since that can be a
-     *  lane that is still moving (REQ-the-pad-plays-over-motion). An axis an edit
+    /** One param toward what is beneath the pad — read per frame, since that can be a
+     *  lane that is still moving (REQ-the-pad-plays-over-motion). A param an edit
      *  or a load took back meanwhile is left alone. */
     const ease = (id: string, from: number, e: number): void => {
       if (bus.isHeld('pad', id)) bus.hold('pad', id, from + (bus.under('pad', id) - from) * e);
@@ -251,26 +253,43 @@ export function createXyPad(
       const k = Math.min(1, (performance.now() - t0) / SPRING_MS);
       if (k < 1) {
         const e = 1 - (1 - k) * (1 - k); // ease-out
-        ease(axL, fromX, e);
-        ease(ayL, fromY, e);
+        for (const p of home) ease(p.id, p.from, e);
         rampRaf = requestAnimationFrame(tick);
       } else {
         rampRaf = 0;
-        bus.letGo('pad', axL); // lands exactly
-        bus.letGo('pad', ayL);
+        for (const p of home) bus.letGo('pad', p.id); // lands exactly
+        left.clear();
       }
     };
     cancelRamp();
     rampRaf = requestAnimationFrame(tick);
   }
 
-  /** Let go of both params at once and drop the gesture — used on axis
-   *  reassignment and destroy. */
+  function letGoLeft(): void {
+    for (const id of left) bus.letGo('pad', id);
+    left.clear();
+  }
+
+  /** Let go of every param at once and drop the gesture. */
   function abortGesture(): void {
     cancelRamp();
+    letGoLeft();
     bus.letGo('pad', ax);
     bus.letGo('pad', ay);
     state = 'idle';
+  }
+
+  /** The axes are about to move. Under HOLD the old params stay parked and a live
+   *  gesture ends there (REQ-hold-parks-the-pad); otherwise they are let go. */
+  function leaveAxes(next: XyAssign): void {
+    if (!hold || rampRaf) {
+      abortGesture();
+      return;
+    }
+    state = 'idle';
+    for (const id of [ax, ay]) if (bus.isHeld('pad', id)) left.add(id);
+    left.delete(next.x);
+    left.delete(next.y);
   }
 
   // --- HOLD (REQ-hold-parks-the-pad): onPress, so it toggles while the other
@@ -381,7 +400,7 @@ export function createXyPad(
 
   const unsubAxes = axes.onChange((a: XyAssign) => {
     if (a.x === ax && a.y === ay) return;
-    abortGesture(); // let go of the OLD axes before switching
+    leaveAxes(a);
     ax = a.x;
     ay = a.y;
     syncLabels();

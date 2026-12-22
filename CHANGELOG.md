@@ -67,6 +67,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The XY Pad no longer loses your settings when motion is playing.** Touching the pad
   on a parameter a motion lane was moving could leave it at the wrong value after Stop,
   and in the saved song. Stop, HOLD off and every save now use the value you set (#166).
+- **HOLD on the XY Pad keeps a sweep when the pad's axes change.** A motion bank with
+  its own axes, or picking another axis, used to drop a held sweep while HOLD stayed
+  lit. It now stays until HOLD goes off, which sends everything home (#166).
 - **Tape Stop gives back what was there.** A held pitch wheel, or a motion lane on the
   pitch bend, no longer ends up flattened or stuck low after a Tape Stop, and turning
   the tempo during one no longer pulls it out of the dive (#166).

@@ -196,6 +196,12 @@ subscribes to the assigned params.
     `endGesture()` path as REQ-wheel-nudges-the-dot), and HOLD stays on for the
     next open. **Minimising keeps it parked**: the window is still there, and its
     HOLD button stays reachable.
+  - **A change of axes keeps the park.** When the axes move to other params (the next
+    motion bank's own axes, Stop, or a pick in the gear) while HOLD is on, the old
+    params stay parked, and a gesture still live ends there as a release would. The dot
+    and labels go to the new axes, which can be parked as well. HOLD off, or closing the
+    window, springs back every parked param, on an axis or not. A param that returns as
+    an axis is still parked. With HOLD off, a change of axes lets go at once.
   - Wired with `onPress` ([touch-press](touch-press.md)), so it toggles while
     the other hand holds a chord.
 - **REQ-a-held-param-saves-its-return-value** (v7) — **A capture stores where the
@@ -244,7 +250,8 @@ createXyPad(bus: ParamBus, xy: XyPadStore, effective?: EffectiveXy): { el: HTMLE
 
 ```yaml
 state: 'idle' | 'drag' | 'wheel' | 'key'
-held:  bus.isHeld('pad', ax | ay)        # the bus keeps the hold and the value beneath it (param-holds.md)
+left:  Set<paramId>                      # parked on earlier axes (REQ-hold-parks-the-pad)
+held:  bus.isHeld('pad', ax | ay | left) # the bus keeps the hold and the value beneath it (param-holds.md)
 hold:  boolean                         # the HOLD toggle (REQ-hold-parks-the-pad)
 rampRaf: number                        # active spring-back rAF handle (0 = none)
 # parked = state 'idle' && held && rampRaf == 0
@@ -273,7 +280,7 @@ key:   keydown arrow (no Ctrl/Alt/Meta) -> consume; if 'drag' ignore;
 
 apply(nx, ny): bus.hold('pad', ax, fromNorm(def_x, clamp01(nx)));
                bus.hold('pad', ay, fromNorm(def_y, clamp01(ny)))
-springBack(): rAF ramp to bus.under('pad', id), read per frame, over ~180 ms, eased
+springBack(): ax, ay and `left`: rAF ramp to bus.under('pad', id), read per frame, over ~180 ms, eased
               1-(1-k)^2, then bus.letGo; an axis whose hold ended meanwhile is left alone;
               state -> 'idle' immediately (rampRaf tracks the in-flight ramp)
 ```
@@ -283,7 +290,8 @@ springBack(): rAF ramp to bus.under('pad', id), read per frame, over ~180 ms, ea
 ```yaml
 dropdown.onChange(v) -> xy.set({ x|y: v })          # the store is the single writer
 xy.onChange(a) -> dd.setValue(a.x/.y); if changed:
-    abortGesture()      # let go of the OLD axes, cancel ramp
+    leaveAxes()         # HOLD on, no ramp: held old axes join `left`, state -> 'idle'
+                        # else: abortGesture() lets go of everything, cancels the ramp
     ax/ay = a.x/a.y
     re-subscribe the dot to the new params (bus.subscribe fires immediately -> repaint)
 # a song load calls xyStore.set(...) too, so it flows through the SAME path
@@ -520,6 +528,32 @@ Scenario: HOLD off during a drag takes effect at the release (v7, REQ-hold-parks
   Given HOLD is on and a drag is in progress
   When HOLD is turned off and then the pointer is released
   Then both params spring back
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: A park outlives a change of axes (regression, REQ-hold-parks-the-pad)
+  Given HOLD is on and the pad is parked on cutoff and resonance
+  When the axes move to delay mix and resonance
+  Then cutoff and resonance keep the parked values, and the dot follows delay mix
+  When the pad is swept and parked on the new axes and HOLD goes off
+  Then cutoff, resonance and delay mix all spring back to where each started
+# pinned by: tests/ui/xy-pad.test.ts, e2e/xy-pad.spec.ts
+
+Scenario: A change of axes ends a live drag where it is (REQ-hold-parks-the-pad, edge)
+  Given HOLD is on and the pad is being dragged on cutoff
+  When the axes move to delay time and delay mix
+  Then cutoff stays parked, and moving the pointer on moves nothing
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: With HOLD off a change of axes lets go at once (REQ-hold-parks-the-pad, edge)
+  Given HOLD is off and the pad is being dragged on cutoff
+  When the axes move to other params
+  Then cutoff is back at its authored value
+# pinned by: tests/ui/xy-pad.test.ts
+
+Scenario: A param left parked is taken back by an edit or a load (REQ-a-held-param-saves-its-return-value, edge)
+  Given cutoff is still parked from earlier axes
+  When the player turns the cutoff knob, or a song loads
+  Then that value is heard, and HOLD off does not move it
 # pinned by: tests/ui/xy-pad.test.ts
 
 Scenario: Closing the window releases a park; minimising keeps it (v7, REQ-hold-parks-the-pad)
