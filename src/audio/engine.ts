@@ -230,6 +230,8 @@ export class Engine {
    * × the sources holding one (keys, midi, a pointer per finger), and cleared with the voices.
    */
   private readonly heldIn = new Map<number, { notes: number[]; holders: Set<NoteSource> }>();
+  /** Notes let go of in the open note batch; null while none is open. */
+  private lettingGo: number[] | null = null;
 
   /** True when the arpeggiator is suppressing direct note input — the only
    *  thing that gates the passthrough (arpeggiator.md; the sequencer never does). */
@@ -616,6 +618,7 @@ export class Engine {
         if (on) this.bus.noteOn(note, velocity, PEER_NOTE_SOURCE);
         else this.bus.noteOff(note, PEER_NOTE_SOURCE);
       },
+      noteBatch: (fn) => this.bus.noteBatch(fn),
     });
 
     // WiFi sync (WebRTC DataChannel) coexists with the MIDI transport; no RTC
@@ -663,6 +666,7 @@ export class Engine {
       this.handleNote(on, note, vel, source);
       this.sync.forwardNote(on, note, vel, source); // sync-note-forwarding.md
     });
+    this.bus.onNoteBatch((open) => this.handleNoteBatch(open));
 
     this.lifecycle.installContextRearm();
 
@@ -752,6 +756,7 @@ export class Engine {
     const held = this.heldIn.get(note);
     if (on) {
       if (this.arpPassthroughSuppressed) return; // an engaged arp owns the note stream
+      this.flushLetGo(); // let go before this press, so it cannot cut a note both share
       // Already sounding for some source (voicing.md REQ-a-note-sounds-while-any-source-holds-it):
       // re-strike the notes it IS sounding — never a fresh mapping, which a key
       // change mid-hold would make different, stranding the first ones — and add
@@ -778,7 +783,23 @@ export class Engine {
     // the arp came on already sounded through here, and dropping its release left
     // the voice ringing until Panic. What this path played, it always releases.
     this.heldIn.delete(note);
-    this.releaseKeys(held.notes);
+    if (this.lettingGo) this.lettingGo.push(...held.notes);
+    else this.releaseKeys(held.notes);
+  }
+
+  /**
+   * A note batch opened or closed. What it lets go of is released in one call, so
+   * a mono stack falls back at most once and never strikes a key that is on its
+   * way out too (voicing.md REQ-notes-let-go-together-fall-back-once).
+   */
+  handleNoteBatch(open: boolean): void {
+    if (open) { this.lettingGo = []; return; }
+    this.flushLetGo();
+    this.lettingGo = null;
+  }
+
+  private flushLetGo(): void {
+    if (this.lettingGo?.length) this.releaseKeys(this.lettingGo.splice(0));
   }
 
   /** Whether a sound reads key pressure at all (midi-input.md

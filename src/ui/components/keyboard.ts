@@ -82,7 +82,7 @@ export class Keyboard {
    */
   setRange(range: KeyboardRange): void {
     if (range.startOctave === this.range.startOctave && range.octaves === this.range.octaves) return;
-    for (const id of [...this.activeByPointer.keys()]) this.releasePointer(id);
+    this.bus.noteBatch(() => { for (const id of [...this.activeByPointer.keys()]) this.releasePointer(id); });
     this.range = { ...range };
     this.build();
     this.relight(this.litActive, 'active');

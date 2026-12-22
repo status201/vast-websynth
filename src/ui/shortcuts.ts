@@ -110,12 +110,15 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     bridge.releaseKey(note);
     bus.noteOff(note, KEYS_SOURCE);
   }
-  /** Release every held key's note, once each. */
+  /** Release every held key's note, once each and as one gesture
+   *  (voicing.md REQ-notes-let-go-together-fall-back-once). */
   function releaseAll() {
-    for (const note of keysOn.keys()) {
-      bridge.releaseKey(note);
-      bus.noteOff(note, KEYS_SOURCE);
-    }
+    if (keysOn.size > 0) bus.noteBatch(() => {
+      for (const note of keysOn.keys()) {
+        bridge.releaseKey(note);
+        bus.noteOff(note, KEYS_SOURCE);
+      }
+    });
     keysOn.clear();
     held.clear();
   }

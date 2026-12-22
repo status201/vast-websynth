@@ -203,6 +203,17 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   quantize onto one note share an entry, the quirk
   REQ-passthrough-remembers-what-it-played already accepts. Handing the held keys
   to the arp releases them as **one** batch, so no fallback sounds on the way out.
+- **REQ-notes-let-go-together-fall-back-once** — Keys that one gesture lets go of are
+  released as **one** batch, so mono falls back at most once and never strikes a key
+  that is itself on its way out. `ParamBus.noteBatch(fn)` marks such a gesture. The
+  note events inside it still reach every listener one by one, since the arp, **Send
+  notes** and the key lights count each of them; `Engine` collects the notes they
+  release and hands them to `Polyphony.releaseKeys` together when the batch closes. A
+  press inside a batch releases what was collected before it sounds, so a note both
+  let go and struck in one batch ends up sounding. The batches are: the sustain pedal
+  coming up, All Notes Off and All Sound Off, a MIDI port or sync master going away,
+  the computer keys on a lost focus or a layout change, the on-screen keys on a range
+  change, and [note-latch](note-latch.md).
 - **REQ-a-fallback-obeys-the-trigger-switches** — A fallback is a note arriving
   while another is still sounding, so it plays through the same mono path as any
   overlapping note: **Single** continues it on the running envelope (no re-strike,
@@ -523,6 +534,19 @@ Scenario: Priority sits beside the wheels (REQ-priority-sits-beside-the-wheels)
     and keeps its key proportions
 # pinned by: tests/ui/wheels.test.ts, tests/ui/synth-panels-trigger.test.ts,
 #   e2e/keyboard-height.spec.ts, e2e/responsive-panels.spec.ts
+
+Scenario: Lifting the pedal strikes nothing on the way out (REQ-notes-let-go-together-fall-back-once, regression)
+  Given voicing.mode is mono, the sustain pedal is down, and C, E and G were played and let go
+  When the pedal comes up, with voicing.priority LAST, LOW or HIGH
+  Then no note is struck, and the one that was sounding is released
+  But a key still held down is fallen back to, once
+# pinned by: tests/audio/note-batch.test.ts
+
+Scenario: Lost focus lets go of the computer keys together (REQ-notes-let-go-together-fall-back-once)
+  Given three note keys are held
+  When the window loses focus
+  Then their three note-offs arrive inside one batch
+# pinned by: tests/ui/shortcuts.test.ts
 
 Scenario: A fallback follows the trigger switches (REQ-a-fallback-obeys-the-trigger-switches)
   Given voicing.mode is mono and C3 then E3 are held

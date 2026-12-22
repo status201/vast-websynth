@@ -72,6 +72,9 @@ export interface SyncControllerOptions {
    * puts it on the bus under `PEER_NOTE_SOURCE`. Omitted, a peer's notes are dropped.
    */
   playNote?: (on: boolean, note: number, velocity: number) => void;
+  /** `ParamBus.noteBatch`: a master going away lets go of its notes together
+   *  (voicing.md REQ-notes-let-go-together-fall-back-once). */
+  noteBatch?: (fn: () => void) => void;
   /** Read/write `websynth.midisync` and `websynth.sync.notes` (default true; tests pass false). */
   persist?: boolean;
   /** performance.now() (injectable for tests). */
@@ -204,11 +207,16 @@ export class SyncController {
 
   /** Let go of a peer's notes — every one, or only those that came over `from`. */
   private releasePeerNotes(from?: TransportId): void {
-    for (const [note, id] of [...this.peerNotes]) {
-      if (from !== undefined && id !== from) continue;
-      this.peerNotes.delete(note);
-      this.opts.playNote?.(false, note, 0);
-    }
+    if (this.peerNotes.size === 0) return;
+    const release = (): void => {
+      for (const [note, id] of [...this.peerNotes]) {
+        if (from !== undefined && id !== from) continue;
+        this.peerNotes.delete(note);
+        this.opts.playNote?.(false, note, 0);
+      }
+    };
+    if (this.opts.noteBatch) this.opts.noteBatch(release);
+    else release();
   }
 
   /** A peer's key, voiced only while this device is really a slave (REQ-a-slave-voices-a-peers-notes). */

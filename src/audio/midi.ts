@@ -115,11 +115,13 @@ function releaseVanishedPorts(access: MIDIAccess, m: MidiInState): void {
     const port = access.inputs.get(portId);
     if (port && port.state !== 'disconnected') continue;
     holds.sounding.delete(portId);
-    // If its pedal is the one down, lift it first, flushing what it deferred, so
-    // the keys below are released once rather than deferred again. A pedal held
-    // on a device still plugged in stays down, and goes on sustaining them.
-    if (holds.pedal?.port === portId) liftPedal(m);
-    for (const key of keys) keyUp(m, portId, key);
+    m.bus.noteBatch(() => {
+      // If its pedal is the one down, lift it first, flushing what it deferred, so
+      // the keys below are released once rather than deferred again. A pedal held
+      // on a device still plugged in stays down, and goes on sustaining them.
+      if (holds.pedal?.port === portId) liftPedal(m);
+      for (const key of keys) keyUp(m, portId, key);
+    });
     if (holds.bend?.port === portId) centreBend(m);
     if (m.pressure.clearPort(portId)) sharePressure(m);
   }
@@ -131,7 +133,9 @@ function liftPedal(m: MidiInState): void {
 }
 
 function setPedal(m: MidiInState, down: boolean): void {
-  for (const note of m.pedal.setPedal(down)) m.bus.noteOff(note, MIDI_NOTE_SOURCE);
+  const notes = m.pedal.setPedal(down);
+  if (notes.length === 0) return;
+  m.bus.noteBatch(() => { for (const note of notes) m.bus.noteOff(note, MIDI_NOTE_SOURCE); });
 }
 
 function centreBend(m: MidiInState): void {
@@ -250,7 +254,7 @@ function handleMessage(ev: MIDIMessageEvent, portId: string, m: MidiInState): vo
     return;
   }
   // So is a "let go" from a pair that holds something, before the filter for the same reason.
-  if (status === 0xb0 && isChannelMode(d1)) letGo(d1, portId, channel, m);
+  if (status === 0xb0 && isChannelMode(d1)) bus.noteBatch(() => letGo(d1, portId, channel, m));
   // Likewise the pedal's, the bend's and a press's holder, until they let go: a
   // pedal-up, a bend back to centre or a pressure back to 0 from a channel the
   // filter has since dropped.

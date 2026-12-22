@@ -67,6 +67,8 @@ export class ParamBus {
   private readonly baselines = new Map<ParamId, number>();
   private readonly listeners = new Map<ParamId, Set<(v: number) => void>>();
   private readonly noteListeners: NoteListener[] = [];
+  private readonly noteBatchListeners = new Set<(open: boolean) => void>();
+  private noteBatchDepth = 0;
   private readonly changeListeners = new Set<(id: ParamId, v: number) => void>();
   private suppressChange = 0;
   private followedTempo: number | null = null;
@@ -284,6 +286,26 @@ export class ParamBus {
 
   noteOff(note: number, source: NoteSource = DEFAULT_NOTE_SOURCE): void {
     for (const l of this.noteListeners) l(false, note, 0, source);
+  }
+
+  /**
+   * The note events `fn` sends belong to one gesture, such as a pedal letting go
+   * of a chord (voicing.md REQ-notes-let-go-together-fall-back-once). They still
+   * arrive one by one; {@link onNoteBatch} hears where the gesture starts and ends.
+   * Nested calls join the outer batch.
+   */
+  noteBatch(fn: () => void): void {
+    if (this.noteBatchDepth++ === 0) for (const l of this.noteBatchListeners) l(true);
+    try {
+      fn();
+    } finally {
+      if (--this.noteBatchDepth === 0) for (const l of this.noteBatchListeners) l(false);
+    }
+  }
+
+  onNoteBatch(listener: (open: boolean) => void): () => void {
+    this.noteBatchListeners.add(listener);
+    return () => this.noteBatchListeners.delete(listener);
   }
 
   /**

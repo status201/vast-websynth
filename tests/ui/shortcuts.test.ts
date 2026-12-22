@@ -401,6 +401,19 @@ describe('installShortcuts pitch bend keys (input-control.md REQ-pitch-bend-is-p
     expect(bend()).toBe(0);
   });
 
+  // voicing.md REQ-notes-let-go-together-fall-back-once
+  it('a blur lets go of the held notes as one batch', () => {
+    const seen: string[] = [];
+    const unsubs = [
+      bus.onNote((on, note) => { if (!on) seen.push(String(note)); }),
+      bus.onNoteBatch((open) => { seen.push(open ? 'open' : 'close'); }),
+    ];
+    for (const [k, c] of [['z', 'KeyZ'], ['c', 'KeyC'], ['b', 'KeyB']] as const) keydown(document.body, k, c);
+    window.dispatchEvent(new Event('blur'));
+    expect(seen).toEqual(['open', '60', '64', '67', 'close']);
+    for (const u of unsubs) u();
+  });
+
   it('a blur leaves a bend the keyboard does not hold (regression)', () => {
     bus.set('master.pitchBend', 0.5); // a MIDI wheel, held
     window.dispatchEvent(new Event('blur'));

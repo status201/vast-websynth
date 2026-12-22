@@ -38,6 +38,7 @@ function rig(scale = new ScaleQuantizer()) {
     pressKey: playNote,
     releaseKeys,
     handleNote: Engine.prototype.handleNote,
+    flushLetGo: Engine.prototype['flushLetGo'],
     setArpEnabled: Engine.prototype.setArpEnabled,
     panic: Engine.prototype.panic,
   } as unknown as Engine;
