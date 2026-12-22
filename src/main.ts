@@ -78,8 +78,10 @@ async function boot() {
   // Which session restores is pure localStorage once the validator is in, so it is
   // decided before the engine: the clips to read are that session's
   // (REQ-clips-belong-to-a-session). It is APPLIED further down, once the engine exists.
-  const restoredPromise = validator.then((v) => v ? SessionAutosave.loadSession(v) : null);
-  const ownSession = SessionAutosave.ownKey();
+  // First this tab makes sure its id is its own: a duplicated tab starts with the
+  // original's (session-autosave.md REQ-a-copied-tab-takes-its-own-id).
+  const claimed = SessionAutosave.claimTab();
+  const restoredPromise = claimed.then(() => validator).then((v) => v ? SessionAutosave.loadSession(v) : null);
   // Persisted sampler clips (sample-persistence.md REQ-boot-restores-clips-before-the-ui): kick the IndexedDB
   // read off as soon as the session is known — it needs no AudioContext, so its I/O
   // overlaps the worklet loading in engine.init() below and costs the boot ~nothing.
@@ -104,6 +106,7 @@ async function boot() {
   });
   await engine.init();
   const restored = await restoredPromise;
+  const ownSession = SessionAutosave.ownKey(); // settled: the claim precedes the restore
   // A stored session this boot could not read: restore nothing, remove nothing,
   // write nothing over it (REQ-the-validator-loads-only-with-a-stored-session).
   const sessionUnread = (await validator) === null;
