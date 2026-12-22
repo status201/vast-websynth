@@ -310,7 +310,7 @@ describe('an FM carrier with a pulse width frees the pairs (cross-modulation.md 
 
   it('every input of the predicate re-asks it, before the value reaches the voices', () => {
     const engine = src('audio/engine.ts');
-    expect(engine).toMatch(/new PwmDriver\(this\.voices, \(\) => this\.ctx\.currentTime, \(\) => this\.pairs\.refreshPairFree\(\)\)/);
+    expect(engine).toMatch(/new PwmDriver\(\s*this\.voices, \(\) => this\.ctx\.currentTime, \(\) => this\.pairs\.refreshPairFree\(\), isGecko\(this\.ctx\),\s*\)/);
     expect(engine).toContain('pwmOwned: () => this.pwm.pwmOwner !== null');
     expect(engine).toMatch(/bus\.subscribe\('osc2\.pulseWidth', \(x\) => \{[^}]*this\.pairs\.setOsc2Width\(x\);\s+this\.pwm\.setBase\(1, x\);/);
     // The wave goes through CustomWaves, which tells the policy first (custom-waves.test.ts).

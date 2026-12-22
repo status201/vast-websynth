@@ -67,6 +67,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The XY Pad no longer loses your settings when motion is playing.** Touching the pad
   on a parameter a motion lane was moving could leave it at the wrong value after Stop,
   and in the saved song. Stop, HOLD off and every save now use the value you set (#166).
+- **Firefox crackles less on a sound with an LFO on PULSE.** Each step of the sweep made
+  Firefox rebuild a wave for every sounding note at the same instant. The notes now take
+  turns, so Blue Monday's synth line no longer overloads it. Chrome is unchanged.
 - **HOLD on the XY Pad keeps a sweep when the pad's axes change.** A motion bank with
   its own axes, or picking another axis, used to drop a held sweep while HOLD stayed
   lit. It now stays until HOLD goes off, which sends everything home (#166).

@@ -80,6 +80,7 @@ reports the burst as `baseLatency`.
 // src/audio/param-utils.ts
 export const LIVE_MARGIN_MAX_S = 0.02;
 export function liveStartTime(ctx: BaseAudioContext): number;
+export function isGecko(ctx: BaseAudioContext): boolean;  // a baseLatency of 0
 export function moveLag(ctx: BaseAudioContext): number;   // seconds a move made now starts late
 export function afterFadeMs(ctx: BaseAudioContext, fadeMs: number): number;   // the timer for an edit under a fade
 ```

@@ -213,6 +213,41 @@ describe('width reaches only a heard oscillator (REQ-wave-writes-reach-only-a-he
     expect(node.setPeriodicWave).toHaveBeenCalledTimes(1);
   });
 
+  it('a width out of turn is stored and mirrored, and swapped on the next turn (REQ-width-swaps-take-turns-in-gecko)', () => {
+    const { osc, node } = build();
+    const widths: number[] = [];
+    osc.setMirror({ wave: () => {}, cents: () => {}, width: (w) => widths.push(w) });
+    osc.setWave(SQUARE);
+    osc.setPulseWidth(0.8, false);
+    expect(node.setPeriodicWave).not.toHaveBeenCalled();
+    expect(widths[widths.length - 1]).toBe(0.8);
+    osc.setPulseWidth(0.8);
+    expect(node.setPeriodicWave).toHaveBeenCalledTimes(1);
+  });
+
+  it('a voice that wakes out of turn starts at the current width', () => {
+    const { osc, node, waves } = build();
+    osc.setWave(SQUARE);
+    osc.setAwake(false);
+    osc.setPulseWidth(0.8, false);
+    osc.setAwake(true);
+    expect(node.setPeriodicWave).toHaveBeenCalledTimes(1);
+    osc.setPulseWidth(0.8);
+    expect(waves.length).toBe(1); // it was already there
+  });
+
+  it('swapsWaves only while heard, native and square', () => {
+    const { osc } = build();
+    expect(osc.swapsWaves).toBe(false); // a saw
+    osc.setWave(SQUARE);
+    expect(osc.swapsWaves).toBe(true);
+    osc.setAwake(false);
+    expect(osc.swapsWaves).toBe(false);
+    osc.setAwake(true);
+    osc.fadeNative(false);
+    expect(osc.swapsWaves).toBe(false);
+  });
+
   it('a width that returns to the applied entry while asleep costs nothing on waking', () => {
     const { osc, node } = build();
     osc.setWave(SQUARE);

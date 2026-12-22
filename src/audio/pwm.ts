@@ -18,6 +18,10 @@ export const PWM_RATE_MAX = 10;
  *  With it, the sweep effectively freezes and resumes where it left off. */
 const MAX_TICK_S = 4 / PWM_CONTROL_HZ;
 
+/** A move of the LFO (0..1) this big in one tick is an edge, not a slope: a sine at
+ *  `PWM_RATE_MAX` moves about half as far (REQ-width-swaps-take-turns-in-gecko). */
+const EDGE = 0.25;
+
 /** The pair of oscillators PWM applies to. The sub is deliberately excluded —
  *  PWM on the low anchor muddies the fundamental (oscillators.md REQ-oscillators-have-a-pulse-width). */
 export interface PwmVoice {
@@ -70,6 +74,10 @@ export class PwmDriver {
   private timer: number | null = null;
   private phase = 0;
   private lastT = 0;
+  /** The LFO's last value; far off at the start, so the first tick is an edge. */
+  private lastU = -Infinity;
+  /** Whose turn is next, counted over the oscillators that swap. */
+  private turn = 0;
 
   /** Which LFO index drives PWM, or null when nobody is on `pulse`. */
   private owner: number | null = null;
@@ -90,6 +98,9 @@ export class PwmDriver {
      *  an FM'd pulse runs in the sync pair (cross-modulation.md
      *  REQ-an-fm-carrier-with-a-pulse-width-runs-in-the-pair). */
     private readonly onOwner?: () => void,
+    /** Spread the wave swaps over the ticks: Gecko rebuilds a wave on its audio
+     *  thread per swap (oscillators.md REQ-width-swaps-take-turns-in-gecko). */
+    private readonly takeTurns = false,
   ) {}
 
   /** A source declares whether it is on `pulse`; the driver re-decides the owner. */
@@ -159,6 +170,7 @@ export class PwmDriver {
     if (this.owner !== null) {
       if (this.timer) return;
       this.lastT = this.now();
+      this.lastU = -Infinity;
       this.timer = window.setInterval(() => this.tick(), 1000 / PWM_CONTROL_HZ);
     } else {
       this.stop();
@@ -190,10 +202,11 @@ export class PwmDriver {
     const t = this.now();
     const dt = Math.min(Math.max(t - this.lastT, 0), MAX_TICK_S);
     this.lastT = t;
+    const rate = Math.min(s.rate, PWM_RATE_MAX);
 
     // Phase is accumulated rather than derived from absolute time, so changing
     // the rate bends the sweep instead of jumping it.
-    this.phase = (this.phase + Math.min(s.rate, PWM_RATE_MAX) * dt) % 1;
+    this.phase = (this.phase + rate * dt) % 1;
 
     // Unipolar and upward from each base (oscillators.md REQ-pulse-destination-sweeps-unipolar): duty `d` and
     // `1-d` share a magnitude spectrum, so a bipolar sweep through 0.5 would
@@ -202,9 +215,35 @@ export class PwmDriver {
     const w0 = this.base[0] + s.amount * u * (PWM_MAX_WIDTH - this.base[0]);
     const w1 = this.base[1] + s.amount * u * (PWM_MAX_WIDTH - this.base[1]);
 
+    const edge = Math.abs(u - this.lastU) > EDGE;
+    this.lastU = u;
+    if (this.takeTurns && !edge) {
+      this.sweepInTurns(w0, w1, rate);
+      return;
+    }
     for (const v of this.voices) {
       v.osc1.setPulseWidth(w0);
       v.osc2.setPulseWidth(w1);
     }
+  }
+
+  /** Hand every oscillator its width, but let only the next few swap their wave. */
+  private sweepInTurns(w0: number, w1: number, rate: number): void {
+    let n = 0;
+    for (const v of this.voices) {
+      if (v.osc1.swapsWaves) n++;
+      if (v.osc2.swapsWaves) n++;
+    }
+    // Each gets PWM_CONTROL_HZ / PWM_RATE_MAX updates per cycle or more.
+    const turns = Math.max(1, Math.ceil((n * rate) / PWM_RATE_MAX));
+    const first = n > 0 ? this.turn % n : 0;
+    let i = 0;
+    for (const v of this.voices) {
+      const due1 = v.osc1.swapsWaves && (i++ - first + n) % n < turns;
+      v.osc1.setPulseWidth(w0, due1);
+      const due2 = v.osc2.swapsWaves && (i++ - first + n) % n < turns;
+      v.osc2.setPulseWidth(w1, due2);
+    }
+    this.turn = n > 0 ? (first + turns) % n : 0;
   }
 }

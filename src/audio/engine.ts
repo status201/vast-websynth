@@ -14,7 +14,7 @@ import { LimiterNode } from './limiter/node';
 import { createSynthChain, createDrumChain, createSamplerChain } from './effects/fx-chain';
 import { CompressorNode } from './compressor/node';
 import { ParamBus, registerDefaults, DEFAULT_NOTE_SOURCE, type NoteSource } from '../state/params';
-import { rampTo, RAMP_FAST, RAMP_MEDIUM } from './param-utils';
+import { isGecko, rampTo, RAMP_FAST, RAMP_MEDIUM } from './param-utils';
 import { forceStereo } from './stereo';
 import { DISCONNECT_DELAY_MS, butterworth } from './effects/effect';
 import { Polyphony } from './polyphony';
@@ -497,7 +497,9 @@ export class Engine {
       morphRouted: (osc) => this.modMatrix.usesDest(osc === 'osc1' ? MOD_DST.morph1 : MOD_DST.morph2),
     });
     this.waves = new CustomWaves(this.ctx, this.bus, this.voices, this.pairs);
-    this.pwm = new PwmDriver(this.voices, () => this.ctx.currentTime, () => this.pairs.refreshPairFree());
+    this.pwm = new PwmDriver(
+      this.voices, () => this.ctx.currentTime, () => this.pairs.refreshPairFree(), isGecko(this.ctx),
+    );
 
     // Arrangement first so its clock tick runs before the machines read
     // the play banks for the same tick.
