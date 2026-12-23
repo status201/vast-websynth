@@ -58,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The hosted MCP server needs Node 22 or newer.** Node 20 stopped getting security
+  fixes in April 2026. `DEPLOYMENT.md` now lists when each version runs out.
 - **The app starts faster.** It loads less code before the first screen, and builds the
   Sampler and Motion tabs right after it instead of before.
 - **Note priority reads LST / LO / HI**, under PRIO beside the MOD wheel, to make room

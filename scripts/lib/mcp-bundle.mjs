@@ -70,7 +70,7 @@ export function stageMcpBundle(version, provenance) {
         version,
         private: true,
         type: 'module',
-        engines: { node: '>=20' },
+        engines: { node: '>=22' },
       },
       null,
       2,
@@ -85,7 +85,7 @@ const MCP_BUNDLE_README = (version, provenance = '') => `websynth MCP server v${
 ================================================
 
 A read-only, authless MCP server over Streamable HTTP. Zero dependencies: do
-NOT run "npm install". Node >= 20.
+NOT run "npm install". Node >= 22.
 ${provenance}
 
 Plesk (panel only)
@@ -94,7 +94,7 @@ Plesk (panel only)
      Application Root : this folder's contents (NOT httpdocs)
      Document Root    : httpdocs (leave empty)
      Startup File     : app.js
-     Node version     : newest LTS offered (20.x+; prefer an EVEN major)
+     Node version     : newest LTS offered (22.x+, an EVEN major)
      Mode             : production
    Do not click "NPM install".
 2. Enable Let's Encrypt on the subdomain.
