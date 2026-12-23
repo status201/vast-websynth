@@ -78,7 +78,7 @@ describe('a save the browser refuses says so (REQ-a-failed-save-says-so)', () =>
     installLocalStorageMock();
     const bus = new ParamBus();
     registerDefaults(bus);
-    openPresetManagerModal({ bus, session: new PresetSession(), onPresetsChanged: () => {} });
+    openPresetManagerModal({ bus, session: new PresetSession(), onPresetsChanged: () => {}, openAiPrompt: () => {} });
     fillStorage();
 
     byId('preset-mgr-save')!.click();

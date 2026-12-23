@@ -52,7 +52,7 @@ describe('SessionAutosave', () => {
     const { bus, patterns, capture } = build();
     bus.set('filter.cutoff', 42);
     patterns.setDrumCell(0, 3, { on: true });
-    patterns.setSeqStep(0, { on: true, note: 60 });
+    patterns.setSeqStep(0, 0, { on: true, note: 60 });
     vi.advanceTimersByTime(1499);
     expect(sessionKeys(store)).toEqual([]);
     vi.advanceTimersByTime(1);
@@ -223,7 +223,7 @@ describe('SessionAutosave', () => {
     ['a motion extra track step', (h) => h.patterns.setMotionTrackStep(0, 3, { on: true })],
     ['a bank added', (h) => { h.patterns.addBank('seq'); }],
     ['a copy into a bank not being edited', (h) => {
-      settled(h, () => { h.patterns.addBank('seq'); h.patterns.setSeqStep(0, { on: true, note: 60 }); });
+      settled(h, () => { h.patterns.addBank('seq'); h.patterns.setSeqStep(0, 0, { on: true, note: 60 }); });
       h.patterns.copySeqBank(0, 1); // edit bank is 0: only the mutation record fires
     }],
     ['a slot transpose', (h) => {

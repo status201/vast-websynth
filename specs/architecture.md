@@ -81,7 +81,8 @@ release: scripts/release.mjs    # zero-dep bump+build+zip; see DEPLOYMENT.md
 commands:
   dev: vite --host
   build: tsc --noEmit && vite build
-  typecheck: tsc --noEmit       # primary check
+  typecheck: tsc --noEmit       # primary check: src/, then tests/, e2e/ and scripts/*.ts
+                                # (tsconfig.tests.json), then public/worklets/ (tsconfig.worklets.json)
   test: vitest run
   e2e: playwright test
 ```
@@ -544,8 +545,8 @@ serialized into the committed demos and share links.)
 - **TypeScript is strict** with `noUncheckedIndexedAccess` — expect `arr[i]!`
   assertions; match that style. `noUnusedLocals` and `noUnusedParameters` are on
   too, so an unread local, import, private member or stored constructor parameter
-  fails typecheck; a parameter an interface forces on you is named `_x`. Tests live **outside `src/`** so `tsc` ignores
-  them. So does this `specs/` folder.
+  fails typecheck; a parameter an interface forces on you is named `_x`. Tests live **outside `src/`** so the build
+  ignores them; `typecheck` reads them through a config of their own.
 
 ## Key decisions (ADRs)
 

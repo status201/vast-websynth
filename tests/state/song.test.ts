@@ -34,7 +34,7 @@ describe('Song', () => {
     const bus = new ParamBus();
     registerDefaults(bus);
     const load = (params: Record<string, number>): void =>
-      Song.apply({ ...demo(), params }, bus, new PatternStore(), fakeArrangement());
+      Song.apply({ ...demo(), params }, bus, new PatternStore(), fakeArr());
     load({ 'voicing.mode': 0, 'arp.on': 1 });
     const seen: string[] = [];
     bus.subscribe('voicing.mode', (v) => seen.push(`mode ${v}`));
@@ -281,7 +281,7 @@ describe('Song', () => {
         p.setDrumCell(2, 5, { on: true, micro: -12 });
         p.setSeqStep(0, 3, { on: true, note: 60, micro: 7 });
       });
-      const parsed = await Song.fromJSON(Song.toJSON(file));
+      const parsed = (await Song.fromJSON(Song.toJSON(file)))!;
       expect(parsed.drumBanks[0]![2]![5]!.micro).toBe(-12);
       expect(parsed.seqBanks[0]![3]!.micro).toBe(7);   // seqBanks is [bank][step]; track 0
       // Integer notches are never rounded away by EXPORT_SIG_FIGS.
@@ -293,7 +293,7 @@ describe('Song', () => {
       registerDefaults(bus);
       const patterns = new PatternStore();
       patterns.setDrumCell(2, 5, { on: true, micro: 9 }); // a live edit the load must clear
-      const legacy = await Song.fromJSON(Song.toJSON(captureWith((p) => p.setDrumCell(2, 5, { on: true }))));
+      const legacy = (await Song.fromJSON(Song.toJSON(captureWith((p) => p.setDrumCell(2, 5, { on: true })))))!;
       Song.apply(legacy, bus, patterns, fakeArrangement() as never);
       expect(patterns.drumBanks[0]![2]![5]!.micro).toBe(0);
     });
@@ -316,7 +316,7 @@ describe('Song', () => {
 
     it('keeps a bend and its shape through toJSON/fromJSON, exactly', async () => {
       const file = captureWith((p) => p.setSeqStep(0, 3, { on: true, note: 60, bend: -3, bendShape: 'fall' }));
-      const parsed = await Song.fromJSON(Song.toJSON(file));
+      const parsed = (await Song.fromJSON(Song.toJSON(file)))!;
       expect(parsed.seqBanks[0]![3]!.bend).toBe(-3);
       expect(parsed.seqBanks[0]![3]!.bendShape).toBe('fall');
       expect(parsed).toEqual(compactSongForExport(file));
@@ -327,7 +327,7 @@ describe('Song', () => {
       registerDefaults(bus);
       const patterns = new PatternStore();
       patterns.setSeqStep(0, 3, { on: true, note: 60, bend: 5, bendShape: 'fall' }); // a live edit the load must clear
-      const legacy = await Song.fromJSON(Song.toJSON(captureWith((p) => p.setSeqStep(0, 3, { on: true, note: 60 }))));
+      const legacy = (await Song.fromJSON(Song.toJSON(captureWith((p) => p.setSeqStep(0, 3, { on: true, note: 60 })))))!;
       Song.apply(legacy, bus, patterns, fakeArrangement() as never);
       expect(patterns.seqTrack(0)![3]).toMatchObject({ bend: 0, bendShape: 'scoop' });
     });
@@ -790,7 +790,7 @@ describe('Song — meter back-compat (meter.md REQ-meter-needs-no-song-file-bump
     bus.set('transport.beats', 7);
     bus.set('transport.beatUnit', 1);
 
-    const file = compactSongForExport(Song.capture(bus, patterns, arr as never, 'Seven'));
+    const file = compactSongForExport(Song.capture(bus, patterns, arr as never, 'Seven')) as unknown as SongFile;
     // The meter is ten scalars in the open `params` map — no new top-level key,
     // no schema change, and so no version bump (ADR-007, meter.md REQ-meter-needs-no-song-file-bump).
     expect(file.params!['transport.beats']).toBe(7);
@@ -811,7 +811,7 @@ describe('Song — meter back-compat (meter.md REQ-meter-needs-no-song-file-bump
     bus.set('drum.rate', 0);
 
     const file = Song.capture(bus, patterns, arr as never, 'Seven Eight');
-    const parsed = (await Song.fromJSON(Song.toJSON(compactSongForExport(file))))!;
+    const parsed = (await Song.fromJSON(Song.toJSON(compactSongForExport(file) as unknown as SongFile)))!;
     const bus2 = new ParamBus();
     registerDefaults(bus2);
     Song.apply(parsed, bus2, new PatternStore(), fakeArrangement() as never);

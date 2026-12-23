@@ -68,7 +68,7 @@ describe('sampler Clear ▾ → row (sampler.md REQ-clear-ejects-the-slot)', () 
     expect(h.buffers[0]).toBeNull();
     // The name is what a song carries (buffers never are), so this is the half
     // of the bug the user sees days later, in the saved file.
-    expect(h.patterns.snapshot().sampleNames[0]).toBeNull();
+    expect(h.patterns.snapshot().sampleNames![0]).toBeNull();
     expect(h.toast()?.textContent).toContain('Cleared kick.wav');
   });
 

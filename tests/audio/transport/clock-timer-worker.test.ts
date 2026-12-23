@@ -19,6 +19,7 @@ async function loadWorker(): Promise<FakeSelf> {
   const fake: FakeSelf = { onmessage: null, postMessage: vi.fn() };
   vi.stubGlobal('self', fake);
   vi.resetModules();
+  // @ts-expect-error — a worker script, run for what it does to `self`: it has no exports
   await import('../../../src/audio/transport/clock-timer-worker');
   expect(fake.onmessage).toBeTypeOf('function');
   return fake;

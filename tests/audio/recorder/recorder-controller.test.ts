@@ -153,7 +153,7 @@ describe('RecorderController.exportSong', () => {
     expect(order).toEqual([]);
     blocked = false;
     ctrl.exportSong('wav');
-    drain();
+    drain(0);
     expect(order).toEqual(['released', 'step 0']);
   });
 

@@ -43,6 +43,8 @@ export function isOfflineExcluded(path) {
 /**
  * `[{ path, bytes }]` → `{ version, files: [{ url, bytes }], totalBytes }`.
  * `index.html` is listed as `/`, the URL the worker's navigation fallback reads.
+ * @param {{ path: string, bytes: number }[]} entries
+ * @param {string} version
  */
 export function buildOfflineManifest(entries, version) {
   const files = entries

@@ -5,7 +5,7 @@ are `specs/recipes/write-a-test.md`; the **selector catalogue** — every stable
 `data-testid` and the rules for minting one — is `specs/features/testids.md`.
 This file holds only what is specific to running them here.
 
-E2E lives in `e2e/` (outside `src/`, so `tsc` ignores it), config in
+E2E lives in `e2e/` (outside `src/`; `npm run typecheck` reads it through `tsconfig.tests.json`), config in
 `playwright.config.ts`. It drives the **dev server** in headless Chromium.
 
 **Import `test`/`expect` from `./fixtures`, not `@playwright/test`.** That `test`

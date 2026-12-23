@@ -73,7 +73,7 @@ describe('docs/signal-flow-zones.json', () => {
 // The posters print package.json's version, so a bump without a redraw would
 // ship a map labelled with the last release; `npm run release` redraws them.
 describe('the committed posters', () => {
-  const built = buildAll() as { light: string; dark: string };
+  const built = buildAll() as unknown as { light: string; dark: string };
   // Compared line-normalised: Git may check the files out with CRLF.
   const lf = (s: string): string => s.replace(/\r\n/g, '\n');
 

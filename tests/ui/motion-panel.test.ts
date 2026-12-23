@@ -183,8 +183,9 @@ const xyGraph = (el: HTMLElement): SVGElement =>
 /** The anchor marks a graph draws, each as its [centre x, y] in viewBox units. */
 const anchorMarks = (el: SVGElement): Array<[number, number]> =>
   Array.from(el.querySelectorAll('polyline[data-anchor]')).map((m) => {
-    const [[x0, y], [x1]] = m.getAttribute('points')!.split(' ').map((p) => p.split(',').map(Number)) as number[][];
-    return [(x0! + x1!) / 2, y!];
+    const [[x0, y], [x1]] = m.getAttribute('points')!.split(' ')
+      .map((p) => p.split(',').map(Number)) as [[number, number], [number, number]];
+    return [(x0 + x1) / 2, y];
   });
 /** Where the first anchor's mark is centred, as a fraction of a lane of `cells`. */
 const dotCx = (el: SVGElement): string => String(anchorMarks(el)[0]![0]);

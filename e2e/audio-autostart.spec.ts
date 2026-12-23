@@ -33,7 +33,7 @@ const autoplayAllowed = (page: import('@playwright/test').Page): Promise<boolean
   page.evaluate(() => (window as any).__synth.engine.autoplayAllowed as boolean);
 
 /** Suppress the first-visit tour so its overlay never intercepts these clicks. */
-const quietBoot = (page: import('@playwright/test').Page): Promise<void> =>
+const quietBoot = (page: import('@playwright/test').Page): Promise<unknown> =>
   page.addInitScript(() => {
     try {
       localStorage.setItem('websynth.onboarding.done', '1');
@@ -84,7 +84,7 @@ test.describe('autoplay blocked — the modal is the gate', () => {
    * which is exactly what a blocking browser gives us and all `autoplayAllowed`
    * reads. The underlying context is real, so the tap still unlocks real audio.
    */
-  const pretendBlocked = (page: import('@playwright/test').Page): Promise<void> =>
+  const pretendBlocked = (page: import('@playwright/test').Page): Promise<unknown> =>
     page.addInitScript(() => {
       const Real = window.AudioContext;
       let blocked = true;

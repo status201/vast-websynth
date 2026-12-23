@@ -18,10 +18,11 @@ import type { TickSubscriber } from '../../../src/audio/transport/tick-source';
  * click on loading a demo with the transport stopped.
  */
 
+/** The two hooks the machine subscribes to; this suite never runs the transport. */
 const tickSource = (): TickSubscriber => ({
   onTick: () => () => {},
   onSeek: () => () => {},
-});
+}) as unknown as TickSubscriber;
 
 const perf = (): Performance => ({ mapStep: (s: number) => s }) as unknown as Performance;
 

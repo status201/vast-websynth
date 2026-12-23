@@ -24,7 +24,7 @@ const ok = (id, result) => ({ jsonrpc: JSONRPC, id: id ?? null, result });
 /**
  * Build the message dispatcher.
  * @param {{ name: string, version: string, tools: Array<{name: string, description: string,
- *   inputSchema: object, handler: (args: object) => Promise<{content: Array<object>, isError?: boolean}>}> }} opts
+ *   inputSchema: object, handler: (args: any) => Promise<{content: Array<object>, isError?: boolean}>}> }} opts
  * @returns {(msg: unknown) => Promise<object | null>} response, or null for notifications
  */
 export function createDispatcher({ name, version, tools }) {

@@ -1,7 +1,7 @@
 import type { SongFile } from '../../src/state/song';
 import type { SeqStep, DrumCell } from '../../src/state/patterns';
 import {
-  SEQ_LENGTH, MIN_BANK_COUNT, DRUM_TRACK_COUNT, TRIGGER_CELL_DEFAULTS,
+  SEQ_LENGTH, MIN_BANK_COUNT, DRUM_TRACK_COUNT, TRIGGER_CELL_DEFAULTS, SEQ_EXTRA_DEFAULTS,
 } from '../../src/state/patterns';
 
 /**
@@ -73,7 +73,7 @@ function fixtureParams(): Record<string, number> {
 
 const seqStep = (i: number, over: Partial<SeqStep> = {}): SeqStep => ({
   on: false, note: 60 + (i % 8), velocity: 0.8, gate: 0.5,
-  prob: 1, ratchet: 1, tie: false, ...over,
+  ...SEQ_EXTRA_DEFAULTS, ...over,
 });
 
 function fixtureSeqBank(bank: number): SeqStep[] {

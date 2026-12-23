@@ -52,7 +52,7 @@ function makeFailingKv(): ClipKv {
 }
 
 /** The narrow SamplerMachine view the store reads, driven by hand. */
-function makeSampler(): ClipSource & { set(slot: number, buf: AudioBuffer | null): void } {
+function makeSampler(): ClipSource & { buffers: (AudioBuffer | null)[]; set(slot: number, buf: AudioBuffer | null): void } {
   const buffers: (AudioBuffer | null)[] = Array(SAMPLER_SLOT_COUNT).fill(null);
   const listeners = new ListenerSet<[number]>();
   return {

@@ -92,8 +92,8 @@ describe('every door rescales swing motion (transport.md REQ-older-swing-motion-
     const patterns = new PatternStore();
     Song.apply(file(), bus, patterns, fakeArr());
     const snap = patterns.snapshot();
-    expect(snap.motionTracks[0]![0]!.steps[0]!.v).toBe(0.75);
-    expect(snap.motionBanks[0]![0]!.x).toBe(0.6);
+    expect(snap.motionTracks![0]![0]!.steps[0]!.v).toBe(0.75);
+    expect(snap.motionBanks![0]![0]!.x).toBe(0.6);
   });
 
   it('a negative swing param loads as it is, at any version', async () => {

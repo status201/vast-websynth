@@ -7,6 +7,7 @@ import {
   DIVISIONS,
 } from '../../src/utils/tempo';
 import { midiToHz } from '../../src/utils/math';
+import type { HelpContext } from '../../src/ui/onboarding/help-content';
 import { renderTempoSync } from '../../src/ui/onboarding/help-widgets';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 
@@ -15,6 +16,10 @@ function bus() {
   registerDefaults(b);
   return b;
 }
+
+/** What a badge hands a live topic body; these need only the bus and the close. */
+const ctx = (b: ParamBus, close: () => void = () => {}): HelpContext =>
+  ({ bus: b, close, loadDemo: async () => {}, loadedDemo: null });
 
 const near = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;
 
@@ -68,7 +73,7 @@ describe('renderTempoSync (delay time)', () => {
   it('lists in-range divisions with ms values at 120 BPM', () => {
     const b = bus();
     b.set('transport.bpm', 120);
-    const root = renderTempoSync({ bus: b, close: () => {} }, 'fx.delay.time', 'time');
+    const root = renderTempoSync(ctx(b), 'fx.delay.time', 'time');
 
     const eighth = root.querySelector<HTMLButtonElement>('[data-testid="sweet-fx.delay.time-18"]');
     expect(eighth).not.toBeNull();
@@ -83,7 +88,7 @@ describe('renderTempoSync (delay time)', () => {
     const b = bus();
     b.set('transport.bpm', 120);
     const close = vi.fn();
-    const root = renderTempoSync({ bus: b, close }, 'fx.delay.time', 'time');
+    const root = renderTempoSync(ctx(b, close), 'fx.delay.time', 'time');
 
     const eighth = root.querySelector<HTMLButtonElement>('[data-testid="sweet-fx.delay.time-18"]')!;
     eighth.click();
@@ -95,7 +100,7 @@ describe('renderTempoSync (delay time)', () => {
     const b = bus();
     b.set('transport.bpm', 120);
     b.set('fx.delay.time', 0.25); // exactly a 1/8 note
-    const root = renderTempoSync({ bus: b, close: () => {} }, 'fx.delay.time', 'time');
+    const root = renderTempoSync(ctx(b), 'fx.delay.time', 'time');
     const eighth = root.querySelector<HTMLButtonElement>('[data-testid="sweet-fx.delay.time-18"]')!;
     expect(eighth.classList.contains('on')).toBe(true);
   });
@@ -109,7 +114,7 @@ describe('renderTempoSync (delay time)', () => {
     b.set('fx.delay.time', 0.42);
     b.set('fx.delay.sync', SYNC_LABELS.indexOf('1/4'));
     const close = vi.fn();
-    const root = renderTempoSync({ bus: b, close }, 'fx.delay.time', 'time');
+    const root = renderTempoSync(ctx(b, close), 'fx.delay.time', 'time');
 
     // The marked row is the locked division, not the stranded knob value.
     const quarter = root.querySelector<HTMLButtonElement>('[data-testid="sweet-fx.delay.time-14"]')!;
@@ -125,12 +130,12 @@ describe('renderTempoSync (delay time)', () => {
   // user already comes to ask "how do I get this in time?" (tempo-sync-help REQ-the-badge-introduces-the-tempo-lock).
   it('introduces the lock, and says the opposite thing once it is engaged', () => {
     const b = bus();
-    const free = renderTempoSync({ bus: b, close: () => {} }, 'fx.delay.time', 'time');
+    const free = renderTempoSync(ctx(b), 'fx.delay.time', 'time');
     expect(free.textContent).toContain('to lock it to the tempo');
     expect(free.querySelector('svg')).not.toBeNull(); // the real glyph, inlined
 
     b.set('fx.delay.sync', SYNC_LABELS.indexOf('1/4'));
-    const locked = renderTempoSync({ bus: b, close: () => {} }, 'fx.delay.time', 'time');
+    const locked = renderTempoSync(ctx(b), 'fx.delay.time', 'time');
     expect(locked.textContent).toContain('Tempo-locked');
     expect(locked.textContent).toContain('Tap it again to unlock');
   });
@@ -139,7 +144,7 @@ describe('renderTempoSync (delay time)', () => {
     const b = bus();
     // Every anchor in REQ-shape-destination-sweeps-the-pole-mix happens to be lockable, so this guards the branch
     // rather than a shipped badge: no lock, no note about one.
-    const root = renderTempoSync({ bus: b, close: () => {} }, 'filter.cutoff', 'freq');
+    const root = renderTempoSync(ctx(b), 'filter.cutoff', 'freq');
     expect(root.textContent).not.toContain('tempo-lock');
     expect(root.querySelector('svg')).toBeNull();
   });
@@ -147,7 +152,7 @@ describe('renderTempoSync (delay time)', () => {
   it('still snaps the knob itself while it is free', () => {
     const b = bus();
     b.set('transport.bpm', 120);
-    const root = renderTempoSync({ bus: b, close: () => {} }, 'fx.delay.time', 'time');
+    const root = renderTempoSync(ctx(b), 'fx.delay.time', 'time');
     root.querySelector<HTMLButtonElement>('[data-testid="sweet-fx.delay.time-18"]')!.click();
     expect(b.get('fx.delay.time')).toBeCloseTo(0.25, 6);
     expect(b.get('fx.delay.sync')).toBe(0);
@@ -156,7 +161,7 @@ describe('renderTempoSync (delay time)', () => {
   it('rate knobs show Hz (lfo.rate) and snap on click', () => {
     const b = bus();
     b.set('transport.bpm', 120);
-    const root = renderTempoSync({ bus: b, close: () => {} }, 'lfo.rate', 'freq');
+    const root = renderTempoSync(ctx(b), 'lfo.rate', 'freq');
     const quarter = root.querySelector<HTMLButtonElement>('[data-testid="sweet-lfo.rate-14"]')!;
     expect(quarter.textContent).toContain('2.00 Hz');
     quarter.click();

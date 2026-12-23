@@ -267,5 +267,5 @@ Scenario: A discontinuity is caught as a rate, not a maximum
   design, because the acceptance test is a person listening.
 - Whatever regression a take exposes gets pinned in `tests/audio/` on synthetic
   material, so CI keeps it fixed.
-- `npm run typecheck` is unaffected — `scripts/**` is outside `tsconfig`'s
-  include, and both scripts are plain ESM with no build step.
+- `npm run typecheck` does not cover them: both scripts are plain ESM (`.mjs`)
+  with no build step.

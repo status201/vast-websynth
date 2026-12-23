@@ -59,7 +59,8 @@ expecting a spec to restate a convention.
 
 Scripts are in `package.json`. Only the non-obvious ones need saying:
 
-- `npm run typecheck` is the primary gate (strict + `noUncheckedIndexedAccess`, so
+- `npm run typecheck` is the primary gate, for `src/`, the tests and the worklets
+  (three tsconfigs; only the tests see Node's types) (strict + `noUncheckedIndexedAccess`, so
   expect `arr[i]!` assertions throughout — match that style; plus `noUnusedLocals`
   / `noUnusedParameters`, so dead code fails the gate — prefix a deliberately
   unused parameter with `_`).

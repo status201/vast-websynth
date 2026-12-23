@@ -285,7 +285,7 @@ npm install
 npm run dev          # vite dev server, --host (open the printed URL)
 npm run build        # tsc typecheck + vite production build to dist/
 npm run preview      # serve the production build
-npm run typecheck    # the primary gate: strict + noUncheckedIndexedAccess + no unused code
+npm run typecheck    # the primary gate: app, tests and worklets; strict, no unused code
 
 # Tests — there is no linter
 npm test             # vitest run — unit tests (node; jsdom for tests/ui/**)

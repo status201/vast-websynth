@@ -58,7 +58,6 @@ class FakePeerConnection {
 
   private readonly token = `tok-${counter++}`;
   private readonly channels = new Map<number, FakeDataChannel>();
-  private remote: FakePeerConnection | null = null;
 
   constructor(private readonly registry: Map<string, FakePeerConnection>) {}
 
@@ -85,8 +84,6 @@ class FakePeerConnection {
   async setRemoteDescription(desc: { type: string; sdp: string }): Promise<void> {
     const other = this.registry.get(/^o=- (\S+)/m.exec(desc.sdp)?.[1] ?? '');
     if (!other) return;
-    this.remote = other;
-    other.remote = this;
     if (desc.type === 'answer') openBetween(this, other); // handshake complete
   }
 

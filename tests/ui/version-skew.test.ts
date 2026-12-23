@@ -130,7 +130,7 @@ describe('a demo that fails under a newer release (version-skew.md REQ-a-stale-f
   });
 
   it('keeps the dialog for a failure applying a song that did arrive', () => {
-    for (const [fn, apply] of [['loadZipDemo', 'applyProjectBundle'], ['loadJsonDemo', 'applyDemo']]) {
+    for (const [fn, apply] of [['loadZipDemo', 'applyProjectBundle'], ['loadJsonDemo', 'applyDemo']] as const) {
       const b = body(fn);
       const afterApply = b.slice(b.indexOf(`${apply}(`));
       expect(afterApply).toMatch(/catch \(e\) \{\s*await thrownAlert\(/);

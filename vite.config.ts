@@ -78,8 +78,8 @@ export default defineConfig({
     // Takes out the jsdom APIs a unit test cannot use as they stand.
     setupFiles: ['tests/jsdom-setup.ts'],
     //
-    // Tests live outside `src/` so `tsc` / `npm run typecheck` are unaffected
-    // (tsconfig include is `src` only).
+    // Tests live outside `src/`, so the build never typechecks them; `npm run
+    // typecheck` does, through tsconfig.tests.json.
     //
     // **A DOM is opt-in.** Building a jsdom environment costs ~0.9 s, and it
     // used to be built for all 197 files — 88% of the suite's tracked time —

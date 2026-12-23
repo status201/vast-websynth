@@ -13,7 +13,7 @@ const slotBufferPeak = (page: Page, slot: number): Promise<number> =>
     if (!b) return 0;
     const d = b.getChannelData(0) as Float32Array;
     let p = 0;
-    for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]));
+    for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]!));
     return p;
   }, slot);
 const sampleName = (page: Page, slot: number): Promise<string | null> =>

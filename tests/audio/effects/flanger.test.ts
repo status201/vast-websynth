@@ -205,7 +205,7 @@ describe('chain position (flanger.md REQ-the-flanger-sits-between-phaser-and-cho
     for (const make of [createSynthChain, createSamplerChain]) {
       const ctx = makeMockAudioContext(48000);
       const chain = make(ctx as unknown as AudioContext);
-      const fx = chain.fx as Record<string, { input: AudioNode; output: MockNode }>;
+      const fx = chain.fx as unknown as Record<string, { input: AudioNode; output: MockNode }>;
       chain.wire(ctx.createGain() as unknown as AudioNode, ctx.createGain() as unknown as AudioNode);
       expect(fx.phaser!.output.connect).toHaveBeenCalledWith(fx.flanger!.input);
       expect(fx.flanger!.output.connect).toHaveBeenCalledWith(fx.chorus!.input);

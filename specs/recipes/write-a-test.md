@@ -26,8 +26,11 @@ conventions. There is no linter — tests + `typecheck` are the safety net.
 
 ## Background / Why
 
-Tests live **outside `src/`** (under `tests/` and `e2e/`) so `tsc` ignores them and
-`typecheck`/`build` behaviour is unchanged. Pure logic is tested directly; audio
+Tests live **outside `src/`** (under `tests/` and `e2e/`) so the build
+never sees them. `npm run typecheck` does check them, through `tsconfig.tests.json`:
+the same strict options as `src/`, plus Node's types, which `src/` must not see.
+A stub that leaves out part of the real type says so with a cast, and a fixture
+fills in every field, so it fails here when the type grows. Pure logic is tested directly; audio
 graph code is tested against mocks so no real audio runs.
 
 ## Unit test (Vitest) — `tests/<mirror of src path>.test.ts`
@@ -148,7 +151,7 @@ tempo", `otherBpm(theDemos)` picks a valid one that differs, instead of hoping
 
 ## Gotchas
 
-- Keep tests **outside `src/`** — a test under `src/` would change `tsc` output.
+- Keep tests **outside `src/`** — a test under `src/` would be built with the app.
 - Don't reach for a real `AudioContext` in unit tests; use the mock.
 - `window.__synth` exists only in DEV builds — fine for E2E against the dev server.
 - **The mock proves wiring, not sound.** No suite here can tell you whether a

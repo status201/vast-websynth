@@ -252,7 +252,7 @@ describe('StepSequencer', () => {
     const releaseNote = vi.fn();
     const output: SynthOutput = { playNote, releaseNote };
 
-    const seq = new StepSequencer(output, clock, patterns, arrangement, perf);
+    new StepSequencer(output, clock, patterns, arrangement, perf);
     // Not enabled
     patterns.setSeqStep(0, 0, { on: true, note: 60, velocity: 0.8, gate: 0.5 });
     clock.fireTick(0);

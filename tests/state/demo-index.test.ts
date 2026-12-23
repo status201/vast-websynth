@@ -60,7 +60,7 @@ describe('demos-index.json', () => {
   // demo-library.md REQ-every-machine-has-a-demo — read from the index, never a named demo.
   it('every machine is used by at least one demo', () => {
     const used = new Set(entries.flatMap(([, meta]) => meta.uses));
-    for (const m of ['seq', 'drums', 'sampler', 'motion']) {
+    for (const m of ['seq', 'drums', 'sampler', 'motion'] as const) {
       expect(used.has(m), `no demo uses ${m}`).toBe(true);
     }
   });

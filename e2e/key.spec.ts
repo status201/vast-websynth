@@ -16,7 +16,7 @@ const get = (page: import('@playwright/test').Page, id: string) =>
 const seqNote = (page: import('@playwright/test').Page, track: number, step: number) =>
   page.evaluate(
     ([t, s]) => (window as any).__synth.patterns.seqTrack(t)[s].note as number,
-    [track, step],
+    [track, step] as const,
   );
 
 /** Pick a labelled option out of one of the KEY tab's dropdowns. */
