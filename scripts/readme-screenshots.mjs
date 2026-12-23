@@ -6,7 +6,7 @@
 //   node scripts/readme-screenshots.mjs [--demo <name>] [--bar <n>] [--url <app url>]
 //                                       [--only <shot,shot>]
 //
-// --only takes shot names (hero, machines, eq, pastel, motion, help, studio,
+// --only takes shot names (hero, machines, eq, sequencer, motion, help, studio,
 // wave) and retakes just those, so adding one shot does not churn every committed PNG.
 //
 // Outputs (public/), each 1920×1080. Every shot pins its theme: the app's
@@ -25,8 +25,9 @@
 //                                   on Spectrum, the EQUALIZER unfolded on its
 //                                   Sequencer tab, and G4 D5 A5 A#5 shown lit
 //                                   (for the picture; the song feeds the scope)
-//   vast-websynth-theme-pastel.png  Pastel: Bunk playing, FX open, the Sequencer
-//                                   tab following the playhead
+//   vast-websynth-sequencer.png     Jungle: 1985-2 playing bar 15, FX open, the
+//                                   Sequencer tab following the playhead, the
+//                                   Transport window at the foot of the frame
 //   vast-websynth-motion-machine.png Light: Gankogui stopped at bar 1, FX folded,
 //                                   the Motion tab with its XY pad and A/B lanes
 //   vast-websynth-help-badges.png   Race: Bunk stopped, FX folded, the Sequencer
@@ -49,8 +50,13 @@ const publicDir = root + 'public/';
 const PORT = 5191;
 
 const DEMO = flag('demo', 'Nocturne');
-/** The Pastel and help shots load their own demo: busy on every lane. */
-const THEME_DEMO = 'Bunk';
+/** The Sequencer shot's demo and bar: a full bank, chords on three tracks under
+ *  the lead, caught on the bar's sixth step. */
+const SEQ_DEMO = '1985-2';
+const SEQ_BAR = 15;
+const SEQ_READOUT = '15.06';
+/** The help shot loads its own demo: busy on every lane. */
+const HELP_DEMO = 'Bunk';
 /** The Motion shot's demo: its bar-1 bank fills the XY pad and two lanes. */
 const MOTION_DEMO = 'Gankogui';
 /** The sample studio's demo: slot 1 holds a drum break to edit. */
@@ -127,14 +133,17 @@ async function scrollBottomTo(page, testId, viewportY) {
   await scrollTo(page, now + delta - viewportY);
 }
 
-/** Drag a floating window by its title bar so its corner lands on the target. */
-async function placeWindow(page, { testId, left, right, after, gap = 0, top }) {
+/** Drag a floating window by its title bar so its corner lands on the target:
+ *  across by `left`, `right`, `after` another window or `centre`; down by `top`
+ *  or `bottom`. */
+async function placeWindow(page, { testId, left, right, centre, after, gap = 0, top, bottom }) {
   const win = page.getByTestId(testId);
   await win.waitFor({ state: 'visible' });
   const box = await win.boundingBox();
   const bar = await win.locator(':scope > :first-child').boundingBox();
   if (!box || !bar) throw new Error(`${testId} has no bounding box`);
-  let targetLeft = left ?? right - box.width;
+  let targetLeft = left ?? (centre === undefined ? right - box.width : centre - box.width / 2);
+  const targetTop = top ?? bottom - box.height;
   if (after) {
     const prev = await page.getByTestId(after).boundingBox();
     if (!prev) throw new Error(`${after} has no bounding box`);
@@ -146,7 +155,7 @@ async function placeWindow(page, { testId, left, right, after, gap = 0, top }) {
   const y = bar.y + bar.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + targetLeft - box.x, y + top - box.y, { steps: 8 });
+  await page.mouse.move(x + targetLeft - box.x, y + targetTop - box.y, { steps: 8 });
   await page.mouse.up();
 }
 
@@ -165,6 +174,13 @@ async function fitStrip(page, testId) {
   await page.mouse.down();
   await page.mouse.move(x + 800, y, { steps: 8 });
   await page.mouse.up();
+}
+
+/** Jump to `bar` (1-based) on the open Transport window's bar strip. */
+async function goToBar(page, bar) {
+  const cell = page.locator('[data-testid^="transportw-scrub-"]').filter({ hasText: new RegExp(`^${bar}$`) });
+  if (await cell.count() === 0) throw new Error(`the song has no bar ${bar}`);
+  await cell.first().click();
 }
 
 /** With the transport playing: let the spectrum fill in, then catch a chord —
@@ -355,9 +371,7 @@ try {
     await page.getByTestId('transport-open').click();
     await placeWindow(page, transportWin);
     if (transportWin.fitStrip) await fitStrip(page, transportWin.testId);
-    const cell = page.locator('[data-testid^="transportw-scrub-"]').filter({ hasText: new RegExp(`^${BAR}$`) });
-    if (await cell.count() === 0) throw new Error(`the song has no bar ${BAR}`);
-    await cell.first().click();
+    await goToBar(page, BAR);
     await page.getByTestId('livefx-open').click();
     await placeWindow(page, liveFxWin);
     await page.getByTestId('perf-xypad').click();
@@ -392,30 +406,45 @@ try {
     await page.close();
   }
 
-  // 5 + 6 — Pastel and the Motion tab (ui-themes.md), scrolled so the machine
-  // panel's bottom edge sits where it does in shots 2 and 3. Pastel: Bunk
-  // playing, the Sequencer tab following the playhead (FOLLOW is on by
-  // default), the FX row open above its painted sections. Motion, in Light:
-  // Gankogui as loaded — stopped at bar 1 — on the Motion tab with FX folded, so
-  // the lanes get the room; bar 1's bank fills the XY pad and both A and B lanes.
-  const THEME_SHOTS = [
-    { name: 'pastel', theme: 'pastel', demo: THEME_DEMO, tab: 'seq', fxFolded: false, play: true, file: 'vast-websynth-theme-pastel.png' },
-    { name: 'motion', theme: 'light', demo: MOTION_DEMO, tab: 'motion', fxFolded: true, play: false, file: 'vast-websynth-motion-machine.png' },
-  ];
-  for (const t of THEME_SHOTS) {
-    if (!wanted(t.name)) continue;
+  // 5 — the step sequencer (sequencer.md): Jungle, 1985-2 playing, the FX
+  // row open, the Sequencer tab following the playhead (FOLLOW is on by default),
+  // at the top of the page. The Transport window sits at the foot of the frame,
+  // over the scope, clear of the step settings.
+  if (wanted('sequencer')) {
     const page = await openApp(browser, {
-      'websynth.ui.theme': t.theme,
-      'websynth.ui.collapsed.fx': t.fxFolded ? '1' : '0',
-    }, t.demo);
-    await page.getByTestId(`tab-${t.tab}`).click();
-    if (t.play) {
-      await page.getByTestId('transport-play').click();
-      // Into the song, past the intro bars, so every lane is playing.
-      await page.waitForTimeout(6000);
-    }
+      'websynth.ui.theme': 'jungle',
+      'websynth.ui.collapsed.fx': '0',
+    }, SEQ_DEMO);
+    // The button that opens the window is on the Song tab, where the demo left us.
+    await page.getByTestId('transport-open').click();
+    await page.getByTestId('tab-seq').click();
+    await scrollTo(page, 0);
+    await placeWindow(page, { testId: 'transport-window', centre: VIEWPORT.width / 2, bottom: PANEL_BOTTOM_Y });
+    await goToBar(page, SEQ_BAR);
+    await page.getByTestId('transport-play').click();
+    // No hover or focus ring in the shot.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.waitForFunction(
+      (at) => document.querySelector('[data-testid="transportw-readout"]')?.textContent?.trim() === at,
+      SEQ_READOUT, { timeout: 15_000 },
+    );
+    await shoot(page, 'vast-websynth-sequencer.png');
+    await page.close();
+  }
+
+  // 6 — the Motion tab, in Light: Gankogui as loaded — stopped at bar 1 — with
+  // FX folded, so the lanes get the room; bar 1's bank fills the XY pad and both
+  // A and B lanes. Scrolled so the machine panel's bottom edge sits where it does
+  // in shots 2 and 3.
+  if (wanted('motion')) {
+    const page = await openApp(browser, {
+      'websynth.ui.theme': 'light',
+      'websynth.ui.collapsed.fx': '1',
+    }, MOTION_DEMO);
+    await page.getByTestId('tab-motion').click();
     await scrollBottomTo(page, 'pattern-row', PANEL_BOTTOM_Y);
-    await shoot(page, t.file);
+    await shoot(page, 'vast-websynth-motion-machine.png');
     await page.close();
   }
 
@@ -426,7 +455,7 @@ try {
     const page = await openApp(browser, {
       'websynth.ui.theme': 'race',
       'websynth.ui.collapsed.fx': '1',
-    }, THEME_DEMO);
+    }, HELP_DEMO);
     await page.getByTestId('tab-seq').click();
     await scrollTo(page, 0);
     await page.getByTestId('info-badges').click();

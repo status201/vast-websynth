@@ -55,7 +55,7 @@ Vanilla TypeScript + Vite, zero runtime dependencies.
 
 <p align="center">
   <a href="https://vast.status201.com/">
-    <img src="public/vast-websynth-theme-pastel.png" alt="VAST G1-J8 in the Pastel theme — each synth section its own painted colour, the sequencer following the playhead" width="960">
+    <img src="public/vast-websynth-sequencer.png" alt="VAST G1-J8 in the Jungle theme — the step sequencer playing bar 15 of 1985-2, chords on three tracks under the lead, the Transport window at the foot" width="960">
   </a>
 </p>
 
