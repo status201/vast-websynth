@@ -4,8 +4,8 @@ import { ParamBus, registerDefaults, VOICING_LABELS } from '../../src/state/para
 
 /**
  * The wheels box above the keyboard: PITCH, OCT and MOD, and right of MOD the
- * LAST | LOW | HIGH note-priority switch (voicing.md REQ-priority-sits-beside-the-wheels),
- * dimmed in POLY (REQ-the-trigger-switches-dim-in-poly).
+ * PRIO and LATCH switches (voicing.md REQ-priority-sits-beside-the-wheels),
+ * PRIO dimmed in POLY (REQ-the-trigger-switches-dim-in-poly).
  */
 const MONO = VOICING_LABELS.indexOf('mono');
 
@@ -28,10 +28,26 @@ describe('the wheels box (voicing.md REQ-priority-sits-beside-the-wheels)', () =
     const order = [...el.children].map((c) =>
       (c as HTMLElement).dataset.testid ?? c.querySelector<HTMLElement>('[data-testid]')?.dataset.testid);
     expect(order).toEqual([
-      'strip-master.pitchBend', 'strip-keyboard.transpose', 'strip-master.modWheel', 'seg-voicing.priority',
+      'strip-master.pitchBend', 'strip-keyboard.transpose', 'strip-master.modWheel', 'seg-voicing.priority', 'seg-latch',
     ]);
     expect(prio.parentElement!.textContent).toMatch(/PRIO$/);
-    expect([...prio.querySelectorAll('button')].map((b) => b.textContent?.toLowerCase())).toEqual(['last', 'low', 'high']);
+    expect([...prio.querySelectorAll('button')].map((b) => b.textContent?.toLowerCase())).toEqual(['lst', 'lo', 'hi']);
+    expect([...prio.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['last', 'low', 'high']);
+  });
+});
+
+describe('the Latch switch (note-latch.md REQ-latch-sits-beside-priority)', () => {
+  it('stands On over Off under a LATCH label, follows the bus and sets it, in POLY too', () => {
+    const { bus, el } = build();
+    const latch = el.querySelector<HTMLElement>('[data-testid="seg-latch"]')!;
+    const [on, off] = [...latch.querySelectorAll('button')];
+    expect(latch.parentElement!.textContent).toBe('OnOffLATCH');
+    expect(off!.classList.contains('active')).toBe(true);
+    on!.click();
+    expect(bus.latchOn).toBe(true);
+    bus.setLatch(false); // Shift+H
+    expect(off!.classList.contains('active')).toBe(true);
+    expect(on!.classList.contains('active')).toBe(false);
   });
 });
 

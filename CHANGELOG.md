@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Latch.** A new switch beside the keyboard keeps a note or chord sounding after you
+  let go, so both hands are free for the knobs. It works for the on-screen keys, the
+  computer keyboard and MIDI, and keeps the arpeggiator running too. Tap **On** while
+  you hold a chord, or before you play it. The next chord replaces it; keys pressed
+  while another is down are added. **Shift+H** switches it on and off, and it is never
+  saved with a sound or song (#196).
 - **Export and import your whole workspace.** Every song with its samples, your
   own sounds, playlists and settings go into one zip, as a backup or to move to
   another browser or device. **Export workspace** and **Import workspace…** are in
@@ -49,6 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Note priority reads LST / LO / HI**, under PRIO beside the MOD wheel, to make room
+  for LATCH. The scope is 20 px narrower. Sounds and songs are unchanged (#196).
 - **Your hand wins over a motion lane.** Drag a knob, a strip, the EQ or the XY Pad
   on something a motion lane is moving and you hear your hand until you let go; then
   the lane takes over again. A pad parked with **HOLD** keeps winning until you turn
@@ -64,6 +72,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Mono no longer plays a stray note when you let go.** With note priority on LOW or
+  HIGH, lifting the sustain pedal briefly struck the other held notes. So did All Notes
+  Off, an unplugged keyboard and switching to another window while holding keys (#279).
 - **More controls answer while you hold a chord.** On a touch screen the ruler above
   each step grid, the scope's buttons, the tempo-lock note, a machine's Clear and Grid
   buttons and the effect picker ignored a tap while another finger held a key (#266).
@@ -76,12 +87,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Chop counts what Spread will make.** After you narrow the selection, cuts outside it
   no longer count (#269).
 - **A second finger no longer moves a window you are dragging**, or the scope or window
-  you are resizing (#270).
+  you are resizing, or takes over a point in the scratch editor (#270, #276).
 - **Rare cases in the studio and in song files.** The microphone is switched off when
   recording cannot start. An MP3 that cannot be written says so, and so does an effect
   that fails on a very long clip, which used to lock the studio's buttons. A compact song
-  file with an unknown drum named "constructor" is refused like any other (#271, #272,
-  #274).
+  file with an unknown drum named "constructor" is refused like any other, and so is one
+  with more `seqTranspose` offsets than chain slots, which used to lose the extra ones.
+  A damaged widget list can no longer fill the page (#271, #272, #274, #277, #278).
 - **A duplicated tab no longer overwrites the original's song.** Duplicating the tab
   made both autosave to one place, so after a reload one tab's work replaced the
   other's. The copy now starts from the same song and samples and keeps its own from

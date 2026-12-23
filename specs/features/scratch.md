@@ -123,6 +123,9 @@ higher" (ADR-014 law 2). The resulting position is drawn as a preview
   A point dragged **past another** changes places with it: the drag stays on the
   point it picked up, and the one it passed keeps its time and rate. A double-tap
   counts only within `DOUBLE_TAP_MS`, on the same point or on the cue marker.
+  A drag follows the finger that started it, and a second finger on the canvas does
+  nothing until it ends ([runtime-performance](runtime-performance.md)
+  REQ-a-drag-follows-only-its-own-pointer).
 - **REQ-scratch-presets-are-pure-generators** — Generators over a **normalised**
   time axis: Baby (short-short-long, the default), Transformer, Chirp, Tear,
   Flare, Scribble, Stab, plus a random generator behind a dice button.
@@ -394,6 +397,12 @@ Scenario: a point dragged past its neighbour leaves it alone (REQ-the-scratch-ge
   Given points at 0, 0.25 and 0.5
   When the one at 0.25 is dragged to 0.8 in small steps, and later back again
   Then the one at 0.5 keeps its time and rate throughout
+# pinned by: tests/ui/scratch-graph.test.ts
+
+Scenario: a second finger does not take over a drag (REQ-the-scratch-gesture-inventory, regression #276)
+  Given one finger dragging a point
+  When a second finger lands on the canvas, moves and lifts
+  Then the curve does not change, and the first finger can go on dragging
 # pinned by: tests/ui/scratch-graph.test.ts
 
 Scenario: a double-tap on the cue returns it to auto (REQ-the-cue-auto-places-from-the-excursion, regression #273)

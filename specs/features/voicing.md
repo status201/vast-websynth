@@ -11,6 +11,7 @@ related:
   - scale-quantization
   - chord-tools
   - arpeggiator
+  - note-latch           # holds back note-offs; stands beside PRIO
   - runtime-performance  # REQ-an-idle-voice-is-unplugged answers its open question
   - sequencer            # the spread stage is the voice's second output edge; the legato tie
   - envelopes            # what a retrigger is
@@ -24,7 +25,7 @@ source:
   - src/state/params.ts
   - src/ui/shell/header.ts           # the VOICE segmented
   - src/ui/panels/synth-panels.ts    # UNI (unison) + PRIORITY + GLIDE + the AMP ENV trigger switch
-  - src/ui/shell/bottom.ts           # pitch-bend + transpose strips
+  - src/ui/shell/wheels.ts           # pitch-bend, transpose and mod strips, PRIO
   - src/audio/transport/note-output.ts  # NoteOptions.legatoFrom
 ```
 
@@ -203,6 +204,17 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   quantize onto one note share an entry, the quirk
   REQ-passthrough-remembers-what-it-played already accepts. Handing the held keys
   to the arp releases them as **one** batch, so no fallback sounds on the way out.
+- **REQ-notes-let-go-together-fall-back-once** — Keys that one gesture lets go of are
+  released as **one** batch, so mono falls back at most once and never strikes a key
+  that is itself on its way out. `ParamBus.noteBatch(fn)` marks such a gesture. The
+  note events inside it still reach every listener one by one, since the arp, **Send
+  notes** and the key lights count each of them; `Engine` collects the notes they
+  release and hands them to `Polyphony.releaseKeys` together when the batch closes. A
+  press inside a batch releases what was collected before it sounds, so a note both
+  let go and struck in one batch ends up sounding. The batches are: the sustain pedal
+  coming up, All Notes Off and All Sound Off, a MIDI port or sync master going away,
+  the computer keys on a lost focus or a layout change, the on-screen keys on a range
+  change, and [note-latch](note-latch.md).
 - **REQ-a-fallback-obeys-the-trigger-switches** — A fallback is a note arriving
   while another is still sounding, so it plays through the same mono path as any
   overlapping note: **Single** continues it on the running envelope (no re-strike,
@@ -218,16 +230,22 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
   MIXER, because the oscillators' levels sit on their own panels, and not VOICE,
   the header's MONO | POLY switch. Only the title changed: the panel's id, tint and
   help topic stay `mixer`, so no testid, info badge or help link moves.
-- **REQ-priority-sits-beside-the-wheels** — The LAST | LOW | HIGH switch
+- **REQ-priority-sits-beside-the-wheels** — The note-priority switch
   (`seg-voicing.priority`) stands in the **wheels box above the keyboard, right
   of MOD**, its three segments stacked top to bottom over a PRIO label, the way
   the strips carry theirs. Priority decides which held key sounds, so it belongs
   with the controls a player reaches for while holding keys (PITCH, OCT, MOD),
   not on the faceplate among the sound's knobs. It stays a sound param — a preset
   carries it, as it carries MONO | POLY in the header; only its place moved.
-  - **The box grows sideways, never taller.** `--wheel-col` goes from 120 px to
-    160 px: the strips keep about their width, the switch takes a 40 px column,
-    and the scope gives the 40 px up. The EQ's control column follows the same
+  - **It reads LST / LO / HI**, short enough to stand beside LATCH
+    ([note-latch](note-latch.md) REQ-latch-sits-beside-priority). Only the button text
+    is short (a screen reader hears the full word): files, the MCP tools and the authoring guide keep `NOTE_PRIORITY_LABELS`
+    (`last`, `low`, `high`), as the glide switch keeps its own labels
+    (REQ-the-glide-switch-reads-on).
+  - **The box grows sideways, never taller.** `--wheel-col` is 180 px: three strips
+    and the two switch columns (PRIO, LATCH), at the scope's expense. Narrower, the
+    strips are too thin to grab and the labels run into each other; wider costs a
+    phone too much scope. The EQ's control column follows the same
     property ([equalizer](equalizer.md) REQ-the-eq-page-mirrors-the-scope-row).
   - **Why not in MIX / FEEL.** That panel holds the glide switch in its top zone
     over a 2×2 block (LEVEL, NOISE, GLIDE, DRIFT), the height of SUB / UNI and
@@ -237,7 +255,7 @@ for bass and leads, poly for chords, unison for a fat stack, and per-voice
     panel's title was tried and read wrong: OSC's and FILTER's titles switch what
     the panel *is*, and priority does not.
 - **REQ-the-trigger-switches-dim-in-poly** — While `voicing.mode` is POLY both
-  MULTI | SINGLE switches, and the LAST | LOW | HIGH priority switch beside the
+  MULTI | SINGLE switches, and the LST | LO | HI priority switch beside the
   wheels, are **dimmed** (opacity 0.45, the `Knob` disabled look) and
   take no clicks, with a tooltip saying they are Mono only. They keep their place
   rather than hiding, as SHAPE does under GROWL (filter-models.md
@@ -269,7 +287,8 @@ keyboard.transpose:{ discrete, range: -2..2, default: 0 }
 
 ```yaml
 engine (subscribeParams → bindVoiceParams, engine-params.ts) -> Polyphony setters (poly/unison/glide/drift live there):
-  voicing.mode  -> polyphony.setPoly(v >= 0.5)        # kills all voices on change
+  voicing.mode  -> Engine.setPoly(v >= 0.5) -> polyphony.setPoly   # kills all voices on change, and with
+                                                     #   them the latched notes (note-latch.md)
   voicing.priority -> polyphony.setPriority(x)        # mono key stack only
   unison.voices -> polyphony.setUnisonCount(x)        # max(1, round(x))
   unison.detune -> polyphony.setUnisonDetune(x)
@@ -281,7 +300,7 @@ engine (subscribeParams → bindVoiceParams, engine-params.ts) -> Polyphony sett
   master.pitchBend -> rampTo(this.pitchBend.offset, x * PITCH_BEND_RANGE_CENTS, FAST)
 note flow: bus.onNote -> Engine.handleNote -> Engine.pressKey / releaseKeys -> Polyphony (unless passthroughSuppressed)
   sequencer / arp -> Engine.playNote / releaseNote -> Polyphony (never the key stack)
-ui: src/ui/shell/header.ts (VOICE), src/ui/shell/wheels.ts (a LAST | LOW | HIGH
+ui: src/ui/shell/header.ts (VOICE), src/ui/shell/wheels.ts (an LST | LO | HI
   Segmented right of MOD, seg-voicing.priority), src/ui/panels/synth-panels.ts (UNI, GLIDE, and a
   MULTI | SINGLE Segmented in the top zone of AMP ENV (seg-env.amp.trigger) and of
   FILTER ENV (seg-env.fil.trigger)), src/ui/shell/bottom.ts (pitch-bend + transpose)
@@ -523,6 +542,19 @@ Scenario: Priority sits beside the wheels (REQ-priority-sits-beside-the-wheels)
     and keeps its key proportions
 # pinned by: tests/ui/wheels.test.ts, tests/ui/synth-panels-trigger.test.ts,
 #   e2e/keyboard-height.spec.ts, e2e/responsive-panels.spec.ts
+
+Scenario: Lifting the pedal strikes nothing on the way out (REQ-notes-let-go-together-fall-back-once, regression)
+  Given voicing.mode is mono, the sustain pedal is down, and C, E and G were played and let go
+  When the pedal comes up, with voicing.priority LAST, LOW or HIGH
+  Then no note is struck, and the one that was sounding is released
+  But a key still held down is fallen back to, once
+# pinned by: tests/audio/note-batch.test.ts
+
+Scenario: Lost focus lets go of the computer keys together (REQ-notes-let-go-together-fall-back-once)
+  Given three note keys are held
+  When the window loses focus
+  Then their three note-offs arrive inside one batch
+# pinned by: tests/ui/shortcuts.test.ts
 
 Scenario: A fallback follows the trigger switches (REQ-a-fallback-obeys-the-trigger-switches)
   Given voicing.mode is mono and C3 then E3 are held

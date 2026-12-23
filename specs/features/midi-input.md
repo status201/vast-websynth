@@ -14,6 +14,7 @@ related:
   - presets
   - song-file
   - mod-matrix         # the `pressure` source
+  - note-latch         # what All Sound Off and a lost port do to latched notes
   - midi-program-change  # what a program change picks
 source:
   - src/audio/midi.ts
@@ -68,7 +69,8 @@ performer's hands, not to a sound, which is why they are never saved.
   while the pedal is down (CC64 value ≥ 64) a MIDI note-off (0x80, or 0x90
   vel 0) is **deferred** — it never reaches `bus.noteOff`; the note is
   remembered as *sustained*. Pedal release (value < 64) flushes `bus.noteOff`
-  for every sustained note. A note re-pressed while sustained is live again (its
+  for every sustained note, as one batch ([voicing](voicing.md)
+  REQ-notes-let-go-together-fall-back-once). A note re-pressed while sustained is live again (its
   later note-off obeys the pedal state at that moment — no stuck note, no double
   note-off). The pedal sits **before** the bus funnel, so it applies to MIDI
   input only (on-screen / computer keys are unaffected) and every bus consumer
@@ -130,7 +132,8 @@ performer's hands, not to a sound, which is why they are never saved.
     the notes that pair sounded are released as their note-offs would be, so a
     pedal that is down still sustains them.
   - **CC120 All Sound Off**: the pair's pedal is lifted first, then its notes are
-    released. They end on their own release; nothing is cut.
+    released. They end on their own release; nothing is cut. It also ends what Latch
+    holds ([note-latch](note-latch.md) REQ-midi-can-end-its-latched-notes).
   - **CC121 Reset All Controllers**: the pair's pedal comes up, its bend goes back
     to centre and its pressure to 0; the mod wheel goes to 0 and expression to 1.
     Volume, cutoff and resonance stay, since they are settings rather than gestures.

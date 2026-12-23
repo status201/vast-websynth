@@ -65,7 +65,7 @@ function fakeNode() {
   return node as typeof node & RecorderNode;
 }
 
-function harness(blocked?: () => boolean) {
+function harness(blocked?: () => boolean, releaseLatched?: () => void) {
   vi.useFakeTimers();
   const ctx = { currentTime: 0 } as { currentTime: number };
   const clock = new Clock(ctx as unknown as AudioContext, { timer: new TimeoutTimer() });
@@ -73,7 +73,7 @@ function harness(blocked?: () => boolean) {
   const patterns = new PatternStore();
   const arrangement = new Arrangement(patterns, clock);
   const node = fakeNode();
-  const ctrl = new RecorderController(clock, arrangement, node, blocked);
+  const ctrl = new RecorderController(clock, arrangement, node, blocked, releaseLatched);
   /**
    * Run the transport until the controller stops it, advancing both clocks
    * together in look-ahead-sized wakeups exactly like the real thing. NOT one
@@ -141,6 +141,20 @@ describe('RecorderController.exportSong', () => {
     expect(clock.playing).toBe(false);
     expect(ctrl.phase).toBe('idle');
     expect(ctrl.isExporting()).toBe(false);
+  });
+
+  // note-latch.md REQ-a-capture-starts-without-latched-notes
+  it('lets go of latched notes before the first step, and only for an export that starts', () => {
+    let blocked = true;
+    const order: string[] = [];
+    const { ctrl, clock, drain } = harness(() => blocked, () => order.push('released'));
+    clock.onTick((s) => { if (s === 0) order.push('step 0'); });
+    expect(ctrl.exportSong('wav')).toBe(false);
+    expect(order).toEqual([]);
+    blocked = false;
+    ctrl.exportSong('wav');
+    drain();
+    expect(order).toEqual(['released', 'step 0']);
   });
 
   it('falls back to FALLBACK_BARS with no lane enabled (edge)', () => {

@@ -218,7 +218,11 @@ exported — see ADR-013.
       `+` and the digits belong to the letter before them.
     - The explicit array/object forms take a **parallel `seqTranspose`** key
       instead; mixing a suffix into a non-string chain is not a thing, because
-      those forms carry numbers, not letters.
+      those forms carry numbers, not letters. Its entries match the chain's slots
+      one to one: a shorter array leaves the rest at 0, and a longer one is an
+      error naming both counts, because the extra offsets have no slot to go to.
+      (The canonical reader still accepts a longer one, song-file.md
+      REQ-song-file-v7-adds-slot-transpose.)
 
 - **REQ-the-expander-loads-with-the-first-author-file** — **The expander loads
   with the first author file, not at boot**. `song-author.ts` is ~15 kB of
@@ -460,6 +464,13 @@ Scenario: An unassigned, anchorless motion track expands to null (edge — REQ-m
   When the file expands
   Then motionTracks[0] is [null, null] — the canonical file stays default-sparse
 # pinned by: tests/state/song-author.test.ts (extra motion tracks describe)
+
+Scenario: A seqTranspose longer than its chain is refused (REQ-a-chain-letter-may-carry-a-transpose, regression #278)
+  Given an author file with a three-slot seqChain, or none, and four seqTranspose entries
+  When it expands
+  Then it is refused with one error naming both counts
+  And a seqTranspose shorter than the chain still leaves the other slots at 0
+# pinned by: tests/state/song-author.test.ts
 
 Scenario: Expanded output always passes the canonical validator
   Given any author file that expandAuthorSong accepts

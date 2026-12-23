@@ -9,7 +9,8 @@ related:
   - midi-clock-sync    # the roles, the controller and the MIDI wire
   - webrtc-sync        # the WiFi wire and its validator
   - midi-input         # how a MIDI slave voices what arrives
-  - voicing            # REQ-a-note-sounds-while-any-source-holds-it: sources
+  - voicing            # REQ-a-note-sounds-while-any-source-holds-it: sources; the note batch
+  - note-latch         # a master's latched notes; a peer's are left alone
   - untrusted-input    # REQ-deserialized-state-is-validated-never-cast: a peer's note is bounded
   - storage-keys
 source:
@@ -18,6 +19,7 @@ source:
   - src/audio/transport/sync/midi-sync-transport.ts
   - src/audio/transport/sync/webrtc-sync-transport.ts
   - src/audio/engine.ts                           # bus.onNote -> forwardNote; a peer's note -> bus
+  - src/state/note-source.ts                      # PEER_NOTE_SOURCE
   - src/state/sync-mode.ts                        # the Send-notes switch's storage
   - src/ui/components/sync-section.ts             # the switch
 ```
@@ -91,7 +93,8 @@ SyncController:
   forwardNote(on, note, velocity, source): void   # the Engine calls it for every bus note; source 'peer' is ignored
 SyncControllerOptions:
   playNote?(on, note, velocity): void        # the Engine: bus.noteOn/noteOff under PEER_NOTE_SOURCE
-PEER_NOTE_SOURCE: 'peer'                     # sync-types.ts
+  noteBatch?(fn): void                       # the Engine: bus.noteBatch, around a lost master's note-offs
+PEER_NOTE_SOURCE: 'peer'                     # state/note-source.ts
 sync-mode.ts:
   readSendNotes(): boolean / writeSendNotes(on): void
 ```

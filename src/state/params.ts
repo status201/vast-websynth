@@ -14,6 +14,8 @@ import { NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, CHORD_LABELS } from '../utils/
 import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, MOD_DST, MACRO_PARAMS } from './mod-routing';
 // One table for MODE's labels and values (chorus.md REQ-the-chorus-mode-overrides-rate-and-depth).
 import { CHORUS_MODE_LABELS } from './chorus';
+import { DEFAULT_NOTE_SOURCE, PEER_NOTE_SOURCE, type NoteSource } from './note-source';
+import { NoteLatch, type HeldNote } from './note-latch';
 // One table for TYPE's labels (delay-types.md REQ-the-delay-type-is-one-append-only-table).
 import { DELAY_TYPE_LABELS } from './delay';
 import { DIRT_TYPE_LABELS, DIRT_LEVEL_DB_MIN, DIRT_LEVEL_DB_MAX } from './dirt';
@@ -47,13 +49,7 @@ export interface ParamDef {
   restsAtMax?: boolean;
 }
 
-/**
- * Who holds a note (input-control.md REQ-all-input-goes-through-the-bus): `keys`,
- * `pointer:<id>`, `midi`, `peer` (sync-note-forwarding.md). A pitch two sources hold sounds until both let go
- * (voicing.md REQ-a-note-sounds-while-any-source-holds-it).
- */
-export type NoteSource = string;
-export const DEFAULT_NOTE_SOURCE: NoteSource = 'default';
+export { DEFAULT_NOTE_SOURCE, type NoteSource };
 
 export type NoteListener = (on: boolean, note: number, velocity: number, source: NoteSource) => void;
 
@@ -67,6 +63,11 @@ export class ParamBus {
   private readonly baselines = new Map<ParamId, number>();
   private readonly listeners = new Map<ParamId, Set<(v: number) => void>>();
   private readonly noteListeners: NoteListener[] = [];
+  private readonly noteBatchListeners = new Set<(open: boolean) => void>();
+  private noteBatchDepth = 0;
+  private readonly latch = new NoteLatch();
+  private readonly latchListeners = new Set<(on: boolean) => void>();
+  private readonly latchedNoteListeners = new Set<(latched: boolean, note: number, source: NoteSource) => void>();
   private readonly changeListeners = new Set<(id: ParamId, v: number) => void>();
   private suppressChange = 0;
   private followedTempo: number | null = null;
@@ -278,12 +279,114 @@ export class ParamBus {
     };
   }
 
+  /** A key went down. With Latch on it first lets go of a chord it replaces, in the
+   *  same batch (note-latch.md REQ-a-new-chord-replaces-the-latched-one). */
   noteOn(note: number, velocity = 0.8, source: NoteSource = DEFAULT_NOTE_SOURCE): void {
-    for (const l of this.noteListeners) l(true, note, velocity, source);
+    if (source !== PEER_NOTE_SOURCE) {
+      const replaced = this.latch.press(note, source);
+      if (replaced.length > 0) {
+        this.noteBatch(() => {
+          this.endLatched(replaced);
+          this.emitNote(true, note, velocity, source);
+        });
+        return;
+      }
+      if (this.latch.unlatch(note, source)) this.emitLatched(false, note, source);
+    }
+    this.emitNote(true, note, velocity, source);
   }
 
+  /** A key came up. While Latch is on the note-off is held back
+   *  (note-latch.md REQ-latch-holds-back-note-offs). */
   noteOff(note: number, source: NoteSource = DEFAULT_NOTE_SOURCE): void {
-    for (const l of this.noteListeners) l(false, note, 0, source);
+    if (source !== PEER_NOTE_SOURCE) {
+      const already = this.latch.isLatched(note, source);
+      if (!this.latch.lift(note, source)) {
+        if (!already) this.emitLatched(true, note, source);
+        return;
+      }
+    }
+    this.emitNote(false, note, 0, source);
+  }
+
+  private emitNote(on: boolean, note: number, velocity: number, source: NoteSource): void {
+    for (const l of this.noteListeners) l(on, note, velocity, source);
+  }
+
+  // ---------- Latch (note-latch.md). Session state, never a param. ----------
+
+  get latchOn(): boolean { return this.latch.on; }
+
+  setLatch(on: boolean): void {
+    if (on === this.latch.on) return;
+    this.endLatched(this.latch.setOn(on));
+    for (const l of this.latchListeners) l(on);
+  }
+
+  isLatched(note: number, source: NoteSource): boolean {
+    return this.latch.isLatched(note, source);
+  }
+
+  /** Let go of the latched notes, or of those one source latched. Keys that are
+   *  down keep sounding, and the switch stays where it is. True if there were any. */
+  releaseLatched(source?: NoteSource): boolean {
+    const notes = this.latch.release(source);
+    this.endLatched(notes);
+    return notes.length > 0;
+  }
+
+  /** Everything the keys held was silenced: let go of the latched notes, and latch
+   *  none of the keys still down (REQ-silenced-notes-are-not-latched). */
+  dropHeldNotes(): void {
+    this.releaseLatched();
+    this.latch.forget();
+  }
+
+  /** Fires at once, like {@link subscribe}, then on every change. */
+  onLatch(listener: (on: boolean) => void): () => void {
+    this.latchListeners.add(listener);
+    listener(this.latch.on);
+    return () => this.latchListeners.delete(listener);
+  }
+
+  /** A key's note became latched, or stopped being so: let go, or pressed again. */
+  onLatchedNote(listener: (latched: boolean, note: number, source: NoteSource) => void): () => void {
+    this.latchedNoteListeners.add(listener);
+    return () => this.latchedNoteListeners.delete(listener);
+  }
+
+  private emitLatched(latched: boolean, note: number, source: NoteSource): void {
+    for (const l of this.latchedNoteListeners) l(latched, note, source);
+  }
+
+  private endLatched(notes: readonly HeldNote[]): void {
+    if (notes.length === 0) return;
+    this.noteBatch(() => {
+      for (const { note, source } of notes) {
+        this.emitLatched(false, note, source);
+        this.emitNote(false, note, 0, source);
+      }
+    });
+  }
+
+  /**
+   * The note events `fn` sends belong to one gesture, such as a pedal letting go
+   * of a chord (voicing.md REQ-notes-let-go-together-fall-back-once). They still
+   * arrive one by one; {@link onNoteBatch} hears where the gesture starts and ends.
+   * Nested calls join the outer batch.
+   */
+  noteBatch(fn: () => void): void {
+    if (this.noteBatchDepth++ === 0) for (const l of this.noteBatchListeners) l(true);
+    try {
+      fn();
+    } finally {
+      if (--this.noteBatchDepth === 0) for (const l of this.noteBatchListeners) l(false);
+    }
+  }
+
+  onNoteBatch(listener: (open: boolean) => void): () => void {
+    this.noteBatchListeners.add(listener);
+    return () => this.noteBatchListeners.delete(listener);
   }
 
   /**
@@ -315,11 +418,13 @@ export class ParamBus {
 
   /** Reset every registered param to its default (fires per-param listeners;
    *  global `onChange` suppressed like {@link restore}). Clears all reset
-   *  baselines — a fresh/New song has no preset value to return to. */
-  resetDefaults(): void {
+   *  baselines — a fresh/New song has no preset value to return to. A param in
+   *  `instead` goes straight to that value, for one whose detour through its default
+   *  would be heard (song-mode.md REQ-a-load-does-not-pass-through-the-default-mode). */
+  resetDefaults(instead: Readonly<Record<ParamId, number>> = {}): void {
     this.suppressChange++;
     try {
-      for (const def of this.defs.values()) this.load(def.id, def.default);
+      for (const def of this.defs.values()) this.load(def.id, instead[def.id] ?? def.default);
     } finally {
       this.suppressChange--;
     }

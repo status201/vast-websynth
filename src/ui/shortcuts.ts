@@ -110,12 +110,15 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     bridge.releaseKey(note);
     bus.noteOff(note, KEYS_SOURCE);
   }
-  /** Release every held key's note, once each. */
+  /** Release every held key's note, once each and as one gesture
+   *  (voicing.md REQ-notes-let-go-together-fall-back-once). */
   function releaseAll() {
-    for (const note of keysOn.keys()) {
-      bridge.releaseKey(note);
-      bus.noteOff(note, KEYS_SOURCE);
-    }
+    if (keysOn.size > 0) bus.noteBatch(() => {
+      for (const note of keysOn.keys()) {
+        bridge.releaseKey(note);
+        bus.noteOff(note, KEYS_SOURCE);
+      }
+    });
     keysOn.clear();
     held.clear();
   }
@@ -197,6 +200,14 @@ export function installShortcuts(engine: StudioApi, bus: ParamBus, bridge: UiBri
     if (e.shiftKey && (k === 'L' || k === 'l')) {
       e.preventDefault();
       if (engine.canSeek()) engine.loop.toggle();
+      return;
+    }
+
+    // Shift+H — Latch on/off (note-latch.md REQ-shift-h-toggles-latch). H for hold;
+    // Shift like the two above, since a bare `h` is a note key.
+    if (e.shiftKey && (k === 'H' || k === 'h')) {
+      e.preventDefault();
+      bus.setLatch(!bus.latchOn);
       return;
     }
 

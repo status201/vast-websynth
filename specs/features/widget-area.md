@@ -97,7 +97,10 @@ space, and has nothing to tidy.
   Transport's scrub keeps the line when there is room and wraps beneath it when
   there is not, as it does in the window. The defaults, with nothing stored, are `play`,
   `transport`, `livefx`. A stored id the catalogue no longer has (`xypad`) is
-  dropped like any unknown one. Each widget is a card with its title in a slim bar;
+  dropped like any unknown one. The list holds at most `MAX_WIDGETS`, enough for every
+  fixed widget and every playlist: a stored list is cut there, and the Add dialog adds
+  no more ([untrusted-input](untrusted-input.md) REQ-deserialized-state-is-validated-never-cast).
+  Each widget is a card with its title in a slim bar;
   content taller or wider than its card scrolls inside the card, never the area.
 
 - **REQ-widgets-pack-on-a-unit-grid** — The area is a CSS grid of units at least
@@ -163,6 +166,7 @@ WIDGET_SIZES: Record<FixedWidgetId, { cols: number; rows: number }>
 widgetSize(id: WidgetId): { cols: number; rows: number }   # a playlist's is PLAYLIST_WIDGET_SIZE
 WIDGET_DEFAULTS: readonly WidgetId[]           # ['play', 'transport', 'livefx']
 parseWidgets(raw: string | null): WidgetId[]   # unknown / duplicate dropped; bad JSON -> defaults; list:<id> kept by its id's shape
+MAX_WIDGETS: number                            # 24 — src/state/limits.ts
 readWidgets() / writeWidgets(ids)
 unitGrid(w: number, h: number): { cols: number; rows: number }
   # per side: floor((size + WIDGET_GAP) / (unit + WIDGET_GAP)), at least 1 — WIDGET_UNIT_W 64, WIDGET_UNIT_H 96, WIDGET_GAP 8
@@ -240,6 +244,11 @@ Scenario: A widget and its window may both be open (REQ-the-widget-catalogue)
 Scenario: The layout is validated (REQ-the-widget-catalogue)
   Given websynth.ui.widgets.layout holds ["mod","nope","mod","play"]
   Then the area shows Mod Matrix, Play
+# pinned by: tests/state/widgets.test.ts
+
+Scenario: An overlong stored layout is cut (REQ-the-widget-catalogue, regression #277)
+  Given websynth.ui.widgets.layout holds hundreds of different list:<id> entries
+  Then the first MAX_WIDGETS are kept and the rest dropped
 # pinned by: tests/state/widgets.test.ts
 
 Scenario: A stored XY Pad is dropped (REQ-the-widget-catalogue)

@@ -4,7 +4,8 @@ import { Clock } from '../../../../src/audio/transport/clock';
 import { TimeoutTimer } from '../../../../src/audio/transport/tick-timer';
 import { SyncController } from '../../../../src/audio/transport/sync/sync-controller';
 import * as roles from '../../../../src/audio/transport/sync/sync-roles';
-import { PEER_NOTE_SOURCE, type SyncMessage, type SyncTransport } from '../../../../src/audio/transport/sync/sync-types';
+import { PEER_NOTE_SOURCE } from '../../../../src/state/note-source';
+import type { SyncMessage, SyncTransport } from '../../../../src/audio/transport/sync/sync-types';
 import { installLocalStorageMock } from '../../../storage-mock';
 
 /** sync-note-forwarding.md — a master's live keys reach its slaves. */

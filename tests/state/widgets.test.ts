@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   parseWidgets, readWidgets, writeWidgets, readWidgetsMode, writeWidgetsMode, unitGrid,
-  WIDGET_DEFAULTS, WIDGETS_MODE_KEY,
+  WIDGET_DEFAULTS, WIDGET_IDS, WIDGETS_MODE_KEY,
 } from '../../src/state/widgets';
+import { MAX_PLAYLISTS, MAX_WIDGETS } from '../../src/state/limits';
 import { installLocalStorageMock } from '../storage-mock';
 
 /** widget-area.md REQ-the-widget-catalogue, REQ-the-mode-is-remembered-per-device, REQ-widgets-pack-on-a-unit-grid. */
@@ -17,6 +18,15 @@ describe('the widget layout', () => {
     expect(parseWidgets('["mod","nope","mod","play","__proto__"]')).toEqual(['mod', 'play']);
     expect(parseWidgets('nope')).toEqual(WIDGET_DEFAULTS);
     expect(parseWidgets('[]')).toEqual([]);
+  });
+
+  it('cuts an overlong layout at MAX_WIDGETS (#277, regression)', () => {
+    const many = Array.from({ length: 500 }, (_, i) => `list:p${i}`);
+    expect(parseWidgets(JSON.stringify(many))).toEqual(many.slice(0, MAX_WIDGETS));
+  });
+
+  it('has room for every fixed widget and every playlist', () => {
+    expect(MAX_WIDGETS).toBeGreaterThanOrEqual(WIDGET_IDS.length + MAX_PLAYLISTS);
   });
 
   it('round-trips the layout and the mode', () => {
@@ -42,7 +52,7 @@ describe('unitGrid', () => {
 
 describe('the catalogue', () => {
   it('lists every sized widget once, in the Add dialog order', async () => {
-    const { WIDGET_IDS, WIDGET_SIZES } = await import('../../src/state/widgets');
+    const { WIDGET_SIZES } = await import('../../src/state/widgets');
     expect([...WIDGET_IDS]).toEqual(Object.keys(WIDGET_SIZES));
   });
 });

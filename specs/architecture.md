@@ -158,10 +158,11 @@ ParamBus:        # src/state/params.ts
                                  #   REQ-cc11-is-expression, REQ-the-pitch-wheel-is-never-saved);
                                  #   a preset keeps only its sound params (presets.md REQ-a-preset-is-only-a-sound)
                                  #   a held param is reported at its home; get() stays live
-  resetDefaults()                # every param back to default
+  resetDefaults(instead?)        # every param back to default, or to its value in `instead`
   onBulkApply(fn) -> unsub       # fn(ids) after restore()/resetDefaults() — the ids a bulk
                                  #   apply set, without the edit signal
-  onNote / noteOn / noteOff      # note event path
+  onNote / noteOn / noteOff      # note event path; Latch holds note-offs back here (note-latch.md)
+  noteBatch(fn) / onNoteBatch    # note events of one gesture (voicing.md)
 
 Engine:          # src/audio/engine.ts
   init()                         # async: loads worklets, builds voices + transport
@@ -261,7 +262,7 @@ knob drag ─→ bus.set(id, v)
 **2 — Song / preset load** (bulk apply) — `Song.apply`:
 
 ```
-Song.apply ─→ bus.resetDefaults()      (clear stale params; onChange suppressed)
+Song.apply ─→ bus.resetDefaults(modes) (clear stale params; onChange suppressed)
           ─→ bus.restore(file.params)  (per-param listeners FIRE → audio + UI
           │                              repaint; onChange SUPPRESSED → not an edit)
           ─→ patterns.restore(...)     (re-emits every step → panels repaint)

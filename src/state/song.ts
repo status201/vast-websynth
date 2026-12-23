@@ -234,6 +234,20 @@ async function validateUntrusted(value: unknown, validate?: (v: unknown) => Song
   }
 }
 
+/**
+ * The song's own `voicing.mode` and `arp.on`, which `apply` never resets: a flip of
+ * the first kills every voice, and one of the second drops the arp's transport
+ * (song-mode.md REQ-a-load-does-not-pass-through-the-default-mode).
+ */
+function modesOf(params: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const id of ['voicing.mode', 'arp.on']) {
+    const v = params[id];
+    if (Number.isFinite(v)) out[id] = v!;
+  }
+  return out;
+}
+
 export const Song = {
   capture(bus: ParamBus, patterns: PatternStore, arr: Arrangement, name: string, xy?: XyPadStore): SongFile {
     const snap = patterns.snapshot();
@@ -277,12 +291,12 @@ export const Song = {
     xyStore?: XyPadStore,
     sampler?: SamplerSlots,
   ): void {
-    bus.resetDefaults();      // authoritative: clear stale params before applying
     // Again here, for the built-in demos that never pass the validator; a file
     // that did is already upgraded and comes back untouched (channel-strip.md
     // REQ-the-upgrade-runs-at-every-door). The whole file, not only its params:
     // the swing upgrade rewrites motion.
     file = upgradeSong(file);
+    bus.resetDefaults(modesOf(file.params)); // authoritative: clear stale params before applying
     bus.restore(file.params);
     // A slot's decoded buffer belongs to the NAME beside it, so evict the audio
     // of every slot this file renames (song-mode.md REQ-stale-sampler-audio-is-evicted) — otherwise the

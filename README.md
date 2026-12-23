@@ -131,7 +131,7 @@ click through it area by area.
 ### Sound
 
 - **8-voice polyphony** (5 on the Weak performance tier) with mono/poly switching and glide
-- **Mono note priority**: **LAST**, **LOW** or **HIGH** beside the MOD wheel picks which held key a mono sound plays, and letting go of one falls back to a key still held instead of going silent
+- **Mono note priority**: **PRIO** (last, low or high) beside the MOD wheel picks which held key a mono sound plays, and letting go of one falls back to a key still held instead of going silent
 - **Dual oscillator** (sine/triangle/saw/square) + noise, per-osc octave/detune/level, and alias-free **pulse width** on the square
 - **Custom waves**: eight richer shapes, plus one per oscillator you **draw** yourself: by hand, by harmonic bars or with a formula. **MORPH** fades any of them from a sine, by knob or by modulation
 - **Oscillator sync**: OSC 2 locked to OSC 1, **hard** or **soft**; the SYNC knob sweeps the tone for the classic tearing lead
@@ -194,7 +194,7 @@ click through it area by area.
 
 - **Live DJ FX**: momentary Fill, Stutter (1 / 1/8 / 1/4), Filter Drop, Tape Stop and a bipolar DJ Filter (LP ← → HP), in the Song tab and in a floating **LIVE FX** window reachable from every tab
 - **XY Pad**: a Kaoss-style controller in a movable window; each axis drives **any** parameter (default cutoff × resonance) and springs back on release, so it colours a moment without editing the patch; **HOLD** leaves a sweep parked so both hands are free, and a save while parked still stores the sound you started from. From the keyboard, Tab to it and hold the arrows. Drag its corner to make it up to four times bigger; its assignment saves with the song
-- **Input**: on-screen keyboard (3 octaves, up to 6 on an ultrawide), computer keyboard (QWERTY, AZERTY, QWERTZ or Dvorak) and Web MIDI with velocity, pitch bend, mod wheel, aftertouch (channel and polyphonic), **sustain pedal** (also an arp latch), **expression** (CC11) and volume/cutoff/resonance CCs. **Channel 10 plays the sampler** (pads from C1), and a **MIDI in** picker chooses the synth's channel. **Program changes** pick a song from a playlist, on the bar line, or a sound you assigned to that number (off until you choose which)
+- **Input**: on-screen keyboard (3 octaves, up to 6 on an ultrawide), computer keyboard (QWERTY, AZERTY, QWERTZ or Dvorak) and Web MIDI with velocity, pitch bend, mod wheel, aftertouch (channel and polyphonic), **sustain pedal** (also an arp latch), **Latch** (keeps a note or chord sounding after you let go, for on-screen, computer and MIDI keys alike), **expression** (CC11) and volume/cutoff/resonance CCs. **Channel 10 plays the sampler** (pads from C1), and a **MIDI in** picker chooses the synth's channel. **Program changes** pick a song from a playlist, on the bar line, or a sound you assigned to that number (off until you choose which)
 - **Transport sync (MIDI + WiFi)**: one **Master**, one **Slave**, over MIDI clock (USB or any cable) or over **WiFi** with no cable and no server (pair by QR code or link). A slave joins mid-song at the right bar and rides out dropouts. With **Send notes** on, the master's keys play on the slave too. The **Ageispolis-1** and **-2** demos are a matched pair to try it with
 - **Playlists**: setlists of your songs and demos, each named and coloured, that change song on the bar line after a set number of passes, with a cut, a tempo sweep or a fade between songs; shuffle, repeat, and a shortcut or widget per playlist
 - **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs, sounds and playlists; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX, the Mod Matrix and your playlists, laid out in its place (wider screens only)
@@ -234,6 +234,7 @@ click through it area by area.
 - **Space**: transport play / stop
 - **Shift + Space**: pause / continue from where you paused
 - **Shift + L**: loop on / off
+- **Shift + H**: Latch on / off
 - **Home**: move the playhead back to bar 1
 - **Shift + Arrow Left/Right**: move the playhead one bar back / forward
 - **F** (hold): drum fill (on Dvorak, where F is a note key, it is the key that types U: the same spot on the board)

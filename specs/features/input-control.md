@@ -9,6 +9,7 @@ related:
   - architecture
   - voicing
   - midi-input        # the MIDI note source, its pedal, channels and expression
+  - note-latch        # holds back the note-offs of local sources
   - sequencer
   - onboarding
   - keyboard-layout
@@ -53,7 +54,8 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   [sync-note-forwarding](sync-note-forwarding.md) REQ-a-slave-voices-a-peers-notes)
   — so a pitch two of them hold sounds until both let go
   ([voicing](voicing.md) REQ-a-note-sounds-while-any-source-holds-it). Omitted,
-  it is `default`.
+  it is `default`. While Latch is on, the bus holds the note-offs back
+  ([note-latch](note-latch.md) REQ-latch-holds-back-note-offs).
 
 - **REQ-a-key-emits-exactly-one-note-on** — A computer key emits **exactly one**
   `bus.noteOn`/`noteOff` (from `installShortcuts`).
@@ -73,7 +75,8 @@ only while its own grid is on screen ([sequencer](sequencer.md) REQ-step-input-a
   source never lit does nothing. The light goes through `highlight`, so it shares
   REQ-a-lit-key-is-remembered-as-an-element's refcount with the other sources. The
   `pointer:<id>` and `keys` sources are **not** read this way: they light their own
-  keys, and reading them again would count each press twice.
+  keys, and reading them again would count each press twice. A latched note of
+  theirs stays lit by [note-latch](note-latch.md) REQ-a-latched-key-stays-lit.
 
 - **REQ-two-key-rows-an-octave-apart** — Two key rows (lower from C, upper one
   octave higher); a base octave is shiftable; auto-repeat is ignored. The
@@ -291,6 +294,7 @@ installShortcuts(engine, bus, bridge: UiBridge): void   # src/ui/shortcuts.ts
                                      # keyboard diagram. Rebuilt on layout change.
   held: Map<e.code, note>            # the note PRESSED (REQ-a-note-off-names-the-pressed-note)
   '?' -> bridge.toggleInfoBadges()   # REQ-question-mark-toggles-the-badges; ordered above the positional branches below
+  Shift+H -> bus.setLatch(!bus.latchOn)  # note-latch.md REQ-shift-h-toggles-latch
   code 'KeyP' -> master.pitchBend +1    # REQ-pitch-bend-is-p-and-l; matched on e.code, not e.key
   code 'KeyL' -> master.pitchBend -1    # after the Shift+L branch
   keyup -> the other key's bend if still held, else 0
@@ -316,7 +320,8 @@ on-screen keyboard: src/ui/components/keyboard.ts -> bus.noteOn/noteOff directly
   activeByPointer: Map<pointerId, {key, sounding}> # release `sounding` (REQ-a-note-off-names-the-pressed-note)
   setKeyRoles(state|null): el.dataset.role per key # REQ-a-third-highlight-layer — keyed by midi % 12, no refcount
 shell/bottom.ts wiring: bridge.pressKey/releaseKey -> keyboard.highlight(note, true/false)
-  keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE])  # state/midi-channel.ts, sync/sync-types.ts
+  keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE])  # state/midi-channel.ts, state/note-source.ts
+  keyboard.showLatchedNotes([MIDI_NOTE_SOURCE])                 # note-latch.md REQ-a-latched-key-stays-lit
   engine.seq.onNote(on, note, when) -> keyboard.seqHighlight(note, on), once heard
                                                 # (sequencer.md REQ-a-tied-note-keeps-its-key-lit)
   onKeyChange(bus, ...) -> keyboard.setKeyRoles(...)  # src/ui/key-roles.ts owns the vocabulary

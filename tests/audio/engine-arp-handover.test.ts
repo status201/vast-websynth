@@ -27,6 +27,7 @@ function rig(scale = new ScaleQuantizer()) {
   const arpOut = { playNote: vi.fn(), releaseNote: vi.fn() };
   const arp = new Arpeggiator(arpOut, bus, clock, scale);
   const stub = {
+    bus,
     scale,
     arp,
     clock,
@@ -38,6 +39,7 @@ function rig(scale = new ScaleQuantizer()) {
     pressKey: playNote,
     releaseKeys,
     handleNote: Engine.prototype.handleNote,
+    flushLetGo: Engine.prototype['flushLetGo'],
     setArpEnabled: Engine.prototype.setArpEnabled,
     panic: Engine.prototype.panic,
   } as unknown as Engine;

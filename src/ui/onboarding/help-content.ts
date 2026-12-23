@@ -456,6 +456,7 @@ export type TopicId =
   | 'transpose'
   | 'modWheel'
   | 'priority'
+  | 'latch'
   | 'scope'
   | 'dock'
   | 'playlist';
@@ -507,7 +508,7 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<p><strong>Mono</strong> plays one note at a time, like a classic bass or lead synth. ' +
       'Mono is also what makes <strong>GLIDE</strong> slide musically from note to note. ' +
       'Let go of a key while others are held and Mono falls back to one of them; ' +
-      '<strong>LAST / LOW / HIGH</strong>, beside the MOD wheel above the keyboard, picks which.</p>',
+      '<strong>PRIO</strong>, beside the MOD wheel above the keyboard, picks which.</p>',
   },
   panic: {
     title: 'Panic',
@@ -1078,6 +1079,8 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
       '<li><strong>Rate</strong> — note speed (1/4 … 1/32).</li>' +
       '<li><strong>Octaves</strong> — how many octaves it climbs through.</li>' +
       '<li><strong>Gate</strong> — how long each note is held.</li></ul>' +
+      '<p><strong>LATCH</strong>, above the keyboard, keeps it playing after you let go of the ' +
+      'chord.</p>' +
       '<p>These settings are part of the <strong>sound</strong>: saving a preset keeps them, ' +
       'and picking a preset brings its own. A preset made without them switches the arp ' +
       'off; try <strong>cascade</strong> for one that comes armed.</p>',
@@ -1720,13 +1723,28 @@ export const HELP_TOPICS: Record<TopicId, HelpTopic> = {
   priority: {
     title: 'Note priority',
     body:
-      '<p><strong>LAST / LOW / HIGH</strong> is Mono note priority: with several keys held, ' +
-      'which one sounds — the newest, the lowest or the highest. Let go of it and the synth ' +
+      '<p><strong>LST / LO / HI</strong> is Mono note priority: with several keys held, ' +
+      'which one sounds — the last (newest), the lowest or the highest. Let go of it and the synth ' +
       'falls back to the next key still held, the way mono hardware plays a trill or a bass ' +
       'line. With the envelopes on SINGLE the fallback carries on without a new attack, and ' +
       'with glide on LEGATO it slides back.</p>' +
       '<p>Dimmed in Poly, where every key sounds. A sound keeps its own setting, so a preset ' +
-      'can bring LOW for a bass line.</p>',
+      'can bring LO for a bass line.</p>',
+  },
+  // note-latch.md
+  latch: {
+    title: 'Latch',
+    body:
+      '<p>Keeps a note or chord sounding after you let go, so both hands are free for the ' +
+      'knobs. Play it with Latch <strong>On</strong>, or tap On while you are holding it. ' +
+      'It works for the on-screen keys, your computer keyboard and a MIDI keyboard.</p>' +
+      '<p>The next chord <strong>replaces</strong> it. To add notes, press them while ' +
+      'another key is still down. <strong>Off</strong> lets go of everything you are not ' +
+      'holding, and so does <strong>Panic</strong>.</p>' +
+      '<p>With the arpeggiator on, a latched chord keeps it running. You can pick other ' +
+      'sounds while a chord is latched; only one that switches between Mono and Poly ' +
+      'lets go of it. <strong>Shift+H</strong> switches Latch on and off. It is not saved ' +
+      'with a sound or a song.</p>',
   },
   modWheel: {
     title: 'Mod wheel',

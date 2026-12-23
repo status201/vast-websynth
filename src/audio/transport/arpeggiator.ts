@@ -52,6 +52,8 @@ export class Arpeggiator {
 
   /** True while the transport is running because the arp auto-started it. */
   private startedTransport = false;
+  /** A note batch is open, so an empty pool may be about to fill again. */
+  private inBatch = false;
 
   passthroughSuppressed = false;
 
@@ -90,9 +92,16 @@ export class Arpeggiator {
         }
         if (this.heldOrder.length === 0) {
           this.rewind();
-          if (this.enabled) this.maybeStopTransport();
+          if (this.enabled && !this.inBatch) this.maybeStopTransport();
         }
       }
+    });
+    // A latched chord is replaced inside one batch: the pool empties and fills
+    // again, and the transport the arp started runs on
+    // (note-latch.md REQ-a-new-chord-replaces-the-latched-one).
+    bus.onNoteBatch((open) => {
+      this.inBatch = open;
+      if (!open && this.enabled && this.heldOrder.length === 0) this.maybeStopTransport();
     });
 
     clock.onTick((step, when) => this.onTick(step, when));

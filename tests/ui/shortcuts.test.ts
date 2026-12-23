@@ -401,6 +401,19 @@ describe('installShortcuts pitch bend keys (input-control.md REQ-pitch-bend-is-p
     expect(bend()).toBe(0);
   });
 
+  // voicing.md REQ-notes-let-go-together-fall-back-once
+  it('a blur lets go of the held notes as one batch', () => {
+    const seen: string[] = [];
+    const unsubs = [
+      bus.onNote((on, note) => { if (!on) seen.push(String(note)); }),
+      bus.onNoteBatch((open) => { seen.push(open ? 'open' : 'close'); }),
+    ];
+    for (const [k, c] of [['z', 'KeyZ'], ['c', 'KeyC'], ['b', 'KeyB']] as const) keydown(document.body, k, c);
+    window.dispatchEvent(new Event('blur'));
+    expect(seen).toEqual(['open', '60', '64', '67', 'close']);
+    for (const u of unsubs) u();
+  });
+
   it('a blur leaves a bend the keyboard does not hold (regression)', () => {
     bus.set('master.pitchBend', 0.5); // a MIDI wheel, held
     window.dispatchEvent(new Event('blur'));
@@ -660,6 +673,22 @@ describe('installShortcuts Shift+L loops and Shift+Space pauses', () => {
     expect(engine.loop.toggle).toHaveBeenCalledTimes(1);
     expect(unprevented).toBe(false);
     expect(played).toEqual([]);
+  });
+
+  // note-latch.md REQ-shift-h-toggles-latch
+  it('Shift+H toggles Latch and plays no note; a bare h plays one', () => {
+    const { bus } = setup();
+    const played: number[] = [];
+    bus.onNote((on, note) => { if (on) played.push(note); });
+    expect(modKeydown(document.body, 'H', { shiftKey: true, code: 'KeyH' })).toBe(false);
+    expect(bus.latchOn).toBe(true);
+    modKeydown(document.body, 'H', { shiftKey: true, code: 'KeyH' });
+    expect(bus.latchOn).toBe(false);
+    expect(played).toEqual([]);
+    keydown(document.body, 'h', 'KeyH');
+    expect(bus.latchOn).toBe(false);
+    expect(played).toEqual([68]);
+    window.dispatchEvent(new Event('blur'));
   });
 
   it('a bare l does not toggle the loop', () => {

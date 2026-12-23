@@ -33,7 +33,7 @@ import { ModMatrix } from './mod-matrix';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../state/mod-routing';
 import { Performance } from './transport/performance';
 import { SyncController } from './transport/sync/sync-controller';
-import { PEER_NOTE_SOURCE } from './transport/sync/sync-types';
+import { PEER_NOTE_SOURCE } from '../state/note-source';
 import { TransportLoop } from './transport/transport-loop';
 import { LoopDriver } from './transport/loop-driver';
 import { StepRouterChain } from './transport/step-router-chain';
@@ -230,6 +230,8 @@ export class Engine {
    * × the sources holding one (keys, midi, a pointer per finger), and cleared with the voices.
    */
   private readonly heldIn = new Map<number, { notes: number[]; holders: Set<NoteSource> }>();
+  /** Notes let go of in the open note batch; null while none is open. */
+  private lettingGo: number[] | null = null;
 
   /** True when the arpeggiator is suppressing direct note input — the only
    *  thing that gates the passthrough (arpeggiator.md; the sequencer never does). */
@@ -547,6 +549,7 @@ export class Engine {
     this.recorder = new RecorderController(
       this.clock, this.arrangement, this.recorderNode,
       () => this.bankRender.isRendering(),
+      () => this.silenceLatched(),
     );
 
     // Bank resample (render-to-sampler.md): a second zero-output tap, fed by
@@ -560,15 +563,18 @@ export class Engine {
     this.bankRender = new BankRenderController(
       this.clock,
       bankRenderNode,
-      (source) => prepareBankRender({
-        bus: this.bus,
-        machines: { seq: this.seq, drum: this.drums },
-        taps: { seq: this.synthPan, drum: this.drumOut },
-        sink: bankRenderNode.input,
-        laneMixer: this.laneMixer,
-        arrangement: this.arrangement,
-        clock: this.clock,
-      }, source),
+      (source) => {
+        this.silenceLatched();
+        return prepareBankRender({
+          bus: this.bus,
+          machines: { seq: this.seq, drum: this.drums },
+          taps: { seq: this.synthPan, drum: this.drumOut },
+          sink: bankRenderNode.input,
+          laneMixer: this.laneMixer,
+          arrangement: this.arrangement,
+          clock: this.clock,
+        }, source);
+      },
       // Any capture, manual or automatic: both drive the transport, and a bank
       // render would fight whichever one is holding it.
       () => this.recorder.isCapturing(),
@@ -616,6 +622,7 @@ export class Engine {
         if (on) this.bus.noteOn(note, velocity, PEER_NOTE_SOURCE);
         else this.bus.noteOff(note, PEER_NOTE_SOURCE);
       },
+      noteBatch: (fn) => this.bus.noteBatch(fn),
     });
 
     // WiFi sync (WebRTC DataChannel) coexists with the MIDI transport; no RTC
@@ -663,6 +670,7 @@ export class Engine {
       this.handleNote(on, note, vel, source);
       this.sync.forwardNote(on, note, vel, source); // sync-note-forwarding.md
     });
+    this.bus.onNoteBatch((open) => this.handleNoteBatch(open));
 
     this.lifecycle.installContextRearm();
 
@@ -752,6 +760,7 @@ export class Engine {
     const held = this.heldIn.get(note);
     if (on) {
       if (this.arpPassthroughSuppressed) return; // an engaged arp owns the note stream
+      this.flushLetGo(); // let go before this press, so it cannot cut a note both share
       // Already sounding for some source (voicing.md REQ-a-note-sounds-while-any-source-holds-it):
       // re-strike the notes it IS sounding — never a fresh mapping, which a key
       // change mid-hold would make different, stranding the first ones — and add
@@ -778,7 +787,23 @@ export class Engine {
     // the arp came on already sounded through here, and dropping its release left
     // the voice ringing until Panic. What this path played, it always releases.
     this.heldIn.delete(note);
-    this.releaseKeys(held.notes);
+    if (this.lettingGo) this.lettingGo.push(...held.notes);
+    else this.releaseKeys(held.notes);
+  }
+
+  /**
+   * A note batch opened or closed. What it lets go of is released in one call, so
+   * a mono stack falls back at most once and never strikes a key that is on its
+   * way out too (voicing.md REQ-notes-let-go-together-fall-back-once).
+   */
+  handleNoteBatch(open: boolean): void {
+    if (open) { this.lettingGo = []; return; }
+    this.flushLetGo();
+    this.lettingGo = null;
+  }
+
+  private flushLetGo(): void {
+    if (this.lettingGo?.length) this.releaseKeys(this.lettingGo.splice(0));
   }
 
   /** Whether a sound reads key pressure at all (midi-input.md
@@ -831,9 +856,26 @@ export class Engine {
     }
   }
 
+  /**
+   * MONO | POLY. The switch silences every voice, so a latched note goes with them
+   * (note-latch.md REQ-silenced-notes-are-not-latched) — except under the arp,
+   * which strikes its chord again on the next step.
+   */
+  setPoly(on: boolean): void {
+    if (this.polyphony.setPoly(on) && !this.arpPassthroughSuppressed) this.bus.dropHeldNotes();
+  }
+
+  /** A capture is about to start: let go of what Latch holds, and cut it, so its
+   *  release does not ring into the file
+   *  (note-latch.md REQ-a-capture-starts-without-latched-notes). */
+  silenceLatched(): void {
+    if (this.bus.releaseLatched()) this.polyphony.cutReleasing();
+  }
+
   /** Stop the transport AND silence everything (Panic button / Esc). */
   panic(): void {
     this.clock.stop();
+    this.bus.dropHeldNotes();
     this.polyphony.killAll();
     // The map names voices that no longer exist; leaving entries would make the next
     // note-off release notes that were already killed (voicing.md REQ-passthrough-remembers-what-it-played).
@@ -977,7 +1019,7 @@ export class Engine {
     const bus = this.bus;
 
     // Voicing (poly/mono, unison, glide, drift all live in Polyphony)
-    bus.subscribe('voicing.mode', (v) => this.polyphony.setPoly(v >= 0.5));
+    bus.subscribe('voicing.mode', (v) => this.setPoly(v >= 0.5));
 
     // Mod matrix (mod-matrix.md). `src`/`dst` re-patch under a mute ramp; `amt` is a
     // gain write, so it is safe to drag. None of this runs per frame (ADR-017).

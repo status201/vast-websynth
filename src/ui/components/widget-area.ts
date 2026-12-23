@@ -13,6 +13,7 @@ import { buildTransportControls, bindSeekAvailability } from './transport-contro
 import { loadSurface } from './lazy-load-toast';
 import { UI_ICONS, type IconName } from './ui-icons';
 import { onPress } from '../press'; // touch-press.md
+import { MAX_WIDGETS } from '../../state/limits';
 import switchStyles from '../styles/switch.module.css';
 import styles from '../styles/widget-area.module.css';
 
@@ -181,7 +182,8 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
     build,
     label: titleOf,
     testIdPrefix: 'widget',
-    place: 'the widgets',
+    place: 'the widget area',
+    max: MAX_WIDGETS,
     onRender: applySpans,
     onEditing: (on) => {
       editing = on;
@@ -205,7 +207,7 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
       testIdPrefix: 'widget',
       board,
       defaults: WIDGET_DEFAULTS,
-      place: 'the widgets',
+      place: 'the widget area',
       tabs: [{
         label: 'Widgets',
         groups: [

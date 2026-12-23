@@ -225,6 +225,33 @@ describe('ScratchGraph', () => {
     expect(latest!.points.map((p) => [p.t, p.v])).toEqual([[0, 0], [0.25, 1], [0.5, -2]]);
   });
 
+  it('a second finger does not take over a drag (#276, regression)', () => {
+    const { canvas } = mount(curve([[0, 1], [0.5, 1]]));
+    const at = (type: string, x: number, y: number, id: number): void => {
+      const e = new MouseEvent(type, { clientX: x, clientY: y });
+      Object.defineProperty(e, 'pointerId', { value: id });
+      canvas.dispatchEvent(e);
+    };
+    at('pointerdown', W / 2, Y_RATE_UNITY, 1);
+    at('pointermove', W * 0.625, Y_RATE_UNITY, 1);
+    const before = latest;
+    for (const y of [Y_CUT, Y_PREVIEW, Y_RATE_ZERO, Y_SOURCE]) {
+      at('pointerdown', 100, y, 2);
+      at('pointermove', 60, y, 2);
+      at('pointerup', 60, y, 2);
+    }
+    expect(latest).toBe(before);
+    expect([commits, auditions]).toEqual([0, 0]);
+
+    at('pointermove', W * 0.75, Y_RATE_UNITY, 1);
+    expect(latest!.points.map((p) => p.t)).toEqual([0, 0.75]);
+    at('pointerup', W * 0.75, Y_RATE_UNITY, 1);
+    expect(commits).toBe(1);
+    // The drag is over, so the next finger may edit.
+    at('pointerdown', 100, Y_CUT, 2);
+    expect(latest!.points[0]!.cut).toBe(true);
+  });
+
   it('a double-tap on the cue returns it to auto (#273, regression)', () => {
     vi.useFakeTimers();
     const c = curve([[0, -1], [0.5, 1]]); // pulls back first, so auto is not 0

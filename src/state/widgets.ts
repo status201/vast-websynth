@@ -3,6 +3,7 @@
  * validator and the unit-grid arithmetic run under node.
  */
 import { readPref, writePref } from './prefs';
+import { MAX_WIDGETS } from './limits';
 export { WIDGETS_MODE_KEY, readWidgetsMode, writeWidgetsMode } from './widgets-mode';
 
 /** The closed part of the catalogue. */
@@ -54,14 +55,18 @@ const isWidgetId = (v: unknown): v is WidgetId =>
   typeof v === 'string'
   && (Object.prototype.hasOwnProperty.call(WIDGET_SIZES, v) || /^list:[a-z0-9]{1,16}$/.test(v));
 
-/** Unknown and duplicate ids are dropped; bad JSON or a non-array reads as the defaults. */
+/** Unknown and duplicate ids are dropped, and the list is cut at MAX_WIDGETS; bad JSON or
+ *  a non-array reads as the defaults. */
 export function parseWidgets(raw: string | null): WidgetId[] {
   if (raw === null) return [...WIDGET_DEFAULTS];
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return [...WIDGET_DEFAULTS]; }
   if (!Array.isArray(data)) return [...WIDGET_DEFAULTS];
   const out: WidgetId[] = [];
-  for (const id of data) if (isWidgetId(id) && !out.includes(id)) out.push(id);
+  for (const id of data) {
+    if (out.length >= MAX_WIDGETS) break;
+    if (isWidgetId(id) && !out.includes(id)) out.push(id);
+  }
   return out;
 }
 

@@ -28,6 +28,7 @@ function engineLike(scale = new ScaleQuantizer(), suppressed = false) {
     pressKey: playNote,
     releaseKeys,
     handleNote: Engine.prototype.handleNote,
+    flushLetGo: Engine.prototype['flushLetGo'],
   } as unknown as Engine;
   return {
     playNote,

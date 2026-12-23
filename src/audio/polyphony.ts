@@ -65,10 +65,12 @@ export class Polyphony {
 
   // ---------- Voicing setters (driven by ParamBus subscriptions) ----------
 
-  setPoly(on: boolean): void {
-    if (this.polyMode === on) return;
+  /** True when the mode changed, which silenced every voice. */
+  setPoly(on: boolean): boolean {
+    if (this.polyMode === on) return false;
     this.polyMode = on;
     this.killAll(); // no notes hang across the mode change
+    return true;
   }
   setUnisonCount(n: number): void { this.unisonCount = Math.max(1, Math.round(n)); }
   setUnisonDetune(cents: number): void { this.unisonDetune = cents; }
@@ -333,6 +335,12 @@ export class Polyphony {
   private soundKey(note: number): void {
     this.keySounding = note;
     this.playNote(note, this.keys.get(note)!.velocity);
+  }
+
+  /** Cut every voice that is only ringing out; a held note plays on. */
+  cutReleasing(): void {
+    const t = this.ctx.currentTime;
+    for (const v of this.voices) if (v.state === 'releasing') v.kill(t);
   }
 
   /** Force-silence every voice and forget held notes and keys (no transport change). */

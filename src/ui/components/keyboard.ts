@@ -82,7 +82,7 @@ export class Keyboard {
    */
   setRange(range: KeyboardRange): void {
     if (range.startOctave === this.range.startOctave && range.octaves === this.range.octaves) return;
-    for (const id of [...this.activeByPointer.keys()]) this.releasePointer(id);
+    this.bus.noteBatch(() => { for (const id of [...this.activeByPointer.keys()]) this.releasePointer(id); });
     this.range = { ...range };
     this.build();
     this.relight(this.litActive, 'active');
@@ -269,6 +269,18 @@ export class Keyboard {
       if (on) notes.add(note);
       else notes.delete(note);
       this.highlight(note, on);
+    });
+  }
+
+  /**
+   * Keep a latched key lit (note-latch.md REQ-a-latched-key-stays-lit). A finger and
+   * a computer key put out their own light as they let go, so a latched note of
+   * theirs gets one more. `funnelLit` names the sources `showNotesFrom` already
+   * keeps lit until their note-off arrives.
+   */
+  showLatchedNotes(funnelLit: readonly NoteSource[]): () => void {
+    return this.bus.onLatchedNote((latched, note, source) => {
+      if (!funnelLit.includes(source)) this.highlight(note, latched);
     });
   }
 

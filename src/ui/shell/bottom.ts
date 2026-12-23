@@ -17,10 +17,10 @@ import { Presets } from '../../state/preset';
 import bottomStyles from '../styles/bottom.module.css';
 import { audibleTimeline } from '../audible';
 import { MIDI_NOTE_SOURCE } from '../../state/midi-channel';
-import { PEER_NOTE_SOURCE } from '../../audio/transport/sync/sync-types';
+import { PEER_NOTE_SOURCE } from '../../state/note-source';
 
 /**
- * The bottom column: the wheels box (PITCH/OCT/MOD and note priority) beside the scope, the EQUALIZER
+ * The bottom column: the wheels box (PITCH/OCT/MOD, PRIO and LATCH) beside the scope, the EQUALIZER
  * section, and the keyboard. Binds the bridge's `pressKey` / `releaseKey`, and
  * lights the keys for the key in play and for sequencer notes as they sound.
  * Returns the scope, whose fps and analyser size the header's performance
@@ -147,6 +147,7 @@ export function buildBottom(
   // MIDI and a sync master's forwarded notes have no bridge: the keyboard reads
   // them off the funnel (input-control.md REQ-midi-and-peer-notes-light-their-keys).
   keyboard.showNotesFrom([MIDI_NOTE_SOURCE, PEER_NOTE_SOURCE]);
+  keyboard.showLatchedNotes([MIDI_NOTE_SOURCE]);
 
   // Wear the current key, so which notes are in play is legible from where the fingers
   // already are rather than only on the KEY tab (scale-quantization.md REQ-the-key-is-shown-where-you-play). Wired
