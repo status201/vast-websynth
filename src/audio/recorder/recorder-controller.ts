@@ -1,12 +1,13 @@
 import type { Clock } from '../transport/clock';
 import type { Arrangement } from '../transport/arrangement';
-import type { CapturedAudio, RecorderNode } from './node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
+import type { RecorderNode } from './node';
 import { DEFAULT_BAR_TICKS, safeBarTicks} from '../../state/meter';
 import { clamp } from '../../utils/math';
-import { encodeWav, encodeMp3 } from './encode';
+import { encodeWav, encodeMp3 } from '../../dsp/encode';
 import { triggerDownload } from '../../utils/download';
 import { ListenerSet } from '../../utils/listeners';
-import { fadeOut } from './buffer-edit';
+import { fadeOut } from '../../dsp/buffer-edit';
 
 export type ExportFormat = 'wav' | 'mp3';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { audioBufferView, audioBufferToCaptured } from '../../../src/audio/recorder/audio-buffer';
-import { clipChannels, encodeClipWav } from '../../../src/audio/recorder/encode';
-import { makeStubBuffer } from '../mock-audio-context';
+import { audioBufferView, audioBufferToCaptured } from '../../src/dsp/captured-audio';
+import { clipChannels, encodeClipWav } from '../../src/dsp/encode';
+import { makeStubBuffer } from '../audio/mock-audio-context';
 
 // project-export.md REQ-a-mono-clip-exports-as-mono / sample-persistence.md
 // REQ-clips-persist-in-indexeddb: the export and the clip store encode from an

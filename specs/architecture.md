@@ -37,8 +37,24 @@ means a UI control and its audio effect can be reasoned about independently.
 ## Requirements (system invariants)
 
 - **REQ-ui-and-audio-never-call-each-other** — UI components write parameters
-  via `bus.set(...)`; the `Engine` reads them via `bus.subscribe(...)`. No
-  direct UI↔audio calls.
+  via `bus.set(...)`; the `Engine` reads them via `bus.subscribe(...)`. What is
+  not a parameter goes through the narrow `StudioApi` (ADR-009): the UI calls the
+  collaborators listed there, and audio never calls the UI.
+- **REQ-imports-point-down** — A folder of `src/` imports, at runtime, only from
+  the folders below it:
+
+  | Folder | May import |
+  | --- | --- |
+  | `utils/` | `state/limits.ts` |
+  | `dsp/` | `utils/`, `vendor/`, `state/limits.ts` |
+  | `state/` | `utils/`, `dsp/` |
+  | `audio/` | `utils/`, `dsp/`, `platform/`, `state/` |
+  | `ui/` | all of these but `audio/`, of which only the leaves the test names |
+
+  A type-only import is erased, so it may point anywhere, except from `audio/` to
+  `ui/`. `src/dsp/` is maths on plain arrays: no Web Audio object, no DOM. The leaves
+  of `audio/` that the UI may import hold nothing of the live graph; each is listed
+  with its reason in `tests/import-layers.test.ts`, which enforces all of this.
 - **REQ-every-param-is-registered-once** — Every scalar parameter is registered
   exactly once in `registerDefaults()` with `min/max/default` (and optional
   `taper`/`format`).

@@ -18,7 +18,7 @@ source:
   - src/utils/compression.ts            # shared deflate-raw helpers (extracted from webrtc-signaling)
   - src/utils/zip.ts                    # minimal dependency-free ZIP codec
   - src/state/project.ts                # pure bundle build/parse (AudioContext-free)
-  - src/audio/recorder/encode.ts        # encodeClipWav/encodeClipMp3 + clipChannels (REQ-a-mono-clip-exports-as-mono)
+  - src/dsp/encode.ts        # encodeClipWav/encodeClipMp3 + clipChannels (REQ-a-mono-clip-exports-as-mono)
   - src/audio/recorder/audio-buffer.ts  # audioBufferView — the uncopied read the export encodes from
   - src/ui/components/export-song-modal.ts
   - src/ui/panels/song-panel.ts         # opens the export modal + the demo-zip buttons
@@ -382,7 +382,7 @@ Scenario: A mono clip is exported as one channel (v7, REQ-a-mono-clip-exports-as
   Then its clip is a one-channel WAV, about half the stereo size
   And exported as MP3 it is a one-channel MP3
   And a clip whose channels differ by a single sample is still written as stereo
-# pinned by: tests/state/project.test.ts, tests/audio/wav-encode.test.ts
+# pinned by: tests/state/project.test.ts, tests/dsp/wav-encode.test.ts
 
 Scenario: A zip demo clicked past while the I/O body loads applies nothing (v9, REQ-file-io-loads-on-first-use, regression)
   Given the song I/O body is not loaded yet, and a zip demo has been parsed

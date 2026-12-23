@@ -70,7 +70,7 @@ rig), the iOS session exposes diagnostics rendered in the [`debug-panel`](debug-
   builds **one** silent, **looping** `<audio>` element — via the shared
   `createSilentLoop(ctx)` ([media-session](media-session.md) REQ-one-silent-loop-builder-two-callers), which
   Android's keep-alive also uses (detached, no context) — (source = a tiny
-  silent stereo WAV from the existing `encodeWav` in `audio/recorder/encode.ts`
+  silent stereo WAV from the existing `encodeWav` in `dsp/encode.ts`
   via `URL.createObjectURL` — no hardcoded base64) **and routes it through the
   context**: `ctx.createMediaElementSource(el).connect(ctx.destination)`. A
   detached element only elevates the page session and proved insufficient on a

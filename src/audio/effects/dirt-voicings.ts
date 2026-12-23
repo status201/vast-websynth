@@ -1,6 +1,6 @@
 import { DISTORTION_VOICING, type BiquadSpec, type Voicing } from './dirt';
 import { BUTTERWORTH_Q_DB } from './effect';
-import { memoizeDriveCurve } from '../drive-curve';
+import { memoizeDriveCurve } from '../../dsp/drive-curve';
 import type { DirtType } from '../../state/dirt';
 
 /**

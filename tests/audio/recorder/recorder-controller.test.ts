@@ -3,7 +3,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import {
   RecorderController, FALLBACK_BARS, MAX_RUNS,
 } from '../../../src/audio/recorder/recorder-controller';
-import type { CapturedAudio, RecorderNode } from '../../../src/audio/recorder/node';
+import type { CapturedAudio } from '../../../src/dsp/captured-audio';
+import type { RecorderNode } from '../../../src/audio/recorder/node';
 import { Clock } from '../../../src/audio/transport/clock';
 import { TimeoutTimer } from '../../../src/audio/transport/tick-timer';
 import { Arrangement } from '../../../src/audio/transport/arrangement';
@@ -12,8 +13,8 @@ import { PatternStore, SEQ_LENGTH } from '../../../src/state/patterns';
 // The MP3 encoder, failable on demand — it is a lazy chunk that can fail to load
 // offline (audio-export.md REQ-a-failed-encode-keeps-the-take). Real everywhere else.
 const enc = vi.hoisted(() => ({ mp3Fails: false }));
-vi.mock('../../../src/audio/recorder/encode', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../src/audio/recorder/encode')>();
+vi.mock('../../../src/dsp/encode', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../src/dsp/encode')>();
   return {
     ...real,
     encodeMp3: async (...a: Parameters<typeof real.encodeMp3>) => {

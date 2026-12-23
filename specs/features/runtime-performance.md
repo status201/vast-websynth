@@ -25,7 +25,7 @@ source:
   - src/state/demos-index.json
   - src/audio/effects/reverb.ts
   - src/audio/effects/dirt.ts
-  - src/audio/drive-curve.ts
+  - src/dsp/drive-curve.ts
   - src/audio/oscillator.ts                 # REQ-immutable-artefacts-are-shared — the PWM duty bank, per-entry
   - src/audio/transport/drum-machine.ts
   - src/audio/transport/motion-machine.ts

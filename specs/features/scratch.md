@@ -23,8 +23,8 @@ related:
   - panel-tabs           # the tab strip
   - testids
 source:
-  - src/audio/recorder/scratch-curve.ts
-  - src/audio/recorder/scratch.ts
+  - src/dsp/scratch-curve.ts
+  - src/dsp/scratch.ts
   - src/ui/components/scratch-graph.ts
   - src/ui/components/record-sound-modal.ts
   - src/ui/styles/scratch-graph.module.css
@@ -151,7 +151,7 @@ higher" (ADR-014 law 2). The resulting position is drawn as a preview
 ### Contract / public interface
 
 ```ts
-// src/audio/recorder/scratch-curve.ts — pure model + geometry
+// src/dsp/scratch-curve.ts — pure model + geometry
 export interface ScratchPoint { t: number; v: number; cut: boolean; hold: boolean }
 export interface ScratchCurve { steps: number; cue: number; points: ScratchPoint[] }
 export type ScratchPresetName =
@@ -189,7 +189,7 @@ export function randomScratch(steps: number, rnd?: () => number): ScratchCurve;
 export const SCRATCH_PRESETS: readonly ScratchPresetName[];
 export const DEFAULT_SCRATCH_STEPS: number;
 
-// src/audio/recorder/scratch.ts — the variable-rate reader
+// src/dsp/scratch.ts — the variable-rate reader
 export function renderScratch(
   a: CapturedAudio, curve: ScratchCurve, outFrames: number,
 ): CapturedAudio;
@@ -239,8 +239,8 @@ limits (src/state/limits.ts):
 ### Layer touchpoints & ordering
 
 ```yaml
-src/audio/recorder/scratch-curve.ts: pure; imports limits.ts only
-src/audio/recorder/scratch.ts:       pure; imports scratch-curve.ts, buffer-dsp.ts, limits.ts,
+src/dsp/scratch-curve.ts: pure; imports limits.ts only
+src/dsp/scratch.ts:       pure; imports scratch-curve.ts, buffer-dsp.ts, limits.ts,
                                      node.ts (type only)
 src/ui/components/scratch-graph.ts:  canvas + pointer only; no engine reference (jsdom with a stubbed rect)
 src/ui/components/studio-tools.ts (buildScratchPage):
@@ -311,7 +311,7 @@ Scenario: a scratch is exactly as long as the bar it was drawn against
   Given a clip of an arbitrary length and a curve of N sixteenths
   When the scratch is rendered at the current tempo
   Then the result is exactly round(N * sixteenthDuration * sampleRate) frames long
-# pinned by: tests/audio/scratch.test.ts
+# pinned by: tests/dsp/scratch.test.ts
 
 Scenario: the scratch editor waits on its tab (REQ-the-scratch-editor-is-a-modal-section)
   Given the editor is open on a clip
@@ -324,62 +324,62 @@ Scenario: pitch rides the speed
   Given a 440 Hz sine
   When a curve held at rate 2 is rendered over it
   Then the result measures 880 Hz — an octave up, not a preserved pitch
-# pinned by: tests/audio/scratch.test.ts
+# pinned by: tests/dsp/scratch.test.ts
 
 Scenario: a flat curve at unity rate reproduces the source
   Given any clip and a curve of a single point at rate 1
   When it is rendered to the source's own length from cue 0
   Then the result matches the source within interpolation error
-# pinned by: tests/audio/scratch.test.ts
+# pinned by: tests/dsp/scratch.test.ts
 
 Scenario: a flat negative curve plays it backwards
   Given any clip and a curve held at rate -1, cued at the end
   When it is rendered to the source's own length
   Then the result matches reverse() within interpolation error
-# pinned by: tests/audio/scratch.test.ts
+# pinned by: tests/dsp/scratch.test.ts
 
 Scenario: the needle position is the exact integral of the rate (edge)
   Given a curve of ramp and hold segments with hand-computable integrals
   When the position is sampled at the segment boundaries
   Then it equals the closed-form integral, with no accumulated drift
-# pinned by: tests/audio/scratch-curve.test.ts
+# pinned by: tests/dsp/scratch-curve.test.ts
 
 Scenario: a cut segment is silent and does not click (edge)
   Given a curve with a cut segment in the middle of loud material
   When it is rendered
   Then that span is silent, and no sample-to-sample step at either edge exceeds the slew
-# pinned by: tests/audio/scratch.test.ts
+# pinned by: tests/dsp/scratch.test.ts
 
 Scenario: a needle that runs off the record is silent, not stuck (edge)
   Given a curve whose integral leaves the source and returns
   When it is rendered
   Then the off-record span is silence rather than a held sample, and audio resumes on return
-# pinned by: tests/audio/scratch.test.ts
+# pinned by: tests/dsp/scratch.test.ts
 
 Scenario: the stereo image survives (edge)
   Given a clip whose channels are correlated but not identical
   When it is scratched
   Then the mono down-mix keeps its level — both channels read one position map
-# pinned by: tests/audio/scratch.test.ts
+# pinned by: tests/dsp/scratch.test.ts
 
 Scenario: hostile input is refused, not thrown (failure)
   Given a clip
   When it is scratched with a non-finite, zero or negative length, past the frame bound,
        with an empty curve, or with rates and point counts past the limits
   Then a clone comes back, nothing throws, and no oversized buffer is allocated
-# pinned by: tests/audio/scratch.test.ts, tests/audio/scratch-curve.test.ts
+# pinned by: tests/dsp/scratch.test.ts, tests/dsp/scratch-curve.test.ts
 
 Scenario: presets and the dice stay inside the model
   Given every named preset and a hundred random rolls at assorted lengths
   When each is normalised
   Then every point is ordered, in range, and within the point and rate limits
-# pinned by: tests/audio/scratch-curve.test.ts
+# pinned by: tests/dsp/scratch-curve.test.ts
 
 Scenario: the preview lane follows the curve without rendering audio
   Given cached source peaks and a curve
   When a warped column is asked for where the needle sits over a known transient
   Then that column carries the transient's amplitude
-# pinned by: tests/audio/scratch-curve.test.ts
+# pinned by: tests/dsp/scratch-curve.test.ts
 
 Scenario: a point is dragged, added, deleted and cut
   Given the graph over a stubbed rect
@@ -427,8 +427,8 @@ Scenario: the editor explains itself (docs)
 
 ## Tests & verification
 
-- Unit: `tests/audio/scratch-curve.test.ts`, `tests/audio/scratch.test.ts` (pitch
-  by autocorrelation, as in `tests/audio/time-stretch.test.ts`),
+- Unit: `tests/dsp/scratch-curve.test.ts`, `tests/dsp/scratch.test.ts` (pitch
+  by autocorrelation, as in `tests/dsp/time-stretch.test.ts`),
   `tests/ui/scratch-graph.test.ts`, `tests/ui/help-content.test.ts` — `npm test`.
 - E2E: `e2e/scratch.spec.ts`; `e2e/sample-editor-tabs.spec.ts` asserts the tab.
 - **By ear — the acceptance test** (ADR-010,

@@ -29,8 +29,8 @@ import {
   MAX_SCRATCH_POINTS,
   MAX_SCRATCH_RATE,
   MAX_SCRATCH_STEPS,
-} from '../../state/limits';
-import { clamp01 } from '../../utils/math';
+} from '../state/limits';
+import { clamp01 } from '../utils/math';
 
 /** One breakpoint of a drawn scratch. */
 export interface ScratchPoint {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { SR, cap, sine, estimateHz, allFinite } from './signal';
-import { timeStretch, fitToFrames, type StretchMode } from '../../src/audio/recorder/time-stretch';
+import { SR, cap, sine, estimateHz, allFinite } from '../audio/signal';
+import { timeStretch, fitToFrames, type StretchMode } from '../../src/dsp/time-stretch';
 import {
   MAX_STRETCH_OUTPUT_FRAMES,
   MIN_STRETCH_RATIO,

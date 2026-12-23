@@ -7,7 +7,7 @@ import * as voicings from '../../../src/audio/effects/dirt-voicings';
 import { dirtCurve } from '../../../src/audio/effects/dirt-voicings';
 import { DISCONNECT_DELAY_MS } from '../../../src/audio/effects/effect';
 import { DIRT_TYPES, DIRT_TYPE_LABELS, dirtTypeOf } from '../../../src/state/dirt';
-import { DRIVE_CURVE_STEPS } from '../../../src/audio/drive-curve';
+import { DRIVE_CURVE_STEPS } from '../../../src/dsp/drive-curve';
 import { ParamBus, registerDefaults } from '../../../src/state/params';
 import { makeMockAudioContext, type MockAudioParam } from '../mock-audio-context';
 

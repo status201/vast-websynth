@@ -5,8 +5,8 @@
  * studio-tools.ts — one copy, so the Record screen's live take and the Edit
  * screen's waveform cannot drift apart in how they size or ink a canvas.
  */
-import type { CapturedAudio } from '../../audio/recorder/node';
-import { capturedFrames, peakDb } from '../../audio/recorder/buffer-dsp';
+import type { CapturedAudio } from '../../dsp/captured-audio';
+import { capturedFrames, peakDb } from '../../dsp/buffer-dsp';
 import { paletteDerived, rgba } from '../theme-colors';
 import { backingScale } from '../ui-scale';
 

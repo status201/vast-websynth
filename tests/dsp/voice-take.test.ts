@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildCuePass, autoLatency, takeStartFrame, readVoice } from '../../../src/audio/recorder/voice-take';
-import type { CapturedAudio } from '../../../src/audio/recorder/node';
+import { buildCuePass, autoLatency, takeStartFrame, readVoice } from '../../src/dsp/voice-take';
+import type { CapturedAudio } from '../../src/dsp/captured-audio';
 
 /** vocoder.md — the voice take's arithmetic, without a mic. */
 

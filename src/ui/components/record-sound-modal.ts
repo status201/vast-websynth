@@ -18,14 +18,14 @@ import type { StudioApi } from '../studio-api';
 import { Modal } from './modal';
 import { createButton, setButtonLabel } from './button';
 import { Dropdown } from './dropdown';
-import type { CapturedAudio } from '../../audio/recorder/node';
-import { cloneCaptured, crop, capturedFrames } from '../../audio/recorder/buffer-dsp';
+import type { CapturedAudio } from '../../dsp/captured-audio';
+import { cloneCaptured, crop, capturedFrames } from '../../dsp/buffer-dsp';
 import { confirmDialog } from './dialog';
 import { showToast } from './toast';
-import { scratchPreset, type ScratchCurve } from '../../audio/recorder/scratch-curve';
+import { scratchPreset, type ScratchCurve } from '../../dsp/scratch-curve';
 import { createPanelTabs, type PanelTabs } from './panel-tabs';
 import { capturedToAudioBuffer } from '../../audio/recorder/audio-buffer';
-import { encodeWav, encodeMp3 } from '../../audio/recorder/encode';
+import { encodeWav, encodeMp3 } from '../../dsp/encode';
 import { triggerDownload } from '../../utils/download';
 import { encodeFailureText } from '../encode-failure';
 import { SAMPLER_SLOT_COUNT, slotOptionLabels, slotTag } from '../../state/patterns';
@@ -45,7 +45,7 @@ import {
   type ToolContext, type ToolPage, type ScratchPage,
 } from './studio-tools';
 import { buildVocoderPage, type VocoderPage, type VoiceState } from './studio-vocoder';
-import { DEFAULT_VOCODER, type VocoderSettings } from '../../audio/recorder/vocoder';
+import { DEFAULT_VOCODER, type VocoderSettings } from '../../dsp/vocoder';
 
 export { MAX_TAKE_SECONDS } from './record-screen';
 

@@ -18,7 +18,7 @@ source:
   - public/worklets/recorder.js
   - src/audio/recorder/node.ts
   - src/audio/recorder/recorder-controller.ts
-  - src/audio/recorder/encode.ts
+  - src/dsp/encode.ts
   - src/ui/components/export-audio-modal.ts
   - src/ui/panels/song-panel.ts
   - src/main.ts
@@ -259,7 +259,7 @@ Scenario: Export Song writes a valid WAV
   Given a song with an enabled chain
   When the user opens the export modal and confirms with Format = WAV
   Then a .wav blob downloads whose RIFF/WAVE header is valid
-# pinned by: e2e/song.spec.ts, tests/audio/wav-encode.test.ts
+# pinned by: e2e/song.spec.ts, tests/dsp/wav-encode.test.ts
 
 Scenario: No enabled chain falls back to 4 bars (edge)
   Given no arrangement lane is enabled
@@ -380,13 +380,13 @@ Scenario: A manual take does not lock the playhead (REQ-export-song-renders-from
 Scenario: MP3 encodes at the high-quality bitrate (REQ-encoding-needs-no-audio-context)
   When encodeMp3 runs at a supported sample rate
   Then the first MP3 frame header carries the 192 kbps bitrate index (0xB)
-# pinned by: tests/audio/wav-encode.test.ts
+# pinned by: tests/dsp/wav-encode.test.ts
 
 Scenario: The lazily-loaded encoder still produces a valid MP3 (REQ-the-mp3-encoder-loads-lazily)
   Given lamejs has never been imported in this session
   When encodeMp3 is awaited at a supported sample rate
   Then it resolves to an audio/mpeg blob at 192 kbps
-# pinned by: tests/audio/wav-encode.test.ts (a fresh module graph per test file)
+# pinned by: tests/dsp/wav-encode.test.ts (a fresh module graph per test file)
 #   + e2e/song.spec.ts — the only check that the dynamic import resolves in a
 #   real browser (byte inspection, so it runs on CI Chromium without an MP3 decoder)
 
@@ -405,7 +405,7 @@ Scenario: An unsupported rate never loads the encoder (edge)
   When encodeMp3 is awaited at a sample rate lamejs cannot handle
   Then it resolves to an audio/wav blob with a console warning
   And the lamejs chunk is never fetched
-# pinned by: tests/audio/wav-encode.test.ts
+# pinned by: tests/dsp/wav-encode.test.ts
 
 Scenario: An export waits for a render to the sampler (REQ-a-capture-waits-for-a-bank-render, regression)
   Given a render to the sampler in flight
@@ -449,7 +449,7 @@ Scenario: A take discarded mid-stop stays discarded (REQ-a-discarded-take-stays-
 
 ## Tests & verification
 
-- `tests/audio/wav-encode.test.ts`, `tests/audio/recorder/recorder-controller.test.ts`,
+- `tests/dsp/wav-encode.test.ts`, `tests/audio/recorder/recorder-controller.test.ts`,
   `tests/audio/recorder/node.test.ts`, `tests/ui/export-audio-modal.test.ts`,
   `e2e/song.spec.ts`, `e2e/record-window.spec.ts` — `npm test` / `npm run e2e`.
 - **By ear** for REQ-the-capture-keeps-a-tail (ADR-010): render tail off and tail

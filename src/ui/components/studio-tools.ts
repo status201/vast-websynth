@@ -10,7 +10,7 @@
  */
 import recStyles from '../styles/record-sound.module.css';
 import type { StudioApi } from '../studio-api';
-import type { CapturedAudio } from '../../audio/recorder/node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
 import { createButton } from './button';
 import { Dropdown } from './dropdown';
 import { confirmDialog } from './dialog';
@@ -21,14 +21,14 @@ import { el } from '../dom';
 import {
   crop, reverse, normalize, gain, fadeIn, fadeOut, computePeaks,
   sliceEqual, sliceRanges, detectOnsets,
-} from '../../audio/recorder/buffer-dsp';
+} from '../../dsp/buffer-dsp';
 import { renderEffect, renderPitchShift } from '../../audio/recorder/offline-render';
-import { fitToFrames, type StretchMode } from '../../audio/recorder/time-stretch';
-import { renderScratch } from '../../audio/recorder/scratch';
+import { fitToFrames, type StretchMode } from '../../dsp/time-stretch';
+import { renderScratch } from '../../dsp/scratch';
 import {
   scratchPreset, randomScratch, autoCue, SCRATCH_PRESETS,
   type ScratchCurve, type ScratchPresetName,
-} from '../../audio/recorder/scratch-curve';
+} from '../../dsp/scratch-curve';
 import { capturedToAudioBuffer } from '../../audio/recorder/audio-buffer';
 import { SAMPLER_SLOT_COUNT, slotTag } from '../../state/patterns';
 import {

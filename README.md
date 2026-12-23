@@ -512,8 +512,10 @@ src/
                      arrangement (chain lanes), transport loop, performance (live DJ FX),
                      sync/ (transport sync: the master/slave core, plus the MIDI and
                      WiFi (WebRTC) transports and their signalling)
-    recorder/        mic capture, pure sample DSP (chop, time-stretch, scratch, vocoder), WAV/MP3 encode,
-                     AudioWorklet sink (song export + record-a-sound), clip preview, offline renders
+    recorder/        mic capture, AudioWorklet sink (song export + record-a-sound), clip preview,
+                     offline renders
+  dsp/               maths on plain arrays, no Web Audio: sample edits, chop, time-stretch, scratch,
+                     vocoder, FFT, drive curves, WAV/MP3 encode
   state/
     params.ts        ParamBus + all parameter definitions
     patterns.ts      PatternStore: the live seq / drum / sampler / motion banks

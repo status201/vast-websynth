@@ -6,7 +6,7 @@ import { LaneMeter } from './lane-meter';
 import { Kick, Snare, HiHat, Tom, Clap, Conga, Bongo, Cowbell, Clave, Shaker, makeNoiseBuffer, type DrumSynth } from '../drums/drum-synths';
 import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, afterFadeMs, toneCutoff, liveStartTime } from '../param-utils';
 import { glideTo } from '../frequency-line';
-import { memoizeDriveCurve } from '../drive-curve';
+import { memoizeDriveCurve } from '../../dsp/drive-curve';
 import { butterworth } from '../effects/effect';
 import { chokeAt, forEachActiveHit } from './step-hits';
 import type { TickSubscriber } from './tick-source';

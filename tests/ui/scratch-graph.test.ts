@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ScratchGraph, rateLabel } from '../../src/ui/components/scratch-graph';
-import { autoCue, type ScratchCurve } from '../../src/audio/recorder/scratch-curve';
+import { autoCue, type ScratchCurve } from '../../src/dsp/scratch-curve';
 
 const W = 400;
 const RECT = {

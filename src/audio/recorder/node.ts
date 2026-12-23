@@ -1,4 +1,5 @@
-import { peakOf } from './buffer-edit';
+import type { CapturedAudio } from '../../dsp/captured-audio';
+import { peakOf } from '../../dsp/buffer-edit';
 
 /**
  * Thin wrapper around the `recorder` AudioWorklet (mirrors LadderFilterNode).
@@ -13,12 +14,6 @@ import { peakOf } from './buffer-edit';
  * so the contract has one written-down home and the tests can name it.
  */
 export const RECORD_BATCH_QUANTA = 16;
-
-export interface CapturedAudio {
-  left: Float32Array;
-  right: Float32Array;
-  sampleRate: number;
-}
 
 export class RecorderNode {
   readonly input: AudioNode;

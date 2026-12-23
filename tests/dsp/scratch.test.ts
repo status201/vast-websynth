@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { SR, cap, sine, estimateHz, allFinite } from './signal';
-import { renderScratch } from '../../src/audio/recorder/scratch';
-import { scratchPreset, type ScratchCurve } from '../../src/audio/recorder/scratch-curve';
-import { reverse } from '../../src/audio/recorder/buffer-dsp';
+import { SR, cap, sine, estimateHz, allFinite } from '../audio/signal';
+import { renderScratch } from '../../src/dsp/scratch';
+import { scratchPreset, type ScratchCurve } from '../../src/dsp/scratch-curve';
+import { reverse } from '../../src/dsp/buffer-dsp';
 import { MAX_STRETCH_OUTPUT_FRAMES } from '../../src/state/limits';
-import type { CapturedAudio } from '../../src/audio/recorder/node';
+import type { CapturedAudio } from '../../src/dsp/captured-audio';
 
 
 type Row = [t: number, v: number, cut?: boolean, hold?: boolean];

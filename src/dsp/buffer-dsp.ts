@@ -5,9 +5,9 @@
  * the modal's undo/reset trivial). Filter/octave effects are NOT here — they
  * need real DSP and live in `offline-render.ts`.
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from './captured-audio';
 import { mapChannel, cloneCaptured, capturedFrames, peakOf } from './buffer-edit';
-import { clamp01 } from '../../utils/math';
+import { clamp01 } from '../utils/math';
 
 // The boot half (buffer-edit.ts), re-exported so this stays the one door for edits.
 export { cloneCaptured, capturedFrames, crop, peakOf, fadeIn, fadeOut } from './buffer-edit';

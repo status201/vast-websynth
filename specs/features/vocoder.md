@@ -16,8 +16,8 @@ related:
   - runtime-performance    # the render is paid once, on a press
   - testids
 source:
-  - src/audio/recorder/vocoder.ts          # vocode(), the pure channel vocoder
-  - src/audio/recorder/voice-take.ts       # the cue pass, the crop window, the latency sum
+  - src/dsp/vocoder.ts          # vocode(), the pure channel vocoder
+  - src/dsp/voice-take.ts       # the cue pass, the crop window, the latency sum
   - src/audio/recorder/mic-capture.ts      # MicSession.firstFrame / inputLatency()
   - src/ui/components/studio-vocoder.ts    # the Vocoder tab and the voice take
   - src/ui/components/studio-tools.ts      # ToolContext.setPlayhead
@@ -50,7 +50,7 @@ is ever wanted.
 ## Requirements
 
 - **REQ-vocoding-is-pure** — `vocode(carrier, voice, settings)` in
-  `src/audio/recorder/vocoder.ts` takes and returns `CapturedAudio`, with no
+  `src/dsp/vocoder.ts` takes and returns `CapturedAudio`, with no
   `AudioContext` and no DOM. It is deterministic: the same inputs give the same
   samples.
 - **REQ-a-channel-vocoder-on-log-spaced-bands** — The voice and the carrier go
@@ -287,58 +287,58 @@ Scenario: The output is exactly as long as the carrier (REQ-the-output-is-the-ca
   Given a carrier of 9600 frames
   When it is vocoded with a voice of 4800 frames, and again with one of 20000
   Then both outputs are 9600 frames long
-# pinned by: tests/audio/recorder/vocoder.test.ts
+# pinned by: tests/dsp/vocoder.test.ts
 
 Scenario: A silent voice gives silence (REQ-vocode-is-total)
   Given a noise carrier and an all-zero voice, Dry 0
   When it is vocoded
   Then every output sample is 0
-# pinned by: tests/audio/recorder/vocoder.test.ts
+# pinned by: tests/dsp/vocoder.test.ts
 
 Scenario: A tone in the voice puts the carrier's energy in that band (REQ-a-channel-vocoder-on-log-spaced-bands)
   Given a white-noise carrier and a voice that is a sine at one band's centre
   When it is vocoded with Clarity 0 and Sibilance 0
   Then most of the output's energy lies within that band
-# pinned by: tests/audio/recorder/vocoder.test.ts
+# pinned by: tests/dsp/vocoder.test.ts
 
 Scenario: A stereo carrier keeps its image (REQ-the-carrier-image-is-kept)
   Given a carrier with identical left and right channels
   Then the output's left and right are identical
   Given a carrier with independent noise in each channel
   Then the output's channels stay decorrelated, so the mono down-mix does not collapse
-# pinned by: tests/audio/recorder/vocoder.test.ts
+# pinned by: tests/dsp/vocoder.test.ts
 
 Scenario: Bad input never throws or leaks a non-finite sample (REQ-vocode-is-total, edge)
   Given a carrier and a voice holding NaN and Infinity samples, and out-of-range settings
   When it is vocoded
   Then every output sample is finite and the peak is at most VOCODER_PEAK_CAP
   And an empty carrier, or one past MAX_VOCODER_FRAMES, comes back as a clone
-# pinned by: tests/audio/recorder/vocoder.test.ts
+# pinned by: tests/dsp/vocoder.test.ts
 
 Scenario: The peak follows the carrier, and the render is deterministic (REQ-the-output-peak-matches-the-carrier, REQ-vocoding-is-pure)
   Given a carrier peaking at 0.5
   When it is vocoded twice
   Then the output peaks at 0.5 and both renders are sample-identical
-# pinned by: tests/audio/recorder/vocoder.test.ts
+# pinned by: tests/dsp/vocoder.test.ts
 
 Scenario: The cue is the carrier's last bar, then the whole carrier (REQ-the-voice-take-follows-the-carrier)
   Given a carrier of three bars
   Then the cue pass is its last bar followed by all three bars
   Given a carrier of half a bar
   Then the cue pass is the carrier twice
-# pinned by: tests/audio/recorder/voice-take.test.ts
+# pinned by: tests/dsp/voice-take.test.ts
 
 Scenario: The take is read from where the carrier was heard (REQ-the-voice-take-is-cropped-frame-exact)
   Given a take whose first sample is context frame 1000, a pass starting at 0.5 s and 20 ms of latency
   Then the voice starts at frame round(0.52 × sr) − 1000 of the raw take
   And missing or non-finite latency terms count as 0, each clamped to 0.5 s
-# pinned by: tests/audio/recorder/voice-take.test.ts
+# pinned by: tests/dsp/voice-take.test.ts
 
 Scenario: Offset slides the voice and pads past the ends (REQ-the-offset-slides-the-voice-without-re-recording)
   Given a raw take and a start frame
   When the voice is read 150 ms earlier than the take begins
   Then it is exactly the selection's length, silent until the take's first sample
-# pinned by: tests/audio/recorder/voice-take.test.ts
+# pinned by: tests/dsp/voice-take.test.ts
 
 Scenario: The session reports its first frame (REQ-the-voice-take-is-cropped-frame-exact)
   Given a mic session that has captured its first chunk
@@ -388,8 +388,8 @@ Scenario: The voice is intelligible and lands on the beat (by ear, ADR-010)
 
 ## Tests & verification
 
-- Unit: `tests/audio/recorder/vocoder.test.ts`,
-  `tests/audio/recorder/voice-take.test.ts`,
+- Unit: `tests/dsp/vocoder.test.ts`,
+  `tests/dsp/voice-take.test.ts`,
   `tests/audio/recorder/mic-capture.test.ts` — `npm test`
 - UI: `tests/ui/studio-vocoder.test.ts` (jsdom, mocked mic session)
 - Help copy: `tests/ui/help-content.test.ts` (the `sampler` topic names the tab and the take)

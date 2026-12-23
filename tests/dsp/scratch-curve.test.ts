@@ -14,7 +14,7 @@ import {
   DEFAULT_SCRATCH_STEPS,
   type ScratchCurve,
   type ScratchPoint,
-} from '../../src/audio/recorder/scratch-curve';
+} from '../../src/dsp/scratch-curve';
 import {
   MAX_SCRATCH_POINTS,
   MAX_SCRATCH_RATE,

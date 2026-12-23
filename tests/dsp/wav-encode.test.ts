@@ -7,7 +7,7 @@ import {
   clipChannels,
   writeWavHeader,
   pcm16,
-} from '../../src/audio/recorder/encode';
+} from '../../src/dsp/encode';
 
 function str(view: DataView, offset: number, len: number): string {
   let s = '';

@@ -267,7 +267,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
   /** REQ-lazy-report-is-the-backstop and REQ-lazy-scope-is-surfaces-not-operations: the imports that legitimately do not report. */
   const EXEMPT = new Map<string, string>([
     ['src/main.ts', 'REQ-lazy-report-is-the-backstop — idle warms; not a gesture, so a toast would be noise'],
-    ['src/audio/recorder/encode.ts', 'REQ-lazy-scope-is-surfaces-not-operations — lamejs mid-export, owned by audio-export.md'],
+    ['src/dsp/encode.ts', 'REQ-lazy-scope-is-surfaces-not-operations — lamejs mid-export, owned by audio-export.md'],
     ['src/ui/components/sync-pair-modal.ts', 'REQ-lazy-scope-is-surfaces-not-operations — jsqr mid-scan, owned by webrtc-sync.md'],
     ['src/state/song.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the dialect expander mid-parse, a refused parse (song-authoring-dialect.md)'],
     ['src/state/project.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the zip codec mid-import/export (project-export.md)'],

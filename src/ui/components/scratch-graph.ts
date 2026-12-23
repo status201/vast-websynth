@@ -3,7 +3,7 @@ import { showValueBubble, hideValueBubble } from './value-bubble';
 import {
   autoCue, normalizeCurve, scratchPlan, segmentAt, rateIn, positionIn, cutIn, warpPeaks,
   type ScratchCurve, type ScratchPoint,
-} from '../../audio/recorder/scratch-curve';
+} from '../../dsp/scratch-curve';
 import { MAX_SCRATCH_POINTS, MAX_SCRATCH_RATE } from '../../state/limits';
 import { DOUBLE_TAP_MS } from './gesture-timing';
 import { dragStillHeld } from './pointer-drag';
