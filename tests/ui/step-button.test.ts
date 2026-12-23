@@ -1,10 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
-// Read from disk: vitest stubs CSS imports, and under jsdom import.meta.url is not a file URL.
-const css = readFileSync(resolve(process.cwd(), 'src/ui/styles/step-button.module.css'), 'utf8');
 import { StepButton } from '../../src/ui/components/step-button';
+import { declsOf } from '../css-source';
 
 describe('StepButton', () => {
   it('toggles the on class only when the value changes', () => {
@@ -48,9 +45,8 @@ describe('StepButton', () => {
   });
 
   it('draws the fill and clips the lit label from one geometry (REQ-a-step-label-reads-on-every-bed)', () => {
-    const rule = (sel: RegExp): string => css.match(new RegExp(sel.source + String.raw`\s*\{([^}]*)\}`))?.[1] ?? '';
-    const fill = rule(/\n\s*\.fill/);
-    const lit = rule(/\.on\.has-viz \.label::after/);
+    const fill = declsOf('step-button.module.css', '.fill');
+    const lit = declsOf('step-button.module.css', '.on.has-viz .label::after');
     expect(fill).toMatch(/left:\s*var\(--sb-fill-start\)/);
     expect(fill).toMatch(/width:\s*var\(--sb-fill-width\)/);
     expect(lit).toMatch(/clip-path:[^;]*--sb-fill-start[^;]*--sb-fill-width/);

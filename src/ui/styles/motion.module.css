@@ -112,10 +112,10 @@
     text-transform: uppercase;
     color: var(--text-label);
   }
-  /* An axis dropdown showing an inherited (non-overridden) assignment is dimmed via
-     `Dropdown.setDimmed` (dropdown.md REQ-a-dropdown-can-be-dimmed), which owns the styling. There is no
-     rule here on purpose: this used to be `.inheritedSel { opacity }` on the
-     dropdown ROOT, which faded the open option list and trapped it behind the pads. */
+  /* An axis dropdown showing an inherited (non-overridden) assignment is dimmed by
+     `Dropdown.setDimmed` (dropdown.md REQ-a-dropdown-can-be-dimmed). No rule for it
+     here on purpose: an opacity on the dropdown's root would fade the open option
+     list too, and trap it behind the pads. */
   .hint {
     font-size: 10px;
     color: var(--text-hint);
@@ -254,11 +254,10 @@
      never does, or the param picker inside it would be unreachable. */
   .trackDim .trackFold { opacity: 0.45; }
 
-  /* ...but the dim must not eat the caret's hover. Since v17 this label is a
-     BUTTON, and an unassigned lane is exactly when you reach for it — it is the
-     fold on an empty lane. The rule above outranks the plain `.trackFold:hover`
-     by source order at equal specificity, so the hover is restated here rather
-     than left to lose (ADR-014 law 6: a control has to feel like one). */
+  /* ...but the dim must not eat the caret's hover: the label is a button, and an
+     unassigned lane is exactly when you reach for its fold. The rule above beats the
+     plain `.trackFold:hover` on source order, so the hover is restated here (ADR-014
+     law 6: a control has to feel like one). */
   .trackDim .trackFold:hover { opacity: 1; }
 
   /* A muted lane (motion-panel.md REQ-a-motion-lane-header-carries-its-mute): its

@@ -70,6 +70,12 @@
     --text-error: #e2705a;
     --border-error: #7a2b22;
     --text-good: #6fcf7f;
+    /* A demo button's name, which only this sets apart from the action buttons beside
+       it; and a dim control lighting up under the pointer. A theme whose selected
+       colour is close to its --text-dim gives them another
+       (ui-themes.md REQ-a-demo-button-reads-apart-from-an-action). */
+    --demo-ink: var(--accent-secondary);
+    --hover-ink: var(--accent-secondary);
 
     /* ===== Accents and LEDs ===== */
     --accent: #e8742e;
@@ -90,6 +96,12 @@
     /* The halo of a lit LED. */
     --led-glow: color-mix(in srgb, var(--led-on) 85%, transparent);
     --led-off: #2a0a05;
+    /* The whole lit lamp: its halo, the shine on its face, its rim. One recipe for
+       every red LED (a switch's, a machine tab's), so they read as one part. */
+    --led-lit:
+      0 0 8px var(--led-glow),
+      inset 0 1px 1px rgba(255, 255, 255, 0.4),
+      0 0 0 1px rgba(0, 0, 0, 0.6);
     /* Half lit: enabled but silent (a muted lane's tab LED). */
     --led-dim: #8c2414;
     /* The green LED: the Play button's cue. */
@@ -114,6 +126,12 @@
     --well-top: #1a1410;
     --well-bottom: #0a0805;
     --well: linear-gradient(180deg, var(--well-top), var(--well-bottom));
+    /* How a small button sits in its well: the lip, the shade at its foot, its
+       shadow. Step cells and the sampler's slot buttons. */
+    --well-shadow:
+      inset 0 1px 0 var(--lip),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.5),
+      0 1px 2px rgba(0, 0, 0, 0.5);
     --tray-top: #0c0905;
     --tray-bottom: #1a1410;
     --tray: linear-gradient(180deg, var(--tray-top), var(--tray-bottom));
@@ -123,6 +141,11 @@
     --raised-top: #4a3525;
     --raised-bottom: #2a1c10;
     --raised: linear-gradient(180deg, var(--raised-top), var(--raised-bottom));
+    /* The catch-light on a selected control standing on --raised. */
+    --raised-lip: inset 0 1px 0 color-mix(in srgb, var(--accent-secondary) 15%, transparent);
+    /* The outline of a control the wheel will change
+       (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture). */
+    --aim-ring: 1px solid color-mix(in srgb, var(--accent-secondary) 60%, transparent);
     --field: #0a0805;
     /* A switch that is on, LED or not (ui-themes.md REQ-an-on-switch-reads-as-on).
        Dark's ink step from --text-dim is enough on its own; a theme whose two

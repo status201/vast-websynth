@@ -9,7 +9,7 @@ import {
 import { DOCK_MAX_TILES } from '../../state/limits';
 import { playlistColorVar } from '../../state/playlists';
 import { playlistRuntime, type PlaylistRuntime } from '../playlist/playlist-runtime';
-import { TileBoard } from './tile-board';
+import { TileBoard, boardButton } from './tile-board';
 import { UI_ICONS, type IconName } from './ui-icons';
 import { confirmDialog } from './dialog';
 import { loadSurface } from './lazy-load-toast';
@@ -106,8 +106,8 @@ export function createDock(deps: DockDeps): Dock {
   // ---- the header: + and edit (REQ-the-dock-header-holds-add-and-edit) ----
   const header = document.createElement('div');
   header.className = styles.header!;
-  const addBtn = headerButton('dock-add', UI_ICONS.plus, 'Add a shortcut');
-  const editBtn = headerButton('dock-edit', UI_ICONS.edit, 'Arrange shortcuts');
+  const addBtn = boardButton('dock-add', UI_ICONS.plus, 'Add a shortcut', styles.headerBtn!);
+  const editBtn = boardButton('dock-edit', UI_ICONS.edit, 'Arrange shortcuts', styles.headerBtn!);
   header.append(addBtn, editBtn);
 
   const tiles = document.createElement('div');
@@ -286,14 +286,4 @@ export function createDock(deps: DockDeps): Dock {
   for (const lane of ['seq', 'drum', 'sampler', 'motion']) bus.subscribe(`${lane}.mute`, paint);
 
   return { el, board };
-}
-
-function headerButton(testId: string, svg: string, label: string): HTMLButtonElement {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = styles.headerBtn!;
-  b.dataset.testid = testId;
-  b.innerHTML = svg;
-  b.setAttribute('aria-label', label);
-  return b;
 }

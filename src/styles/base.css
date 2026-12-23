@@ -6,11 +6,9 @@
   }
 
   /* `hidden` means hidden, whatever a component's `display` says
-     (css-cascade-layers.md REQ-hidden-means-hidden). The UA's own rule loses to
-     any author `display`, so six components used to restore it one by one; and
-     under cascade layers a composer's class would beat any such restore. An
-     !important in the LOWEST layer is the one declaration nothing can outrank —
-     important declarations run the layer order backwards. */
+     (css-cascade-layers.md REQ-hidden-means-hidden): the UA's own rule loses to any
+     author `display`. An !important in the LOWEST layer is the one declaration
+     nothing can outrank — important declarations run the layer order backwards. */
   [hidden] {
     display: none !important;
   }
@@ -66,16 +64,6 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
-  }
-
-  .app {
-    /* min-height (not height) so the faceplate fills the viewport when it
-       fits but grows + scrolls when it doesn't. width:100% (not 100vw)
-       avoids horizontal jitter from the vertical scrollbar's width. */
-    min-height: calc(100vh / var(--ui-zoom, 1));
-    width: 100%;
-    display: flex;
-    flex-direction: column;
   }
 
   /* Start screen — a modal layover the synth, reusing .about-backdrop/.about. */

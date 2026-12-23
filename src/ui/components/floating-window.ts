@@ -1,4 +1,5 @@
 import styles from '../styles/floating-window.module.css';
+import iconButton from '../styles/icon-button.module.css';
 import { clamp } from '../../utils/math';
 import { UI_ICONS } from './ui-icons';
 import { ResizeHandle } from './resize-handle';
@@ -122,7 +123,7 @@ export class FloatingWindow {
     // caller `leading` control. Collapses the body to leave just the toolbar.
     this.minBtn = document.createElement('button');
     this.minBtn.type = 'button';
-    this.minBtn.className = styles.minBtn!;
+    this.minBtn.className = `${iconButton.root!} ${styles.minBtn!}`;
     // Stop the pointerdown so the title-bar drag never starts from the − button.
     this.minBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.minBtn.addEventListener('click', () => this.toggleCollapsed());
@@ -134,7 +135,7 @@ export class FloatingWindow {
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
-    closeBtn.className = styles.closeBtn!;
+    closeBtn.className = `${iconButton.root!} ${styles.closeBtn!}`;
     closeBtn.innerHTML = UI_ICONS.close;
     closeBtn.setAttribute('aria-label', 'Close');
     // Stop the pointerdown so the title-bar drag never starts from the × button.

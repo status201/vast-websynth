@@ -1,11 +1,10 @@
-/* The dim is the whole effect. There is deliberately NO `backdrop-filter` here:
-   this element is full-viewport and lives for as long as the dialog is open, so
-   a blur on it makes the compositor re-render the entire viewport every frame —
-   60 -> 34 fps with a demo playing, and a third of that under software
-   rasterization, regardless of what the card contains. It is inherited by every
-   Modal, so the cost applied to the whole app whenever any dialog was open.
-   At 82% opacity the blur was buying almost nothing visually.
-   See specs/features/runtime-performance.md REQ-no-viewport-scaled-compositing-on-hot-surfaces; pinned by
+/* The dim is the whole effect: deliberately NO `backdrop-filter`. This element is
+   full-viewport and lives as long as the dialog is open, so a blur makes the
+   compositor re-render the whole viewport every frame, whatever the card contains: 60
+   -> 34 fps with a demo playing, and a third of that under software rasterization. At
+   82% opacity it bought almost nothing visually. See
+   specs/features/runtime-performance.md
+   REQ-no-viewport-scaled-compositing-on-hot-surfaces; pinned by
    tests/ui/overlay-cost.test.ts. */
 
 @layer components {
@@ -62,28 +61,18 @@
     min-width: 0;
   }
 
-  /* The ✕ itself: a quiet square that lights on hover. It sits in the serif
+  /* The ✕ (icon-button.module.css), larger and outlined. It sits in the serif
      title, so it states its own size rather than inheriting 24px glyphs. */
   .titleClose {
-    flex: none;
     width: 36px;
     height: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
     font-size: 16px;
-    line-height: 1;
-    color: var(--text-dim);
-    background: transparent;
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    cursor: pointer;
+    border-color: var(--panel-border);
     text-shadow: none;
+    transition: none;
   }
 
   .titleClose:hover {
-    color: var(--text);
     border-color: var(--accent-secondary);
     background: color-mix(in srgb, var(--accent-secondary) 14%, transparent);
   }
@@ -200,7 +189,6 @@
     min-width: var(--cap-w);
     height: var(--cap-h);
     padding: 1px 5px 0;
-    box-sizing: border-box;
     font-family: 'Courier New', monospace;
     font-size: 11px;
     font-weight: 700;
@@ -218,11 +206,10 @@
       0 1px 1px rgba(0, 0, 0, 0.5);
   }
 
-  /* A cap whose label is a drawn glyph rather than a character (iconography.md).
-     Swapping the *face* was the old fix and it could not survive Android, where
-     the sans face has no arrow either; the cap now holds an `svg.ui-icon` sized
-     in `em`, so this rule only has to set how much larger than a letter it sits.
-     No letter-spacing to compensate for — an icon has no trailing track. */
+  /* A cap whose label is a drawn glyph rather than a character (iconography.md):
+     Android's sans face has no arrow, so the cap holds an `svg.ui-icon` sized in
+     `em`, and this rule only sets how much larger than a letter it sits. No
+     letter-spacing to compensate for — an icon has no trailing track. */
   .iconCap {
     font-size: 13px;
     letter-spacing: 0;
@@ -317,38 +304,12 @@
     margin-right: auto;
   }
 
-  /* Deliberately the same affordance as the XY Pad's axis-assignment gear
-     (`xy-pad.module.css .gearBtn`) — same `⚙`, same 90° rotation on open — so
-     "gear reveals a setting" reads identically wherever it appears. The header's
-     inline-SVG icon set is a different thing: those glyphs exist because the
-     header's tier/state classes tint them (responsive-header.md REQ-utility-buttons-are-icon-only). */
+  /* The same gear as the XY Pad's axis assignment (icon-button.module.css), sized to
+     a section header. */
   .gearBtn {
-    flex: none;
     width: 18px;
     height: 18px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
     font-size: 12px;
-    line-height: 1;
-    color: var(--text-dim);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    cursor: pointer;
-    transform: rotate(0deg);
-    transition: background 0.12s ease, color 0.12s ease, transform 0.16s ease;
-  }
-
-  .gearBtn:hover {
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
-  }
-
-  .gearBtn[aria-expanded='true'] {
-    color: var(--accent-secondary);
-    transform: rotate(90deg);
   }
 
   .layoutRow {
@@ -385,8 +346,8 @@
     display: none;
   }
 
-  /* Debug actions (debug-panel.md v3): a wrapped row of small buttons under the
-     readout, plus the inline per-row action button. */
+  /* Debug actions (debug-panel.md): a wrapped row of small buttons under the readout,
+     plus the inline per-row action button. */
   .debugActions {
     display: flex;
     flex-wrap: wrap;
@@ -416,31 +377,14 @@
     color: var(--accent-secondary);
   }
 
-  .aiBrief {
+  /* The tall text boxes: the AI prompt's brief and its prompt, and the JSON pasted
+     into Paste import (paste-import.md). */
+  .aiBrief,
+  .aiText,
+  .pasteText {
     width: 100%;
-    height: 84px;
     resize: vertical;
     margin-top: 8px;
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 1.45;
-    background: var(--field);
-    color: var(--text);
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    padding: 10px;
-  }
-
-  .aiBrief::placeholder {
-    color: var(--text-faint);
-    font-style: italic;
-  }
-
-  .aiText {
-    width: 100%;
-    height: 320px;
-    resize: vertical;
-    margin-top: 12px;
     font-family: var(--mono);
     font-size: 11px;
     line-height: 1.4;
@@ -449,6 +393,25 @@
     border: 1px solid var(--panel-border);
     border-radius: 4px;
     padding: 10px;
+  }
+
+  .aiBrief {
+    height: 84px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .aiText {
+    height: 320px;
+    margin-top: 12px;
+  }
+
+  .pasteText { height: 180px; }
+
+  .aiBrief::placeholder,
+  .pasteText::placeholder {
+    color: var(--text-faint);
+    font-style: italic;
   }
 
   .aiActions {
@@ -487,27 +450,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* Paste import (paste-import.md): the pasted-JSON textarea + its status line. */
-  .pasteText {
-    width: 100%;
-    height: 180px;
-    resize: vertical;
-    margin-top: 8px;
-    font-family: var(--mono);
-    font-size: 11px;
-    line-height: 1.4;
-    background: var(--field);
-    color: var(--text);
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    padding: 10px;
-  }
-
-  .pasteText::placeholder {
-    color: var(--text-faint);
-    font-style: italic;
-  }
-
+  /* Paste import's status line. */
   .pasteStatus {
     min-height: 16px;
     margin-top: 8px;

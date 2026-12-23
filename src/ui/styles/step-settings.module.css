@@ -21,30 +21,24 @@
     gap: 6px;
   }
 
-  .ctrlLabel {
+  .ctrlLabel,
+  .sliderLabel {
     font-size: 9px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
     color: var(--text-dim);
-    margin-right: 4px;
   }
+
+  /* A slider's label takes no margin and no min-width: it is a fixed word, so room
+     beside it only pushes it away from its own track. The readout is what reserves
+     room (.sliderValue), because its text changes and must not move the track. */
+  .ctrlLabel { margin-right: 4px; }
 
   .slider {
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 200px;
-  }
-
-  .sliderLabel {
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-dim);
-    /* No min-width: the label is a fixed word, so reserving room only padded a
-       short one away from its own track and toward the previous slider's
-       readout. Only the readout reserves room (.sliderValue), because its text
-       changes and must not move the track. */
   }
 
   .sliderTrack {

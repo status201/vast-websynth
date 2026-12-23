@@ -31,6 +31,9 @@
     --text-error: #ff7f8c;
     --border-error: #a0122a;
     --text-good: #6fe0a0;
+    /* "Selected" is the powder blue the dim legends are printed in. */
+    --demo-ink: var(--accent);
+    --hover-ink: var(--accent);
 
     /* ===== Accents and LEDs ===== */
     --accent: #f3a738;

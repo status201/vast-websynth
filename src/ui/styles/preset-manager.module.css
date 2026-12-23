@@ -23,7 +23,9 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
-  .reviewRow:last-child { border-bottom: none; }
+  .reviewRow:last-child,
+  .errorRow:last-child,
+  .warnRow:last-child { border-bottom: none; }
 
   .reviewName {
     flex: 1;
@@ -57,24 +59,28 @@
      The count line, then a scroll box built from `.reviewList`'s metrics so the
      two lists in this modal read as one thing. */
 
-  .errors {
+  .errors,
+  .warnHead {
     margin: 4px 0 6px;
     font-size: 12px;
-    color: var(--text-error);
   }
+
+  .errors { color: var(--text-error); }
 
   .errorList { border-color: color-mix(in srgb, var(--text-error) 40%, transparent); }
 
-  .errorRow {
+  .errorRow,
+  .warnRow {
     padding: 5px 10px;
     font-size: 11px;
     line-height: 1.5;
-    color: var(--text-error);
-    border-bottom: 1px solid color-mix(in srgb, var(--text-error) 16%, transparent);
     overflow-wrap: anywhere;
   }
 
-  .errorRow:last-child { border-bottom: none; }
+  .errorRow {
+    color: var(--text-error);
+    border-bottom: 1px solid color-mix(in srgb, var(--text-error) 16%, transparent);
+  }
 
   /* The copy control sits under the box, right-aligned like a dialog's actions. */
   .errorActions {
@@ -85,22 +91,12 @@
 
   /* Warnings ride the review step: the import still works, so they are amber
      rather than red and never disable the confirm button. */
-  .warnHead {
-    margin: 4px 0 6px;
-    font-size: 12px;
-    color: var(--accent-secondary);
-  }
+  .warnHead { color: var(--accent-secondary); }
 
   .warnList { border-color: color-mix(in srgb, var(--accent-secondary) 35%, transparent); }
 
   .warnRow {
-    padding: 5px 10px;
-    font-size: 11px;
-    line-height: 1.5;
     opacity: 0.85;
     border-bottom: 1px solid color-mix(in srgb, var(--accent-secondary) 16%, transparent);
-    overflow-wrap: anywhere;
   }
-
-  .warnRow:last-child { border-bottom: none; }
 }

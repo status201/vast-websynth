@@ -4,8 +4,8 @@
    not the one on the page. */
 
 @layer components {
-  /* Three equal columns: Auto and five themes are two full rows, never a
-     straggler on a row of its own. */
+  /* Three equal columns: Auto and eight themes are three full rows, never a straggler
+     on a row of its own. A new theme leaves one, so look at it then. */
   .row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -37,7 +37,7 @@
     background: var(--raised);
     border-color: var(--accent);
     color: var(--accent-secondary);
-    box-shadow: 0 0 6px var(--accent-glow), inset 0 1px 0 color-mix(in srgb, var(--accent-secondary) 15%, transparent);
+    box-shadow: 0 0 6px var(--accent-glow), var(--raised-lip);
   }
 
   .tile:focus-visible {

@@ -3,10 +3,10 @@
    every bit of colour in here means something. Topology is real, palette is not. */
 
 @layer panels {
-  /* One vertically centred row: keyboard, the three dropdowns, then the hint.
-     `wrap` is the whole responsive story — items keep their DOM order and drop to the
-     next line when they no longer fit, so a phone stacks keyboard / dropdowns / hint in
-     that same reading order without a single media query (REQ-the-key-is-drawn-not-just-named). */
+  /* One vertically centred row: keyboard, the three dropdowns, then the hint. `wrap`
+     is the whole responsive story — items keep their DOM order and drop to the next
+     line when they no longer fit, so a phone stacks them in that same reading order
+     without a breakpoint (REQ-the-key-is-drawn-not-just-named). */
   .row {
     display: flex;
     flex-wrap: wrap;
@@ -116,33 +116,26 @@
      The colours themselves are `--key-role-*` in theme.css: this map and the playable
      keyboard are two surfaces on ONE palette, and neither owns it. */
 
-  .white[data-role='scale'] { background: var(--key-role-scale); border-color: var(--key-role-scale-edge); }
+  /* The legend's swatches wear the white keys' steps. */
+  .white[data-role='scale'],
+  .swatch[data-role='scale'] { background: var(--key-role-scale); border-color: var(--key-role-scale-edge); }
   .black[data-role='scale'] { background: var(--key-role-scale-black); border-color: var(--key-role-scale); }
 
   /* The extra note sits between scale and out in the precedence; never root or chord,
      since it is not a degree (REQ-the-extra-note-wears-its-own-role). */
-  .white[data-role='extra'] { background: var(--key-role-extra); border-color: var(--key-role-extra-edge); }
+  .white[data-role='extra'],
+  .swatch[data-role='extra'] { background: var(--key-role-extra); border-color: var(--key-role-extra-edge); }
   .black[data-role='extra'] { background: var(--key-role-extra-black); border-color: var(--key-role-extra); }
 
-  .white[data-role='chord'] {
-    background: var(--key-role-chord);
-    border-color: var(--key-role-chord);
-    box-shadow: 0 0 6px var(--accent-secondary-glow);
-  }
+  .white[data-role='chord'],
+  .swatch[data-role='chord'] { background: var(--key-role-chord); border-color: var(--key-role-chord); }
+  .white[data-role='chord'] { box-shadow: 0 0 6px var(--accent-secondary-glow); }
   .black[data-role='chord'] { background: var(--key-role-chord-black); border-color: var(--key-role-chord); }
 
-  .white[data-role='root'] {
-    background: var(--key-role-root);
-    border-color: var(--key-role-root);
-    box-shadow: 0 0 8px var(--accent-glow);
-  }
-  .black[data-role='root'] { background: var(--key-role-root-black); border-color: var(--key-role-root); }
-
-  /* Legend swatches wear the same steps, at white-key weight. */
-  .swatch[data-role='scale'] { background: var(--key-role-scale); border-color: var(--key-role-scale-edge); }
-  .swatch[data-role='extra'] { background: var(--key-role-extra); border-color: var(--key-role-extra-edge); }
-  .swatch[data-role='chord'] { background: var(--key-role-chord); border-color: var(--key-role-chord); }
+  .white[data-role='root'],
   .swatch[data-role='root'] { background: var(--key-role-root); border-color: var(--key-role-root); }
+  .white[data-role='root'] { box-shadow: 0 0 8px var(--accent-glow); }
+  .black[data-role='root'] { background: var(--key-role-root-black); border-color: var(--key-role-root); }
 
   /* The root's letter, so the map is readable without hovering. Sans, not serif:
      it is a readout, not a faceplate legend (typography.md). */
@@ -181,10 +174,10 @@
     gap: 4px;
   }
 
-  /* A legend entry for a colour nothing is currently wearing leaves the layout. There is
-     no global `.hidden { display: none }` in this app (see modal.module.css), so the
-     class the painter toggles needs a rule here or the hide is a no-op — which is exactly
-     what it was. scale-quantization.md REQ-the-key-is-drawn-not-just-named. */
+  /* A legend entry for a colour nothing is currently wearing leaves the layout. There
+     is no global `.hidden { display: none }` in this app, so the class the painter
+     toggles needs a rule here or the hide does nothing. scale-quantization.md
+     REQ-the-key-is-drawn-not-just-named. */
   .legendItem:global(.hidden) {
     display: none;
   }
@@ -194,6 +187,5 @@
     height: 8px;
     border-radius: 2px;
     border: 1px solid var(--panel-border);
-    box-shadow: none;
   }
 }

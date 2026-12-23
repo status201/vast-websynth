@@ -7,9 +7,11 @@
     padding: 12px;
     background: var(--bg-deep);
     position: relative;
-    /* dvh tracks mobile browser chrome; overrides base.css 100vh. The bottom
-       1fr row fills spare space when it fits, and floors via .bottom's
-       minmax() when content overflows (page scrolls — keyboard always there). */
+    /* 100%, not 100vw, which would count the vertical scrollbar's width. */
+    width: 100%;
+    /* A minimum, not a height: the faceplate fills the viewport when it fits, and
+       grows and scrolls when it does not. The bottom 1fr row takes the spare space,
+       down to the floors of .bottom's own rows. dvh tracks a mobile browser's chrome. */
     min-height: calc(100dvh / var(--ui-zoom, 1));
   }
 

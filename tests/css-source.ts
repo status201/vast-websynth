@@ -35,6 +35,14 @@ export interface Rule {
   body: string;
 }
 
+/** Every declaration `selector` gets in one sheet, a shared `a, b { … }` rule's
+ *  included, in source order. Container queries are not told apart. */
+export const declsOf = (file: string, selector: string): string =>
+  readRules({ splitSelectors: true })
+    .filter((r) => r.file === file && r.selector === selector)
+    .map((r) => r.body)
+    .join('\n');
+
 /** The app's stylesheet folders: the modules and the global sheets. */
 const STYLE_DIRS = ['src/ui/styles', 'src/styles'];
 

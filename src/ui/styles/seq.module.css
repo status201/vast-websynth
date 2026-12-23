@@ -32,7 +32,7 @@
 
   /* The wheel will change the pitch (wheel-steps.md REQ-a-wheel-control-takes-only-an-aimed-gesture). */
   .noteDisplay:global(.wheel-armed) {
-    outline: 1px solid color-mix(in srgb, var(--accent-secondary) 60%, transparent);
+    outline: var(--aim-ring);
     outline-offset: 1px;
     border-radius: 3px;
   }

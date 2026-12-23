@@ -20,6 +20,24 @@ function contrast(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
+/** How far apart two colours look: OKLab distance × 100 (black to white is 100). */
+function distance(a: string, b: string): number {
+  const lab = (hex: string): number[] => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * bl);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * bl);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * bl);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const [x, y] = [lab(a), lab(b)];
+  return Math.hypot(...x.map((v, i) => v - y[i]!)) * 100;
+}
+
 /** Every flat surface any text is printed on: the page, a panel, a button's well, a field, a tray, a tab strip. */
 const SURFACES = [
   '--bg', '--panel-flat', '--well-top', '--well-bottom', '--field',
@@ -164,6 +182,20 @@ describe('theme contrast', () => {
     }
     // The legend is still type on whatever bed it lands on.
     expect(IDS.flatMap((id) => below(id, ['--switch-on-ink'], 4.5, onBeds(id)))).toEqual([]);
+  });
+
+  it('sets a demo button, and a dim control under the pointer, apart from the dim legends (regression, REQ-a-demo-button-reads-apart-from-an-action)', () => {
+    expect(distance('#000000', '#ffffff')).toBeCloseTo(100, 1);
+    const bad: string[] = [];
+    for (const id of IDS) {
+      for (const [ink, min] of [['--demo-ink', 9], ['--hover-ink', 7]] as const) {
+        const d = distance(resolved(id, ink), resolved(id, '--text-dim'));
+        // Written so a NaN (a token that is not one flat hex) fails too.
+        if (!(d >= min)) bad.push(`${id}: ${ink} is ${d.toFixed(1)} from --text-dim`);
+      }
+    }
+    expect(bad).toEqual([]);
+    expect(IDS.flatMap((id) => below(id, ['--demo-ink', '--hover-ink'], 3, ['--well-top', '--well-bottom']))).toEqual([]);
   });
 
   it('prints the Play legend legibly on its on bed, in every theme (regression, REQ-an-on-switch-reads-as-on)', () => {

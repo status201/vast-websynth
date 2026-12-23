@@ -17,6 +17,7 @@ import {
   type LayoutId, type LayoutPref,
 } from '../../state/keyboard-layout';
 import styles from '../styles/modal.module.css';
+import iconButton from '../styles/icon-button.module.css';
 
 /** One token of a combo: a bare string is a keycap, `t(...)` is literal text,
  *  `k(...)` is a keycap whose label is a drawn glyph rather than a character. */
@@ -322,7 +323,7 @@ function buildLayoutPicker(): { gear: HTMLButtonElement; row: HTMLElement } {
     label: 'Keyboard layout',
     icon: UI_ICONS.gear,
     title: 'Keyboard layout',
-    className: styles.gearBtn!,
+    className: `${iconButton.root!} ${iconButton.gear!} ${styles.gearBtn!}`,
     testId: 'shortcuts-layout-gear',
     onClick: (ev) => {
       ev.stopPropagation(); // never fold the list on the way to the picker

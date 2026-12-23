@@ -28,7 +28,7 @@
 
   .caret:hover,
   .root:global(.open) .caret {
-    color: var(--accent-secondary);
+    color: var(--hover-ink);
   }
 
   /* The shown title opens the menu too (REQ-the-title-opens-the-menu); hovering it
@@ -45,7 +45,7 @@
      lit caret there would read as a menu still open. */
   @media (hover: hover) {
     .title:hover + * .caret {
-      color: var(--accent-secondary);
+      color: var(--hover-ink);
     }
   }
 

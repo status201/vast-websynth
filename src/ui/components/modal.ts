@@ -1,4 +1,5 @@
 import styles from '../styles/modal.module.css';
+import iconButton from '../styles/icon-button.module.css';
 import { pushModal, removeModal, isTopModal, anyModalOpen } from '../modal-stack';
 import { UI_ICONS } from './ui-icons';
 
@@ -112,7 +113,7 @@ export class Modal {
       text.textContent = opts.title;
       const x = document.createElement('button');
       x.type = 'button';
-      x.className = styles.titleClose!;
+      x.className = `${iconButton.root!} ${styles.titleClose!}`;
       x.innerHTML = UI_ICONS.close;
       x.title = 'Close';
       x.setAttribute('aria-label', 'Close');

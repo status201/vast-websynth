@@ -176,6 +176,17 @@ Fonts are system stacks only — the app bundles no font file
   cap, the cap's own `--switch-on-ink`, so Play reads like every other on switch.
   Either way it reads on the on bed at 4.5:1. Except: a `toggleActive` header
   icon (Fullscreen is also `on`) keeps `--well`.
+- **REQ-a-demo-button-reads-apart-from-an-action** — In the Song tab a demo's
+  button and an action's (Load, Save, Export) share the switch's bed and border, so
+  the ink is what tells them apart: the actions print `--text-dim`, the demos, their
+  ⓘ and the AI Prompt button `--demo-ink`. It follows `--accent-secondary` unless a
+  theme's "selected" colour is itself close to its dim text: Race and Jungle print
+  the demos in their accent, Classic, whose accent is just as close, in its
+  `--text`. `--hover-ink` is the same rule for a dim control that lights up under the
+  pointer or while its menu is open (the bank bar's + and −, a pager's arrows, the
+  carets beside a title, the map's crumbs): `--accent-secondary`, and the accent in
+  Race and Jungle. In every theme `--demo-ink` is at least 9 and `--hover-ink` at
+  least 7 from `--text-dim` (OKLab distance × 100), and both read at 3:1 on the well.
 - **REQ-step-marks-read-on-every-bed** — The marks a step button draws over
   itself, the ratchet ticks and the bend stroke
   ([step-settings](step-settings.md)), paint `--step-mark` with a 1px
@@ -325,6 +336,7 @@ under these roles (by REQ-tokens-are-named-by-role):
 | --- | --- |
 | `--bg`, `--panel*`, `--rule`, `--wood*` | the chassis: page, panel faces and borders, hairlines, cheeks |
 | `--text*` | type: body, dim/faint, soft/label/hint, error/bad/good |
+| `--demo-ink`, `--hover-ink` | a demo button's name beside the action buttons, and a dim control lighting up under the pointer (REQ-a-demo-button-reads-apart-from-an-action) |
 | `--accent*`, `--led-*`, `--lip` | the accent voice, status LEDs and a lit LED's halo (`--led-glow`), the catch-light along a control's top lip |
 | `--well*`, `--tray`, `--recess*`, `--raised*`, `--menu*`, `--handle-*` | control surfaces: a button's bed, the bed a row of buttons sits in, a tab strip's bed, a selected control, a popover, a grip |
 | `--switch-on-*`, `--play-on-ink` | a switch that is on: its bed and its ink, and the Play switch's legend while playing (REQ-an-on-switch-reads-as-on) |
@@ -545,6 +557,13 @@ Scenario: an armed segment reads on its selected bed (regression, REQ-every-them
     Dark's legend fell to 3.3:1 at the top of the bed
   Then it prints --text-soft at full opacity, and reads at 4.5:1 on --raised in every theme;
     unselected < armed < lit stays three tiers (faint, soft, the lit accent)
+# pinned by: tests/ui/theme-contrast.test.ts
+
+Scenario: a demo button does not look like an action button (regression, REQ-a-demo-button-reads-apart-from-an-action)
+  Given the Song tab's demo buttons, beside Load, Save and Export
+  When both inks were one hex in Race and two near-identical slates in Jungle
+  Then --demo-ink is a distance from --text-dim in every theme, and so is --hover-ink,
+    without which a bank bar's + or a pager's arrow did not light up under the pointer
 # pinned by: tests/ui/theme-contrast.test.ts
 
 Scenario: the Play legend reads on its lit cap (regression, REQ-an-on-switch-reads-as-on)

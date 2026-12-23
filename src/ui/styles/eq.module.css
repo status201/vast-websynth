@@ -25,10 +25,9 @@
     display: grid;
     grid-template-columns: calc(var(--wheel-col) - 1px) 1fr calc(var(--dock-w, 80px) - 1px);
     gap: 10px;
-    /* `.content` is a flex container (tabs.module.css), so without this the page
-       is sized by its contents and the `1fr` column collapses to whatever the
-       canvas happens to be — which is exactly why the graph shipped ~300px wide
-       while the panel around it was full width. */
+    /* `.content` is a flex container (tabs.module.css), so without this the page is
+       sized by its contents and the `1fr` column collapses to whatever the canvas
+       happens to be. */
     flex: 1;
     min-width: 0;
   }

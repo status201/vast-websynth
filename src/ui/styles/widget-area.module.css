@@ -108,22 +108,10 @@
     padding-top: 10px;
   }
 
+  /* The look is tile-board.module.css's .toolBtn. */
   .barBtn {
-    display: grid;
-    place-items: center;
     width: 28px;
     height: 26px;
-    padding: 0;
-    border-radius: 4px;
-    border: 1px solid var(--panel-border);
-    background: var(--well);
-    color: var(--text-dim);
     font-size: 13px;
-    cursor: pointer;
-  }
-  .barBtn:hover { color: var(--text); }
-  .barBtn:global(.on) {
-    background: var(--lit);
-    color: var(--lit-text);
   }
 }

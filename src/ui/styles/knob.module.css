@@ -159,25 +159,19 @@
     text-underline-offset: 2px;
   }
 
-  /*
-   * A knob carrying a tempo lock (tempo-lock.md REQ-the-lock-glyph-hangs-out-of-flow). The glyph hangs to the
-   * LEFT of the cell, out of flow, rather than flowing inline before the label,
-   * because the machine tabs run 22 px knobs — a 30 px cell, where glyph + "RATE"
-   * does not fit on one line. Inline, it wrapped: the label took two lines, the
-   * knob grew taller than its neighbours and its dial dropped below theirs.
-   *
-   * Hanging out of flow costs no layout, so **no gutter is reserved by default**:
-   * on every surface but one the lockable knob leads its row, and the glyph hangs
-   * into padding the container already has. Reserving 20 px there instead pushed
-   * the knob off the centre its neighbours are centred on — visible on the LFO's
-   * RATE/AMT pair, where RATE sat a fifth of a cell right of true.
-   *
-   * The one surface that does need a gutter opts in with `--lock-gutter`: the
-   * machine tabs pack their groups switch-then-knobs with 4 px between, so there
-   * the glyph would hang over the on/off switch (fx-group.module.css).
-   * `.label` is the positioning context (see tempo-lock.module.css), and `nowrap`
-   * makes the no-wrap guarantee explicit rather than incidental.
-   */
+  /* A knob carrying a tempo lock (tempo-lock.md
+     REQ-the-lock-glyph-hangs-out-of-flow): the glyph hangs to the LEFT of the cell,
+     out of flow, because glyph + "RATE" does not fit on one line of the machine tabs'
+     30px cell.
+
+     No gutter is reserved by default: on every surface but one the lockable knob
+     leads its row, and the glyph hangs into padding the container already has. A
+     reserved 20px would push the knob off the centre its neighbours share. The one
+     surface that needs it opts in with `--lock-gutter`: the machine tabs pack a group
+     switch-then-knobs with 4px between, so there the glyph would hang over the on/off
+     switch (fx-group.module.css). `.label` is the positioning context (see
+     tempo-lock.module.css), and `nowrap` makes the no-wrap guarantee explicit rather
+     than incidental. */
   .hasLock {
     margin-left: var(--lock-gutter, 0px);
   }
@@ -237,16 +231,12 @@
     filter: drop-shadow(0 0 3px var(--accent-secondary-glow));
   }
 
-  /*
-   * Direction of the modulation band and its tick (mod-matrix.md REQ-the-bands-direction-has-a-colour): green is up,
-   * the selected colour (yellow in Dark) is down.
-   *
-   * Only the INNER band is coloured. A knob's own value needs no colour — its pointer
-   * already says where it is, and colouring that too spent a signal on something
-   * already obvious. What is not obvious is which way an unseen route pushes, so that
-   * is what the colour is for. Mixed-sign routes stay neutral amber, because "negative"
-   * would not then be a true statement about the knob.
-   */
+  /* Direction of the modulation band and its tick (mod-matrix.md
+     REQ-the-bands-direction-has-a-colour): green is up, the selected colour (yellow
+     in Dark) is down. Only the INNER band is coloured: a knob's own value says where
+     it is by its pointer; which way an unseen route pushes is what needs saying.
+     Mixed-sign routes stay neutral amber, because "negative" would not then be a true
+     statement about the knob. */
   .modPos .modRange,
   .modPos .modMarker { stroke: var(--accent-good); }
   .modPos .modMarker { filter: drop-shadow(0 0 3px var(--accent-good-glow)); }

@@ -11,7 +11,7 @@ import { createStatusLine } from './status-line';
 import { exportWorkspace, EXPORTING } from './workspace-export';
 import { openWorkspaceFile } from './workspace-import-modal';
 import switchStyles from '../styles/switch.module.css';
-import styles from '../styles/about-workspace.module.css';
+import styles from '../styles/about-section.module.css';
 
 const PITCH = 'Every song, sound, sample, playlist and setting in this browser, in one file.';
 

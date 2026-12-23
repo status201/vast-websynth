@@ -25,23 +25,11 @@
     flex: none;
   }
 
+  /* The look is tile-board.module.css's .toolBtn. */
   .headerBtn {
-    display: grid;
-    place-items: center;
     width: 24px;
     height: 22px;
-    padding: 0;
-    border-radius: 4px;
-    border: 1px solid var(--panel-border);
-    background: var(--well);
-    color: var(--text-dim);
     font-size: 12px;
-    cursor: pointer;
-  }
-  .headerBtn:hover { color: var(--text); }
-  .headerBtn:global(.on) {
-    background: var(--lit);
-    color: var(--lit-text);
   }
 
   /* REQ-tiles-fill-three-rows-column-by-column. The padding is room for the edit

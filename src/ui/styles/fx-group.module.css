@@ -35,7 +35,7 @@
     display: none;
   }
 
-  /* A title companion that is a setting (the delay's TYPE) goes with them (fx-group v5). */
+  /* A title companion that is a setting (the delay's TYPE) goes with them. */
   .root:global(.collapsed) .collapsible {
     display: none;
   }

@@ -1,7 +1,8 @@
 /* A player-arranged board's edit mode — the shortcut dock and the widget area
    (shortcut-dock.md REQ-edit-mode-moves-and-removes, widget-area.md
    REQ-widget-edit-mode-moves-and-removes). The tiles' own look is their owner's;
-   this is only what edit mode adds: a dashed outline, the remove badge, the drag. */
+   this is the board's + and edit buttons, and what edit mode adds: a dashed
+   outline, the remove badge, the drag. */
 
 @layer components {
   .tile {
@@ -13,6 +14,23 @@
     outline: 1px dashed color-mix(in srgb, var(--accent-secondary) 70%, transparent);
     outline-offset: 1px;
     cursor: grab;
+  }
+
+  /* A board's own + and edit buttons. Their size is the board's. */
+  .toolBtn {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 4px;
+    border: 1px solid var(--panel-border);
+    background: var(--well);
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+  .toolBtn:hover { color: var(--text); }
+  .toolBtn:global(.on) {
+    background: var(--lit);
+    color: var(--lit-text);
   }
 
   .remove {

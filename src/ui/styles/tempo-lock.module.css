@@ -1,23 +1,17 @@
-/*
- * The tempo lock a Knob grows on a lockable param (tempo-lock.md).
- *
- * The governing constraint is REQ-locking-moves-nothing-on-the-faceplate: locking must not move anything. Both pieces
- * live inside the knob's existing footprint — the glyph flows inline in the label
- * row, the chip fills exactly the box the dial vacates — so a locked group lays
- * out identically to a free one. `.fxKnobs` is a *wrapping* flex row with ~25 px
- * of slack on the four-knob Phaser, so a few stray pixels here drop a knob onto a
- * second line.
- */
+/* The tempo lock a Knob grows on a lockable param (tempo-lock.md).
+
+   Locking must not move anything (REQ-locking-moves-nothing-on-the-faceplate), so
+   both pieces live inside the knob's own footprint: the glyph hangs beside the label,
+   out of flow, and the chip fills exactly the box the dial vacates. Where the FX
+   knobs wrap, the four-knob Phaser has ~25px of slack, so a few stray pixels here
+   drop a knob onto a second line. */
 
 @layer components {
-  /*
-   * Out of flow, hanging in the gutter `.hasLock` reserves to the left of the cell
-   * (knob.module.css). Absolute rather than inline is the whole fix for REQ-the-lock-glyph-hangs-out-of-flow:
-   * an inline glyph contributes to the label's line box, and at the machine tabs'
-   * 30 px cell that pushed the label onto a second line and dropped the dial below
-   * its neighbours'. Out of flow it cannot wrap the label at any knob size, so one
-   * rule covers the 44 px rack and the 22 px header groups alike.
-   */
+  /* Out of flow, hanging to the left of the cell; `.hasLock` (knob.module.css) says
+     where that needs a gutter (tempo-lock.md REQ-the-lock-glyph-hangs-out-of-flow).
+     An inline glyph counts toward the label's line box: at the machine tabs' 30px
+     cell it pushed the label onto a second line and dropped the dial below its
+     neighbours'. */
   .lock {
     position: absolute;
     right: 100%;
@@ -65,8 +59,8 @@
     justify-content: center;
   }
 
-  /* `synced` is a global state class, like `.on` / `.collapsed` (src/ui/CLAUDE.md);
-     the knob root carries it and `knob.module.css` hides `.dial` off the same one. */
+  /* `synced` is a global state class, like `.on` / `.collapsed`
+     (src/ui/styles/CLAUDE.md): knob.module.css hides the dial on it. */
   :global(.synced) .chip {
     display: flex;
   }

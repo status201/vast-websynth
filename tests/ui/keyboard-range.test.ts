@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { declsOf } from '../css-source';
 import { keyboardRange, whiteKeyPx, MAX_OCTAVES, MAX_WHITE_PX } from '../../src/ui/keyboard-range';
 
 /** keyboard-range.md — the width → range rule. Widths are the keys' content box
@@ -57,16 +57,6 @@ describe('whiteKeyPx', () => {
  * the way tests/ui/panel-header-height.test.ts pins its sum.
  */
 describe('the key-height band’s 30px is the keyboard’s actual chrome', () => {
-  const bottom = readFileSync('src/ui/styles/bottom.module.css', 'utf8');
-  const keys = readFileSync('src/ui/styles/keyboard.module.css', 'utf8');
-  /** The declarations of the first top-level `selector { … }` rule — top level within the
-   *  file's `@layer` block, so indented exactly its two spaces (css-cascade-layers.md). */
-  const rule = (css: string, selector: string): string => {
-    const start = css.search(new RegExp('(^|\\n) {0,2}' + selector.replace('.', '\\.') + '\\s*\\{'));
-    expect(start, `${selector} not found`).toBeGreaterThanOrEqual(0);
-    const open = css.indexOf('{', start);
-    return css.slice(open + 1, css.indexOf('}', open));
-  };
   /** A declaration's single px value, e.g. `padding: 8px` → 8. */
   const px = (decls: string, prop: string): number => {
     const m = new RegExp('(^|[;\\s])' + prop + ':\\s*(\\d+)px').exec(decls);
@@ -75,8 +65,8 @@ describe('the key-height band’s 30px is the keyboard’s actual chrome', () =>
   };
 
   it('adds up to the wrap padding + border + the keys’ padding, top and bottom', () => {
-    const wrap = rule(bottom, '.keyboardWrap');
-    const chrome = 2 * (px(wrap, 'padding') + px(wrap, 'border') + px(rule(keys, '.root'), 'padding'));
+    const wrap = declsOf('bottom.module.css', '.keyboardWrap');
+    const chrome = 2 * (px(wrap, 'padding') + px(wrap, 'border') + px(declsOf('keyboard.module.css', '.root'), 'padding'));
     expect(chrome).toBe(30);
     // …and it is what both bounds add.
     expect(wrap.match(/\+ 30px\)/g)).toHaveLength(2);
