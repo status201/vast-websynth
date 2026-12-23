@@ -298,7 +298,7 @@ describe('Presets', () => {
       delete older['osc1.fm'];
       delete older['mod.0.src'];
       localStorage.setItem(PREFIX + 'basic', JSON.stringify(older));
-      const edited = { ...Presets.factory()['lead']!, 'filter.cutoff': 42 };
+      const edited: Record<string, number> = { ...Presets.factory()['lead']!, 'filter.cutoff': 42 };
       delete edited['osc1.fm'];
       localStorage.setItem(PREFIX + 'lead', JSON.stringify(edited));
 

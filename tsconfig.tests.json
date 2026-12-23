@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "tests", "e2e", "playwright.config.ts", "pw-chrome.config.ts", "pw-build.config.ts", "vite.config.ts", "scripts/**/*.ts"]
+}

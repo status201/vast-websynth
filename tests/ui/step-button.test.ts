@@ -41,7 +41,7 @@ describe('StepButton', () => {
     expect(label.dataset.label).toBe('D#4');
     expect(sb.el.textContent).toBe('D#4'); // the copy is CSS-only, not text
 
-    sb.setViz({ velocity: 0.8, gate: 0.33, prob: 1, ratchet: 1, tie: false });
+    sb.setViz({ velocity: 0.8, gate: 0.33, prob: 1, ratchet: 1, tie: false, micro: 0 });
     const fill = sb.el.querySelector(`.${StepButton.fillClass}`)!;
     expect(sb.el.lastElementChild).toBe(fill);
     expect(sb.el.firstElementChild).toBe(label);
@@ -60,14 +60,14 @@ describe('StepButton', () => {
     const sb = new StepButton('C3');
     expect(sb.el.querySelector(`.${StepButton.fillClass}`)).toBeNull();
 
-    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false });
+    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false, micro: 0 });
     const fill = sb.el.querySelector(`.${StepButton.fillClass}`);
     expect(fill).not.toBeNull();
     expect(sb.el.style.getPropertyValue('--sb-gate')).toBe('0.5');
     expect(sb.el.style.getPropertyValue('--sb-vel')).toBe('0.8');
     expect(sb.el.style.getPropertyValue('--sb-ratchet')).toBe('1');
 
-    sb.setViz({ velocity: 0.3, gate: 0.9, prob: 1, ratchet: 1, tie: false });
+    sb.setViz({ velocity: 0.3, gate: 0.9, prob: 1, ratchet: 1, tie: false, micro: 0 });
     expect(sb.el.querySelectorAll(`.${StepButton.fillClass}`).length).toBe(1); // still one layer
     expect(sb.el.style.getPropertyValue('--sb-gate')).toBe('0.9');
     expect(sb.el.style.getPropertyValue('--sb-vel')).toBe('0.3');
@@ -75,18 +75,18 @@ describe('StepButton', () => {
 
   it('setViz toggles the tie / prob / ratchet classes on their thresholds', () => {
     const sb = new StepButton('C3');
-    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false });
+    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false, micro: 0 });
     expect(sb.el.classList.contains(StepButton.tieClass)).toBe(false);
     expect(sb.el.classList.contains(StepButton.probClass)).toBe(false);
     expect(sb.el.classList.contains(StepButton.ratchetClass)).toBe(false);
 
-    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 0.5, ratchet: 3, tie: true });
+    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 0.5, ratchet: 3, tie: true, micro: 0 });
     expect(sb.el.classList.contains(StepButton.tieClass)).toBe(true);
     expect(sb.el.classList.contains(StepButton.probClass)).toBe(true);
     expect(sb.el.classList.contains(StepButton.ratchetClass)).toBe(true);
     expect(sb.el.style.getPropertyValue('--sb-ratchet')).toBe('3');
 
-    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false });
+    sb.setViz({ velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false, micro: 0 });
     expect(sb.el.classList.contains(StepButton.tieClass)).toBe(false);
     expect(sb.el.classList.contains(StepButton.probClass)).toBe(false);
     expect(sb.el.classList.contains(StepButton.ratchetClass)).toBe(false);
@@ -94,7 +94,7 @@ describe('StepButton', () => {
 
   it('repeated setViz with identical values writes no styles', () => {
     const sb = new StepButton('C3');
-    const viz = { velocity: 0.8, gate: 0.5, prob: 0.7, ratchet: 2, tie: true };
+    const viz = { velocity: 0.8, gate: 0.5, prob: 0.7, ratchet: 2, tie: true, micro: 0 };
     sb.setViz(viz);
 
     const setProp = vi.spyOn(sb.el.style, 'setProperty');
@@ -108,7 +108,7 @@ describe('StepButton', () => {
   // state exists only in the edit row (ADR-014 law 5).
   it('setViz writes --sb-micro as a signed fraction of the cell (v3)', () => {
     const sb = new StepButton('C3');
-    const base = { velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false };
+    const base = { velocity: 0.8, gate: 0.5, prob: 1, ratchet: 1, tie: false, micro: 0 };
 
     sb.setViz({ ...base, micro: 0 });
     expect(sb.el.style.getPropertyValue('--sb-micro')).toBe('0');

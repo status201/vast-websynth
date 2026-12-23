@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { ShapeTables } from '../../src/state/wave-shapes';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { OscPairPolicy } from '../../src/audio/osc-pair-policy';
@@ -104,12 +105,12 @@ describe('the pairs are built on first use (REQ-the-pair-is-built-on-first-use)'
 
   it('a custom wave builds its tables once, when there is a pair to read them (custom-waves.md REQ-one-table-serves-every-pair)', async () => {
     const { policy } = policyWith();
-    const build = vi.fn(() => ({ tops: [1], data: new Float32Array(2) }));
+    const build = vi.fn((): ShapeTables => ({ tops: [1], data: new Float32Array(2), sine: [1, 0], lift: 0 }));
     policy.setShape('osc2', 7, build);
     expect(build).not.toHaveBeenCalled();
     await policy.ensureSync();
     const posts = () => MockAudioWorkletNode.instances.flatMap((n) => n.port.postMessage.mock.calls.map((c: any[]) => c[0]));
-    expect(posts()).toEqual([{ osc: 1, wave: 7, tops: [1], data: expect.any(Float32Array) }]);
+    expect(posts()).toEqual([{ osc: 1, wave: 7, tops: [1], data: expect.any(Float32Array), sine: [1, 0], lift: 0 }]);
     policy.setShape('osc1', 4, build);
     expect(build).toHaveBeenCalledTimes(2);
     expect(posts()).toHaveLength(2);

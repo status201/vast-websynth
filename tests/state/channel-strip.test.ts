@@ -66,7 +66,8 @@ describe('upgradeChannelStrips (channel-strip.md REQ-an-older-song-keeps-its-sou
 
 describe('the synth volume stays on a linear chain\'s fader (channel-strip.md REQ-an-older-song-keeps-its-sound)', () => {
   it('keeps seq.master where Dirt is off and the delay is DIGITAL or PING PONG', () => {
-    for (const delay of [{}, { 'fx.delay.on': 1, 'fx.delay.type': 0 }, { 'fx.delay.on': 1, 'fx.delay.type': 1 }]) {
+    const delays: Record<string, number>[] = [{}, { 'fx.delay.on': 1, 'fx.delay.type': 0 }, { 'fx.delay.on': 1, 'fx.delay.type': 1 }];
+    for (const delay of delays) {
       const up = upgradeChannelStrips(v10({ 'seq.master': 0.5, ...delay }));
       expect(up.version).toBe(CHANNEL_STRIP_VERSION);
       expect(up.params['seq.master']).toBe(0.5);

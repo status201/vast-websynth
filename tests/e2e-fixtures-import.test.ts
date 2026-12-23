@@ -19,7 +19,7 @@ const e2eDir = fileURLToPath(new URL('../e2e/', import.meta.url));
 const DIRECT_TEST = /import\s*\{[^}]*\btest\b[^}]*\}\s*from\s*['"]@playwright\/test['"]/;
 
 describe('e2e specs use the shared fixture', () => {
-  const specs = readdirSync(e2eDir).filter((f) => f.endsWith('.spec.ts'));
+  const specs = readdirSync(e2eDir).filter((f) => /\.(spec|build)\.ts$/.test(f));
 
   it('finds the specs it is meant to check', () => {
     expect(specs.length).toBeGreaterThan(0);

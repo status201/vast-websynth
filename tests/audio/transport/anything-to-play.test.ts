@@ -5,7 +5,7 @@ import type { ChainLane } from '../../../src/audio/transport/arrangement';
 
 /** empty-play-hint.md REQ-anything-to-play-is-pure — the pure "would starting the transport sound?" rule. */
 
-const lane = (enabled = false, steps: number[] = [0]): ChainLane => ({ enabled, steps });
+const lane = (enabled = false, steps: number[] = [0]): ChainLane => ({ enabled, steps, transpose: steps.map(() => 0) });
 
 function makeGet(on: Partial<Record<string, number>>): (id: string) => number {
   return (id) => on[id] ?? 0;

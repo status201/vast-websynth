@@ -20,7 +20,7 @@ function fakeVoice() {
     osc2: { detuneParam: {} },
     sub: { detuneParam: {} },
     noteOn: vi.fn((_n: number, _v: number, _t: number, _o?: { retriggerAmp?: boolean; retriggerFil?: boolean }) => { v.state = 'playing'; }),
-    noteOff: vi.fn(() => { v.state = 'releasing'; }),
+    noteOff: vi.fn((_t: number) => { v.state = 'releasing'; }),
     kill: vi.fn(() => { v.state = 'idle'; }),
   };
   return v;

@@ -31,7 +31,7 @@ import { gotoAndStart, busSet } from './helpers';
  * because neither `page.route` nor `context.route` intercepts a worklet's module
  * fetch in Chromium (both were tried).
  */
-function recordWorklets(page: Page, fail: string[] = []): Promise<void> {
+function recordWorklets(page: Page, fail: string[] = []): Promise<unknown> {
   return page.addInitScript((failing) => {
     const log = {
       modules: [] as { url: string; ok: boolean | null }[],

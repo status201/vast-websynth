@@ -29,7 +29,7 @@ vi.mock('../../src/state/factory-reset', () => ({ restoreFactorySettings: vi.fn(
  *  (onboarding.md REQ-about-is-the-single-door-for-help). Injected, so about.ts never imports onboarding. */
 const TOUR = { startTour: vi.fn() };
 
-const INERT_IOS: IosAudioDiagnostics = { active: false, status: 'n/a', routed: false, paused: null, currentTime: null };
+const INERT_IOS: IosAudioDiagnostics = { active: false, status: 'n/a', routed: false, paused: null, currentTime: null, audioSessionSet: false };
 const INERT_MEDIA: MediaSessionDiagnostics = {
   active: false, status: 'n/a', playbackState: 'n/a', handlers: 0, paused: null, currentTime: null,
 };
@@ -237,7 +237,7 @@ describe('About modal — Debug section', () => {
       live.add(++nextId);
       return nextId;
     }) as unknown as typeof window.setInterval);
-    const clear = vi.spyOn(window, 'clearInterval').mockImplementation((id?: number) => { if (id !== undefined) live.delete(id); });
+    const clear = vi.spyOn(window, 'clearInterval').mockImplementation(((id?: number) => { if (id !== undefined) live.delete(id); }) as typeof window.clearInterval);
     try {
       const { engine } = stubEngine('running');
       const btn = createAboutButton(engine, TOUR);
@@ -272,13 +272,13 @@ describe('About modal — Debug section', () => {
   });
 
   it('renders the iOS audio-unlock diagnostics row', async () => {
-    const ios: IosAudioDiagnostics = { active: true, status: 'playing', routed: true, paused: false, currentTime: 1.2 };
+    const ios: IosAudioDiagnostics = { active: true, status: 'playing', routed: true, paused: false, currentTime: 1.2, audioSessionSet: true };
     const { engine } = stubEngine('running', ios);
     const btn = createAboutButton(engine, TOUR);
     document.body.appendChild(btn);
     await openModal(btn);
 
-    expect(unlockRow()?.textContent).toBe('playing · routed');
+    expect(unlockRow()?.textContent).toBe('playing · routed · session:playback');
   });
 
   // media-session.md REQ-session-is-observable-on-device — on the phone where the crackle reproduces, this row
@@ -471,14 +471,14 @@ describe('About modal — Debug section', () => {
   });
 
   it('copies a report of every row plus the build id and UA (REQ-a-panel-level-actions-block)', async () => {
-    const writeText = vi.fn(async () => {});
+    const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const { engine } = stubEngine('running');
     await openAbout(engine);
 
     byId<HTMLButtonElement>('debug-copy').click();
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
-    const report = writeText.mock.calls[0]![0] as unknown as string;
+    const report = writeText.mock.calls[0]![0];
     // build-id.md REQ-reports-name-the-build — the report names the build, not just the release.
     expect(report.split('\n')[0]).toBe(`VAST G1-J8 ${__APP_BUILD__}`);
     expect(report).toContain(navigator.userAgent);
@@ -503,7 +503,7 @@ describe('About modal — Debug section', () => {
     clearErrorLog();
     recordError('error', new TypeError('x is undefined'));
     recordError('rejection', 'decode failed');
-    const writeText = vi.fn(async () => {});
+    const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const { engine } = stubEngine('running');
     await openAbout(engine);
@@ -512,7 +512,7 @@ describe('About modal — Debug section', () => {
 
     byId<HTMLButtonElement>('debug-copy').click();
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
-    const report = writeText.mock.calls[0]![0] as unknown as string;
+    const report = writeText.mock.calls[0]![0];
     expect(report).toContain('Errors: 2 · last just now: decode failed');
     expect(report).toContain('Errors (last 2 of 2):');
     expect(report).toMatch(/Z error: x is undefined/);
@@ -875,8 +875,8 @@ describe('About modal — the note-row keyboard diagram', () => {
     return keysGrid().firstElementChild as HTMLElement;
   }
 
-  const rankCaps = (rank: Element): Element[] =>
-    [...rank.querySelectorAll(`.${modalStyles.cap!}`)];
+  const rankCaps = (rank: Element): HTMLElement[] =>
+    [...rank.querySelectorAll<HTMLElement>(`.${modalStyles.cap!}`)];
 
   it('lays the naturals and sharps out as two ranks', async () => {
     const cell = await lowerDiagram();

@@ -32,6 +32,7 @@ const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
  * The declared order: `{ statement, names }`. Throws unless the file holds
  * exactly one `@layer a, b, …;` statement and nothing else — a second statement
  * or a stray rule would make "the order" ambiguous.
+ * @param {string | URL} [file]
  */
 export function readLayerOrder(file = LAYERS_CSS) {
   const css = stripComments(readFileSync(file, 'utf-8'));

@@ -350,7 +350,7 @@ class LadderFilterProcessor extends AudioWorkletProcessor {
       acidResConst: true, acidK: 0,
       formNodes: new Float64Array(12 * 9), formFlat: true,
       formState: new Float64Array(8), formCoef: new Float64Array(24),
-      combResConst: true, combBuf: null,
+      combResConst: true, combBuf: /** @type {Float32Array | null} */ (null),
       dualConst: true, dualMixConst: true, dualCoef: new Float64Array(18), dualTmp: new Float64Array(18),
     };
     // DUAL's block-constant coefficient cache (svf-filter.md REQ-dual-coefficients-hoist-per-block).

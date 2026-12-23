@@ -28,6 +28,10 @@ function captureValid(): SongFile {
   return Song.capture(bus, patterns, fakeArr(), 'Valid');
 }
 
+/** The same file as untyped JSON, for a test that breaks its shape on purpose. */
+const looseValid = (): Record<string, unknown> =>
+  clone(captureValid()) as unknown as Record<string, unknown>;
+
 /** Assert validation fails and the joined error text contains every needle. */
 function expectReject(file: unknown, ...needles: string[]): void {
   const res = validateSongFile(file);
@@ -109,7 +113,7 @@ describe('validateSongFile — accepts', () => {
   });
 
   it('a file carrying an unknown top-level key (forward-compat)', () => {
-    const f = captureValid() as Record<string, unknown>;
+    const f = looseValid();
     f.futureField = { anything: true };
     expect(validateSongFile(f).ok).toBe(true);
   });
@@ -129,13 +133,13 @@ describe('validateSongFile — rejects', () => {
   });
 
   it('a wrong format discriminator', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.format = 'not-a-song';
     expectReject(f, 'format');
   });
 
   it('an unknown version', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.version = 99;
     expectReject(f, 'version');
   });
@@ -143,7 +147,7 @@ describe('validateSongFile — rejects', () => {
   it('a v3 xy field with a non-string axis, naming its path', () => {
     const f = clone(captureValid()) as SongFile & Record<string, unknown>;
     f.version = 3;
-    f.xy = { x: 123, y: 'filter.cutoff' };
+    (f as Record<string, unknown>).xy = { x: 123, y: 'filter.cutoff' };
     expectReject(f, 'xy.x');
   });
 
@@ -155,7 +159,7 @@ describe('validateSongFile — rejects', () => {
   });
 
   it('a missing required section', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     delete f.seqBanks;
     expectReject(f, 'seqBanks');
   });
@@ -238,14 +242,14 @@ describe('validateSongFile — rejects', () => {
   it('accepts 4..8 banks and rejects either side (banks.md REQ-a-machine-owns-its-bank-count)', () => {
     for (const n of [MIN_BANK_COUNT, 5, MAX_BANK_COUNT]) {
       const f = clone(captureValid());
-      f.drumBanks = Array.from({ length: n }, () => clone(f.drumBanks[0]));
+      f.drumBanks = Array.from({ length: n }, () => clone(f.drumBanks[0]!));
       expect(validateSongFile(f).ok, `${n} banks`).toBe(true);
     }
     const short = clone(captureValid());
     short.drumBanks = short.drumBanks.slice(0, MIN_BANK_COUNT - 1);
     expectReject(short, `must have ${MIN_BANK_COUNT}..${MAX_BANK_COUNT} banks`);
     const long = clone(captureValid());
-    long.drumBanks = Array.from({ length: MAX_BANK_COUNT + 1 }, () => clone(long.drumBanks[0]));
+    long.drumBanks = Array.from({ length: MAX_BANK_COUNT + 1 }, () => clone(long.drumBanks[0]!));
     expectReject(long, `must have ${MIN_BANK_COUNT}..${MAX_BANK_COUNT} banks`);
   });
 
@@ -322,7 +326,7 @@ describe('published JSON Schema file', () => {
 
 describe('validateSongFile — v4 motion fields', () => {
   const withMotion = () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     // captureValid() already emits motionBanks/motionAssigns/motionChain (v4);
     // sanity-check that here so the rejects below mutate real fields.
     expect(f.motionBanks).toBeDefined();
@@ -338,7 +342,7 @@ describe('validateSongFile — v4 motion fields', () => {
   });
 
   it('accepts a v3 file without any motion fields', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     delete f.motionBanks;
     delete f.motionAssigns;
     delete f.motionChain;
@@ -383,7 +387,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   };
 
   it('warns on a misspelled xy axis but still accepts the song', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.xy = { x: 'filter.cuttoff', y: 'filter.resonance' };
     const w = warningsOf(f);
     expect(w).toHaveLength(1);
@@ -392,7 +396,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   });
 
   it('warns on an unknown motionTracks param, naming bank and track', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.motionTracks = [
       [{ param: 'not.a.param', steps: Array.from({ length: 16 }, () => ({ on: false })) }, null],
       [null, null], [null, null], [null, null],
@@ -404,7 +408,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   });
 
   it('accepts a bank carrying every lane the machine has', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     const lane = (p: string): unknown =>
       ({ param: p, steps: Array.from({ length: SEQ_LENGTH }, () => ({ on: false })) });
     const full = Array.from({ length: MOTION_TRACK_COUNT }, (_, i) => lane(`filter.cutoff${i}`));
@@ -413,7 +417,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   });
 
   it('a SHORT bank is fine — every v5-v7 file carries two lanes', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.motionTracks = [[null, null], [null, null], [null, null], [null, null]];
     expect(validateSongFile(f as unknown as SongFile).ok).toBe(true);
   });
@@ -422,7 +426,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
     // Until v17 this validated clean and was then silently truncated by
     // `restore`, which loses data rather than refusing it
     // (motion-sequencer.md REQ-the-motion-track-array-length-is-the-count).
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     const lane = (): unknown =>
       ({ param: 'filter.cutoff', steps: Array.from({ length: SEQ_LENGTH }, () => ({ on: false })) });
     f.motionTracks = [
@@ -436,7 +440,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   });
 
   it('warns on an unknown per-bank motionAssigns override', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     (f.motionAssigns as unknown[])[2] = { x: 'nope.nope' };
     const w = warningsOf(f);
     expect(w).toHaveLength(1);
@@ -444,7 +448,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   });
 
   it('reports every bad target, not just the first', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.xy = { x: 'bad.one', y: 'bad.two' };
     (f.motionAssigns as unknown[])[0] = { x: 'bad.three' };
     expect(warningsOf(f)).toHaveLength(3);
@@ -453,7 +457,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   // motion-lane-mute.md REQ-a-lane-cannot-target-the-machine-or-itself: the machine refuses these
   // writes, so a song naming one has a dead lane exactly like a typo does.
   it("warns on a target the lane is not allowed, and not on another lane's mute", () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     const lane = (p: string): unknown =>
       ({ param: p, steps: Array.from({ length: SEQ_LENGTH }, () => ({ on: false })) });
     f.motionTracks = [
@@ -469,7 +473,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   });
 
   it('omits warnings entirely when every target resolves', () => {
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.xy = { x: 'filter.cutoff', y: 'filter.resonance' };
     const res = validateSongFile(f);
     expect(res.ok).toBe(true);
@@ -481,7 +485,7 @@ describe('validateSongFile — unresolvable automation targets warn (REQ-motion-
   it('never turns a warning into a rejection (ADR-007 forward-compat)', () => {
     // Stands in for a song authored on a future build against a param this one
     // has not got. It must load — that is the whole promise of ADR-007.
-    const f = clone(captureValid()) as Record<string, unknown>;
+    const f = looseValid();
     f.xy = { x: 'filter.velAmount', y: 'filter.resonance' };
     const res = validateSongFile(f);
     expect(res.ok).toBe(true);

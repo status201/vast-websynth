@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MAX_SAMPLE_NAME_CHARS } from '../../src/state/limits';
-import { PatternStore, SEQ_LENGTH, MIN_BANK_COUNT, MAX_BANK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT, REST, clampChainStep, emptyPatternBanks, emptyPatternSnapshot, type SeqStep, type DrumCell } from '../../src/state/patterns';
+import { PatternStore, SEQ_LENGTH, MIN_BANK_COUNT, MAX_BANK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT, REST, clampChainStep, emptyPatternBanks, emptyPatternSnapshot, type SeqStep, type DrumCell, type SamplerStep } from '../../src/state/patterns';
 
 describe('clampChainStep', () => {
   it('passes the REST sentinel through untouched', () => {
@@ -274,7 +274,7 @@ describe('PatternStore', () => {
     ps.setSamplerCell(0, 0, { gate: 0.3, pitch: 5, slice: 2 });
     ps.restore({
       drumBanks: [[[{ on: true, velocity: 0.7 }]]] as DrumCell[][][],
-      samplerBanks: [[[{ on: true, velocity: 0.6 }]]] as DrumCell[][][],
+      samplerBanks: [[[{ on: true, velocity: 0.6 }]]] as SamplerStep[][][],
     });
     const d = ps.drumBanks[0]![0]![0]!;
     expect(d).toEqual({ on: true, velocity: 0.7, gate: 1, prob: 1, ratchet: 1, tie: false, micro: 0 });

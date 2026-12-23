@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { BypassWrapper, DISCONNECT_DELAY_MS, DRAIN_DEFAULT_S } from '../../../src/audio/effects/effect';
 import { RAMP_BYPASS } from '../../../src/audio/param-utils';
 import { Compressor } from '../../../src/audio/effects/compressor';
@@ -34,7 +34,7 @@ describe('BypassWrapper true bypass', () => {
     vi.unstubAllGlobals();
   });
 
-  type Spy = ReturnType<typeof vi.fn>;
+  type Spy = Mock<(...args: unknown[]) => unknown>;
   const DRAIN_MS = DRAIN_DEFAULT_S * 1000;
 
   function build(hooks?: { drainSeconds?: number; quiesce?: Spy }) {

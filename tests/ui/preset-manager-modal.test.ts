@@ -41,6 +41,7 @@ function openWith(payload: unknown, b = bus()): void {
     bus: b,
     session: new PresetSession(),
     onPresetsChanged: () => {},
+    openAiPrompt: () => {},
     initialImport: parsePresetPayload(JSON.stringify(payload), b),
   });
 }
@@ -69,13 +70,13 @@ describe('preset manager import errors', () => {
   });
 
   it('copies the whole list, built from the array and not the rows (REQ-the-preset-wizard-reports-every-problem)', async () => {
-    const writeText = vi.fn(async () => {});
+    const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     openWith(tenBadPresets());
 
     (byId('preset-import-copy') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
-    const report = writeText.mock.calls[0]![0] as unknown as string;
+    const report = writeText.mock.calls[0]![0];
     expect(report).toContain('— Preset import failed');
     expect(report).toContain('10 errors:');
     expect(report).toContain('bad 0');
@@ -89,6 +90,7 @@ describe('preset manager import errors', () => {
       bus: bus(),
       session: new PresetSession(),
       onPresetsChanged: () => {},
+      openAiPrompt: () => {},
       initialImport: { ok: false, errors: [] },
     });
     expect(byId('preset-import-errors')!.textContent).toContain('Could not read that file.');
@@ -106,7 +108,7 @@ describe('preset manager import errors', () => {
   });
 
   it('refuses an oversized picked file without reading it (untrusted-input.md REQ-a-file-is-sized-before-it-is-read)', async () => {
-    openPresetManagerModal({ bus: bus(), session: new PresetSession(), onPresetsChanged: () => {} });
+    openPresetManagerModal({ bus: bus(), session: new PresetSession(), onPresetsChanged: () => {}, openAiPrompt: () => {} });
     const input = byId('preset-mgr-file') as HTMLInputElement;
     const file = new File(['{}'], 'huge.json', { type: 'application/json' });
     Object.defineProperty(file, 'size', { value: MAX_SONG_JSON_BYTES + 1 });
@@ -188,7 +190,7 @@ describe('preset manager delete / revert', () => {
 
   function open(session = new PresetSession(), b = bus()) {
     const changed = vi.fn();
-    openPresetManagerModal({ bus: b, session, onPresetsChanged: changed });
+    openPresetManagerModal({ bus: b, session, onPresetsChanged: changed, openAiPrompt: () => {} });
     byId('preset-mgr-delete')!.click();
     return { session, b, changed };
   }
@@ -266,7 +268,7 @@ describe('preset manager without the factory bank', () => {
   // Regression: 'All' listed 31 names while the file held only the readable ones.
   it("'All' lists only what it can export, and says what is missing", () => {
     Presets.save('My Lead', { 'filter.cutoff': 50 });
-    openPresetManagerModal({ bus: bus(), session: new PresetSession(), onPresetsChanged: () => {} });
+    openPresetManagerModal({ bus: bus(), session: new PresetSession(), onPresetsChanged: () => {}, openAiPrompt: () => {} });
     byId('preset-mgr-bank-scope-all')!.click();
     const home = byId('preset-manager')!.textContent ?? '';
     const missing = Presets.list().filter((n) => Presets.isFactory(n) && n !== 'basic').length;

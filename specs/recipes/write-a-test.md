@@ -3,7 +3,7 @@
 ```yaml
 id: write-a-test
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - architecture
@@ -18,6 +18,9 @@ source:
   - tests/e2e-fixtures-import.test.ts     # enforces importing it
   - e2e/helpers.ts
   - playwright.config.ts
+  - e2e/shipped.build.ts                  # the build suite, run by pw-build.config.ts
+  - pw-build.config.ts
+  - tsconfig.tests.json
   - vite.config.ts                        # test.projects: which files get a DOM
 ```
 
@@ -26,8 +29,11 @@ conventions. There is no linter — tests + `typecheck` are the safety net.
 
 ## Background / Why
 
-Tests live **outside `src/`** (under `tests/` and `e2e/`) so `tsc` ignores them and
-`typecheck`/`build` behaviour is unchanged. Pure logic is tested directly; audio
+Tests live **outside `src/`** (under `tests/` and `e2e/`) so the build
+never sees them. `npm run typecheck` does check them, through `tsconfig.tests.json`:
+the same strict options as `src/`, plus Node's types, which `src/` must not see.
+A stub that leaves out part of the real type says so with a cast, and a fixture
+fills in every field, so it fails here when the type grows. Pure logic is tested directly; audio
 graph code is tested against mocks so no real audio runs.
 
 ## Unit test (Vitest) — `tests/<mirror of src path>.test.ts`
@@ -108,6 +114,22 @@ Run: `npm test` (or `npm run test:watch`).
 
 Run: `npm run e2e` (or `npm run e2e:ui`).
 
+### The build suite — `e2e/<name>.build.ts`
+
+`npm run build`, then `npm run e2e:build`: a handful of tests of the app as shipped,
+in Chromium **and Firefox**, which CI's `build` job runs. Only what the dev server
+cannot show belongs there: the real Content Security Policy, the bundled chunks, the
+service worker.
+
+- It tests the `dist/` that is there and never builds one.
+- A build has no `window.__synth`, so a test touches what a player can and listens to
+  a tap on the output (`installProbe`).
+- For an outage, take the server away. Playwright's `setOffline` leaves Firefox
+  online, and the test then passes whatever the worker does.
+- Firefox needs a sound device, or its `AudioContext` never starts and every peak
+  reads 0. CI's runner has none, so the job gives it a virtual one.
+- Prove a new one can fail: break `dist/` by hand, run it, and build again.
+
 ## Never name a shipped demo song
 
 `src/state/demos/` is a **drop-in directory**: adding, editing, renaming or
@@ -148,7 +170,7 @@ tempo", `otherBpm(theDemos)` picks a valid one that differs, instead of hoping
 
 ## Gotchas
 
-- Keep tests **outside `src/`** — a test under `src/` would change `tsc` output.
+- Keep tests **outside `src/`** — a test under `src/` would be built with the app.
 - Don't reach for a real `AudioContext` in unit tests; use the mock.
 - `window.__synth` exists only in DEV builds — fine for E2E against the dev server.
 - **The mock proves wiring, not sound.** No suite here can tell you whether a

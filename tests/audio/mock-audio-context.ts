@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
 /**
  * Minimal mock AudioContext for unit-testing transport modules that build a
@@ -51,21 +51,26 @@ export function makeMockBiquadFilter() {
   };
 }
 
+/** A node factory's spy: callable like the real `create*`, with whatever node the stub builds. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type MockFactory = Mock<(...args: any[]) => any>;
+
 export interface MockAudioContext {
   currentTime: number;
   sampleRate: number;
+  destination: unknown;
   audioWorklet: { addModule: ReturnType<typeof vi.fn> };
-  createGain: ReturnType<typeof vi.fn>;
-  createOscillator: ReturnType<typeof vi.fn>;
-  createBufferSource: ReturnType<typeof vi.fn>;
-  createBiquadFilter: ReturnType<typeof vi.fn>;
-  createConstantSource: ReturnType<typeof vi.fn>;
-  createWaveShaper: ReturnType<typeof vi.fn>;
-  createStereoPanner: ReturnType<typeof vi.fn>;
-  createDelay: ReturnType<typeof vi.fn>;
-  createChannelMerger: ReturnType<typeof vi.fn>;
-  createConvolver: ReturnType<typeof vi.fn>;
-  createBuffer: ReturnType<typeof vi.fn>;
+  createGain: MockFactory;
+  createOscillator: MockFactory;
+  createBufferSource: MockFactory;
+  createBiquadFilter: MockFactory;
+  createConstantSource: MockFactory;
+  createWaveShaper: MockFactory;
+  createStereoPanner: MockFactory;
+  createDelay: MockFactory;
+  createChannelMerger: MockFactory;
+  createConvolver: MockFactory;
+  createBuffer: MockFactory;
 }
 
 export function makeMockAudioContext(sampleRate = 44100): MockAudioContext {

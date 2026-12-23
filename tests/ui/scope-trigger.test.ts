@@ -19,7 +19,7 @@ describe('drawWave', () => {
       beginPath() { ys.length = 0; }, // the midline is a path of its own, drawn first
       moveTo: point, lineTo: point, stroke() {},
     } as unknown as CanvasRenderingContext2D;
-    drawWave(ctx, sine(1024, 64, 4), { x: 0, y: 0, w: 300, h: 100, label: '' }, 1, 0);
+    drawWave(ctx, sine(1024, 64, 4), { x: 0, y: 0, w: 300, h: 100, tag: 'mono', label: '' }, 1, 0);
     // Canvas y grows downwards: the crest a quarter period in is near the top.
     expect(ys[16]!).toBeLessThan(10);
     expect(ys[48]!).toBeGreaterThan(90);

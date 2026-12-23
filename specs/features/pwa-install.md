@@ -356,7 +356,7 @@ Scenario: navigation offline
   Given "/" is cached and the network is down
   When the user opens the installed app
   Then the cached "/" is served (network-first fallback)
-# pinned by: tests/pwa/sw.test.ts
+# pinned by: tests/pwa/sw.test.ts; e2e/shipped.build.ts (the app boots and sounds with the server gone)
 
 Scenario: old caches purged on version bump
   Given caches "websynth-1.0.0" and "websynth-1.1.0" exist

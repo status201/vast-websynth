@@ -282,7 +282,7 @@ describe('tempo (REQ-tempo-changes-ride-a-motion-track)', () => {
   it('starts at the tempo in force where the song starts', () => {
     // The tempo changes in bar 1; the first note is in bar 3.
     const { song, report } = draft(notesFile([[2 * BAR, S, 60]], 96, [[0, tempo(90)], [S, tempo(110)]]));
-    expect(song.params['transport.bpm']).toBe(110);
+    expect((song.params as Record<string, number>)['transport.bpm']).toBe(110);
     expect(report.tempo).toBeNull();
   });
 

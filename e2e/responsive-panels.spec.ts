@@ -451,7 +451,7 @@ test.describe('responsive synth panels', () => {
   test('no filter model name overflows its segment', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoAndStart(page);
-    const models = await page.evaluate(() => window.__synth!.bus.def('filter.model')!.labels!.length);
+    const models = await page.evaluate(() => (window as any).__synth.bus.def('filter.model').labels.length as number);
     for (const width of [360, 400, 499, 500, 820, 1280, 1281, 1366, 1440, 1629, 1630, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (let m = 0; m < models; m++) {
@@ -558,7 +558,7 @@ test('no FX rack panel wraps its knob run', async ({ page }) => {
       const section = document.querySelector('[data-testid="fx"]')!;
       const barRight = section.firstElementChild!.getBoundingClientRect().right;
       for (const [name, ids] of Object.entries(panels)) {
-        const knobs = (ids as string[]).map((id) => {
+        const knobs = (ids as readonly string[]).map((id) => {
           const el = document.querySelector(`[data-testid="knob-${id}"]`) as HTMLElement | null;
           // Named rather than left to deref as null: a renamed param should read
           // as a stale test, not as a TypeError inside page.evaluate.

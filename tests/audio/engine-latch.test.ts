@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { Song } from '../../src/state/song';
 import { PatternStore } from '../../src/state/patterns';
 import { fixtureSong } from '../fixtures/song-fixture';
-import { fakeArrangement } from '../fixtures/fake-arrangement';
+import { fakeArr } from '../fixtures/fake-arrangement';
 
 /** note-latch.md — Latch through the whole note path: arp, engine, voices, MIDI. */
 beforeEach(() => { installLocalStorageMock(); });
@@ -89,7 +89,7 @@ describe('a song load over a latched chord (REQ-latch-is-not-a-param, regression
     r.bus.subscribe('voicing.mode', (v) => r.engine.setPoly(v >= 0.5));
     r.bus.subscribe('arp.on', (v) => r.engine.setArpEnabled(v >= 0.5));
     const load = (): void => Song.apply(
-      { ...fixtureSong(), params: { 'voicing.mode': 0, 'arp.on': arpOn } }, r.bus, new PatternStore(), fakeArrangement());
+      { ...fixtureSong(), params: { 'voicing.mode': 0, 'arp.on': arpOn } }, r.bus, new PatternStore(), fakeArr());
     load();
     r.bus.setLatch(true);
     play(r, 60);

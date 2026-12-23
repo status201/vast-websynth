@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every pull request, whatever its base: a stacked one targets another branch.
   pull_request:
-    branches: [main]
 
 # Cancel superseded runs on the same ref (e.g. rapid PR pushes).
 concurrency:
@@ -45,7 +45,7 @@ jobs:
       - run: npm run check:params
 
   # The production build — e2e runs against the dev server, so nothing else
-  # builds. The entry chunk must stay under the 500 kB boot-payload ceiling
+  # builds, and the few browser tests of what is shipped run here. The entry chunk must stay under the 500 kB boot-payload ceiling
   # (runtime-performance.md REQ-boot-cost-matches-the-request).
   build:
     runs-on: ubuntu-latest
@@ -58,6 +58,25 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check:bundle
+      # The app as shipped: the real CSP, the service worker, and Firefox
+      # (specs/recipes/write-a-test.md → The build suite).
+      - run: npx playwright install --with-deps chromium firefox
+      # The runner has no sound card, and without one Firefox never starts an
+      # AudioContext (Chromium fakes a device). PulseAudio's null sink is one.
+      - name: Give Firefox a sound device
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci
+          pactl set-default-sink ci
+          pactl list short sinks
+      - run: npm run e2e:build
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-build
+          path: playwright-report/
+          retention-days: 7
 
   # Split across two runners: e2e is the slowest job by far (4.7–7.6 min in one
   # piece against ~2 min for unit), and two halves finish in about the time the

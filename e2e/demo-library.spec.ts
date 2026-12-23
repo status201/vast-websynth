@@ -46,6 +46,7 @@ test.describe('demo library', () => {
 
     // Which demos are armed is data, so ask the index rather than naming one.
     const armedNames: string[] = await page.evaluate(async () => {
+      // @ts-expect-error — a URL the dev server answers, not a path in this file's tree
       const mod = await import('/src/state/song.ts');
       return (mod as any).demoNames().filter((n: string) => {
         const meta = (mod as any).demoMetaFor(n);

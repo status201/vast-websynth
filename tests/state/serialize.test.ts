@@ -5,7 +5,7 @@ import { fixtureSong, FIXTURE } from '../fixtures/song-fixture';
 import type { SongFile } from '../../src/state/song';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import {
-  PatternStore, TRIGGER_CELL_DEFAULTS, SEQ_LENGTH,
+  PatternStore, TRIGGER_CELL_DEFAULTS, SEQ_EXTRA_DEFAULTS, SEQ_LENGTH,
   MOTION_TRACK_COUNT, MIN_MOTION_TRACK_COUNT, MOTION_TRACK_STEP_DEFAULTS,
   type MotionTrack,
 } from '../../src/state/patterns';
@@ -26,7 +26,7 @@ function songWith(partial: Partial<SongFile>): SongFile {
 
 const trigger = (o: Partial<TriggerCell>): TriggerCell => ({ ...TRIGGER_CELL_DEFAULTS, ...o });
 const seq = (o: Partial<SeqStep>): SeqStep =>
-  ({ on: true, note: 60, velocity: 0.85, gate: 0.5, prob: 1, ratchet: 1, tie: false, ...o });
+  ({ on: true, note: 60, velocity: 0.85, gate: 0.5, ...SEQ_EXTRA_DEFAULTS, ...o });
 
 const firstDrum = (out: Record<string, unknown>) =>
   (out.drumBanks as unknown[][][])[0]![0]![0];

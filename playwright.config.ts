@@ -2,13 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * E2E config — drives the real app in headless Chromium. Tests live in `e2e/`,
- * outside `src/`, so `tsc` / `npm run typecheck` never sees them (tsconfig
- * `include` is `src` only), exactly like the Vitest suite under `tests/`.
+ * outside `src/`, so the build never typechecks them; `npm run typecheck` does,
+ * through tsconfig.tests.json, exactly like the Vitest suite under `tests/`.
  *
- * Server: the Vite dev server (`npm run dev` → :5173). Switching to the
- * production bundle later is a 2-line change — set `command` to
- * `npm run build && npm run preview` and the URLs to `http://localhost:4173`
- * (Vite preview's default; no `preview.port` is configured).
+ * Server: the Vite dev server (`npm run dev` → :5173), because the specs read state
+ * through `window.__synth`, which a build does not have. What only the build has —
+ * the shipped CSP, the service worker — is `pw-build.config.ts`.
  */
 export default defineConfig({
   testDir: './e2e',
