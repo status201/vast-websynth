@@ -50,10 +50,10 @@ describe('mod matrix params are inert by default (REQ-routes-are-inert-by-defaul
     expect(bus.def('mod.0.dst')?.max).toBe(MOD_DEST_LABELS.length - 1);
   });
 
-  it('a lane on a row\'s source spans what it did before the macros (REQ-a-macro-is-a-value-with-no-target)', () => {
+  it('a lane on a row\'s source spans what it did before pressure and the macros (REQ-a-macro-is-a-value-with-no-target)', () => {
     const def = freshBus().def('mod.0.src')!;
-    expect(fromNorm(def, 1)).toBe(MOD_SRC.pressure);
-    expect(fromNorm(def, 0.5)).toBe(5); // of 0..9, as stored lanes mean it
+    expect(fromNorm(def, 1)).toBe(MOD_SRC.key);
+    expect(fromNorm(def, 0.5)).toBe(MOD_SRC.random); // 4 of 0..8, as stored lanes mean it
   });
 
   it('the macros rest at 0 and span 0..1', () => {

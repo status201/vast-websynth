@@ -11,20 +11,30 @@ export interface TickTimer {
   stop(): void;
 }
 
-/** `setInterval` in a dedicated Worker (bundled by Vite via `new URL`). */
+/** Bundled by Vite, which needs `new Worker(new URL(…))` spelled out like this. */
+const spawnWorker = (): Worker =>
+  new Worker(new URL('./clock-timer-worker.ts', import.meta.url), { type: 'module' });
+
+/** `setInterval` in a dedicated Worker. */
 export class WorkerTimer implements TickTimer {
   private worker: Worker | null = null;
   private cb: (() => void) | null = null;
+  private ms = 0;
+  /** Set for good once the worker is lost (transport.md REQ-a-lost-timer-worker-falls-back). */
+  private fallback: TimeoutTimer | null = null;
 
   start(cb: () => void, intervalMs: number): void {
     this.cb = cb;
+    this.ms = intervalMs;
+    if (this.fallback) {
+      this.fallback.start(cb, intervalMs);
+      return;
+    }
     if (!this.worker) {
-      this.worker = new Worker(
-        new URL('./clock-timer-worker.ts', import.meta.url),
-        { type: 'module' },
-      );
+      this.worker = spawnWorker();
       // A wakeup may still be in flight after stop(); cb is nulled then.
       this.worker.onmessage = () => { this.cb?.(); };
+      this.worker.onerror = () => this.loseWorker();
     }
     this.worker.postMessage({ cmd: 'start', ms: intervalMs });
   }
@@ -32,6 +42,15 @@ export class WorkerTimer implements TickTimer {
   stop(): void {
     this.cb = null;
     this.worker?.postMessage({ cmd: 'stop' });
+    this.fallback?.stop();
+  }
+
+  /** Its script did not load, which is only known after `start()` has returned. */
+  private loseWorker(): void {
+    this.worker?.terminate();
+    this.worker = null;
+    this.fallback = new TimeoutTimer();
+    if (this.cb) this.fallback.start(this.cb, this.ms);
   }
 }
 
@@ -60,6 +79,16 @@ export class TimeoutTimer implements TickTimer {
       this.id = null;
     }
   }
+}
+
+/** Fetch the worker's script before the first Play asks for it, so it is there offline
+ *  (pwa-install.md REQ-deferred-chunks-are-warmed-on-idle). The first wakeup says it loaded. */
+export function warmTickWorker(): void {
+  if (typeof Worker === 'undefined') return;
+  const w = spawnWorker();
+  w.onmessage = () => w.terminate();
+  w.onerror = () => w.terminate();
+  w.postMessage({ cmd: 'start', ms: 1 });
 }
 
 /** Worker-backed when the platform supports it, else the main-thread loop. */

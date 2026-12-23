@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Clock } from '../../../src/audio/transport/clock';
 import { TimeoutTimer, WorkerTimer, type TickTimer } from '../../../src/audio/transport/tick-timer';
 
@@ -150,5 +150,50 @@ describe('WorkerTimer', () => {
     // Restart reuses the same worker — no per-play spawn.
     timer.start(cb, 25);
     expect(instances).toHaveLength(1);
+  });
+
+  describe('when the script does not load (transport.md REQ-a-lost-timer-worker-falls-back)', () => {
+    const spawned: LostWorker[] = [];
+    class LostWorker {
+      onmessage: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      terminate = vi.fn();
+      constructor() { spawned.push(this); }
+      postMessage(): void { /* nobody there */ }
+    }
+    beforeEach(() => {
+      spawned.length = 0;
+      vi.useFakeTimers();
+      vi.stubGlobal('Worker', LostWorker);
+    });
+
+    it('carries on with the main-thread loop, which stop() ends', () => {
+      const timer = new WorkerTimer();
+      const cb = vi.fn();
+      timer.start(cb, 25);
+      spawned[0]!.onerror!();
+      expect(spawned[0]!.terminate).toHaveBeenCalled();
+      vi.advanceTimersByTime(100);
+      expect(cb).toHaveBeenCalledTimes(4);
+      timer.stop();
+      vi.advanceTimersByTime(100);
+      expect(cb).toHaveBeenCalledTimes(4);
+
+      timer.start(cb, 50); // a later Play does not ask for the worker again
+      vi.advanceTimersByTime(100);
+      expect(cb).toHaveBeenCalledTimes(6);
+      expect(spawned).toHaveLength(1);
+      timer.stop();
+    });
+
+    it('stays silent when it was stopped before the error arrived', () => {
+      const timer = new WorkerTimer();
+      const cb = vi.fn();
+      timer.start(cb, 25);
+      timer.stop();
+      spawned[0]!.onerror!();
+      vi.advanceTimersByTime(100);
+      expect(cb).not.toHaveBeenCalled();
+    });
   });
 });

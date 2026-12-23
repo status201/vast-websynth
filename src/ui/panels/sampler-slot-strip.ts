@@ -59,8 +59,7 @@ export function createSlotStrip(bus: ParamBus, engine: StudioApi): SlotStrip {
    *
    * The controls inside are rebuilt on every slot change — a `Knob` binds its
    * paramId at construction — but the cells are not, and that is the whole point:
-   * `InfoBadges` resolves each anchor when the badges are switched on and then
-   * *keeps the element*. A badge pinned to `knob-sampler.t0.pitch` would be
+   * `InfoBadges` resolves each anchor once and then *keeps the element*. A badge pinned to `knob-sampler.t0.pitch` would be
    * holding a detached node the moment the cursor moved to another slot, measure
    * 0x0, and silently vanish (info-badges.md REQ-the-sampler-strip-carries-five-badges).
    */

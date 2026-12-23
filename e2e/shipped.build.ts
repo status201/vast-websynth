@@ -114,6 +114,11 @@ test('starts and sounds with the server gone, after a second visit', async ({ pa
     await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
     await page.reload(); // through the worker this time, so it caches what boot needs
     await start(page);
+    // The idle warm is done once its chunks are in the cache.
+    await expect.poll(() => page.evaluate(async () => {
+      const cache = await caches.open((await caches.keys()).find((k) => k.startsWith('websynth-'))!);
+      return (await cache.keys()).filter((r) => r.url.endsWith('.js')).length;
+    }), { message: 'the deferred chunks are cached' }).toBeGreaterThan(40);
   } finally {
     (server.httpServer as Server).closeAllConnections();
     await server.close();
@@ -124,6 +129,18 @@ test('starts and sounds with the server gone, after a second visit', async ({ pa
     await page.reload();
     await start(page);
     await hearANote(page);
+    // Neither was used while online: the transport, whose timer is a script of its
+    // own, and a dialog (pwa-install.md REQ-deferred-chunks-are-warmed-on-idle).
+    await page.getByTestId('tab-seq').click(); // the start tab has no step grid
+    await page.getByTestId('transport-play').click();
+    const at = (): Promise<string | null> =>
+      page.evaluate(() => document.querySelector<HTMLElement>('[data-testid^="ruler-seq-"].playing')?.dataset.testid ?? null);
+    await expect.poll(at, { message: 'the playhead shows' }).not.toBeNull();
+    const first = await at();
+    await expect.poll(at, { message: 'the playhead moves' }).not.toBe(first);
+    await page.getByTestId('transport-play').click();
+    await page.getByTestId('preset-save').click();
+    await expect(page.getByTestId('preset-manager')).toBeVisible();
     expect(await violations(page)).toEqual([]);
   } finally {
     outage.close();

@@ -926,7 +926,7 @@ function modMatrixParams(): ParamDef[] {
   const out: ParamDef[] = [];
   for (let n = 0; n < MOD_ROWS; n++) {
     out.push(
-      { id: `mod.${n}.src`, min: 0, max: MOD_SOURCE_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_SOURCE_LABELS, autoMax: MOD_SRC.pressure },
+      { id: `mod.${n}.src`, min: 0, max: MOD_SOURCE_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_SOURCE_LABELS, autoMax: MOD_SRC.key },
       { id: `mod.${n}.dst`, min: 0, max: MOD_DEST_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: MOD_DEST_LABELS, autoMax: MOD_DST.fm },
       // Bipolar (mod-matrix.md REQ-route-depth-is-bipolar): a negative amount inverts the route, so no source needs an
       // inverted twin. 0 is the no-op.

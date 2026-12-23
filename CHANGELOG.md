@@ -77,6 +77,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **More of the app opens offline.** The sample studio, the preset manager, playlists,
+  the EQ graph, widgets, recording and audio export are now fetched ahead on a normal
+  visit. Until now each worked offline only if you had opened it before, or had pressed
+  **Play offline**. In a rare case Play itself lit up offline but nothing ran.
 - **Mono no longer plays a stray note when you let go.** With note priority on LOW or
   HIGH, lifting the sustain pedal briefly struck the other held notes. So did All Notes
   Off, an unplugged keyboard and switching to another window while holding keys (#279).

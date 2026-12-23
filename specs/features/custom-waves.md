@@ -109,8 +109,8 @@ and few others: no struck bell, no fixed formant, no digital grit. The Web Audio
 - **REQ-automation-keeps-its-range** — A motion lane and the XY pad store a position,
   0-1 of the param's range, so a list that grows would move every stored position to
   another entry. `ParamDef.autoMax` holds what they span: the four basic waves on
-  `osc{1,2}.wave`, the destinations up to `fm` on `mod.<n>.dst`. The entries past it are
-  picked by hand.
+  `osc{1,2}.wave`, the sources up to `key` on `mod.<n>.src`, the destinations up to `fm`
+  on `mod.<n>.dst`. The entries past it are picked by hand.
 - **REQ-the-prose-table-folds-a-drawing** — The authoring guide and `params.md`
   list a drawing's 32 points on one line; `params.json` lists each.
 

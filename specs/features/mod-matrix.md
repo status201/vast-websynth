@@ -133,8 +133,8 @@ So this feature adds gains and lets the player address them.
     that reads one.
   - The value moves with the app's standard ramp. The node behind it is built when a
     route first reads it (REQ-an-unselected-source-costs-nothing).
-  - A motion lane or pad axis pointed at `mod.<n>.src` keeps the range it had before
-    the macros joined the list ([custom-waves](custom-waves.md)
+  - A motion lane or pad axis pointed at `mod.<n>.src` spans `off` to `key`, the list
+    before pressure and the macros joined it ([custom-waves](custom-waves.md)
     REQ-automation-keeps-its-range).
 - **REQ-random-steps-are-smoothed** — The sample-&-hold's steps reach the matrix
   through the same control smoother as the LFO taps ([lfo](lfo.md)
@@ -359,8 +359,8 @@ Scenario: A macro is the song's, not the sound's (REQ-a-macro-is-a-value-with-no
 # pinned by: tests/state/preset-session.test.ts
 
 Scenario: A lane on a row's source still picks the source it did (REQ-a-macro-is-a-value-with-no-target, back-compat)
-  Given a motion lane on mod.0.src stored before the macros existed
-  Then its top is still pressure
+  Given a motion lane on mod.0.src stored before pressure and the macros existed
+  Then its top is still key, and its middle still random
 # pinned by: tests/state/mod-params.test.ts
 
 Scenario: Unrouted pressure builds nothing (REQ-pressure-is-a-per-voice-source)
