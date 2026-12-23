@@ -368,7 +368,9 @@ dependencies) cuts a versioned release artifact. It:
 5. Writes the release notes to `dist-v<version>.notes.md`.
 6. **Prints** the exact `git` (commit / tag / push) and `gh release create …`
    commands. It never touches git or GitHub itself — nothing is published until
-   you run the printed commands.
+   you run the printed commands. `main` requires green checks (the "Required checks"
+   ruleset), which the repository admin bypasses: your push goes through, and git
+   says the rule was bypassed.
 
 Both zips go on the same GitHub release. They are independent: the site can be
 updated without redeploying the MCP server and vice versa.
