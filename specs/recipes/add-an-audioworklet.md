@@ -154,6 +154,10 @@ Scenario: The worklet is heard in a real browser, and its absence is not
 
 ## Tests & verification
 
+- `npm run typecheck` reads the worklets too (`tsconfig.worklets.json`), as plain
+  JavaScript: a misspelt field or global fails it. The worklet scope's globals are
+  declared in `types/worklet-scope.d.ts`; a field that starts as `null` needs a
+  `/** @type {…} */` above it.
 - Unit-test the DSP directly by stubbing the worklet globals and importing the JS
   file — see `tests/audio/compressor-worklet.test.ts`. `npm test`.
 - Hear it in a real browser: add a case to `e2e/worklet-sound.spec.ts`, which

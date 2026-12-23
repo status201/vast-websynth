@@ -32,7 +32,9 @@ class RecorderProcessor extends AudioWorkletProcessor {
     this.disposed = false;
     // The partial batch: two channel buffers, how many frames are in them, and
     // the absolute frame index of the first one (REQ-each-chunk-is-frame-tagged's `f`).
+    /** @type {any} a Float32Array, or null between batches */
     this.batchL = null;
+    /** @type {any} */
     this.batchR = null;
     this.filled = 0;
     this.batchFirstFrame = 0;

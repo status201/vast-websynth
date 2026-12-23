@@ -85,6 +85,7 @@ class ReverseDelayProcessor extends AudioWorkletProcessor {
    * always there, and the lowest-gain steal is only a backstop.
    */
   open(w, fade) {
+    /** @type {any} a head; the pool is never empty */
     let pick = null;
     for (const h of this.heads) {
       if (!h.on) { if (!pick || pick.on) pick = h; continue; }

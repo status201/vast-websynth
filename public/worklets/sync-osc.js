@@ -192,7 +192,7 @@ const WAVE_MAX = 255;
 
 /** `shape`, where in its tables it reads (`lv` and the next one, mixed by `mix`), and its morph. */
 function makeOsc() {
-  return { p: 0, wave: SAW, width: 0.5, shape: null, lv: 0, mix: 0, morph: 1 };
+  return { p: 0, wave: SAW, width: 0.5, shape: /** @type {any} */ (null), lv: 0, mix: 0, morph: 1 };
 }
 
 /** The highest partial a table may play, as a fraction of the sample rate. */
@@ -200,6 +200,7 @@ const TABLE_CEIL = 0.45;
 
 /** What osc1 and osc2 may play, shared by every pair of the context
  *  (custom-waves.md REQ-one-table-serves-every-pair). */
+/** @type {any[]} */
 const shapes = [null, null];
 
 function takeShape({ osc, wave, tops, data, sine, lift }) {
