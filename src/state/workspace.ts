@@ -320,7 +320,7 @@ export async function openWorkspace(file: Blob, validate: SongValidator): Promis
   const openSongUnreadable = session !== undefined
     && !readable(session, validate, (v) => (isObject(v) ? v.file : undefined));
   if (openSongUnreadable) {
-    // The boot would drop it, and restore another tab's session in its place.
+    // The boot would skip it anyway, so it is left out here, where the review can say so.
     store.delete(SESSION_KEY);
     samples = samples.filter((s) => s.owner !== SESSION_KEY);
   }

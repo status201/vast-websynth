@@ -295,7 +295,7 @@ on `song-validate`/`serialize`, not `song.ts`.
 
 ### Layer touchpoints & ordering
 
-- `main.ts` boot order: preset seed → **silent restore** (`SessionAutosave.load()`
+- Boot order (`main.ts`, with `boot/session-restore.ts` and `boot/autosaves.ts`): preset seed → **silent restore** (`SessionAutosave.load()`
   → `Song.apply` + `session.setActive`) → sampler-clip restore (awaited; see
   [sample-persistence](sample-persistence.md) REQ-boot-restores-clips-before-the-ui) → `mountApp` → construct +
   `attach()` the autosaver → share-link hook (unchanged position; applies over

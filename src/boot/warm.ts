@@ -1,3 +1,4 @@
+import { warmTickWorker } from '../audio/transport/tick-timer';
 import { offlineRedownloadPending } from '../state/offline-redownload';
 import { loadSongValidator } from '../state/song';
 import { loadFloatingWindow } from '../ui/components/floating-window-load';
@@ -75,6 +76,34 @@ export function warmDeferredChunks(): void {
       // (midi-clock-sync.md REQ-the-sync-roles-load-with-the-mode, webrtc-sync.md REQ-the-wifi-transport-loads-at-pairing).
       () => import('../audio/transport/sync/sync-roles'),
       () => import('../audio/transport/sync/webrtc-sync-transport'),
+      // What a program change picks, for a keyboard first plugged in offline (midi-program-change.md).
+      () => import('../ui/midi-programs'),
+      // The sample studio and the sampler's FIT.
+      () => import('../ui/components/record-sound-modal'),
+      () => import('../dsp/time-stretch'),
+      // Sounds: the preset manager, a sound's share link and QR code, and opening one.
+      () => import('../ui/components/preset-manager-modal'),
+      () => import('../ui/components/share-dialog'),
+      () => import('../state/preset-link'),
+      // Songs: the demo library, a song link, a project's clips, recording and audio export.
+      () => import('../ui/components/demo-library'),
+      () => import('../state/song-link'),
+      () => import('../state/project'),
+      () => import('../state/workspace'),
+      () => import('../ui/panels/song-prepare'),
+      () => import('../ui/panels/song-clips-impl'),
+      () => import('../ui/components/record-window-body'),
+      () => import('../ui/components/export-audio-modal'),
+      // Playlists, and the widgets and the dock that show them.
+      () => import('../ui/playlist/playlist-window'),
+      () => import('../ui/playlist/playlist-runtime'),
+      () => import('../ui/playlist/playlist-widget'),
+      () => import('../ui/components/widget-area'),
+      () => import('../ui/components/dock-picker'),
+      // The EQ section's graph and meter, and the FX rack's patch drawing.
+      () => import('../ui/components/eq-graph'),
+      () => import('../ui/components/vu-meter'),
+      () => import('../ui/components/fx-patch-decoration'),
     ]) void load().catch(() => {});
   };
   // A factory reset that deleted a saved offline copy asked for it back
@@ -92,5 +121,8 @@ export function warmDeferredChunks(): void {
   warmOnboarding();
   warmAbout();
   warmDeferred();
+  // Not a chunk but a script of its own, first asked for by the first Play
+  // (transport.md REQ-a-lost-timer-worker-falls-back).
+  warmTickWorker();
   resumeOffline();
 }

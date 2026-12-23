@@ -90,6 +90,12 @@ on the main thread.
   would re-enter the same step forever. Errors are reported **once per listener**, not
   per tick. Import validation bounds the values ([untrusted-input](untrusted-input.md)
   REQ-payload-values-are-bounded); this is the structural half (ADR-015).
+- **REQ-a-lost-timer-worker-falls-back** — The wakeup worker's script is a file of its
+  own, first asked for by the first `start()`. When it will not load, `WorkerTimer`
+  carries on with the main-thread loop, at the interval asked for, for the rest of its
+  life: a lit Play button over a clock nothing wakes is the one outcome not allowed.
+  The script is also fetched on idle at boot, so an offline Play normally has its
+  worker ([pwa-install](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
 - **REQ-a-step-limit-halts-before-the-step** — `limitSteps(n, onLimit)` lets a
   caller end the transport after exactly `n` more emitted steps. When the next
   step comes due, the clock calls `onLimit` and halts in its place: it does **not**
@@ -234,10 +240,12 @@ TickTimer:   # src/audio/transport/tick-timer.ts — the wakeup source
   WorkerTimer   # setInterval in a Worker (clock-timer-worker.ts, Vite `new URL` bundling)
   TimeoutTimer  # main-thread setTimeout loop — fallback + test double
   defaultTickTimer() -> WorkerTimer if `Worker` exists, else TimeoutTimer
+  warmTickWorker()   # fetch the worker's script ahead of the first start()
 ```
 
 The worker protocol is `postMessage({cmd:'start', ms} | {cmd:'stop'})` in, empty
-wakeups out: one persistent worker per `WorkerTimer`, lazy on first `start()`.
+wakeups out: one persistent worker per `WorkerTimer`, lazy on first `start()`, and
+replaced by a `TimeoutTimer` if it errors (REQ-a-lost-timer-worker-falls-back).
 
 ### Data shapes (registry)
 
@@ -404,6 +412,13 @@ Scenario: Transport survives a backgrounded tab (device)
   When the tab is backgrounded for 30s and foregrounded again
   Then the grid held (worker timers are exempt from tab timer throttling)
 # verified manually on device; jsdom cannot pin this
+
+Scenario: Play runs though the timer's script does not load (REQ-a-lost-timer-worker-falls-back, regression)
+  Given a worker whose script cannot be fetched
+  When Play is pressed
+  Then the main-thread loop wakes the clock at the same interval, and Stop ends it
+   And a Stop before the error arrives leaves nothing running
+# pinned by: tests/audio/transport/tick-timer.test.ts
 
 Scenario: A stalled wakeup source drops the gap instead of bursting it (REQ-the-transport-catch-up-is-bounded, regression)
   Given the clock is playing at 120 BPM

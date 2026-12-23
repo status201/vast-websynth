@@ -1,6 +1,6 @@
 // The Debug panel's late-bound row sources (debug-panel.md REQ-the-debug-extension-contract/REQ-an-unbound-row-reads-n-a).
 //
-// These live outside the About modal on purpose. the boot binds them,
+// These live outside the About modal on purpose. The boot binds them,
 // and the modal itself is behind a dynamic import — so if the setters shipped
 // with the panel, that one static edge from the boot would drag all ~39 kB of
 // modal back into the entry chunk and undo the split

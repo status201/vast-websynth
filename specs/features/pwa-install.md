@@ -147,13 +147,16 @@ vite-plugin-pwa/workbox), per ADR-003's precedent.
 - **REQ-deferred-chunks-are-warmed-on-idle** — The build is not one eager bundle
   (demo songs, jsQR, the sync-pair modal and the MP3 encoder are split off), so a
   deferred chunk a player can reach **offline** is warmed on idle at boot by
-  `boot/warm.ts`'s `warmDeferred` — that function is the list, not this spec. It holds
-  the MP3 encoder ([audio-export](audio-export.md) REQ-the-mp3-encoder-loads-lazily),
+  `boot/warm.ts` — that module is the list, not this spec, and a test holds every
+  lazy import in `src/` to it: warmed there, or named in the test with the reason it is
+  not. It holds the MP3 encoder ([audio-export](audio-export.md) REQ-the-mp3-encoder-loads-lazily),
   the onboarding layer (it also beats the tour's 350 ms auto-launch), the About
   card ([onboarding](onboarding.md) REQ-about-is-the-single-door-for-help — warming
   the room but not the door leaves `?` dead), the importers and dialogs a player
-  uses offline, and the effects' first-use bodies. A gesture-only chunk with
-  nothing to offer offline (jsQR, the sync modal, the AI Prompt body) is left cold.
+  uses offline, the effects' first-use bodies and the transport's timer worker
+  ([transport](transport.md) REQ-a-lost-timer-worker-falls-back). Left cold: a
+  gesture-only chunk with nothing to offer offline (jsQR, the sync modal, the AI Prompt
+  body), and the signal-flow map for its size ([signal-flow-map](signal-flow-map.md)).
   The warms share one `requestIdleCallback`-with-timeout-fallback and swallow
   their errors; the real `import()` at the trigger retries. A warm is prevention,
   never a guarantee (a first visit that goes offline before idle still has nothing
@@ -360,6 +363,13 @@ Scenario: navigation offline
   When the user opens the installed app
   Then the cached "/" is served (network-first fallback)
 # pinned by: tests/pwa/sw.test.ts; e2e/shipped.build.ts (the app boots and sounds with the server gone)
+
+Scenario: What was never opened online still opens offline (REQ-deferred-chunks-are-warmed-on-idle, regression)
+  Given one online visit that went idle, on which no dialog was opened
+  When the app is opened again without a network
+  Then the preset manager opens
+   And a new lazy import that is neither warmed nor named as cold fails the suite
+# pinned by: tests/boot/warm.test.ts, e2e/shipped.build.ts
 
 Scenario: old caches purged on version bump
   Given caches "websynth-1.0.0" and "websynth-1.1.0" exist
