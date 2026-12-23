@@ -106,8 +106,8 @@ describe('the icon rule (specs/features/iconography.md)', () => {
   it('keeps prose punctuation as text (REQ-punctuation-glyphs-stay-text)', () => {
     // The boundary, pinned from the other side: these are the same arrow
     // characters, left alone because they join words rather than name controls.
-    const help = sources.find((s) => s.file === 'onboarding/help-content.ts')!.src;
-    expect(help).toContain('Dirt → Wah → Phaser');
-    expect(help).toContain('dark ↔ bright');
+    const help = (part: string) => sources.find((s) => s.file === `onboarding/help/${part}.ts`)!.src;
+    expect(help('effects')).toContain('Dirt → Wah → Phaser');
+    expect(help('voice')).toContain('dark ↔ bright');
   });
 });

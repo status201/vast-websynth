@@ -13,7 +13,8 @@ source:
   - src/utils/tempo.ts                  # the pure math (moved out of ui/ for lfo.md REQ-lfo-sync-locks-rate-to-tempo)
   - src/ui/onboarding/help-widgets.ts
   - src/ui/components/tempo-lock.ts     # noteGlyph(), inlined into the note
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/help/effects.ts
+  - src/ui/onboarding/help/voice.ts
   - src/ui/onboarding/info-badges.ts
   - src/ui/onboarding/index.ts
 ```
@@ -117,7 +118,7 @@ function spotValue(s: SweetSpot, quantity: TempoQuantity): number
 const SYNC_LABELS: string[]                                  // ['free', ...DIVISIONS labels]
 function syncedRateHz(syncIndex: number, bpm: number): number | null   // the LFO tempo lock
 
-// help-content.ts
+// help/topic.ts
 interface HelpContext { bus: ParamBus; close: () => void }
 interface HelpTopic { title: string; body: string | ((ctx: HelpContext) => Node) }
 

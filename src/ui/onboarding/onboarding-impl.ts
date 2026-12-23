@@ -9,7 +9,7 @@
 // and `markDone` are injected rather than imported so the split costs the facade
 // no knowledge of what the body does with them.
 import { Tour, type TourCtx } from './tour';
-import { TOUR_STEPS } from './help-content';
+import { TOUR_STEPS } from './tour-steps';
 import { InfoBadges } from './info-badges';
 
 export interface OnboardingImpl {

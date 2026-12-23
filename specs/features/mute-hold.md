@@ -13,7 +13,7 @@ related:
 source:
   - src/ui/components/switch.ts      # the mute gesture, chosen by the param id
   - src/ui/styles/switch.module.css  # touch-action and the held mark
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/help/machines.ts
 ```
 
 Every mute switch does two jobs on one finger: a **tap** toggles the mute and

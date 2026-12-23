@@ -290,7 +290,7 @@ export function renderDemoLibrary(opts: DemoLibraryOptions): HTMLElement;
 /** `renderDemoLibrary` in its own Modal (title "Demo library", a Close button). */
 export function openDemoLibrary(opts: Omit<DemoLibraryOptions, 'close'>): void;
 
-// src/ui/onboarding/help-content.ts (REQ-info-mode-badges-the-demo-row-once)
+// src/ui/onboarding/help/topic.ts (REQ-info-mode-badges-the-demo-row-once)
 export interface HelpContext {
   bus: ParamBus;
   close: () => void;

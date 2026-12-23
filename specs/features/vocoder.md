@@ -24,7 +24,7 @@ source:
   - src/ui/components/record-sound-modal.ts
   - src/ui/components/record-screen.ts     # micErrorText, the mic's refusals in words
   - src/state/limits.ts
-  - src/ui/onboarding/help-content.ts      # the `sampler` topic names the tab
+  - src/ui/onboarding/help/sampler.ts      # the `sampler` topic names the tab
 ```
 
 A **channel vocoder** in the sample studio's Edit screen. The selection is the

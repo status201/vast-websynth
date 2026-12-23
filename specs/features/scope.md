@@ -26,7 +26,7 @@ source:
   - src/ui/shell/scope-panel.ts
   - src/ui/shell/bottom.ts
   - src/ui/styles/bottom.module.css
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/help/app.ts
 ```
 
 ## Background / Why
@@ -407,7 +407,7 @@ DOUBLE_TAP_MS: 350     # ms window for the hand-rolled double-tap
   bottom.scope.health)` (`state/debug-sources.ts`), read by `about-debug.ts`'s
   `Scope` row on the every-tick tier ([debug-panel](debug-panel.md)
   REQ-debug-refresh-is-tiered-by-row-cost).
-- **`help-content.ts`**'s `scope` topic covers Mono/Stereo, the peak reset, Zones,
+- **`help/app.ts`**'s `scope` topic covers Mono/Stereo, the peak reset, Zones,
   the hover readout and the resize handle.
 
 ### Persistence

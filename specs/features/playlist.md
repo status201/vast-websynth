@@ -32,7 +32,7 @@ source:
   - src/ui/components/widget-area.ts          # the `list:<id>` widget
   - src/ui/components/dock-picker.ts          # the Playlists tab, the Add songs dialog
   - src/ui/panels/song-panel.ts               # the `playlist-open` door
-  - src/ui/onboarding/help-content.ts         # the `playlist` help topic
+  - src/ui/onboarding/help/song.ts         # the `playlist` help topic
 ```
 
 ## Background / Why

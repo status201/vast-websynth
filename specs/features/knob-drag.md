@@ -13,7 +13,7 @@ related:
 source:
   - src/ui/components/knob.ts
   - src/ui/styles/knob.module.css      # the fine mark
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/tour-steps.ts
   - src/ui/components/about-shortcuts.ts   # the About modal's fine-knob row names the touch gesture
 ```
 

@@ -29,7 +29,7 @@ source:
   - src/ui/components/record-sound-modal.ts
   - src/ui/styles/scratch-graph.module.css
   - src/state/limits.ts
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/help/sampler.ts
 ```
 
 Draw a turntable gesture over a sampler clip and print it into the audio: speed,

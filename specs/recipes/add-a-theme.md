@@ -16,7 +16,7 @@ source:
   - src/styles/theme.css               # Dark's values; the derived tokens
   - index.html                         # the theme's <link>
   - public/theme-boot.js               # the pre-paint copy of the registry
-  - src/ui/onboarding/help-content.ts  # the Settings topic names every theme
+  - src/ui/onboarding/help/app.ts     # the Settings topic names every theme
   - tests/ui/theme-contrast.test.ts    # RULES: the theme's contrast rule
 ```
 
@@ -102,7 +102,7 @@ palette needed.
 
 ### 5. Name it — the Settings help topic and the docs
 
-- `help-content.ts`, the `settings` topic: one clause on what the theme
+- `help/app.ts`, the `settings` topic: one clause on what the theme
   looks like. `tests/ui/help-content.test.ts` fails until every theme's name
   is there.
 - The CHANGELOG under `[Unreleased]`. For a README shot, add one to

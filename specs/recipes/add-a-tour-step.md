@@ -8,7 +8,7 @@ owner: core
 related:
   - onboarding
 source:
-  - src/ui/onboarding/help-content.ts    # TOUR_STEPS array
+  - src/ui/onboarding/tour-steps.ts      # TOUR_STEPS array
   - src/ui/onboarding/tour.ts            # TourStep / TourCtx
 ```
 
@@ -24,7 +24,7 @@ via an injected `TourCtx` — never DEV-only globals — so they work in product
 
 ## Steps
 
-### 1. Append a `TourStep` to `TOUR_STEPS` — `src/ui/onboarding/help-content.ts`
+### 1. Append a `TourStep` to `TOUR_STEPS` — `src/ui/onboarding/tour-steps.ts`
 
 ```ts
 {
@@ -51,14 +51,15 @@ whatever was loaded before. `resumeAudio` is async for the same reason.
 ### 2. (Optional) add an info badge
 
 If the step introduces a new control, give it a help topic. That is up to three
-places, and only the first is checked by the compiler:
+places, and no compiler or test says the other two are missing:
 
-- a `HelpTopic` and its `TopicId` in `help-content.ts`;
+- a `HelpTopic` in the file of `src/ui/onboarding/help/` it belongs to (its key is its
+  `TopicId`);
 - an entry in `ANCHORS` (`src/ui/onboarding/info-badges.ts`) naming the element the
   ⓘ badge sits on: a `data-testid`, or a `data-help` attribute for a section.
   **Without it the topic exists but no badge ever shows**, and no test notices;
 - if that element sits in a container that shows and hides (a tab page, a pager
-  page, a fold), the container in the badges' reflow list in `enable()`, or the
+  page, a fold), the container in the badges' `WATCHED` list, or the
   badge does not come back with it
   ([info-badges](../features/info-badges.md)
   REQ-a-container-must-tell-badges-when-it-hides).

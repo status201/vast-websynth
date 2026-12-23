@@ -92,9 +92,9 @@ and indent costs tokens and latency.
 - Reference code **by symbol name** (`registerDefaults`, `Engine.subscribeParams`,
   `Song.apply`) and file path, **not** by line number — line numbers rot.
 - **Specs are where the detail lives.** `CLAUDE.md` is a routing map (what to read
-  when you touch a given area) plus the few directory-scoped conventions files it
-  points at (`src/ui/CLAUDE.md`, `e2e/CLAUDE.md`); it deliberately does **not**
-  restate architecture. So a detail belongs in the governing spec, not in
+  when you touch a given area); the rows for one folder are in that folder's own
+  `CLAUDE.md`, which the root lists and which loads only when an agent works there. It
+  deliberately does **not** restate architecture. So a detail belongs in the governing spec, not in
   `CLAUDE.md` — and a spec should link to `architecture.md` for the system-wide
   contracts rather than re-deriving them.
 - **One owner per fact; everyone else links, plus at most one line.** A fact
@@ -136,8 +136,8 @@ First take out what is "Not in a spec" (above). If it is still over:
    `REQ-<slug>` still resolves; `npm run spec:lint` lists every `x.md REQ-…` citation
    to repoint.
 4. **Move their scenarios and `# pinned by:` lines** with them.
-5. **Add it to the folder map** below, and to the CLAUDE.md "Where to look" row that
-   names the old spec, when one does.
+5. **Add it to the folder map** below, and to the row that names the old spec in the root
+   `CLAUDE.md` or a folder's, when one does.
 
 A spec whose rules genuinely belong in one read raises its own budget instead:
 `budget: 46000  # <why>` in its metadata block, at most 50 000, with the reason on

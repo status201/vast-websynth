@@ -1,7 +1,7 @@
 /**
  * The open-modal stack, kept apart from `components/modal.ts` so a module can ask
  * "is a modal open?" without importing Modal's stylesheet — in this layer import
- * order is cascade order (src/ui/CLAUDE.md), and `shortcuts.ts` must not move
+ * order is cascade order (src/ui/styles/CLAUDE.md), and `shortcuts.ts` must not move
  * where the modal CSS lands.
  *
  * Holds every open (not yet closed) modal, oldest first; the last is the one on

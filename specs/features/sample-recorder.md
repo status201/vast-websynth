@@ -42,7 +42,7 @@ source:
   - src/audio/recorder/clip-preview.ts    # ClipPreview, the audition player (StudioApi.clipPreview)
   - src/audio/recorder/node.ts
   - src/dsp/captured-audio.ts             # CapturedAudio, and an AudioBuffer read as one
-  - src/ui/onboarding/help-content.ts     # the `sampler` topic describes the studio
+  - src/ui/onboarding/help/sampler.ts     # the `sampler` topic describes the studio
 ```
 
 The Sampler's **sample studio**: record from the mic (or re-edit a loaded

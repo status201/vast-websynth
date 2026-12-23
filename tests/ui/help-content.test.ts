@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import {
-  HELP_TOPICS, TOUR_STEPS, DEMO_FOR_TOUR, EQ_BAND_ROLES,
-} from '../../src/ui/onboarding/help-content';
+import { HELP_TOPICS } from '../../src/ui/onboarding/help-content';
+import { APP_TOPICS } from '../../src/ui/onboarding/help/app';
+import { EFFECT_TOPICS, EQ_BAND_ROLES } from '../../src/ui/onboarding/help/effects';
+import { MACHINE_TOPICS } from '../../src/ui/onboarding/help/machines';
+import { SAMPLER_TOPICS } from '../../src/ui/onboarding/help/sampler';
+import { SONG_TOPICS } from '../../src/ui/onboarding/help/song';
+import { VOICE_TOPICS } from '../../src/ui/onboarding/help/voice';
+import { DEMO_FOR_TOUR, TOUR_STEPS } from '../../src/ui/onboarding/tour-steps';
 import { iconLabel } from '../../src/ui/components/ui-icons';
 import { demoNames } from '../../src/state/song';
 import { EQ_BANDS } from '../../src/state/eq';
@@ -24,6 +29,14 @@ function bodyOf(id: keyof typeof HELP_TOPICS): string {
 }
 
 /** The two transport-sync help topics (info-badges.md REQ-the-sync-section-has-two-topics / midi-clock-sync v2). */
+// info-badges.md REQ-info-badges-show-per-control-help: spread together, a topic in two
+// files would silently lose one of them.
+it('has each topic in one file only', () => {
+  const ids = [APP_TOPICS, VOICE_TOPICS, EFFECT_TOPICS, MACHINE_TOPICS, SAMPLER_TOPICS, SONG_TOPICS].flatMap((t) => Object.keys(t));
+  expect(ids).toHaveLength(new Set(ids).size);
+  expect(Object.keys(HELP_TOPICS).sort()).toEqual(ids.sort());
+});
+
 describe('help-content sync topics', () => {
   it('has a `sync` topic explaining Master/Slave + USB-MIDI', () => {
     const t = HELP_TOPICS['sync'];

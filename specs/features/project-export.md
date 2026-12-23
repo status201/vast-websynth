@@ -274,7 +274,7 @@ import (song-io.ts, behind the Song panel's Import):
          -> Song.saveSlot (JSON only — REQ-slots-stay-json-only)
          per-clip decode failures collect into ONE alert after the apply
 help copy (onboarding.md): the song.export / song.import topics in
-  src/ui/onboarding/help-content.ts describe the chooser and the zip import
+  src/ui/onboarding/help/song.ts describe the chooser and the zip import
 demo zips (song.ts + the song-panel demo row + demo-loader.ts):
   ZIP_DEMOS from import.meta.glob('./demos/*.websynth.zip', { query: '?url' })
   name = DEMO_INDEX[file] (clean:demos reads it out of the zip); the basename
