@@ -51,7 +51,9 @@ const RULER_HELP: HelpTopic = {
   body:
     '<p>The strip above the grid is the <strong>transport position</strong>. Click any tick to ' +
     'move the playhead there — while the song is playing it jumps in time, and while it is ' +
-    'stopped it sets where <strong>Play</strong> will start from.</p>' +
+    'stopped it sets where <strong>Play</strong> will start from. Or <strong>drag</strong> ' +
+    'along the strip: the outline follows, a label names the step, and the playhead jumps ' +
+    'there when you let go.</p>' +
     '<p>There are <strong>two marks</strong>. A filled tick is the playhead, moving as the song ' +
     'plays. An <strong>outlined</strong> tick is the <em>cue</em> — where Play begins. So while ' +
     'stopped you see only the outline: that is your start point, and nothing is playing. Stop ' +

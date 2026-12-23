@@ -3,7 +3,7 @@
 ```yaml
 id: transport-position
 status: implemented
-version: 9
+version: 10
 owner: core
 related:
   - architecture
@@ -21,7 +21,8 @@ related:
   - render-to-sampler
   - step-grid-editing
   - meter
-  - runtime-performance
+  - runtime-performance   # REQ-a-drag-follows-only-its-own-pointer
+  - touch-press           # the tap the scrub shares its strip with
   - ../decisions/adr-014-dont-make-me-think
 source:
   - src/audio/transport/clock.ts
@@ -33,6 +34,7 @@ source:
   - src/audio/engine.ts
   - src/ui/studio-api.ts
   - src/ui/components/playhead-ruler.ts
+  - src/ui/components/value-bubble.ts        # the scrub's readout
   - src/ui/panels/step-panel-scaffold.ts
   - src/ui/audible.ts                       # the playhead is drawn when it is heard
   - src/ui/components/transport-controls.ts
@@ -106,6 +108,24 @@ sequencer carries tie state, and stutter remaps against an anchor. None derive f
   Clicking column `i` seeks to that cell of the current bar. It is built once
   (`playhead-ruler.ts`, wired from `step-panel-scaffold.ts`) and driven by the
   **clock**, not the machines' `onStep`.
+- **REQ-a-drag-on-the-ruler-scrubs** — **Dragging along the strip moves the cue ring
+  under the pointer, and the playhead jumps once, on release.** One seek per drag,
+  because each one releases the sequencer's voices and is announced to every slave.
+  - It starts after 6 px sideways (`PRESS_SLOP_PX`, where `onPress` gives a tap up);
+    less is a tap. Vertical travel never starts one: on touch it scrolls the page
+    (`touch-action: pan-y`).
+  - Only the horizontal position counts, clamped to the lane's visible cells, so
+    sliding off the 12 px strip does not lose it. The cell seeks exactly as a tap on it
+    would, in the bar on display at release.
+  - A bubble names the beat and step, since a finger covers the tick.
+  - The transport plays on until the release, and the playhead mark with it.
+  - Nothing is sought, and the ring goes back to the cue, when the browser cancels the
+    pointer, the meter changes, or a seek becomes refused
+    (REQ-seeking-is-refused-in-three-states). While it is refused no drag starts.
+  - The first finger owns it
+    ([runtime-performance](runtime-performance.md) REQ-a-drag-follows-only-its-own-pointer);
+    a second one's tap on the strip does nothing meanwhile.
+  - The mouse click that ends a drag, or a press released off the strip, is not a tap.
 - **REQ-the-ruler-costs-nothing-off-screen** — It obeys the panel's `VisibilityGate`
   ([runtime-performance](runtime-performance.md) REQ-no-work-for-offscreen-dom,
   [step-grid-editing](step-grid-editing.md) REQ-an-offscreen-grid-repaints-nothing): no
@@ -246,7 +266,8 @@ header, which has almost no slack ([responsive-machine-header](responsive-machin
 | Gesture | Outcome | Precedent |
 | --- | --- | --- |
 | tap / click | seek to that cell of the current bar | DAW timeline click-to-locate |
-| drag | — (would fire one seek per column crossed) | — |
+| drag sideways | scrub: the ring follows, one seek on release | DAW playhead drag |
+| drag vertically | — (touch: the page scrolls) | — |
 | long-press | — | — |
 | right-click | — | — |
 | double-tap | — (tap already seeks) | — |
@@ -290,6 +311,32 @@ Scenario: Clicking the ruler moves the playhead while playing
   Then clock.step % 16 is 7 and the transport is still playing
   And the tempo grid is unchanged (no retrigger, nextStepTime untouched)
 # pinned by: tests/audio/transport/clock.test.ts, e2e/transport-position.spec.ts
+
+Scenario: A drag along the ruler seeks once, on release (REQ-a-drag-on-the-ruler-scrubs)
+  Given the transport is playing
+  When the user drags from ruler column 2 to column 10
+  Then the cue ring follows, a bubble reads "Beat 3 · Step 11", and nothing is sought yet
+  When the pointer is released, on the strip or off it
+  Then the playhead jumps to column 10, once
+# pinned by: tests/ui/playhead-ruler.test.ts, e2e/transport-position.spec.ts
+
+Scenario: A drag past the end stops at the last visible cell (edge, REQ-a-drag-on-the-ruler-scrubs)
+  Given a bar of 7/8, so 14 ticks are shown
+  When the user drags far to the right of the strip and releases
+  Then the playhead goes to column 13 of the bar on display
+# pinned by: tests/ui/playhead-ruler.test.ts
+
+Scenario: An interrupted drag moves nothing (edge, REQ-a-drag-on-the-ruler-scrubs)
+  Given a drag is live on the ruler
+  When the browser cancels the pointer, or a song export starts
+  Then nothing is sought, the bubble goes and the ring is back on the cue
+# pinned by: tests/ui/playhead-ruler.test.ts
+
+Scenario: A finger drags the ruler and a second one does not disturb it (REQ-a-drag-on-the-ruler-scrubs)
+  Given one finger dragging along the ruler
+  When a second finger taps another tick
+  Then only the first finger's release moves the playhead
+# pinned by: tests/ui/playhead-ruler.test.ts, e2e/multi-touch.spec.ts
 
 Scenario: A seek while stopped cues the start point
   Given the transport is stopped
@@ -430,8 +477,5 @@ Scenario: The lit step waits for its sound (REQ-the-playhead-is-drawn-when-it-is
 
 ## Open questions / future
 
-- **Scrub-drag** across the ruler is deferred: it would fire a seek per column, each a
-  full arrangement re-seek plus a voice release. It needs coalescing (seek on
-  pointerup, preview during the drag). (issue #179)
 - Cancelling the in-flight look-ahead would need every machine to retain handles to
   its scheduled voices. Only worth it if the artefact ever proves audible.

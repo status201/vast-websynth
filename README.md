@@ -245,7 +245,8 @@ click through it area by area.
 - **?**: show / hide the info badges — the ⓘ markers that explain a control where
   it sits, rather than in a manual
 - **Playhead ruler**: the strip above every step grid — click a tick to move the
-  playhead there (mid-play it jumps in time; stopped it sets where Play starts).
+  playhead there (mid-play it jumps in time; stopped it sets where Play starts), or
+  drag along the strip and let go where you want it.
   The Song tab adds a bar-by-bar scrubber for the whole arrangement, a
   **Play / Pause** that continues where you paused (the header's Stop still goes
   back to the start), a **Loop** — switch it on, click the first and last bar,

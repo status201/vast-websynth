@@ -7,7 +7,9 @@ import { beatOfCell, isBeatCell, laneCellAt, laneGrid, onLaneGridChange } from '
 import styles from '../styles/playhead-ruler.module.css';
 import { UI_ICONS } from './ui-icons';
 import { audibleTimeline } from '../audible';
-import { onPress } from '../press'; // touch-press.md
+import { onPress, PRESS_SLOP_PX } from '../press'; // touch-press.md
+import { dragStillHeld } from './pointer-drag';
+import { hideValueBubble, showValueBubble } from './value-bubble';
 
 export type RulerLane = 'seq' | 'drum' | 'sampler' | 'motion';
 
@@ -56,6 +58,18 @@ export interface PlayheadRuler {
   destroy(): void;
 }
 
+/** A press on the strip, and from the slop on the scrub it became. */
+interface Scrub {
+  readonly id: number;
+  /** What was pressed: it holds the pointer capture. */
+  readonly el: Element;
+  readonly startX: number;
+  /** The visible strip, in client px. Read once: a scroll under a drag cancels it. */
+  readonly strip: { left: number; right: number; top: number; bottom: number };
+  /** The cell under the pointer; null while this is still a press. */
+  cell: number | null;
+}
+
 /**
  * The transport-position ruler that sits above a machine's step grid
  * (transport-position.md REQ-a-position-ruler-above-every-grid). Two jobs, both of which the grid playhead
@@ -67,7 +81,8 @@ export interface PlayheadRuler {
  *    switched off and while the transport is stopped — so it answers "is this
  *    bank's step sounding?", not "where are we?". This ruler rides the **clock**
  *    instead and is therefore always truthful.
- *  - **Move the playhead.** A click seeks to that 16th of the current bar. The
+ *  - **Move the playhead.** A click seeks to that 16th of the current bar, and a drag
+ *    along the strip to wherever it is let go (REQ-a-drag-on-the-ruler-scrubs). The
  *    grid's own gestures are saturated (step-grid-editing.md REQ-the-ruler-is-separate-chrome), which is
  *    exactly why this is a separate target rather than a modifier down there.
  *
@@ -130,17 +145,78 @@ export function buildPlayheadRuler(
     t.type = 'button';
     t.className = styles.tick!;
     t.dataset.testid = `ruler-${lane}-${i}`;
-    onPress(t, () => {
-      // Seek within the bar currently displayed, so the click lands where the
-      // user is looking even when the song is many bars in. A cell of THIS lane,
-      // which at a coarser rate is several 16ths wide.
-      const ticksPerBar = api.barTicks;
-      const perCell = grid.bar / Math.max(1, grid.cells);
-      api.seekTo(Math.floor(position() / ticksPerBar) * ticksPerBar + Math.round(i * perCell));
-    });
+    // Not while another finger scrubs, nor for the click a mouse scrub ends in.
+    onPress(t, () => { if (!clickSpent && scrub?.cell == null) seekToCell(i); });
     ticks.push(t);
     cellsEl.appendChild(t);
   }
+
+  /**
+   * Seek within the bar currently displayed, so it lands where the user is looking
+   * even when the song is many bars in. A cell of THIS lane, which at a coarser rate
+   * is several 16ths wide.
+   */
+  const seekToCell = (i: number): void => {
+    const ticksPerBar = api.barTicks;
+    const perCell = grid.bar / Math.max(1, grid.cells);
+    api.seekTo(Math.floor(position() / ticksPerBar) * ticksPerBar + Math.round(i * perCell));
+  };
+
+  // --- Scrub (REQ-a-drag-on-the-ruler-scrubs): the ring follows, one seek on release ---
+  let scrub: Scrub | null = null;
+  let clickSpent = false;
+  cellsEl.style.touchAction = 'pan-y'; // sideways is ours, vertical still scrolls the page
+
+  /** End the gesture without seeking. Returns the cell it was on, if it had become a scrub. */
+  const endScrub = (): number | null => {
+    const cell = scrub?.cell ?? null;
+    scrub = null;
+    if (cell !== null) { hideValueBubble(); paint(); }
+    return cell;
+  };
+  const onDown = (e: PointerEvent): void => {
+    if (e.button > 0 || !api.canSeek()) return;
+    if (scrub && scrub.id !== e.pointerId && dragStillHeld(scrub.el, scrub.id)) return;
+    endScrub();
+    const first = ticks[0]!.getBoundingClientRect();
+    const last = ticks[grid.cells - 1]!.getBoundingClientRect();
+    const el = e.target as Element;
+    scrub = {
+      id: e.pointerId, el, startX: e.clientX, cell: null,
+      strip: { left: first.left, right: last.right, top: first.top, bottom: first.bottom },
+    };
+    // On the tick itself, so a mouse click still lands on it and stays a tap.
+    el.setPointerCapture?.(e.pointerId);
+  };
+  const onMove = (e: PointerEvent): void => {
+    if (scrub?.id !== e.pointerId) return;
+    if (scrub.cell === null && Math.abs(e.clientX - scrub.startX) < PRESS_SLOP_PX) return;
+    const { left, right } = scrub.strip;
+    const at = Math.floor(((e.clientX - left) / Math.max(1, right - left)) * grid.cells);
+    const cell = Math.min(Math.max(0, at), grid.cells - 1);
+    if (cell === scrub.cell) return;
+    scrub.cell = cell;
+    paint();
+    const beat = beatOfCell(cell, grid);
+    showValueBubble(ticks[cell]!, `${beat === null ? '' : `Beat ${beat} · `}Step ${cell + 1}`);
+  };
+  const onUp = (e: PointerEvent): void => {
+    if (scrub?.id !== e.pointerId) return;
+    const { top, bottom } = scrub.strip;
+    const cell = endScrub();
+    if (cell !== null || e.clientY < top || e.clientY > bottom) {
+      // The mouse's click follows in this same task, and would seek again.
+      clickSpent = true;
+      setTimeout(() => { clickSpent = false; }, 0);
+    }
+    if (cell !== null) seekToCell(cell);
+  };
+  const onCancel = (e: PointerEvent): void => { if (scrub?.id === e.pointerId) endScrub(); };
+  cellsEl.addEventListener('pointerdown', onDown);
+  cellsEl.addEventListener('pointermove', onMove);
+  cellsEl.addEventListener('pointerup', onUp);
+  cellsEl.addEventListener('pointercancel', onCancel);
+  cellsEl.addEventListener('lostpointercapture', onCancel);
 
   /**
    * Redraw the strip's structure: which cells exist, and which start a beat.
@@ -185,8 +261,8 @@ export function buildPlayheadRuler(
       paintedAt = at;
     }
     // The cue always shows where Play/resume begins — including while playing,
-    // where it is the mark Stop → Play will return to.
-    const cue = laneCellAt(api.clock.cue, grid, loop);
+    // where it is the mark Stop → Play will return to. A scrub carries it along.
+    const cue = scrub?.cell ?? laneCellAt(api.clock.cue, grid, loop);
     if (cue !== paintedCue) {
       ticks[paintedCue]?.classList.remove(CUE_CLASS);
       ticks[cue]?.classList.add(CUE_CLASS);
@@ -240,6 +316,7 @@ export function buildPlayheadRuler(
   // rather than testing canSeek() on every tick.
   const refreshEnabled = (): void => {
     const can = api.canSeek();
+    if (!can) endScrub();
     cellsEl.classList.toggle(styles.off!, !can);
     barEl.classList.toggle(styles.off!, !can);
     // Don't keep promising a move that is refused (REQ-a-refused-seek-says-so). The buttons stay
@@ -268,6 +345,7 @@ export function buildPlayheadRuler(
   // both painters exist, and it fires immediately — so this call is also the
   // first render, and the two below only repeat it.
   unsubs.push(onLaneGridChange(bus, lane, () => {
+    endScrub(); // its strip is gone
     renderGrid();
     refreshEnabled();
     paint();
@@ -278,6 +356,6 @@ export function buildPlayheadRuler(
   return {
     cellsEl,
     barEl,
-    destroy(): void { for (const u of unsubs) u(); },
+    destroy(): void { endScrub(); for (const u of unsubs) u(); },
   };
 }
