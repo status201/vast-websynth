@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every pull request, whatever its base: a stacked one targets another branch.
   pull_request:
-    branches: [main]
 
 # Cancel superseded runs on the same ref (e.g. rapid PR pushes).
 concurrency:
