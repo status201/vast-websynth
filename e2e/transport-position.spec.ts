@@ -48,6 +48,45 @@ test.describe('transport position', () => {
     await page.getByTestId('transport-play').click();
   });
 
+  test('dragging along the ruler seeks once, where it is let go', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-drums').click();
+    await page.evaluate(() => {
+      (window as any).__seeks = [];
+      const { clock } = (window as any).__synth.engine;
+      clock.onSeek(() => (window as any).__seeks.push(clock.cue));
+    });
+    const seeks = (): Promise<number[]> => page.evaluate(() => (window as any).__seeks);
+    const centre = async (i: number): Promise<{ x: number; y: number }> => {
+      const b = (await page.getByTestId(`ruler-drum-${i}`).boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    const from = await centre(2);
+    const to = await centre(10);
+
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y + 60, { steps: 8 }); // off the 12 px strip on the way
+    expect(await cueTick(page, 'drum')).toBe(10);
+    await expect(page.getByTestId('value-bubble')).toHaveText('Beat 3 · Step 11');
+    expect(await seeks()).toEqual([]);
+    await page.mouse.up();
+    await expect(page.getByTestId('value-bubble')).toHaveCount(0);
+    expect(await seeks()).toEqual([10]);
+
+    // Out and back to the tick it began on: the click that follows is not a second seek.
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    await page.mouse.move(from.x, from.y, { steps: 4 });
+    await page.mouse.up();
+    expect(await seeks()).toEqual([10, 2]);
+
+    // And a plain click still is one.
+    await page.getByTestId('ruler-drum-5').click();
+    expect(await seeks()).toEqual([10, 2, 5]);
+  });
+
   test('a seek while stopped cues where Play begins', async ({ page }) => {
     await gotoAndStart(page);
     await page.getByTestId('tab-seq').click();

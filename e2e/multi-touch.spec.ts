@@ -110,6 +110,38 @@ test('the ruler, the scope buttons, the tempo lock and Clear answer a tap while 
   await tapUnderKey('clear-seq', () => expect(page.getByTestId('clear-seq-bank')).toBeVisible());
 });
 
+test('a finger scrubs the ruler under a held key, whatever a third one taps (transport-position.md REQ-a-drag-on-the-ruler-scrubs)', async ({ page }) => {
+  const { cdp } = await setup(page);
+  await pointOf(page, 'ruler-seq-2', null, 2);
+  const key = await pointOf(page, null, '[data-testid="keyboard"] [data-note]', 1);
+  const from = await pointOf(page, 'ruler-seq-2', null, 2);
+  const to = { ...await pointOf(page, 'ruler-seq-9', null, 2), y: from.y };
+  const other = await pointOf(page, 'ruler-seq-13', null, 3);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Pt[]): Promise<unknown> =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const cue = (): Promise<number> => page.evaluate(() => (window as any).__synth.engine.clock.cue as number);
+  await page.evaluate(() => {
+    (window as any).__seeks = 0;
+    (window as any).__synth.engine.clock.onSeek(() => { (window as any).__seeks++; });
+  });
+
+  await send('touchStart', [key]);
+  await send('touchStart', [key, from]);
+  for (let i = 1; i <= 6; i++) {
+    await send('touchMove', [key, { ...from, x: Math.round(from.x + ((to.x - from.x) * i) / 6) }]);
+  }
+  await expect(page.getByTestId('value-bubble')).toHaveText('Beat 3 · Step 10');
+  await send('touchStart', [key, to, other]);
+  await send('touchEnd', [other]); // lifts the third finger alone
+  expect(await cue()).toBe(0);
+  await send('touchEnd', [to]);
+  await expect.poll(cue).toBe(9);
+  await expect(page.locator('[data-testid="keyboard"] [data-note]').first()).toHaveClass(/active/);
+  await send('touchEnd', []);
+  await page.waitForTimeout(400); // no late click seeks again
+  expect(await page.evaluate(() => (window as any).__seeks as number)).toBe(1);
+});
+
 /** One lone touch tap: down and up, nothing else held — the browser follows it with a click. */
 async function loneTap(cdp: CDPSession, p: Pt): Promise<void> {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });

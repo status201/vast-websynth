@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Drag along the ruler to move the playhead.** On the strip above every step grid the
+  outline follows your finger or mouse and a label names the beat and step; the playhead
+  jumps there once, when you let go. A click still works as before (#179).
 - **Latch.** A new switch beside the keyboard keeps a note or chord sounding after you
   let go, so both hands are free for the knobs. It works for the on-screen keys, the
   computer keyboard and MIDI, and keeps the arpeggiator running too. Tap **On** while

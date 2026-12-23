@@ -39,6 +39,7 @@ source:
   - src/ui/components/floating-window.ts   # REQ-a-drag-follows-only-its-own-pointer
   - src/ui/components/resize-handle.ts     # REQ-a-drag-follows-only-its-own-pointer
   - src/ui/components/scratch-graph.ts     # REQ-a-drag-follows-only-its-own-pointer
+  - src/ui/components/playhead-ruler.ts    # REQ-a-drag-follows-only-its-own-pointer
   - src/ui/components/pointer-drag.ts      # REQ-a-drag-follows-only-its-own-pointer — is the drag still live?
   - src/ui/panels/step-panel-scaffold.ts
   - src/ui/components/visibility-gate.ts   # VisibilityGate: a hidden panel does no playhead work
@@ -203,7 +204,7 @@ so a reviewer has something concrete to hold a new feature against.
   the drag fine, and moves nothing: [knob-drag](knob-drag.md)
   REQ-a-second-finger-makes-the-drag-fine). This applies to `Knob`,
   `Strip`, the EQ graph, the step-settings slider, a floating window's title bar,
-  the resize grip and the scratch graph. Without the filter, on a
+  the resize grip, the scratch graph and the playhead ruler. Without the filter, on a
   touch screen, a second finger playing the keyboard or holding another knob
   either drove the first knob to its own Y or ended the first finger's drag when
   it lifted. A control knows a stroke is still live because the starting

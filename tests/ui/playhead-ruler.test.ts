@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { buildPlayheadRuler, AT_CLASS, CUE_CLASS } from '../../src/ui/components/playhead-ruler';
 import { VisibilityGate } from '../../src/ui/panels/step-panel-scaffold';
 import { SEQ_LENGTH } from '../../src/state/patterns';
@@ -16,6 +16,7 @@ import { barTicks } from '../../src/state/meter';
  * arrangement + play-bank accessors behind the readout (REQ-the-readout-never-invents-bars).
  */
 function harness(over: { canSeek?: boolean; bars?: number; bank?: number } = {}) {
+  const phaseListeners = new Set<() => void>();
   const clock = new TestClock();
   // A real bus: the ruler reads the meter params off it to size its strip
   // (meter.md REQ-accents-and-ruler-derive-from-the-meter/REQ-cells-beyond-the-length-are-hidden), and the registered defaults are 4/4 — so every
@@ -35,7 +36,7 @@ function harness(over: { canSeek?: boolean; bars?: number; bank?: number } = {})
     seekTo,
     canSeek: () => over.canSeek !== false,
     sync: { onStatus: () => () => {} },
-    recorder: { onPhase: () => () => {} },
+    recorder: { onPhase: (fn: () => void) => { phaseListeners.add(fn); return () => {}; } },
     bankRender: { onState: () => () => {} },
     get barTicks() {
       return barTicks(bus.get('transport.beats'), bus.get('transport.beatUnit'));
@@ -61,7 +62,9 @@ function harness(over: { canSeek?: boolean; bars?: number; bank?: number } = {})
     Object.assign(state, patch);
     for (const l of [...arrangementListeners]) l();
   };
-  return { clock, bus, api, seekTo, hooks, set };
+  /** An export starts: seeking is refused from here on. */
+  const refuse = (): void => { over.canSeek = false; for (const l of phaseListeners) l(); };
+  return { clock, bus, api, seekTo, hooks, set, refuse };
 }
 
 const ticks = (el: HTMLElement): HTMLButtonElement[] =>
@@ -274,5 +277,132 @@ describe('PlayheadRuler', () => {
     ruler.destroy();
     clock.fireSeek(SEQ_LENGTH + 4);
     expect(cueIndex(ruler.cellsEl)).toBe(0); // no repaint after teardown
+  });
+});
+
+// transport-position.md REQ-a-drag-on-the-ruler-scrubs
+describe('PlayheadRuler scrub', () => {
+  const CELL = 20;
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  /** A ruler with a layout: tick i spans 20i..20i+20 px, 12 px high. */
+  function mount(over: Parameters<typeof harness>[0] = {}) {
+    const h = harness(over);
+    const ruler = buildPlayheadRuler(h.api, h.bus, 'drum', undefined, h.hooks);
+    document.body.appendChild(ruler.cellsEl);
+    ticks(ruler.cellsEl).forEach((t, i) => {
+      t.getBoundingClientRect = () => new DOMRect(i * CELL, 0, CELL, 12);
+    });
+    const send = (type: string, cell: number, o: { id?: number; y?: number; pointerType?: string; on?: number } = {}): void => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: cell * CELL + CELL / 2, clientY: o.y ?? 6 });
+      Object.assign(e, { pointerId: o.id ?? 1, pointerType: o.pointerType ?? 'mouse' });
+      ticks(ruler.cellsEl)[o.on ?? 2]!.dispatchEvent(e); // captured: every event reaches the pressed tick
+    };
+    return { ...h, ruler, send, bubble: () => document.querySelector('[data-testid="value-bubble"]')?.textContent ?? null };
+  }
+
+  it('moves the ring and names the step, and seeks once on release', () => {
+    const { clock, ruler, send, seekTo, bubble } = mount();
+    clock.fireStart();
+    clock.step = SEQ_LENGTH * 3 + 1;
+    clock.fireTick(0);
+    send('pointerdown', 2);
+    for (const c of [3, 5, 8, 10]) send('pointermove', c);
+    expect(cueIndex(ruler.cellsEl)).toBe(10);
+    expect(litIndex(ruler.cellsEl)).toBe(1); // still playing where it was
+    expect(bubble()).toBe('Beat 3 · Step 11');
+    expect(seekTo).not.toHaveBeenCalled();
+    send('pointerup', 10, { y: 90 }); // off the strip: the drag is not lost
+    send('click', 10);
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(SEQ_LENGTH * 3 + 10);
+    expect(bubble()).toBeNull();
+  });
+
+  it('seeks once when it comes back to the tick it started on', async () => {
+    const { send, seekTo } = mount();
+    send('pointerdown', 2);
+    send('pointermove', 6);
+    send('pointermove', 2);
+    send('pointerup', 2);
+    send('click', 2);
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(2);
+    // The next click is an ordinary tap again.
+    await new Promise((r) => setTimeout(r, 0));
+    send('click', 4, { on: 4 });
+    expect(seekTo).toHaveBeenLastCalledWith(4);
+  });
+
+  it('leaves a press under the slop a tap, and a press released off the strip nothing', async () => {
+    const { send, seekTo, bubble } = mount();
+    send('pointerdown', 2);
+    send('pointermove', 2.2); // 4 px
+    expect(bubble()).toBeNull();
+    send('pointerup', 2.2);
+    send('click', 2.2);
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(2);
+    send('pointerdown', 2);
+    send('pointermove', 2, { y: 80 });
+    send('pointerup', 2, { y: 80 });
+    send('click', 2, { y: 80 });
+    expect(seekTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('clamps to the visible cells of a 7/8 bar', () => {
+    const { bus, clock, send, seekTo } = mount();
+    bus.set('transport.beats', 7);
+    bus.set('transport.beatUnit', 1);
+    const bar = barTicks(bus.get('transport.beats'), bus.get('transport.beatUnit'));
+    expect(bar).toBe(14);
+    clock.fireSeek(bar + 3);
+    send('pointerdown', 2);
+    send('pointermove', 60);
+    send('pointerup', 60);
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(bar + 13);
+    send('pointerdown', 2);
+    send('pointermove', -9);
+    send('pointerup', -9);
+    expect(seekTo).toHaveBeenLastCalledWith(bar);
+  });
+
+  it.each([
+    ['the browser cancels the pointer', (m: ReturnType<typeof mount>) => m.send('pointercancel', 9)],
+    ['an export starts', (m: ReturnType<typeof mount>) => m.refuse()],
+    ['the meter changes', (m: ReturnType<typeof mount>) => m.bus.set('transport.beats', 3)],
+  ])('moves nothing when %s', (_why, interrupt) => {
+    const m = mount();
+    m.clock.fireSeek(4);
+    m.send('pointerdown', 2);
+    m.send('pointermove', 9);
+    expect(cueIndex(m.ruler.cellsEl)).toBe(9);
+    interrupt(m);
+    expect(cueIndex(m.ruler.cellsEl)).toBe(4);
+    expect(m.bubble()).toBeNull();
+    m.send('pointermove', 11);
+    m.send('pointerup', 11);
+    expect(m.seekTo).not.toHaveBeenCalled();
+  });
+
+  it('starts no drag while seeking is refused', () => {
+    const { send, seekTo, bubble } = mount({ canSeek: false });
+    send('pointerdown', 2);
+    send('pointermove', 9);
+    expect(bubble()).toBeNull();
+    send('pointerup', 9);
+    expect(seekTo).not.toHaveBeenCalled();
+  });
+
+  it('follows its first finger only', () => {
+    const { ruler, send, seekTo } = mount();
+    document.elementFromPoint = () => ticks(ruler.cellsEl)[13]!; // jsdom has none; onPress asks it
+    const touch = { pointerType: 'touch' };
+    send('pointerdown', 2, touch);
+    send('pointermove', 9, touch);
+    send('pointerdown', 13, { ...touch, id: 2, on: 13 });
+    send('pointermove', 15, { ...touch, id: 2, on: 13 });
+    send('pointerup', 13, { ...touch, id: 2, on: 13 });
+    expect(cueIndex(ruler.cellsEl)).toBe(9);
+    expect(seekTo).not.toHaveBeenCalled();
+    send('pointerup', 9, touch);
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(9);
   });
 });
