@@ -29,6 +29,23 @@ describe('Song', () => {
     installLocalStorageMock();
   });
 
+  // song-mode.md REQ-a-load-does-not-pass-through-the-default-mode (regression)
+  it('goes straight to the song\'s voicing mode and arp, and to the defaults without them', () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    const load = (params: Record<string, number>): void =>
+      Song.apply({ ...demo(), params }, bus, new PatternStore(), fakeArrangement());
+    load({ 'voicing.mode': 0, 'arp.on': 1 });
+    const seen: string[] = [];
+    bus.subscribe('voicing.mode', (v) => seen.push(`mode ${v}`));
+    bus.subscribe('arp.on', (v) => seen.push(`arp ${v}`));
+    seen.length = 0; // subscribe fires at once
+    load({ 'voicing.mode': 0, 'arp.on': 1 });
+    expect(seen).toEqual([]);
+    load({ 'voicing.mode': NaN });
+    expect(seen.sort()).toEqual(['arp 0', 'mode 1']);
+  });
+
   it('round-trips through toJSON/fromJSON', async () => {
     const file = demo();
     const parsed = await Song.fromJSON(Song.toJSON(file));

@@ -3,6 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CHORD_LABELS, SCALE_LABELS } from '../../src/utils/music';
 import { installLocalStorageMock } from '../storage-mock';
 import { noteRig } from './note-rig';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Song } from '../../src/state/song';
+import { PatternStore } from '../../src/state/patterns';
+import { fixtureSong } from '../fixtures/song-fixture';
+import { fakeArrangement } from '../fixtures/fake-arrangement';
 
 /** note-latch.md — Latch through the whole note path: arp, engine, voices, MIDI. */
 beforeEach(() => { installLocalStorageMock(); });
@@ -74,6 +80,53 @@ describe('Latch and the voices', () => {
     expect(r.sounding()).toBe(2);
     expect(r.bus.latchOn).toBe(true);
     expect(Object.keys(r.bus.snapshot())).toEqual(before);
+  });
+});
+
+describe('a song load over a latched chord (REQ-latch-is-not-a-param, regression)', () => {
+  it.each([[0, 'passthrough'], [1, 'arp']])('keeps it between two MONO songs, arp.on %i (%s)', async (arpOn) => {
+    const r = await noteRig('mono');
+    r.bus.subscribe('voicing.mode', (v) => r.engine.setPoly(v >= 0.5));
+    r.bus.subscribe('arp.on', (v) => r.engine.setArpEnabled(v >= 0.5));
+    const load = (): void => Song.apply(
+      { ...fixtureSong(), params: { 'voicing.mode': 0, 'arp.on': arpOn } }, r.bus, new PatternStore(), fakeArrangement());
+    load();
+    r.bus.setLatch(true);
+    play(r, 60);
+    r.take();
+    const stops = vi.fn();
+    r.clock.onStop(stops);
+    load();
+    expect(r.take()).toEqual([]);
+    expect(stops).not.toHaveBeenCalled();
+    expect(poolOf(r)).toEqual([60]);
+    expect(r.bus.latchOn).toBe(true);
+  });
+});
+
+describe('a capture (REQ-a-capture-starts-without-latched-notes, regression)', () => {
+  it('cuts what was latched and leaves a held key', async () => {
+    const r = await noteRig('poly');
+    r.bus.setLatch(true);
+    r.bus.noteOn(60); r.bus.noteOn(64); r.bus.noteOn(67);
+    r.bus.noteOff(60); r.bus.noteOff(64);
+    r.take();
+    r.engine.silenceLatched();
+    expect(r.take()).toEqual(['off 60', 'off 64', 'cut 60', 'cut 64']);
+    expect(r.sounding()).toBe(1);
+  });
+
+  it('touches no voice when nothing is latched', async () => {
+    const r = await noteRig('poly');
+    play(r, 60);
+    r.take();
+    r.engine.silenceLatched();
+    expect(r.take()).toEqual([]);
+  });
+
+  it('is wired to both captures', () => {
+    const src = readFileSync(resolve(__dirname, '../../src/audio/engine.ts'), 'utf8');
+    expect(src.match(/this\.silenceLatched\(\)/g)).toHaveLength(2);
   });
 });
 

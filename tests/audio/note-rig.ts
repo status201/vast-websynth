@@ -22,7 +22,7 @@ export async function noteRig(mode: 'mono' | 'poly' = 'poly', priority = 'last')
   const clock = new TestClock();
   const scale = new ScaleQuantizer();
 
-  /** What the voices were told, in order: `on 60`, `off 60`. */
+  /** What the voices were told, in order: `on 60`, `off 60`, `cut 60`. */
   const heard: string[] = [];
   const voices = Array.from({ length: 8 }, () => {
     let sounding = 0;
@@ -30,7 +30,7 @@ export async function noteRig(mode: 'mono' | 'poly' = 'poly', priority = 'last')
       state: 'idle', noteOnAt: 0, noteOffAt: 0,
       noteOn: (n: number) => { v.state = 'playing'; sounding = n; heard.push(`on ${n}`); },
       noteOff: () => { v.state = 'releasing'; heard.push(`off ${sounding}`); },
-      kill: () => { v.state = 'idle'; },
+      kill: () => { if (v.state !== 'idle') heard.push(`cut ${sounding}`); v.state = 'idle'; },
       setPressure: () => {},
     };
     return v;

@@ -549,7 +549,7 @@ export class Engine {
     this.recorder = new RecorderController(
       this.clock, this.arrangement, this.recorderNode,
       () => this.bankRender.isRendering(),
-      () => this.bus.releaseLatched(), // note-latch.md REQ-a-capture-starts-without-latched-notes
+      () => this.silenceLatched(),
     );
 
     // Bank resample (render-to-sampler.md): a second zero-output tap, fed by
@@ -564,7 +564,7 @@ export class Engine {
       this.clock,
       bankRenderNode,
       (source) => {
-        this.bus.releaseLatched(); // note-latch.md REQ-a-capture-starts-without-latched-notes
+        this.silenceLatched();
         return prepareBankRender({
           bus: this.bus,
           machines: { seq: this.seq, drum: this.drums },
@@ -863,6 +863,13 @@ export class Engine {
    */
   setPoly(on: boolean): void {
     if (this.polyphony.setPoly(on) && !this.arpPassthroughSuppressed) this.bus.dropHeldNotes();
+  }
+
+  /** A capture is about to start: let go of what Latch holds, and cut it, so its
+   *  release does not ring into the file
+   *  (note-latch.md REQ-a-capture-starts-without-latched-notes). */
+  silenceLatched(): void {
+    if (this.bus.releaseLatched()) this.polyphony.cutReleasing();
   }
 
   /** Stop the transport AND silence everything (Panic button / Esc). */

@@ -337,6 +337,12 @@ export class Polyphony {
     this.playNote(note, this.keys.get(note)!.velocity);
   }
 
+  /** Cut every voice that is only ringing out; a held note plays on. */
+  cutReleasing(): void {
+    const t = this.ctx.currentTime;
+    for (const v of this.voices) if (v.state === 'releasing') v.kill(t);
+  }
+
   /** Force-silence every voice and forget held notes and keys (no transport change). */
   killAll(): void {
     const t = this.ctx.currentTime;

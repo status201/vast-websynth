@@ -65,8 +65,11 @@ playing aid, like the pedal, not part of a sound or a song.
 - **REQ-latch-is-not-a-param** — Latch is session state on the bus, not a
   `ParamDef`. It is never in a song, sound, autosave, share link or undo step, no
   motion lane or macro reaches it, and it is **off after a reload**. Loading a sound
-  or a song leaves the switch and the latched notes alone: hearing sounds one after
-  another over one chord is what it is for.
+  or a song leaves the switch and the latched notes alone, unless it switches
+  MONO | POLY (REQ-silenced-notes-are-not-latched): hearing sounds one after another
+  over one chord is what it is for. A song load resets every param first, so
+  `Song.apply` takes `voicing.mode` and `arp.on` straight to the new song's values
+  ([song-mode](song-mode.md) REQ-a-load-does-not-pass-through-the-default-mode).
 - **REQ-silenced-notes-are-not-latched** — What silences the keys also lets go of the
   latched notes; the switch stays On.
   - **Panic**, always.
@@ -78,7 +81,10 @@ playing aid, like the pedal, not part of a sound or a song.
   latch a note nobody hears.
 - **REQ-a-capture-starts-without-latched-notes** — **Export Song** and a render to the
   sampler let go of latched notes before they start, or a forgotten chord would be in
-  the file. A free-form Record does not: there it is part of the take.
+  the file. Their voices are **cut**, not left to ring out: a pad's release can outlast
+  the first bar. An effect tail that is already ringing is still captured, as it is
+  when an export starts over a running song. A free-form Record keeps the notes: there
+  they are part of the take.
 - **REQ-midi-can-end-its-latched-notes** — All Notes Off means the keys came up, so
   latched notes stay. **All Sound Off** on the channel MIDI in listens to, and an input
   port that leaves, let go of the notes MIDI latched. A latched key is no longer
@@ -111,10 +117,11 @@ ParamBus:                                # src/state/params.ts
   noteOff(note, source?)                 # held back while latched
   latchOn: boolean
   setLatch(on): void
-  releaseLatched(source?): void          # let go of the latched notes (of one source)
+  releaseLatched(source?): boolean       # let go of the latched notes (of one source); true if there were any
   dropHeldNotes(): void                  # releaseLatched, and forget which keys are down
   onLatch(fn: (on) => void): unsubscribe              # fires at once, then on a change
   onLatchedNote(fn: (latched, note, source) => void): unsubscribe
+Engine.silenceLatched(): void            # releaseLatched, and cut the voices that were ringing out
 NoteLatch:                               # src/state/note-latch.ts (pure; returns what to let go of)
   press(note, source): HeldNote[]
   lift(note, source): boolean            # true = pass the note-off on
@@ -206,6 +213,13 @@ Scenario: A sound change keeps the chord (REQ-latch-is-not-a-param)
   Then the chord still sounds, Latch is still on, and no snapshot carries it
 # pinned by: tests/audio/engine-latch.test.ts
 
+Scenario: A song load keeps the chord (REQ-latch-is-not-a-param, regression)
+  Given a MONO song is loaded and a note is latched
+  When another MONO song is loaded
+  Then the note still sounds
+  And the same holds for a chord the arp plays, when both songs have the arp on
+# pinned by: tests/audio/engine-latch.test.ts
+
 Scenario: Panic and MONO | POLY let go (REQ-silenced-notes-are-not-latched)
   Given C is latched and E is down
   When Panic is pressed, or MONO | POLY is switched
@@ -219,6 +233,13 @@ Scenario: An export starts without the latched chord (REQ-a-capture-starts-witho
   Then the chord is let go before the song's first step
   But a refused export leaves it sounding
 # pinned by: tests/audio/recorder/recorder-controller.test.ts
+
+Scenario: A latched pad does not ring into the file (REQ-a-capture-starts-without-latched-notes, regression)
+  Given a latched chord and a key still held
+  When a capture silences what is latched
+  Then the chord's voices are cut rather than released
+  And the held key keeps sounding, and with nothing latched no voice is touched
+# pinned by: tests/audio/engine-latch.test.ts
 
 Scenario: All Sound Off ends MIDI's latched notes, All Notes Off does not (REQ-midi-can-end-its-latched-notes)
   Given one note latched over MIDI and one from the on-screen keys

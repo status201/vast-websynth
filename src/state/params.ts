@@ -328,9 +328,11 @@ export class ParamBus {
   }
 
   /** Let go of the latched notes, or of those one source latched. Keys that are
-   *  down keep sounding, and the switch stays where it is. */
-  releaseLatched(source?: NoteSource): void {
-    this.endLatched(this.latch.release(source));
+   *  down keep sounding, and the switch stays where it is. True if there were any. */
+  releaseLatched(source?: NoteSource): boolean {
+    const notes = this.latch.release(source);
+    this.endLatched(notes);
+    return notes.length > 0;
   }
 
   /** Everything the keys held was silenced: let go of the latched notes, and latch
@@ -416,11 +418,13 @@ export class ParamBus {
 
   /** Reset every registered param to its default (fires per-param listeners;
    *  global `onChange` suppressed like {@link restore}). Clears all reset
-   *  baselines — a fresh/New song has no preset value to return to. */
-  resetDefaults(): void {
+   *  baselines — a fresh/New song has no preset value to return to. A param in
+   *  `instead` goes straight to that value, for one whose detour through its default
+   *  would be heard (song-mode.md REQ-a-load-does-not-pass-through-the-default-mode). */
+  resetDefaults(instead: Readonly<Record<ParamId, number>> = {}): void {
     this.suppressChange++;
     try {
-      for (const def of this.defs.values()) this.load(def.id, def.default);
+      for (const def of this.defs.values()) this.load(def.id, instead[def.id] ?? def.default);
     } finally {
       this.suppressChange--;
     }

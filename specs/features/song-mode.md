@@ -213,6 +213,12 @@ never embedded) are [song-file](song-file.md)'s.
       A demo whose name nothing shadows, over a saved session, loads on one click,
       exactly as before, and the [Undo toast](session-autosave.md) REQ-every-destructive-apply-stashes-first still
       covers the session either way.
+- **REQ-a-load-does-not-pass-through-the-default-mode** — The reset takes
+  `voicing.mode` and `arp.on` straight to the file's values, and to their defaults only
+  when the file omits them. Through the default, a load between two MONO songs would
+  switch POLY and back, killing every voice, and a held or latched chord with them
+  ([note-latch](note-latch.md) REQ-latch-is-not-a-param); between two songs with the arp
+  on, it would stop the transport the arp started. Every other param is reset first.
 - **REQ-applying-a-song-is-click-free** (v23) — `apply()` writes every param
   twice (`resetDefaults()` + `restore()`) in one turn. Plain `AudioParam` writes
   collapse onto one `currentTime`, but **a subscription whose side effect is a
@@ -314,7 +320,8 @@ fromJSON: validateSongFile on the canonical form (parse() adds the authoring
           still parses because each addition is optional — see song-file.md
           "Import validation".
 apply (migration point):
-  1. bus.resetDefaults()                 # omitted params revert to default
+  1. bus.resetDefaults({ voicing.mode, arp.on from the file })   # omitted params revert to default;
+                                         #   REQ-a-load-does-not-pass-through-the-default-mode
   2. bus.restore(file.params)
   2b. sampler?.setBuffer(i, null) for every slot this file RENAMES   # REQ-stale-sampler-audio-is-evicted.
      # Before patterns.restore, so the store's sample-meta emit repaints each
@@ -533,6 +540,13 @@ Scenario: An audition sounds on a silenced lane (REQ-a-lane-mute-silences-the-pa
   Then it sounds past the closed lane gate, and the pattern's hits stay silent
 # pinned by: tests/audio/lane-mixer.test.ts, tests/audio/transport/sampler-machine.test.ts,
 #            tests/audio/transport/drum-machine.test.ts
+
+Scenario: A load between two MONO songs never switches POLY (REQ-a-load-does-not-pass-through-the-default-mode, regression)
+  Given a MONO song with the arp on is loaded
+  When another MONO song with the arp on is loaded
+  Then voicing.mode and arp.on are never written to anything else on the way
+  And a song that omits them loads POLY with the arp off
+# pinned by: tests/state/song.test.ts, tests/audio/engine-latch.test.ts
 
 Scenario: Stale param reverts on load (failure guard)
   Given param P was edited live but the loaded song omits P
