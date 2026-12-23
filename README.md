@@ -293,6 +293,7 @@ npm run test:watch   # vitest in watch mode
 npm run e2e          # playwright run — browser end-to-end tests (Chromium)
 npm run e2e:ui       # playwright's interactive UI runner
 npm run e2e:chrome   # the same suite against installed Chrome (pw-chrome.config.ts)
+npm run e2e:build    # a few tests of the built app, in Chromium and Firefox (run the build first)
 
 # Specs and generated files. The three checks run in CI too — check:demos and
 # check:params in the `unit` job, spec:lint in the SDD workflow.

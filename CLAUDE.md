@@ -60,10 +60,10 @@ expecting a spec to restate a convention.
 Scripts are in `package.json`. Only the non-obvious ones need saying:
 
 - `npm run typecheck` is the primary gate, for `src/`, the tests and the worklets
-  (three tsconfigs; only the tests see Node's types) (strict + `noUncheckedIndexedAccess`, so
+  (three tsconfigs; only the tests see Node's types): strict + `noUncheckedIndexedAccess`, so
   expect `arr[i]!` assertions throughout — match that style; plus `noUnusedLocals`
   / `noUnusedParameters`, so dead code fails the gate — prefix a deliberately
-  unused parameter with `_`).
+  unused parameter with `_`.
 - **Anything that changes how the instrument *sounds* is verified by listening**,
   not by a green suite. `npm run bench:audio` renders through the real engine;
   ADR-010 ranks *musical* first and nothing automated covers it. Two traps (both
@@ -90,8 +90,9 @@ Scripts are in `package.json`. Only the non-obvious ones need saying:
   Anything new at boot comes out of it; defer it behind an `import()` instead
   (`runtime-performance.md`). `npm run check:bundle -- --why` names the entry's
   largest sources (an overrun prints them unasked).
-- A CSP change is only checked against `npm run build && npx vite preview`: `vite dev`
-  relaxes `style-src` for Vite's injected styles, so e2e never sees the shipped policy.
+- The shipped CSP, the service worker and Firefox are tested by `npm run e2e:build`
+  (after `npm run build`; CI runs both). `npm run e2e` drives `vite dev`, which relaxes
+  `style-src` and has no worker, so it sees none of them.
 
 ## Invariants you'll trip over if you don't look them up
 

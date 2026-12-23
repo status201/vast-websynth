@@ -70,7 +70,7 @@ means a UI control and its audio effect can be reasoned about independently.
 language: TypeScript            # strict + noUncheckedIndexedAccess + noUnused{Locals,Parameters}
 build:      Vite                # (vite build) + tsc --noEmit
 unit_tests: Vitest              # node env by default; a DOM is opt-in (recipes/write-a-test.md)
-e2e_tests:  "@playwright/test"  # headless Chromium in CI; Firefox via the pw configs and bench --browser
+e2e_tests:  "@playwright/test"  # Chromium on the dev server; the build suite adds Firefox (recipes/write-a-test.md)
 dom_env:    jsdom               # tests/ui/** and files that opt in with `@vitest-environment jsdom`
 runtime_deps: none              # zero — no `dependencies` block in package.json
 vendored:                       # NOT npm dependencies — see ADR-003

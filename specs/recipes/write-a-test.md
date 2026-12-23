@@ -3,7 +3,7 @@
 ```yaml
 id: write-a-test
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - architecture
@@ -18,6 +18,9 @@ source:
   - tests/e2e-fixtures-import.test.ts     # enforces importing it
   - e2e/helpers.ts
   - playwright.config.ts
+  - e2e/shipped.build.ts                  # the build suite, run by pw-build.config.ts
+  - pw-build.config.ts
+  - tsconfig.tests.json
   - vite.config.ts                        # test.projects: which files get a DOM
 ```
 
@@ -110,6 +113,20 @@ Run: `npm test` (or `npm run test:watch`).
   fake-media-device flags are in `playwright.config.ts`.
 
 Run: `npm run e2e` (or `npm run e2e:ui`).
+
+### The build suite — `e2e/<name>.build.ts`
+
+`npm run build`, then `npm run e2e:build`: a handful of tests of the app as shipped,
+in Chromium **and Firefox**, which CI's `build` job runs. Only what the dev server
+cannot show belongs there: the real Content Security Policy, the bundled chunks, the
+service worker.
+
+- It tests the `dist/` that is there and never builds one.
+- A build has no `window.__synth`, so a test touches what a player can and listens to
+  a tap on the output (`installProbe`).
+- For an outage, take the server away. Playwright's `setOffline` leaves Firefox
+  online, and the test then passes whatever the worker does.
+- Prove a new one can fail: break `dist/` by hand, run it, and build again.
 
 ## Never name a shipped demo song
 
