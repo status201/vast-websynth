@@ -46,12 +46,10 @@
       0 0 0 1px rgba(0, 0, 0, 0.6);
   }
 
-  .root:global(.on) .led {
+  .root:global(.on) .led,
+  :global(.switch.on) .led {
     background: var(--led-on);
-    box-shadow:
-      0 0 8px var(--led-glow),
-      inset 0 1px 1px rgba(255, 255, 255, 0.4),
-      0 0 0 1px rgba(0, 0, 0, 0.6);
+    box-shadow: var(--led-lit);
   }
 
   /* On reads as on without the LED — plenty of switches have none (ui-themes.md
@@ -60,14 +58,6 @@
   :global(.switch.on) {
     background: var(--switch-on-bed);
     color: var(--switch-on-ink);
-  }
-
-  :global(.switch.on) .led {
-    background: var(--led-on);
-    box-shadow:
-      0 0 8px var(--led-glow),
-      inset 0 1px 1px rgba(255, 255, 255, 0.4),
-      0 0 0 1px rgba(0, 0, 0, 0.6);
   }
 
   .label {

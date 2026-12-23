@@ -33,8 +33,6 @@ const DISPLAY_TYPE = [
   'drum.module.css .trackLabel',
   'dropdown.module.css .toggle',
   'dropdown.module.css .option',
-  'floating-window.module.css .closeBtn',
-  'floating-window.module.css .minBtn',
   'keyboard.module.css .key',
   // The mod matrix's two fixed rows name a part of the instrument — "LFO 1",
   // "LFO 2" — rather than carrying a value, so they are a faceplate legend in the

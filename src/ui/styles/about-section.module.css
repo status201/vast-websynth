@@ -1,0 +1,24 @@
+/* The About card's action sections, Play offline and Workspace (play-offline.md
+   REQ-the-about-card-hosts-play-offline, workspace.md): the actions over a shared
+   status line and progress bar. The actions take Modal.closeBtnClass's 22px top
+   margin, which keeps the card's rhythm of full-width buttons. */
+
+@layer components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Actions side by side. */
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .row > button {
+    flex: 1 1 150px;
+    justify-content: center;
+  }
+}

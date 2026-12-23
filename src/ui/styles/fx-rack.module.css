@@ -131,29 +131,29 @@
     flex-wrap: wrap;
   }
 
-  /* No FX panel is ever narrower than its own knob run, and the rack never
-     overflows its bar (responsive-synth-panels.md REQ-fx-panels-fit-their-knob-run).
-     The panels hold unequal runs: a four-knob panel (Phaser, Delay, Duck) needs
-     242px at the 44px knob, a three-knob one 186px. Equal columns serve none of
-     them in the tight band, and a wrapped knob row costs the fixed-height
-     faceplate a second rack row (177px -> 255px) and the step-settings row below.
+  /* No FX panel is ever narrower than its own knob run, and the rack never overflows
+     its bar (responsive-synth-panels.md REQ-fx-panels-fit-their-knob-run). The panels
+     hold unequal runs: a four-knob panel (Phaser, Delay, Duck) needs 242px at the
+     44px knob, a three-knob one 186px. Equal columns serve none of them in the tight
+     band, and a wrapped knob row costs the fixed-height faceplate a second rack row
+     (177px -> 255px) and the step-settings row below. `minmax(min-content, 1fr)` is
+     an equal share with a floor; `.fxKnobs` must not wrap, or its min-content is ONE
+     knob and the floor means nothing. Nowrap is safe only where the floor fits,
+     because a grid cannot wrap: a floor that does not fit spills past the bar.
 
-     `minmax(min-content, 1fr)` is an equal share with a floor; `.fxKnobs` must not
-     wrap, or its min-content is ONE knob and the floor means nothing. Nowrap is
-     safe only where the floor fits, because a grid cannot wrap: a floor that
-     does not fit spills past the bar.
+     So the steps sit above where the six minimums fit, with 68px outside the rack
+     (.app's 2x12 padding + 2x22 --side-margin). At knob size k a four-knob panel is
+     66 + 4k and a three-knob one 54 + 3k; there are four of the first (DIRT, PHASER,
+     DELAY, DUCK) and two of the second (WAH, REVERB):
 
-     So the steps sit above where the six minimums fit, with 68px outside the
-     rack (.app's 2x12 padding + 2x22 --side-margin). At knob size k a four-knob
-     panel is 66 + 4k, a three-knob one 54 + 3k; four of each kind since Dirt's
-     LEVEL (DIRT, PHASER, DELAY, DUCK), two three-knob (WAH, REVERB):
-       >= 1460px  44px knobs: 4x242 + 2x186 + 5x2 = 1350px, fits from 1418px.
-       1410-1459  42px knobs: 4x234 + 2x180 + 10 = 1306px, fits from 1374px.
-       1320-1409  38px knobs: 4x218 + 2x168 + 10 = 1218px, fits from 1286px
-                  (iPad Pro 13" at 1376px, a 1366px laptop).
-       < 1320px   the equal-column fallback above; knob rows wrap.
-     The ~40px of headroom at each step is deliberate: a panel at its floor
-     reads cramped. A new knob in any panel moves these numbers — re-measure. */
+     - from 1460px, 44px knobs: 4x242 + 2x186 + 5x2 = 1350px, fits from 1418px.
+     - 1410–1459px, 42px knobs: 4x234 + 2x180 + 10 = 1306px, fits from 1374px.
+     - 1320–1409px, 38px knobs: 4x218 + 2x168 + 10 = 1218px, fits from 1286px (iPad
+       Pro 13" at 1376px, a 1366px laptop).
+     - below 1320px, the equal-column fallback above; knob rows wrap.
+
+     The ~40px of headroom at each step is deliberate: a panel at its floor reads
+     cramped. A new knob in any panel moves these numbers — re-measure. */
   @container viewport (min-width: 1320px) {
     .fxRow { grid-template-columns: repeat(6, minmax(min-content, 1fr)); }
     .fxPanel { min-width: auto; }

@@ -43,6 +43,19 @@ const headerClick = (testid) => async (page) => {
 
 const songTab = tab('song');
 
+/** A quarter second of a 220 Hz sine as a 16-bit mono WAV: a sound for a sampler slot, the same on every run. */
+function toneWav() {
+  const rate = 44100;
+  const n = rate / 4;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+  b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin((i / rate) * 2 * Math.PI * 220) * 12000), 44 + i * 2);
+  return b;
+}
+
 /**
  * Every state is captured from a fresh page load, so no state can bleed into
  * the next. `only` limits a state to some viewports; absent means all of them.
@@ -81,6 +94,21 @@ export const STATES = [
       steps: [songTab, click(opener), wait(win), async (page) => { await page.getByTestId(win).getByLabel('Minimise').click(); }],
     },
   ]),
+  // The sample studio, a sheet of its own: its record screen, and its edit screen over a loaded slot.
+  { name: 'modal-studio-record', only: MODAL_VIEWPORTS, steps: [tab('sampler'), click('sampler-record'), wait('rec-screen-record')] },
+  {
+    name: 'modal-studio-edit',
+    only: MODAL_VIEWPORTS,
+    steps: [
+      tab('sampler'),
+      async (page) => {
+        await page.getByTestId('sampler-file-0').setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: toneWav() });
+      },
+      click('sampler-edit-0'),
+      wait('rec-screen-edit'),
+    ],
+  },
+  { name: 'widgets', only: ['w1280'], steps: [click('scope-widgets-toggle'), wait('widget-area')] },
   { name: 'modal-preset-manager', only: MODAL_VIEWPORTS, steps: [headerClick('preset-save'), wait('preset-manager')] },
   { name: 'modal-about', only: MODAL_VIEWPORTS, steps: [headerClick('about-button'), wait('play-offline-button')] },
   { name: 'modal-perf', only: MODAL_VIEWPORTS, steps: [headerClick('perf-settings'), wait('perf-mode')] },
@@ -93,14 +121,15 @@ function wait(testid) {
   return async (page) => { await page.getByTestId(testid).first().waitFor({ state: 'visible' }); };
 }
 
-/** The (state, viewport) pairs a full run captures. */
+/** The (state, viewport) pairs a full run captures; `filter` keeps the ids holding any of its comma-separated parts. */
 export function plan(filter) {
+  const parts = filter?.split(',');
   const out = [];
   for (const state of STATES) {
     for (const vp of VIEWPORTS) {
       if (state.only && !state.only.includes(vp.name)) continue;
       const id = `${state.name}@${vp.name}`;
-      if (filter && !id.includes(filter)) continue;
+      if (parts && !parts.some((p) => id.includes(p))) continue;
       out.push({ id, state, vp });
     }
   }
@@ -186,6 +215,11 @@ export async function openState(browser, url, state, vp, theme = 'dark') {
   await page.getByTestId('app-header').waitFor({ state: 'visible' });
   const start = page.getByRole('button', { name: 'Tap to start' });
   if (await start.count() > 0) await start.click();
+  // The dock and the Sampler and Motion panels are built after the first paint, in
+  // idle time: a capture that does not wait has them on one run and not on the next.
+  for (const id of ['dock-tiles', 'sampler-record', 'motion-view']) {
+    await page.getByTestId(id).waitFor({ state: 'attached' });
+  }
   for (const step of state.steps) await step(page);
   await settle(page);
   return { page, close: () => context.close() };

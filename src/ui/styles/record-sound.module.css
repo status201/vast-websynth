@@ -50,8 +50,9 @@
 
   .crumbSep { color: var(--text-hint); }
 
-  /* The transport strip (REQ-the-transport-is-in-reach). */
-  .transport {
+  /* The transport strip (REQ-the-transport-is-in-reach), and the input meter's row. */
+  .transport,
+  .meterRow {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -164,21 +165,20 @@
     border-radius: 4px;
   }
 
-  .liveWave {
-    width: 100%;
-    min-height: 90px;
+  /* The waveform canvases: the live take, the sound being edited, the vocoder's
+     voice lane. */
+  .liveWave,
+  .wave,
+  .voiceLane {
     display: block;
+    width: 100%;
     background: var(--screen);
     border: 1px solid var(--screen-border);
     border-radius: 4px;
     box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
   }
 
-  .meterRow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  .liveWave { min-height: 90px; }
 
   .meterLabel {
     font-size: 10px;
@@ -352,15 +352,7 @@
     overflow-x: clip;
   }
 
-  .wave {
-    width: 100%;
-    height: 100%;
-    display: block;
-    background: var(--screen);
-    border: 1px solid var(--screen-border);
-    border-radius: 4px;
-    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
-  }
+  .wave { height: 100%; }
 
   /* 20px wide for a finger, drawn as the same two rails. */
   .handle {
@@ -377,7 +369,8 @@
     touch-action: none;
   }
 
-  .editBar {
+  .editBar,
+  .fxRow {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -406,7 +399,8 @@
   }
 
   .hint,
-  .cutoff {
+  .cutoff,
+  .autoplay {
     font-size: 11px;
     color: var(--text-faint);
     letter-spacing: 0.03em;
@@ -420,35 +414,17 @@
   .cutoff span { white-space: nowrap; }
   .cutoff input[type='range'] { flex: 1; min-width: 0; }
 
-  .fxRow {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
   .autoplay {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
-    color: var(--text-faint);
-    letter-spacing: 0.03em;
     cursor: pointer;
   }
   .autoplay input { accent-color: var(--accent); }
 
   /* The Vocoder tab (vocoder.md): the voice lane draws the carrier faint and the
      voice over it on one time axis, so a consonant is lined up by eye. */
-  .voiceLane {
-    width: 100%;
-    height: 64px;
-    display: block;
-    background: var(--screen);
-    border: 1px solid var(--screen-border);
-    border-radius: 4px;
-    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
-  }
+  .voiceLane { height: 64px; }
 
   /* Bands and the five sliders: as many to a row as fit. */
   .vocGrid {

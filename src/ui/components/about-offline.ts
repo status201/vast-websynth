@@ -20,7 +20,7 @@ import {
   type OfflineState,
 } from '../../utils/offline-copy';
 import switchStyles from '../styles/switch.module.css';
-import styles from '../styles/about-offline.module.css';
+import styles from '../styles/about-section.module.css';
 
 /** What the section shows for a state — REQ-one-offline-state-machine-many-views's table, as data. */
 export interface OfflineView {

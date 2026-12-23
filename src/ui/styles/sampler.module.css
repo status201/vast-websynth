@@ -1,23 +1,32 @@
 @layer panels {
-  .load {
+  /* A slot row's buttons: Load (or Del), the name, Edit, Fit. */
+  .load,
+  .name,
+  .edit,
+  .fit {
+    min-height: 24px;
+    padding: 4px 7px;
     background: var(--well);
     border: 1px solid var(--panel-border);
     border-radius: 4px;
+    box-shadow: var(--well-shadow);
+    font-size: 9px;
     cursor: pointer;
+  }
+
+  .load,
+  .edit,
+  .fit {
+    flex-shrink: 0;
     font-family: var(--sans);
-    color: var(--text-faint);
-    box-shadow:
-      inset 0 1px 0 var(--lip),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.5);
     transition: background 80ms ease, border-color 80ms ease;
-    padding: 4px 7px !important;
-    min-height: 24px !important;
-    font-size: 9px !important;
+  }
+
+  .load {
+    color: var(--text-faint);
     /* Load and Del take turns in this place (sampler.md REQ-a-filled-slot-offers-del-not-load):
        one width for both, so the name beside them never shifts. */
     min-width: 4.4em;
-    flex-shrink: 0;
   }
 
   .name {
@@ -27,20 +36,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: ui-monospace, monospace;
-    font-size: 9px;
     letter-spacing: 0;
     color: var(--text);
-    cursor: pointer;
     text-align: left;
-    padding: 4px 7px;
-    min-height: 24px;
-    background: var(--well);
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    box-shadow:
-      inset 0 1px 0 var(--lip),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.5);
   }
 
   .name:global(.needs-reload) {
@@ -50,49 +48,23 @@
   }
 
   .edit {
-    background: var(--well);
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    cursor: pointer;
-    font-family: var(--sans);
-    box-shadow:
-      inset 0 1px 0 var(--lip),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.5);
-    transition: background 80ms ease, border-color 80ms ease;
-    padding: 4px 7px !important;
-    min-height: 24px !important;
-    font-size: 11px !important;
+    font-size: 11px;
     line-height: 1;
     color: var(--accent-secondary);
-    flex-shrink: 0;
   }
 
   .edit:hover { color: var(--accent); }
 
   /* The row's quick time-stretch (time-stretch.md REQ-the-slot-fit-button-is-a-quick-fit). A text label, not an
      icon: no glyph in ui-icons.ts means "fit to the bar", and iconography.md rules
-     out typing one. Standalone base styling like every other sampler action button
-     — there is no shared base class here to inherit from. Tighter horizontal
-     padding than .edit because it shares a fixed-width row with four other controls. */
+     out typing one. Tighter horizontal padding than .edit because it shares a
+     fixed-width row with four other controls. */
   .fit {
-    background: var(--well);
-    border: 1px solid var(--panel-border);
-    border-radius: 4px;
-    cursor: pointer;
-    font-family: var(--sans);
-    box-shadow:
-      inset 0 1px 0 var(--lip),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.5);
-    transition: background 80ms ease, border-color 80ms ease, color 80ms ease;
-    padding: 4px 5px !important;
-    min-height: 24px !important;
-    font-size: 9px !important;
+    padding: 4px 5px;
     letter-spacing: 0.04em;
     line-height: 1;
     color: var(--text-faint);
-    flex-shrink: 0;
+    transition: background 80ms ease, border-color 80ms ease, color 80ms ease;
   }
 
   .fit:hover:not(:disabled) { color: var(--accent); }

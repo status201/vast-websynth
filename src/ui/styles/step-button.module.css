@@ -18,28 +18,33 @@
     font-family: var(--serif);
     cursor: pointer;
     letter-spacing: 0.04em;
-    box-shadow:
-      inset 0 1px 0 var(--lip),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--well-shadow);
   }
 
   .root:active { transform: translateY(1px); }
 
-  .on {
+  /* A lit step, and the gate fill that wears the same light once it is drawn. */
+  .on,
+  .fill {
     background: var(--lit);
-    color: var(--lit-text);
-    border-color: var(--lit-top);
     box-shadow:
       0 0 8px var(--accent-glow),
       inset 0 1px 0 var(--lit-shine),
       inset 0 -1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  .on {
+    color: var(--lit-text);
+    border-color: var(--lit-top);
     text-shadow: 0 1px 0 var(--lit-text-shadow);
   }
 
-  .red.on {
+  .red.on { border-color: var(--lit-bad-top); }
+
+  /* The beat columns (drum/sampler) light red. */
+  .red.on,
+  .red .fill {
     background: var(--lit-bad);
-    border-color: var(--lit-bad-top);
     box-shadow:
       0 0 8px color-mix(in srgb, var(--led-on) 50%, transparent),
       inset 0 1px 0 var(--lit-bad-shine),
@@ -78,7 +83,7 @@
      playhead's and the hold's own outlines, which say more. No transition — it
      follows the pointer. */
   .root:global(.wheel-armed):not(.playing):not(.held) {
-    outline: 1px solid color-mix(in srgb, var(--accent-secondary) 60%, transparent);
+    outline: var(--aim-ring);
     outline-offset: 1px;
   }
 
@@ -117,10 +122,7 @@
     background: var(--well);
     color: var(--text);
     text-shadow: none;
-    box-shadow:
-      inset 0 1px 0 var(--lip),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--well-shadow);
   }
 
   /* The same name again in the fill's ink, above the fill and clipped to it.
@@ -161,25 +163,11 @@
        per tick. No transition: this is a timing readout, not an animation. */
     left: var(--sb-fill-start);
     border-radius: 3px;
-    background: var(--lit);
     filter: brightness(calc(0.45 + 0.75 * var(--sb-vel, 0.8)));
-    box-shadow:
-      0 0 8px var(--accent-glow),
-      inset 0 1px 0 var(--lit-shine),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5);
     pointer-events: none;
   }
 
   .on .fill { display: block; }
-
-  /* red-accent cells (drum/sampler beat columns) keep their red when lit */
-  .red .fill {
-    background: var(--lit-bad);
-    box-shadow:
-      0 0 8px color-mix(in srgb, var(--led-on) 50%, transparent),
-      inset 0 1px 0 var(--lit-bad-shine),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.5);
-  }
 
   /* tie → bridge across the grid gap into the next cell (overrides gate width) */
   .tie { --sb-fill-width: calc(100% + 5px); }
@@ -210,9 +198,9 @@
     pointer-events: none;
   }
 
-  /* bend (seq, step-settings.md v5) → a short stroke in the lower-right corner,
-     rising or falling the way the pitch moves. ::before, because ::after is the
-     ratchet ticks; a CSS gradient rather than a glyph (iconography.md). */
+  /* bend (seq, step-settings.md) → a short stroke in the lower-right corner, rising
+     or falling the way the pitch moves. ::before, because ::after is the ratchet
+     ticks; a CSS gradient rather than a glyph (iconography.md). */
   .bendUp.on::before,
   .bendDown.on::before {
     content: '';

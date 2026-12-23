@@ -1,0 +1,37 @@
+/* The quiet square icon button in a title bar or a section header: a floating
+   window's − and ✕, a dialog's ✕, and the gears that reveal a setting. Size and
+   place are the consumer's, in a class of its own beside this one. */
+
+@layer controls {
+  .root {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+
+  .root:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
+  /* A gear turns while what it reveals is open, driven by its own aria-expanded,
+     so "gear reveals a setting" looks the same everywhere. */
+  .gear {
+    transform: rotate(0deg);
+    transition: background 0.12s ease, color 0.12s ease, transform 0.16s ease;
+  }
+
+  .gear[aria-expanded='true'] {
+    color: var(--accent-secondary);
+    transform: rotate(90deg);
+  }
+}

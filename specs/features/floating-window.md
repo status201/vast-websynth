@@ -16,6 +16,7 @@ related:
 source:
   - src/ui/components/floating-window.ts
   - src/ui/styles/floating-window.module.css
+  - src/ui/styles/icon-button.module.css      # the look of − and ✕, shared with the gears and a dialog's ✕
   - src/ui/components/window-controller.ts   # REQ-one-controller-many-doors
   - src/ui/components/floating-window-load.ts # REQ-the-shell-loads-with-the-first-window
   - src/ui/shell/windows.ts                  # the five shared windows, built once per app

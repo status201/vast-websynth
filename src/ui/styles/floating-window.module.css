@@ -54,54 +54,19 @@
     color: var(--text-dim);
   }
 
+  /* − at the far left of the title bar, ✕ at the far right; both are
+     icon-button.module.css's. */
+  .minBtn,
   .closeBtn {
-    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+
+  .minBtn { font-size: 14px; }
+
+  .closeBtn {
     margin-left: auto;
-    width: 22px;
-    height: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    font-family: var(--serif);
     font-size: 12px;
-    line-height: 1;
-    color: var(--text-dim);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 0.12s ease, color 0.12s ease;
-  }
-
-  .closeBtn:hover {
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
-  }
-
-  /* Minimise button — mirrors .closeBtn but sits on the far left (no margin-left). */
-  .minBtn {
-    flex: none;
-    width: 22px;
-    height: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    font-family: var(--serif);
-    font-size: 14px;
-    line-height: 1;
-    color: var(--text-dim);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 0.12s ease, color 0.12s ease;
-  }
-
-  .minBtn:hover {
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
   }
 
   .body {

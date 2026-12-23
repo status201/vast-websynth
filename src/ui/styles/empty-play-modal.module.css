@@ -75,7 +75,7 @@
     margin-left: auto;
   }
 
-  /* The affirmative action glows like the Song tab's demo buttons. */
+  /* The affirmative action, lit softly in the selected colour. */
   .demoBtn {
     color: var(--accent-secondary);
     border-color: var(--accent-secondary-glow);

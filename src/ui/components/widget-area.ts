@@ -6,7 +6,7 @@ import {
   isPlaylistWidget, playlistWidget, readWidgets, unitGrid, widgetSize, writeWidgets,
   type FixedWidgetId, type WidgetId,
 } from '../../state/widgets';
-import { TileBoard } from './tile-board';
+import { TileBoard, boardButton } from './tile-board';
 import { Knob } from './knob';
 import { buildLiveFxControls } from './live-fx';
 import { buildTransportControls, bindSeekAvailability } from './transport-controls';
@@ -54,8 +54,8 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
   // ---- the column down the right edge (REQ-the-widget-header-holds-add-and-edit) ----
   const bar = document.createElement('div');
   bar.className = styles.bar!;
-  const addBtn = barButton('widget-add', UI_ICONS.plus, 'Add a widget');
-  const editBtn = barButton('widget-edit', UI_ICONS.edit, 'Arrange widgets — move or remove them');
+  const addBtn = boardButton('widget-add', UI_ICONS.plus, 'Add a widget', styles.barBtn!);
+  const editBtn = boardButton('widget-edit', UI_ICONS.edit, 'Arrange widgets — move or remove them', styles.barBtn!);
   editBtn.setAttribute('aria-pressed', 'false');
   bar.append(addBtn, editBtn);
   el.append(grid, bar);
@@ -219,17 +219,6 @@ export function createWidgetArea(deps: WidgetAreaDeps): { el: HTMLElement } {
   })());
 
   return { el };
-}
-
-function barButton(testId: string, svg: string, label: string): HTMLButtonElement {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = styles.barBtn!;
-  b.dataset.testid = testId;
-  b.innerHTML = svg;
-  b.setAttribute('aria-label', label);
-  b.title = label;
-  return b;
 }
 
 /** The Play widget: the header's Play/Stop, lit while the transport runs. */

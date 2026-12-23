@@ -1,7 +1,9 @@
-/* Decorative filler for the empty .fxRow cell — see
-   specs/features/fx-patch-decoration.md and fx-patch-decoration.ts.
-   Near-black throughout: the brightest stroke stays at or below --panel-border
-   so it never out-contrasts a real effect panel (REQ-the-decoration-recedes). Fully static (REQ-the-decoration-is-static-and-cheap). */
+/* Decorative filler for the .fxRow cell an odd number of effect panels leaves empty;
+   with an even number it is never mounted (specs/features/fx-patch-decoration.md,
+   fx-patch-decoration.ts). Near-black throughout: the brightest stroke stays at or
+   below --panel-border so it never out-contrasts a real effect panel
+   (REQ-the-decoration-recedes). Fully static
+   (REQ-the-decoration-is-static-and-cheap). */
 
 @layer components {
   .root {
@@ -19,9 +21,10 @@
     border-radius: 6px;
     background: var(--patch-bay);
     box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.75);
-    /* Only the ≤992px 2-column grid leaves a gap to fill; the 5-column row is
-       full, and a 6th child would wrap onto a row of its own (REQ-decoration-occupies-one-grid-cell).
-       Breakpoint mirrors .fxRow in fx-rack.module.css — keep the two in sync. */
+    /* Only the ≤992px 2-column grid can leave a cell to fill; the single row is full,
+       and one more child would wrap onto a row of its own
+       (REQ-decoration-occupies-one-grid-cell). Breakpoint mirrors .fxRow in
+       fx-rack.module.css — keep the two in sync. */
     display: none;
   }
 

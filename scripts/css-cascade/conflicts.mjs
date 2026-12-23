@@ -23,7 +23,7 @@
  * layers named in src/styles/layers.css, and reports every contest whose
  * winning VALUE would change under that map: the dry run for assigning layers.
  *
- * Options: --filter <substr>, --port <n> (default 5179), --jobs <n> (default 3).
+ * Options: --filter <substr,substr>, --port <n> (default 5179), --jobs <n> (default 3).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import {

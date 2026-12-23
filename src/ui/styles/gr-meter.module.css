@@ -17,10 +17,9 @@
     transform: scaleX(0);
     transform-origin: right;
     background: linear-gradient(to left, var(--accent-secondary), var(--meter-hot));
-    /* No transition, deliberately. The worklet posts gain reduction every ~32ms,
-       so a 60ms ease never finished before the next value overrode it: the fill
-       lagged permanently and a fast transient's peak was never actually reached,
-       making the compressor look like it was working less than it was. A meter
-       that under-reads is worse than a meter that jumps. */
+    /* No transition, deliberately. The worklet posts gain reduction every ~32ms, so a
+       60ms ease never finishes before the next value: the fill lags and a fast
+       transient's peak is never reached, which makes the compressor look like it is
+       working less than it is. */
   }
 }

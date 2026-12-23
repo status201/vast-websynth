@@ -1,6 +1,5 @@
-/* Shared progress bar (specs/features/progress-bar.md). Moved out of
-   export-audio-modal.module.css when the offline download became its second
-   user — two copies are how two bars start to disagree. */
+/* Shared progress bar (specs/features/progress-bar.md): the audio export's and the
+   offline download's. */
 
 @layer controls {
   .track {

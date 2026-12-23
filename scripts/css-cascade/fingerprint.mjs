@@ -28,7 +28,7 @@
  * Every capture is in the Dark theme; `--theme <id>` captures another (the
  * app's default look follows the system (Auto), and a baseline must not move with a default).
  *
- * Options: --filter <substr> (state@viewport ids), --browser firefox,
+ * Options: --filter <substr,substr> (state@viewport ids), --browser firefox,
  * --port <n> (default 4179), --jobs <n> (default 3), --limit <n> diffs shown per id.
  */
 import { readFileSync, writeFileSync } from 'node:fs';

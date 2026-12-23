@@ -5,6 +5,7 @@ import { Dropdown } from './dropdown';
 import { toNorm, fromNorm } from '../../utils/taper';
 import { clamp01 } from '../../utils/math';
 import styles from '../styles/xy-pad.module.css';
+import iconButton from '../styles/icon-button.module.css';
 import { UI_ICONS } from './ui-icons';
 import { MOTION_XY_LANE, motionTargetAllowed } from '../../state/motion-lanes';
 import { onPress } from '../press';
@@ -80,7 +81,7 @@ export function createXyPad(
   // the pad is compact; the on-surface axis labels keep the assignment visible.
   const gear = document.createElement('button');
   gear.type = 'button';
-  gear.className = styles.gearBtn!;
+  gear.className = `${iconButton.root!} ${iconButton.gear!} ${styles.gearBtn!}`;
   gear.innerHTML = UI_ICONS.gear;
   gear.dataset.testid = 'xypad-gear';
   gear.setAttribute('aria-label', 'Axis assignment');

@@ -3,11 +3,15 @@
    here rather than in either host. */
 
 @layer components {
-  .row {
+  .row,
+  .window {
     display: flex;
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
+  }
+
+  .row {
     border-top: 1px dashed var(--rule);
     padding-top: 12px;
   }
@@ -18,10 +22,6 @@
      viewport instead of scrolling the timeline inside it (REQ-the-scrubber-presents-as-a-timeline).
      `.scrub`'s basis is what keeps a long song on the controls' line at the cap. */
   .window {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
     /* Unset: automatic, shrink-to-fit up to the cap. Dragged
        (REQ-the-window-width-is-resizable): the user's width, cap and all. */
     width: var(--transport-w, auto);
@@ -48,10 +48,10 @@
     text-align: center;
   }
 
-  /* A timeline, not a row of links (REQ-the-scrubber-presents-as-a-timeline): a near-black bed — the same recessed
-     inset `#0c0905` the bank bar and segmented controls sit in — whose 2px gaps
-     read as the dividers between bars. One line; a long song scrolls (scrollbars
-     are themed globally in base.css). `position: relative` makes it the cells'
+  /* A timeline, not a row of links (REQ-the-scrubber-presents-as-a-timeline): a
+     near-black bed, like the bank bar's and the segmented controls', whose 2px gaps
+     read as the dividers between bars. One line; a long song scrolls (scrollbars are
+     themed globally in base.css). `position: relative` makes it the cells'
      offsetParent, so the keep-in-view math measures against this scroller. */
   .scrub {
     position: relative;
@@ -111,11 +111,12 @@
      playhead when it is inside the loop. Inset shadows, not borders: a border
      would change the cell's box and shift the timeline. No transition, as above. */
   .bar:global(.loop) {
-    box-shadow: inset 0 3px 0 var(--accent), inset 0 -3px 0 var(--accent);
+    --loop-rail: var(--accent);
+    box-shadow: inset 0 3px 0 var(--loop-rail), inset 0 -3px 0 var(--loop-rail);
     color: var(--accent);
   }
   .bar:global(.loop):global(.playing) {
-    box-shadow: inset 0 3px 0 var(--accent), inset 0 -3px 0 var(--accent),
+    box-shadow: inset 0 3px 0 var(--loop-rail), inset 0 -3px 0 var(--loop-rail),
       inset 0 0 0 1px var(--lit-ring);
     color: var(--ink-strong);
   }
@@ -134,14 +135,10 @@
 
   /* Loop off with a remembered range (REQ-turning-loop-off-keeps-the-range): the bracket stays, dimmed. */
   .loopIdle .bar:global(.loop) {
-    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--accent-secondary) 30%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--accent-secondary) 30%, transparent);
+    --loop-rail: color-mix(in srgb, var(--accent-secondary) 30%, transparent);
     color: var(--text-dim);
   }
-  .loopIdle .bar:global(.loop):global(.playing) {
-    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--accent-secondary) 30%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--accent-secondary) 30%, transparent),
-      inset 0 0 0 1px var(--lit-ring);
-    color: var(--ink-strong);
-  }
+  .loopIdle .bar:global(.loop):global(.playing) { color: var(--ink-strong); }
 
   /* Seeking refused (slaved, or a capture in flight) — say so rather than
      swallowing the click (transport-position.md REQ-seeking-is-refused-in-three-states). */

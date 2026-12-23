@@ -6,12 +6,10 @@
 @layer components {
   /* Header "Perf" button tier colour: weak=red, medium=amber, strong=green — shown
      even under Auto (it reflects the *resolved* tier, so the user sees what Auto
-     picked). Each tier only names its two colours; one pair of rules below
-     applies them, so the three cannot drift. It outranks switch.module's `.root`
-     by cascade layer, not specificity (css-cascade-layers.md). The glow is
-     scoped to :not(:active) so a press still shows the switch's pressed shadow,
-     which a later layer would otherwise beat; the tier colours stay on while
-     pressed, as they always did. */
+     picked). Each tier only names its two colours; one pair of rules below applies
+     them. It outranks switch.module's `.root` by cascade layer
+     (css-cascade-layers.md). The glow is scoped to :not(:active) so a press still
+     shows the switch's pressed shadow, which this layer would otherwise beat. */
   button.tierWeak { --tier: var(--accent-bad); --tier-glow: var(--accent-bad-glow); }
   button.tierMedium { --tier: var(--accent); --tier-glow: var(--accent-glow); }
   button.tierStrong { --tier: var(--accent-good); --tier-glow: var(--accent-good-glow); }

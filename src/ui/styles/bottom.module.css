@@ -49,8 +49,8 @@
 
   /* The dock's column. The dock itself loads after the first paint; until it lands
      the column holds the stored layout's width (--dock-cols, set from script) so the
-     scope does not shift. 65px a column and 15px of chrome are dock.module.css's
-     60px tiles + 5px gap, and its padding, inset and borders. */
+     scope does not shift. 65px a column and 15px of chrome are dock.module.css's 60px
+     tiles + 5px gap, and its padding, inset and borders. */
   .dock {
     position: relative;
     display: flex;
@@ -84,15 +84,18 @@
     .scopeWrap > .scopeZonesToggle { right: 8px; }
   }
 
+  .wheels, .scopeWrap, .keyboardWrap {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    box-shadow: var(--panel-shadow);
+  }
+
   .wheels {
     display: flex;
     align-items: stretch;
     gap: 8px;
     padding: 8px 8px 22px;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    box-shadow: var(--panel-shadow);
   }
 
   /* PRIO and LATCH, their segments stacked right of MOD, with a label under each the
@@ -115,10 +118,6 @@
   }
 
   .scopeWrap {
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    box-shadow: var(--panel-shadow);
     padding: 8px;
     position: relative;
     min-height: 0;
@@ -140,56 +139,40 @@
     z-index: 0;
   }
 
-  .scopeToggle {
+  /* The buttons in the scope's corners. */
+  .scopeToggle,
+  .scopeChannelsToggle,
+  .scopeZonesToggle,
+  .scopeWidgetsToggle {
     position: absolute;
-    top: 8px;
-    right: 8px;
     z-index: 1;
-    min-height: 28px !important;
-    padding: 4px 10px !important;
-    font-size: 10px !important;
+    min-height: 28px;
+    padding: 4px 10px;
   }
 
-  .scopeChannelsToggle {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 1;
-    min-height: 28px !important;
-    padding: 4px 10px !important;
-    font-size: 10px !important;
-  }
+  .scopeToggle { top: 8px; right: 8px; }
+  .scopeChannelsToggle { top: 8px; left: 8px; }
 
   /* Problem-band overlay toggle — bottom-right, the only corner with no chrome in
      either stereo layout (the L/R labels sit bottom-LEFT). The spectrum reserves no
      width for it: on a narrow panel the button covers the 10k tick label, which is
-     cheaper than costing every panel a dead strip. See specs/features/scope-spectrum.md REQ-a-zones-toggle.
-     `!important` for the same reason .scopeToggle needs it: this class and
-     switch.module.css's .root are both single-class selectors on the same element,
-     so bundle order — not intent — would otherwise decide. */
+     cheaper than costing every panel a dead strip. See specs/features/scope-spectrum.md REQ-a-zones-toggle. */
   .scopeZonesToggle {
-    position: absolute;
     bottom: 8px;
     right: 42px; /* left of the Widgets toggle, which holds the corner */
-    z-index: 1;
-    min-height: 28px !important;
-    padding: 4px 10px !important;
-    font-size: 10px !important;
   }
 
   /* The Widgets toggle (widget-area.md REQ-widgets-replace-the-scope): the bottom-
      right corner in both modes, so the way back is where the way in was. Not on
      the top edge, where the grip already threads between two buttons. */
   .scopeWidgetsToggle {
-    position: absolute;
     bottom: 8px;
     right: 8px;
     z-index: 2;
     width: 28px;
-    min-height: 28px !important;
-    padding: 0 !important;
+    padding: 0;
     justify-content: center;
-    font-size: 14px !important;
+    font-size: 14px;
   }
 
   /* Widgets showing: the canvas, its screen and the scope's own buttons step aside
@@ -217,10 +200,7 @@
   }
 
   @container viewport (max-width: 350px) {
-    /* !important for the same reason .scopeToggle needs it above: this class and
-       resize-handle.module.css's .root are both single-class selectors on the same
-       element, so bundle order — not intent — would otherwise decide. */
-    .scopeResize { display: none !important; }
+    .scopeResize { display: none; }
   }
 
   /* A white key stays between 1.6x and 4.5x as tall as it is wide, over a 160px
@@ -230,10 +210,6 @@
      min falls back to the floor and the max to no cap. The 30px is this wrap's
      chrome around the keys: padding 2x8 + border 2x1 + the keyboard's padding 2x6. */
   .keyboardWrap {
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    box-shadow: var(--panel-shadow);
     padding: 8px;
     flex: 1000 1 0;
     min-height: max(160px, calc(var(--kb-key-w, 0px) * 1.6 + 30px));

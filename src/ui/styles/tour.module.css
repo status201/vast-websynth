@@ -1,6 +1,6 @@
-/* Guided-tour spotlight overlay + callout, and the ⓘ info badges.
-   Sits above panels (z 100) and modals (z 1000); the tour only launches once
-   the start modal is gone, so there is never overlay contention. */
+/* Guided-tour spotlight overlay + callout, and the ⓘ info badges. The overlay sits
+   above everything, modals (z 1000) included; the tour only launches once the start
+   modal is gone, so the two never compete. */
 
 @layer components {
   .overlay {

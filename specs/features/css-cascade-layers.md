@@ -113,7 +113,8 @@ theme:       src/styles/theme.css            # the custom properties (Dark's val
 app-layout:  src/styles/layout.css           # the .app grid
 controls:    leaf controls other modules decorate — switch, segmented, tabs,
              knob, dropdown, step-button, strip, section-title, value-bubble,
-             progress-bar, status-line, resize-handle, brand, gr-meter
+             progress-bar, status-line, resize-handle, brand, gr-meter,
+             icon-button (the quiet square button of a title bar)
 components:  widgets and dialogs built from controls — modal, dialog, toast,
              bank-bar, step-settings, scope, keyboard, xy-pad, tour, the export /
              preset / record dialogs, …
@@ -222,7 +223,7 @@ Scenario: an unlayered stylesheet fails the suite (REQ-every-stylesheet-declares
   - `npm run cascade:fingerprint -- --out base.ndjson.gz --runs 2` on the old tree
     (a `git worktree` of it, so the new tree can be edited meanwhile), then
     `-- --compare base.ndjson.gz` on the new one. About 20 minutes per server for
-    the 93 state × viewport captures; `--filter <id>` narrows it. A capture the
+    the 98 state × viewport captures; `--filter <id,id>` narrows it. A capture the
     baseline lacks fails the compare rather than being skipped.
   - `npm run cascade:conflicts -- --dump d.json` — about 1.5 h for every state;
     `-- --from d.json --tiers t.json` then re-judges a layer map offline in seconds.

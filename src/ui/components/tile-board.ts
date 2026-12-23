@@ -49,6 +49,18 @@ export interface TileBoardOptions<Id extends string> {
   max?: number;
 }
 
+/** One of a board's own buttons (+, edit): the shared look, and the board's `className` for its size. */
+export function boardButton(testId: string, svg: string, label: string, className: string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `${styles.toolBtn!} ${className}`;
+  b.dataset.testid = testId;
+  b.innerHTML = svg;
+  b.setAttribute('aria-label', label);
+  b.title = label;
+  return b;
+}
+
 export class TileBoard<Id extends string> {
   private order: Id[];
   private readonly tiles = new Map<Id, BoardTile>();

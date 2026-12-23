@@ -108,17 +108,14 @@
     box-shadow: none;
   }
 
-  /* Idle blinks (specs/features/play-button-blink.md): the transport is easy to
-     miss, so while stopped the LED pulses orange slowly; a freshly loaded demo
-     escalates to a fast green "press play" cue. Playing keeps the red beat
-     blink above.
+  /* Idle blinks (specs/features/play-button-blink.md): the transport is easy to miss,
+     so while stopped the LED pulses orange slowly; a freshly loaded demo escalates to
+     a fast green "press play" cue. Playing keeps the red beat blink above.
 
-     Both pulse a lit `::after` overlay's OPACITY rather than animating the LED's
-     own background/box-shadow. These are the only infinite animations in the app
-     — the attract pulse runs the whole time the transport is stopped — and
-     background/box-shadow are paint-bound, so the old keyframes repainted the LED
-     every frame, forever. Opacity on a composited layer costs nothing per frame
-     and the LED looks identical. */
+     Both pulse a lit `::after` overlay's OPACITY, not the LED's own background or
+     box-shadow. The attract pulse runs the whole time the transport is stopped, and
+     those two are paint-bound: they would repaint the LED every frame. Opacity on a
+     composited layer costs nothing per frame. */
   .playBtn :global(.switch-led) { position: relative; }
 
   .playBtn:global(.attract) :global(.switch-led)::after,
@@ -237,7 +234,7 @@
       color: var(--accent-secondary);
       box-shadow:
         0 0 8px var(--accent-secondary-glow),
-        inset 0 1px 0 color-mix(in srgb, var(--accent-secondary) 15%, transparent);
+        var(--raised-lip);
     }
   }
 

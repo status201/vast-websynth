@@ -29,7 +29,7 @@ source:
   - src/ui/components/about-modal.ts
   - src/ui/components/about-button.ts
   - src/ui/components/about-debug.ts
-  - src/ui/styles/about-offline.module.css
+  - src/ui/styles/about-section.module.css  # shared with the Workspace section
 ```
 
 `scripts/`, `vite.config.ts` and `public/sw.js` are not SDD-gated paths, but this
