@@ -61,6 +61,15 @@ jobs:
       # The app as shipped: the real CSP, the service worker, and Firefox
       # (specs/recipes/write-a-test.md → The build suite).
       - run: npx playwright install --with-deps chromium firefox
+      # The runner has no sound card, and without one Firefox never starts an
+      # AudioContext (Chromium fakes a device). PulseAudio's null sink is one.
+      - name: Give Firefox a sound device
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci
+          pactl set-default-sink ci
+          pactl list short sinks
       - run: npm run e2e:build
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}

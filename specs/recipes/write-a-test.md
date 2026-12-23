@@ -126,6 +126,8 @@ service worker.
   a tap on the output (`installProbe`).
 - For an outage, take the server away. Playwright's `setOffline` leaves Firefox
   online, and the test then passes whatever the worker does.
+- Firefox needs a sound device, or its `AudioContext` never starts and every peak
+  reads 0. CI's runner has none, so the job gives it a virtual one.
 - Prove a new one can fail: break `dist/` by hand, run it, and build again.
 
 ## Never name a shipped demo song
