@@ -169,7 +169,7 @@ export class Knob {
     // A global class alongside the module one, the `switch-label` idiom: the dial
     // is where the drag actually lands, and with `inline` it is no longer at the
     // root's centre — so a test (or anything else outside this module) needs a
-    // stable way to point at it. See src/ui/CLAUDE.md.
+    // stable way to point at it. See src/ui/styles/CLAUDE.md.
     dial.className = `knob-dial ${styles.dial!}`;
 
     this.indicator = document.createElement('div');

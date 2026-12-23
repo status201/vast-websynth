@@ -277,7 +277,7 @@ Scenario: The real keyboard reaches the egg (REQ-only-human-notes-count)
 
 ## Open questions / future
 
-- The egg is deliberately absent from the help (`help-content.ts`) and the
+- The egg is deliberately absent from the help (`src/ui/onboarding/help/`) and the
   authoring guide. If that changes, it is a decision, not a docs gap.
 - Played as chords, the hook does not match: chord notes interleave their
   note-ons. That's acceptable for a melody line, and it's how people hum it.

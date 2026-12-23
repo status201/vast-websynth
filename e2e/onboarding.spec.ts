@@ -39,7 +39,7 @@ test('auto-launches on first visit, drives first sound, and never nags again', a
   await expect(page.getByTestId('transport-play')).toHaveClass(/\bon\b/);
 
   // …and the Song slot dropdown reflects the demo that was just loaded.
-  // Which demo the tour uses is a production constant over data (help-content's
+  // Which demo the tour uses is a production constant over data (tour-steps'
   // DEMO_FOR_TOUR), so derive it: a song really landed, it was one of the demos,
   // and the dropdown names it. `not.toBe('basic')` is the load-bearing half —
   // the dropdown is seeded with Song.list()[0], already a demo name, so without

@@ -1,9 +1,9 @@
 // Dynamic bodies for the ⓘ info badges: the BPM-aware "sweet spots" list
 // (click a note value to snap the knob) and the mutual-dependency explainers
-// (live derived numbers). Kept out of help-content.ts so that file stays a flat
+// (live derived numbers). Kept out of the topic files in help/ so they stay a flat
 // copy deck; imported there by value, and only the HelpContext *type* comes back
 // the other way — no runtime import cycle.
-import type { HelpContext } from './help-content';
+import type { HelpContext } from './help/topic';
 import {
   SYNC_LABELS,
   spotValue,

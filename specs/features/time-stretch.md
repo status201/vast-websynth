@@ -29,7 +29,7 @@ source:
   - src/ui/panels/sampler-fit.ts
   - src/ui/panels/sampler-slot-controls.ts
   - src/state/limits.ts
-  - src/ui/onboarding/help-content.ts   # the `sampler` / `sampler.pitch` copy
+  - src/ui/onboarding/help/sampler.ts   # the `sampler` / `sampler.pitch` copy
 ```
 
 Retime a sampler clip to a musical length (one bar, or a count of sixteenths)

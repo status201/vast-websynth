@@ -33,7 +33,7 @@ source:
   - src/audio/voice.ts                   # the per-voice bend source
   - src/ui/components/step-settings.ts   # shared edit-row UI
   - src/ui/components/step-button.ts
-  - src/ui/onboarding/help-content.ts    # the seq.bend help topic
+  - src/ui/onboarding/help/machines.ts    # the seq.bend help topic
 ```
 
 The velocity/gate/prob/ratchet/tie/micro model and the pure hit math shared by the

@@ -175,7 +175,7 @@ audio:
   src/audio/engine.ts            # drums.onHit -> both duckers (track, when, velocity), wired in init()
 ui:
   src/ui/panels/fx-rack.ts / sampler-header.ts  # appended last, in chain order
-  src/ui/onboarding/{help-content,info-badges}.ts  # the fx.duck topic
+  src/ui/onboarding/{help/effects,info-badges}.ts  # the fx.duck topic
 ```
 
 The chains are built in the `Engine` constructor and the machines in `init()`. So

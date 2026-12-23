@@ -49,7 +49,7 @@ source:
   - src/ui/components/playhead-ruler.ts      # REQ-accents-and-ruler-derive-from-the-meter
   - src/ui/panels/step-panel-scaffold.ts     # the LEN/RATE pair
   - src/ui/studio-api.ts                     # `barTicks` for the UI
-  - src/ui/onboarding/help-content.ts        # the `meter` help topic
+  - src/ui/onboarding/help/app.ts        # the `meter` help topic
   - src/ui/onboarding/info-badges.ts         # its anchor
   - src/state/authoring-guide.ts             # the METER block agents read
 ```

@@ -26,7 +26,7 @@ source:
   - src/ui/panels/seq-panel.ts
   - src/ui/panels/drum-panel.ts
   - src/ui/components/import-into-sampler.ts
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/help/machines.ts
   - src/ui/onboarding/info-badges.ts
 ```
 

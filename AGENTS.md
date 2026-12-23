@@ -30,10 +30,12 @@ commit message / the `skip-sdd` PR label (CI).
 | File | What it holds |
 | --- | --- |
 | `CLAUDE.md` | The map: commands, invariants, and a "code area → spec" routing table |
+| `src/state/CLAUDE.md`, `src/audio/CLAUDE.md`, `scripts/CLAUDE.md` | The same table for that folder: read it before working there |
 | `specs/architecture.md` | System-wide contracts, audio graph, event flows, conventions |
 | `specs/README.md` | The SDD method + an annotated map of every spec |
 | `specs/decisions/README.md` | ADR index (the *why*) |
-| `src/ui/CLAUDE.md` | CSS Module conventions |
+| `src/ui/CLAUDE.md` | The table for panels, components and gestures |
+| `src/ui/styles/CLAUDE.md` | CSS Module and colour conventions |
 | `e2e/CLAUDE.md` | Playwright conventions |
 | `DEPLOYMENT.md` | Build, host and release |
 

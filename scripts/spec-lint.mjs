@@ -203,7 +203,10 @@ const CODE_FILE = /\.(?:ts|mts|js|mjs|cjs|json|css|html)$/;
 /** Root config files whose keys a doc may legitimately name (`noUnusedLocals`). */
 const ROOT_CODE = ['tsconfig.json', 'package.json', 'vite.config.ts', 'playwright.config.ts', 'pw-chrome.config.ts', 'index.html'];
 /** Markdown outside specs/ that cites specs and names code. */
-const ROOT_DOCS = ['CLAUDE.md', 'AGENTS.md', 'DEPLOYMENT.md', 'README.md', 'src/ui/CLAUDE.md', 'e2e/CLAUDE.md'];
+const ROOT_DOCS = [
+  'CLAUDE.md', 'AGENTS.md', 'DEPLOYMENT.md', 'README.md', 'e2e/CLAUDE.md', 'scripts/CLAUDE.md',
+  'src/audio/CLAUDE.md', 'src/state/CLAUDE.md', 'src/ui/CLAUDE.md', 'src/ui/styles/CLAUDE.md',
+];
 /**
  * Code whose citations are not claims: vendored and JSON files (their identifiers
  * still count), and this lint's own tests, whose fixtures are wrong citations and

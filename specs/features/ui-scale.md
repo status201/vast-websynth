@@ -25,7 +25,7 @@ source:
   - src/ui/components/perf-settings.ts        # the header button's label names the section
   - src/ui/viewport.ts                        # isCompact / isPhone read the effective width
   - src/main.ts                               # initUiScale() at boot
-  - src/ui/onboarding/help-content.ts         # the Settings help topic names UI size
+  - src/ui/onboarding/help/app.ts         # the Settings help topic names UI size
   - src/styles/layout.css                     # breakpoints + a divided dvh
   - src/ui/styles/                            # every module breakpoint is @container viewport
   - scripts/perf-bench.mjs                    # the "window resizing" scenario

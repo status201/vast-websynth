@@ -275,7 +275,7 @@ export class MotionStepPad {
   setStep(step: MotionStep): void {
     this.cellX = step.x;
     this.cellY = step.y;
-    this.el.classList.toggle('on', step.on); // global state class (see src/ui/CLAUDE.md)
+    this.el.classList.toggle('on', step.on); // global state class (see src/ui/styles/CLAUDE.md)
     this.dot.style.left = `${step.x * 100}%`;
     this.dot.style.top = `${(1 - step.y) * 100}%`;
     this.el.title = step.on

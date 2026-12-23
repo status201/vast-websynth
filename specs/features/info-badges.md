@@ -26,7 +26,8 @@ source:
   - src/ui/components/header-icons.ts   # the ⓘ glyph's part hooks (REQ-the-glyph-inverts-while-badges-show)
   - src/ui/panels/sampler-slot-strip.ts # the REQ-the-sampler-strip-carries-five-badges badge cells
   - src/ui/panels/eq-panel.ts           # the REQ-the-equalizer-carries-seven-badges knob-row cells
-  - src/ui/onboarding/help-content.ts   # the copy each badge opens
+  - src/ui/onboarding/help-content.ts   # every topic, collected
+  - src/ui/onboarding/help/topic.ts   # the copy each badge opens: one file per part of the instrument in help/
 ```
 
 ## Background / Why
@@ -40,7 +41,9 @@ where a badge may show, and which controls carry one.
 ## Requirements
 
 - **REQ-info-badges-show-per-control-help** — The info badges show per-control
-  help content from `help-content.ts`. The badge *vocabulary* is "info" (the ⓘ
+  help content from `help-content.ts`, which collects the topics of the files in
+  `src/ui/onboarding/help/`, one per part of the instrument; a topic is in exactly one
+  of them. The badge *vocabulary* is "info" (the ⓘ
   glyph the user clicks): `InfoBadges`, `Onboarding.toggleInfoBadges`,
   `UiBridge.toggleInfoBadges`, testids `info-badge-layer` /
   `info-badge-<topic>`, badge `aria-label` `Info: <title>`. The *content*

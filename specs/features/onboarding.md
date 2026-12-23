@@ -25,6 +25,7 @@ related:
   - lazy-load-failure     # REQ-the-help-door-never-fails-silently — the report every deferred surface shares
 source:
   - src/ui/onboarding/tour.ts
+  - src/ui/onboarding/tour-steps.ts
   - src/ui/onboarding/help-content.ts
   - src/ui/onboarding/help-widgets.ts
   - src/ui/onboarding/index.ts            # the synchronous facade (contract below)
@@ -268,7 +269,8 @@ tour.ts:
                              #   degrades to the first one, never to nothing.
     resumeAudio(): Promise   # idempotent AudioContext resume (before note step)
     expandFx()               # open the collapsible FX section
-info-badges.ts / help-content.ts: per-control info badges + copy
+tour-steps.ts: TOUR_STEPS, the tour's copy
+info-badges.ts / help-content.ts + help/*.ts: per-control info badges + copy
 Onboarding (index.ts facade):     # fully SYNCHRONOUS — see the note below
   startTour()
   toggleInfoBadges() / isInfoBadgesActive() / onInfoBadgesChange(cb)
@@ -283,8 +285,8 @@ components/lazy-load-toast.ts:
   showLazyLoadFailure(surface: string, retry: () => void): void # REQ-the-help-door-never-fails-silently
 ```
 
-**The facade is synchronous; its body is not.** `tour.ts`, `info-badges.ts`,
-`help-content.ts`, `help-widgets.ts` and `envelope-graph.ts` are ~90 kB reached only from
+**The facade is synchronous; its body is not.** `tour.ts`, `tour-steps.ts`,
+`info-badges.ts`, `help-content.ts` with its topic files, `help-widgets.ts` and `envelope-graph.ts` are ~90 kB reached only from
 `onboarding-impl.ts`, which `index.ts` `import()`s on the first `startTour()` or
 `toggleInfoBadges()` ([`runtime-performance.md`](runtime-performance.md) REQ-boot-cost-matches-the-request).
 No caller changes, and none may be made to await: `shell/header.ts` wires

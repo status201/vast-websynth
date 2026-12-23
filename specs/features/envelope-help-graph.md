@@ -15,7 +15,7 @@ source:
   - src/utils/envelope-curve.ts
   - src/ui/onboarding/envelope-graph.ts   # the drawing
   - src/ui/onboarding/help-widgets.ts     # the copy around it
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/help/voice.ts
   - src/ui/styles/tour.module.css
 ```
 
@@ -117,7 +117,7 @@ value ends (~95% of the way to 0).
 
 ### Layer touchpoints & ordering
 
-- `help-content.ts` `ampenv` / `filterenv` → `(ctx) => renderEnvelopeHelp(ctx, …)`.
+- `help/voice.ts` `ampenv` / `filterenv` → `(ctx) => renderEnvelopeHelp(ctx, …)`.
 - `renderEnvelopeHelp` holds everything that differs between the two envelopes
   (intro, per-knob wording, title, axis word) in one table, and passes the graph
   only an `Adsr` and its labels, so the drawing serves any envelope unchanged.

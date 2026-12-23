@@ -32,7 +32,7 @@ source:
   - src/ui/panels/motion-panel.ts
   - src/state/serialize.ts
   - src/ui/panels/song-panel.ts
-  - src/ui/onboarding/help-content.ts
+  - src/ui/onboarding/help/machines.ts
   - src/state/song.ts
   - src/state/song-author.ts                # dialect `motion` key
 ```
