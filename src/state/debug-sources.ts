@@ -1,8 +1,8 @@
 // The Debug panel's late-bound row sources (debug-panel.md REQ-the-debug-extension-contract/REQ-an-unbound-row-reads-n-a).
 //
-// These live outside the About modal on purpose. `main.ts` binds them at boot,
+// These live outside the About modal on purpose. the boot binds them,
 // and the modal itself is behind a dynamic import — so if the setters shipped
-// with the panel, that one static edge from `main.ts` would drag all ~39 kB of
+// with the panel, that one static edge from the boot would drag all ~39 kB of
 // modal back into the entry chunk and undo the split
 // (runtime-performance.md REQ-boot-cost-matches-the-request). A leaf module with no imports of its own is
 // the cheapest thing a boot-path binder can reach.
@@ -17,7 +17,7 @@
 import type { ScopeHealth } from '../ui/components/scope';
 
 /**
- * Bound by `main.ts` to the `SampleAutosave` it owns (sample-persistence.md
+ * Bound by `boot/autosaves.ts` to the `SampleAutosave` it owns (sample-persistence.md
  * REQ-debug-shows-the-clip-store-size). Unbound in a build where clip persistence never started.
  */
 let clipSource: (() => { count: number; bytes: number }) | null = null;
@@ -28,7 +28,7 @@ export function clipStats(): { count: number; bytes: number } | undefined {
   return clipSource?.();
 }
 
-/** Bound by `main.ts` once `initMIDI` resolves an access handle (the audio layer
+/** Bound by `boot/start-gate.ts` once `initMIDI` resolves an access handle (the audio layer
  *  must not import UI). Unbound before the start gesture, because there is
  *  deliberately no MIDI permission prompt until then. */
 let midiSource: (() => { inputs: number; outputs: number }) | null = null;
@@ -52,7 +52,7 @@ export function scopeStats(): ScopeHealth | undefined {
   return scopeSource?.();
 }
 
-/** Bound by `main.ts`, which owns the wake-lock manager. */
+/** Bound by `boot/audio-state.ts`, which owns the wake-lock manager. */
 let wakeSource: (() => { supported: boolean; held: boolean }) | null = null;
 export function setWakeLockSource(fn: () => { supported: boolean; held: boolean }): void {
   wakeSource = fn;

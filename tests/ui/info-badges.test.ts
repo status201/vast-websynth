@@ -37,6 +37,9 @@ function anchor(testId: string, top: number): HTMLElement {
 }
 
 let badges: InfoBadges | null = null;
+/** Fire the badges' ResizeObserver, and what it watches. */
+let resized: () => void = () => {};
+let observed: Element[] = [];
 
 function show(): void {
   badges = new InfoBadges(new ParamBus(), async () => {}, () => null);
@@ -53,8 +56,10 @@ beforeEach(() => {
   // Reflow is rAF-deferred; run it inline so a dispatched scroll is observable.
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { cb(0); return 1; });
   // jsdom has no ResizeObserver, and enable() observes the body unconditionally.
+  observed = [];
   vi.stubGlobal('ResizeObserver', class {
-    observe(): void {}
+    constructor(cb: () => void) { resized = cb; }
+    observe(el: Element): void { observed.push(el); }
     disconnect(): void {}
   });
 
@@ -198,5 +203,30 @@ describe('badge placement (info-badges.md REQ-a-settings-topic-anchors-to-the-ga
     // Every other header badge keeps the default top-right corner.
     const play = document.querySelector<HTMLElement>('[data-testid="info-badge-transport"]')!;
     expect(play.style.left).toBe(`${300 + 100 - 14}px`);
+  });
+});
+
+describe('a panel that arrives after the badges are on (info-badges.md REQ-a-late-panel-gets-its-badges)', () => {
+  it('gets its badge once, and its containers watched', () => {
+    show();
+    expect(display('transport.ruler.sampler')).toBeUndefined();
+    anchor('ruler-sampler', 300);
+    const phaser = anchor('fxgroup-fx.sampler.phaser', 200);
+    // Scrolling looks nothing up.
+    window.dispatchEvent(new Event('scroll'));
+    expect(display('transport.ruler.sampler')).toBeUndefined();
+    resized();
+    resized();
+    expect(display('transport.ruler.sampler')).toBe('');
+    expect(document.querySelectorAll('[data-testid="info-badge-transport.ruler.sampler"]')).toHaveLength(1);
+    expect(observed.filter((el) => el === phaser)).toHaveLength(1);
+  });
+
+  it('gets none after the badges are switched off', () => {
+    show();
+    badges!.disable();
+    anchor('ruler-sampler', 300);
+    resized();
+    expect(display('transport.ruler.sampler')).toBeUndefined();
   });
 });

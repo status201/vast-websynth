@@ -21,7 +21,7 @@ source:
   - src/dsp/encode.ts
   - src/ui/components/export-audio-modal.ts
   - src/ui/panels/song-panel.ts
-  - src/main.ts
+  - src/boot/warm.ts
 ```
 
 Capturing the master output to a downloadable WAV or MP3, either as an automatic
@@ -126,7 +126,7 @@ reuses it. `lamejs` is large and pre-minified, so it is a lazy chunk
   way. A disposed or never-started node resolves at once with an empty take.
 - **REQ-the-mp3-encoder-loads-lazily** (v4) — `encodeMp3` loads lamejs via
   `import()`, so it ships as its own chunk, fetched on the first MP3 encode.
-  `encodeWav` stays synchronous. `main.ts` warms the chunk on idle
+  `encodeWav` stays synchronous. `boot/warm.ts` warms the chunk on idle
   (`requestIdleCallback`, with a 2 s `setTimeout` fallback for older Safari). The
   service worker caches only what a visit fetched, so without the warm the encoder
   would be missing offline ([pwa-install](pwa-install.md)

@@ -202,10 +202,35 @@ const ANCHORS: Anchor[] = [
   { topic: 'fx.master.comp.threshold', find: () => byTestId('knob-fx.master.comp.threshold') },
 ];
 
+/** Containers that resize when badges have to move. */
+const WATCHED = [
+  '[data-testid="fx"]', '[data-testid="pattern-row"]', '[data-testid="panel-seq"]',
+  // The LFO panel's first page — a display:none <-> flex shell like
+  // panel-seq, so the lfo.rate badge needs it to come back after a page
+  // switch (info-badges.md REQ-a-container-must-tell-badges-when-it-hides). Page 2 needs no entry: revealing it is
+  // what collapses page 1, which is what fires this.
+  '[data-testid="ppage-lfo-1"]',
+  // The Equalizer's fold and its three page shells (REQ-a-container-must-tell-badges-when-it-hides, v27). Neither
+  // gesture reliably resizes the body: unfolding is absorbed by the keyboard
+  // row's slack, and the pages share one height (`--scope-h`), so a lane
+  // switch changes only the two shells trading places — any pair of lanes
+  // can be the two, hence all three.
+  '[data-testid="eq-section"]', '[data-testid="panel-eq-seq"]',
+  '[data-testid="panel-eq-drums"]', '[data-testid="panel-eq-sampler"]',
+  // The shared Phaser/Flanger/Chorus views (fx-slot-picker.md REQ-a-slot-view-tells-badges-when-it-hides):
+  // a view swap resizes no other container, so each view is watched itself.
+  '[data-testid="fxview-fx.phaser"]', '[data-testid="fxview-fx.flanger"]', '[data-testid="fxview-fx.chorus"]',
+  '[data-testid="fxgroup-fx.sampler.phaser"]', '[data-testid="fxgroup-fx.sampler.flanger"]',
+  '[data-testid="fxgroup-fx.sampler.chorus"]',
+];
+
 export class InfoBadges {
   private active = false;
   private layer: HTMLElement | null = null;
   private badges: Array<{ el: HTMLElement; anchor: Element; place: Placement; inHeader: boolean }> = [];
+  /** Topics and containers not in the page yet; see `pin`. */
+  private unpinned: Anchor[] = [];
+  private unwatched: string[] = [];
   /** Scratch for `position()`'s read phase, reused across frames so batching
    *  the reads costs no allocation (REQ-no-allocation-in-a-hot-loop). */
   private readonly rects: LocalRect[] = [];
@@ -243,9 +268,31 @@ export class InfoBadges {
     this.layer = layer;
     this.headerEl = byTestId('app-header');
 
-    for (const a of ANCHORS) {
+    window.addEventListener('resize', this.reflow, true);
+    window.addEventListener('scroll', this.reflow, true);
+    // Collapsing/expanding a panel (or switching tabs) reflows the layout
+    // without a scroll/resize event — and when the faceplate fits the viewport
+    // the body doesn't even change height. So observe the containers that DO
+    // resize on those toggles; any one resizing repositions every badge.
+    this.ro = new ResizeObserver(() => { this.pin(); this.reflow(); });
+    this.ro.observe(document.body);
+    this.unpinned = ANCHORS.slice();
+    this.unwatched = WATCHED.slice();
+    this.pin();
+    this.position();
+  }
+
+  /**
+   * Pin the badges whose anchor is in the page, and watch the containers that are.
+   * The rest wait: a panel built after boot brings its anchors later, and shows by
+   * resizing a watched container (info-badges.md REQ-a-late-panel-gets-its-badges).
+   */
+  private pin(): void {
+    const { layer } = this;
+    if (!layer) return;
+    this.unpinned = this.unpinned.filter((a) => {
       const anchor = a.find();
-      if (!anchor) continue;
+      if (!anchor) return true;
       const el = document.createElement('button');
       el.type = 'button';
       el.className = styles.badge!;
@@ -260,40 +307,13 @@ export class InfoBadges {
         place: a.place ?? 'corner',
         inHeader: this.headerEl?.contains(anchor) ?? false,
       });
-    }
-
-    this.position();
-    window.addEventListener('resize', this.reflow, true);
-    window.addEventListener('scroll', this.reflow, true);
-    // Collapsing/expanding a panel (or switching tabs) reflows the layout
-    // without a scroll/resize event — and when the faceplate fits the viewport
-    // the body doesn't even change height. So observe the containers that DO
-    // resize on those toggles; any one resizing repositions every badge.
-    this.ro = new ResizeObserver(() => this.reflow());
-    this.ro.observe(document.body);
-    for (const sel of [
-      '[data-testid="fx"]', '[data-testid="pattern-row"]', '[data-testid="panel-seq"]',
-      // The LFO panel's first page — a display:none <-> flex shell like
-      // panel-seq, so the lfo.rate badge needs it to come back after a page
-      // switch (info-badges.md REQ-a-container-must-tell-badges-when-it-hides). Page 2 needs no entry: revealing it is
-      // what collapses page 1, which is what fires this.
-      '[data-testid="ppage-lfo-1"]',
-      // The Equalizer's fold and its three page shells (REQ-a-container-must-tell-badges-when-it-hides, v27). Neither
-      // gesture reliably resizes the body: unfolding is absorbed by the keyboard
-      // row's slack, and the pages share one height (`--scope-h`), so a lane
-      // switch changes only the two shells trading places — any pair of lanes
-      // can be the two, hence all three.
-      '[data-testid="eq-section"]', '[data-testid="panel-eq-seq"]',
-      '[data-testid="panel-eq-drums"]', '[data-testid="panel-eq-sampler"]',
-      // The shared Phaser/Flanger/Chorus views (fx-slot-picker.md REQ-a-slot-view-tells-badges-when-it-hides):
-      // a view swap resizes no other container, so each view is watched itself.
-      '[data-testid="fxview-fx.phaser"]', '[data-testid="fxview-fx.flanger"]', '[data-testid="fxview-fx.chorus"]',
-      '[data-testid="fxgroup-fx.sampler.phaser"]', '[data-testid="fxgroup-fx.sampler.flanger"]',
-      '[data-testid="fxgroup-fx.sampler.chorus"]',
-    ]) {
+      return false;
+    });
+    this.unwatched = this.unwatched.filter((sel) => {
       const el = document.querySelector(sel);
-      if (el) this.ro.observe(el);
-    }
+      if (el) this.ro?.observe(el);
+      return !el;
+    });
   }
 
   disable(): void {
@@ -306,6 +326,8 @@ export class InfoBadges {
     this.layer?.remove();
     this.layer = null;
     this.badges = [];
+    this.unpinned = [];
+    this.unwatched = [];
     this.headerEl = null;
   }
 

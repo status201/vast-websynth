@@ -297,7 +297,7 @@ engine: the three chains are built by audio/effects/fx-chain.ts and held as
   `bindBypassMix` opens the shared `.on`/`.mix` pair,
   `bindTempoLocked` (audio/tempo-bind.ts) the `.rate|.time` + `.sync` + BPM trio.
 graph: Engine calls synthFx/drumFx/samplerFx .wire(<bus>, preMaster)
-ui: synth FX in panels/fx-rack.ts; drum FX in drum-panel.ts; sampler FX in sampler-panel.ts
+ui: synth FX in panels/fx-rack.ts; drum FX in drum-panel.ts; sampler FX in sampler-header.ts
 new effect: an Effect impl + params + bind(bus, prefix), then the chain factory's
   `fx` object AND its order array (recipes/add-an-effect.md)
 ```

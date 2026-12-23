@@ -28,7 +28,7 @@ describe('the synth LEVEL leads MIX / FEEL', () => {
 });
 
 describe('the drum and sampler headers show LEVEL beside MASTER', () => {
-  for (const [file, lane] of [['drum-panel.ts', 'drum'], ['sampler-panel.ts', 'sampler']] as const) {
+  for (const [file, lane] of [['drum-panel.ts', 'drum'], ['sampler-header.ts', 'sampler']] as const) {
     it(`${lane}: LEVEL, then MASTER`, () => {
       const text = src(file);
       const level = text.indexOf(`paramId: '${lane}.level', label: 'LEVEL'`);

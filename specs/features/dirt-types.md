@@ -21,13 +21,13 @@ source:
   - src/audio/effects/dirt-voicings.ts  # lazy, with the switch: VOICINGS (overdrive, fuzz), VoicingRouter's biquad pool
   - src/audio/effects/fx-chain.ts       # the `dirt` member of the synth and sampler chains
   - src/dsp/drive-curve.ts            # memoizeDriveCurve: one cache per voicing
-  - src/main.ts                         # warmDeferred idle-imports the switch
+  - src/boot/warm.ts                    # warmDeferred idle-imports the switch
   - src/ui/components/dirt-type-controls.ts # Dirt's face: DIRT_KNOBS and the TYPE dropdown, shared by both surfaces
   - src/ui/components/param-dropdown.ts # typeDropdown: the `${prefix}.type` selector the delay shares
   - src/audio/effects/effect.ts         # BUTTERWORTH_Q_DB: the DC block's Q, shared with the delay and ring mod
   - src/ui/components/fx-group.ts       # dirtFxGroup: the sampler's DIRT header group
   - src/ui/panels/fx-rack.ts            # synth: the Dirt panel's title is the dropdown
-  - src/ui/panels/sampler-panel.ts
+  - src/ui/panels/sampler-header.ts
 ```
 
 ## Background / Why
@@ -188,7 +188,7 @@ of its three types.
   other voicings are one lazy chunk for every Dirt: `DirtSwitch`
   (`dirt-switch.ts`), plus OVERDRIVE, FUZZ and the router (`dirt-voicings.ts`).
   It is imported on the first choice of a type other than DISTORTION, and
-  idle-warmed at boot like the delay's (`main.ts` `warmDeferred`). The entry
+  idle-warmed at boot like the delay's (`boot/warm.ts`). The entry
   chunk holds only `Dirt`: DISTORTION, `applyDrive` and the trigger. This
   mirrors the delay, where `DelaySwitch` takes the knobs once it is in
   ([delay-types](delay-types.md) REQ-the-other-types-load-on-first-use). From

@@ -16,7 +16,7 @@ related:
 source:
   - src/ui/components/lane-fold.ts
   - src/ui/panels/seq-panel.ts
-  - src/ui/panels/motion-panel.ts
+  - src/ui/panels/motion-track-row.ts
 ```
 
 A per-lane fold button for a step machine's **optional** lanes: a chevron that
@@ -169,7 +169,7 @@ lane-fold.ts:   reads/writes localStorage[storeKey]; toggles opts.foldedClass on
                 knowledge of what a lane contains
 seq-panel.ts:   one per track; locked on track 0; defaultFolded = !trackHasSteps(t);
                 reveal() from onSeqBankChange
-motion-panel.ts: one per single-param lane; never locked;
+motion-track-row.ts: one per single-param lane; never locked;
                 defaultFolded = motionTrackIsEmpty (the store's own predicate,
                   so a lane folds on the same answer that serializes it);
                 expand() from the param picker; reveal() from onMotionTrackChange

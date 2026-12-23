@@ -17,7 +17,7 @@ source:
   - src/state/params.ts                # chorusParams
   - src/state/preset.ts                # the base reset carries fx.chorus.on: 0
   - src/ui/panels/fx-rack.ts           # synth: shares the Phaser panel
-  - src/ui/panels/sampler-panel.ts     # sampler: shares the PHASER group
+  - src/ui/panels/sampler-header.ts    # sampler: shares the PHASER group
 ```
 
 ## Background / Why

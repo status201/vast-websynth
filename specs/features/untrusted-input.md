@@ -33,7 +33,7 @@ source:
   - src/state/song.ts                   # Song.parse error boundary
   - src/audio/transport/clock.ts        # listener isolation + NaN-safe setBpm
   - src/audio/oscillator.ts             # non-finite Hz guard
-  - src/main.ts                         # songUrl consent + hardened fetch; launchQueue → importSongFile
+  - src/boot/shared-links.ts            # songUrl consent + hardened fetch; launchQueue → importSongFile
   - src/state/import-cap.ts             # the pre-read file cap (REQ-a-file-is-sized-before-it-is-read)
   - src/ui/panels/song-panel.ts         # SongPanel.importFile — the Import button + launchQueue door
   - src/ui/panels/song-io.ts            # importFile itself: sized before it is read
@@ -566,7 +566,7 @@ Scenario: An oversized file is refused before it is read, at every door (v14, RE
   And a .json over MAX_SONG_JSON_BYTES is refused the same way
   And a file whose name says neither kind is held to the larger cap, not refused on a guess
 # pinned by: tests/state/import-cap.test.ts, tests/ui/song-import-file.test.ts, tests/ui/file-drop.test.ts
-#   (main.ts's launchQueue -> bridge.importSongFile hand-off is held by the typecheck only)
+#   (shared-links.ts's launchQueue -> bridge.importSongFile hand-off is held by the typecheck only)
 
 Scenario: An oversized chain is refused
   Given a song whose seqChain has more than MAX_CHAIN_STEPS steps

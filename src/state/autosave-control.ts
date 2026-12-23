@@ -1,7 +1,7 @@
 // The open song, and the autosaves' stop, for the few places that read or replace
 // a whole store (workspace.md, factory-reset.md REQ-the-reset-stops-the-autosaves-first).
 //
-// `main.ts` owns both autosaves and binds them here. A leaf with no imports, for the
+// `boot/autosaves.ts` owns both autosaves and binds them here. A leaf with no imports, for the
 // reason `debug-sources.ts` is one: the readers are lazy surfaces, and the boot path
 // must not reach them through this.
 
@@ -23,7 +23,7 @@ export interface AutosaveControl {
 
 let control: AutosaveControl | null = null;
 
-/** Called once, by `main.ts`. Never in a boot that could not read its stored session. */
+/** Called once, by `boot/autosaves.ts`. Never in a boot that could not read its stored session. */
 export function bindAutosaves(c: AutosaveControl | null): void {
   control = c;
 }

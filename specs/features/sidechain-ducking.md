@@ -23,7 +23,7 @@ source:
   - src/audio/engine.ts                  # wires onHit to the duckers
   - src/state/params.ts                  # duckParams(prefix)
   - src/ui/panels/fx-rack.ts             # the DUCK panel, last in the rack
-  - src/ui/panels/sampler-panel.ts       # the DUCK group, last in the sampler's FX row
+  - src/ui/panels/sampler-header.ts      # the DUCK group, last in the sampler's FX row
 ```
 
 One bus moving out of the way for another. The synth and sampler buses each get a
@@ -174,7 +174,7 @@ audio:
   src/audio/effects/fx-chain.ts  # last in createSynthChain / createSamplerChain
   src/audio/engine.ts            # drums.onHit -> both duckers (track, when, velocity), wired in init()
 ui:
-  src/ui/panels/fx-rack.ts / sampler-panel.ts   # appended last, in chain order
+  src/ui/panels/fx-rack.ts / sampler-header.ts  # appended last, in chain order
   src/ui/onboarding/{help-content,info-badges}.ts  # the fx.duck topic
 ```
 

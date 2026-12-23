@@ -266,7 +266,7 @@ createAboutButton(engine: StudioApi, deps: { startTour(): void }): HTMLButtonEle
 AboutDeps { startTour(): void }        # declared here; about-modal imports it type-only
 
 # src/state/debug-sources.ts  — EAGER leaf. Lives outside the modal precisely so
-# main.ts can bind the rows at boot without pulling the modal into the entry chunk.
+# the boot can bind the rows without pulling the modal into the boot chunk.
 setClipStatsSource(fn: () => { count: number; bytes: number }): void   # late-bound row source
 setMidiStatsSource(fn: () => { inputs: number; outputs: number }): void
 setWakeLockSource(fn: () => { supported: boolean; held: boolean }): void
@@ -316,7 +316,7 @@ initMIDI(engine, bus): Promise<MIDIAccess | null>                   # resolves t
 incoming MIDI pulses and never touches the bus
 ([midi-clock-sync](midi-clock-sync.md)), so `transport.bpm` can legitimately
 disagree with what is actually playing — precisely the kind of thing this panel
-exists to make visible. `initMIDI` returns its `MIDIAccess` so **`main.ts`** can
+exists to make visible. `initMIDI` returns its `MIDIAccess` so **`boot/start-gate.ts`** can
 bind the port-count source: the audio layer must never import UI, and `midi.ts`
 stays the sole owner of the handle.
 

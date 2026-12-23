@@ -55,6 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The app starts faster.** It loads less code before the first screen, and builds the
+  Sampler and Motion tabs right after it instead of before.
 - **Note priority reads LST / LO / HI**, under PRIO beside the MOD wheel, to make room
   for LATCH. The scope is 20 px narrower. Sounds and songs are unchanged (#196).
 - **Your hand wins over a motion lane.** Drag a knob, a strip, the EQ or the XY Pad

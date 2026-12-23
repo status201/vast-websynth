@@ -31,7 +31,7 @@ source:
   - src/audio/transport/arrangement.ts
   - src/audio/transport/performance.ts
   - src/audio/engine.ts
-  - src/audio/midi.ts                 # sole owner of MIDIAccess; resolves it to main.ts
+  - src/audio/midi.ts                 # sole owner of MIDIAccess; resolves it to boot/start-gate.ts
   - src/ui/components/sync-section.ts
   - src/ui/components/knob.ts
   - src/ui/shell/header.ts
@@ -98,7 +98,7 @@ instrument hostage: only a live link makes a role run.
   `setMode`, `addTransport` or port change (operation-scoped,
   [lazy-load-failure](lazy-load-failure.md)
   REQ-lazy-scope-is-surfaces-not-operations). `SyncControllerOptions.roles` injects
-  it synchronously for tests. It is idle-warmed at boot (`main.ts` `warmDeferred`).
+  it synchronously for tests. It is idle-warmed at boot (`boot/warm.ts`).
 - **REQ-tempo-handoff-on-release** — An **automatic** release while `clock.playing`
   writes the followed tempo to `transport.bpm` once (`setLocalBpm`) *before*
   `SyncSlave.disable()`. So the restore lands on the same value, the tempo never
@@ -109,7 +109,7 @@ instrument hostage: only a live link makes a role run.
   `midi.ts` is the **sole owner** of `MIDIAccess` (its handlers are
   single-assignment). It feeds real-time bytes (≥ 0xF8) to the transport **before**
   the `& 0xf0` mask, so they never reach note/CC handling. `initMIDI` resolves the
-  handle (or `null`), so `main.ts` can bind the [debug panel](debug-panel.md)'s
+  handle (or `null`), so `boot/start-gate.ts` can bind the [debug panel](debug-panel.md)'s
   port row. Broadcasting happens only in `master`, so cross-wired ports cannot
   loop.
 - **REQ-midi-and-wifi-coexist** — `SyncController.addTransport(id, t)` keeps a `Map`

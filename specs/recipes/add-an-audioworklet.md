@@ -110,7 +110,7 @@ an `import()`, leaving only a shell in the entry chunk: the shell owns the bypas
 the mix and the drain, and the lazy module binds the knobs itself, because a bus
 subscription fires at once with the current value, so nothing has to be cached
 ([flanger](../features/flanger.md) REQ-the-flanger-loads-on-first-use). A lazy chunk
-reached offline joins `main.ts`'s idle warm.
+reached offline joins `boot/warm.ts`'s idle warm.
 
 ### 4. Precache it — `public/sw.js`
 

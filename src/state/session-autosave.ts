@@ -14,7 +14,7 @@ import { Debounce } from '../utils/debounce';
  * the Song panel is the other half). Debounces a full `Song.capture` of the
  * session into one localStorage key per tab (`websynth.session.<tab>`), outside the `websynth.song.*`
  * slot namespace so it never appears in `Song.list()`. Boot restores it
- * silently (main.ts) before the UI mounts.
+ * silently (boot/session-restore.ts) before the UI mounts.
  *
  * The capture callback is injected so this module depends only on the pure
  * serialize helpers, never on `song.ts` itself. The validator is injected too:

@@ -53,7 +53,8 @@ also records why the count is the array length).
   (`[Follow] [A|B|C|D …] [Copy]`), default **on**. While on, the edit bank tracks
   the play bank on every play-bank change (so the panel — and its playhead,
   which shows only when edit bank == play bank — follows the arrangement across
-  banks). Turning it on syncs immediately; a manual click on a bank other than
+  banks). It does so before the bar is built too, for a panel that comes after boot
+  (`followPlayBank`). Turning it on syncs immediately; a manual click on a bank other than
   the playing one turns it off (click = editing intent). Session-only UI state,
   never persisted (not in presets/songs/localStorage). Inverse of
   [arrangement](arrangement.md) REQ-a-disabled-lane-follows-the-edit-bank (a *disabled* lane's play bank tracks the

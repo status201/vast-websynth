@@ -24,7 +24,8 @@ source:
   - src/ui/panels/song-clips-impl.ts  # its body, a lazy chunk beside the clip store
   - src/ui/panels/demo-loader.ts  # loadStoredSlot: decode a saved song's clips, then apply it
   - src/audio/transport/sampler-machine.ts
-  - src/main.ts
+  - src/boot/session-restore.ts
+  - src/boot/autosaves.ts
 ```
 
 ## Background / Why
@@ -343,7 +344,7 @@ upgrade 1 -> 2:
 ### Layer touchpoints & ordering
 
 ```yaml
-main.ts boot order:
+boot order (main.ts, with session-restore.ts and autosaves.ts):
   SessionAutosave.onRemoved(key -> SampleAutosave.dropSession(key))   # before anything can remove a key
   SessionAutosave.hasStored() ? import(song-validate)   # the validator, only with a stored session (session-autosave.md)
   SessionAutosave.loadSession(validate)   # pure localStorage once it is in: which session restores, and its file
@@ -355,7 +356,7 @@ main.ts boot order:
   restore clips (awaited)           # setBuffer per named slot; orphans dropped from their session
   SampleAutosave.sweep(live keys + own key + legacy if adopted + Song.clipOwners())
                                     # no session: sweep(Song.clipOwners()) — saved songs' clips stay
-  mountApp                          # sampler panel sees loaded slots
+  mountApp                          # the sampler panel is built later still, and sees loaded slots
   new SessionAutosave(...).attach()
   new SampleAutosave(sampler, kv, { session: ownKey, sessionExists }).noteRestored(...).attach()
   sessionAutosave.onWritten(fresh -> clipStore.sessionWritten(fresh))

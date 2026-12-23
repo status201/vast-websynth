@@ -129,7 +129,7 @@ workspaceSource(): WorkspaceSource          # this browser's stores and the open
 workspaceHere(): Promise<WorkspaceHere>     # the review's "in this browser" column
 replaceWorkspace(file, { settings: boolean }): Promise<void>   # rejects with both stores untouched
 
-# src/state/autosave-control.ts — a leaf, bound by main.ts (the debug-sources.ts idiom)
+# src/state/autosave-control.ts — a leaf, bound by boot/autosaves.ts (the debug-sources.ts idiom)
 bindAutosaves({ suspend, openSong }): void
 suspendAutosaves(): Promise<() => void>     # stops them now; resolves to "resume"
 openSong(): OpenSong | null                 # { payload(), buffers, unsaved() } — null when unbound

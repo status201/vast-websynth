@@ -21,7 +21,7 @@ describe('parsePresetLink', () => {
   });
 
   it('a hash carrying both is a song link first (REQ-a-preset-link-opens-the-import-wizard, edge)', () => {
-    // main.ts asks parsePresetLink only when parseSongLink found nothing.
+    // The boot asks parsePresetLink only when parseSongLink found nothing.
     expect(parseSongLink('#song=a&preset=b')).toEqual({ kind: 'data', payload: 'a' });
   });
 
@@ -75,12 +75,12 @@ describe('readPresetLink', () => {
 });
 
 describe('the boot check (REQ-the-decoder-loads-only-for-a-sound-link)', () => {
-  it('main.ts reads the hash with the import-free check and imports the decoder only on demand', async () => {
+  it('the boot reads the hash with the import-free check and imports the decoder only on demand', async () => {
     const { readFileSync } = await import('node:fs');
-    const main = readFileSync('src/main.ts', 'utf8');
-    expect(main).toMatch(/import \{ parsePresetLink \} from '\.\/state\/preset-link-hash';/);
-    expect(main).not.toMatch(/from '\.\/state\/preset-link';/);
-    expect(main).toMatch(/await import\('\.\/state\/preset-link'\)/);
+    const boot = readFileSync('src/boot/shared-links.ts', 'utf8');
+    expect(boot).toMatch(/import \{ parsePresetLink \} from '\.\.\/state\/preset-link-hash';/);
+    expect(boot).not.toMatch(/from '\.\.\/state\/preset-link';/);
+    expect(boot).toMatch(/await import\('\.\.\/state\/preset-link'\)/);
     // The hash module imports nothing, so the check pulls nothing into the boot set.
     expect(readFileSync('src/state/preset-link-hash.ts', 'utf8')).not.toMatch(/^import /m);
   });

@@ -101,7 +101,7 @@ broadcasts to both, and a slave follows whichever delivers.
     (operation-scoped, [lazy-load-failure](lazy-load-failure.md)
     REQ-lazy-scope-is-surfaces-not-operations), and the next step retries.
 
-  The body is idle-warmed at boot (`main.ts` `warmDeferred`), since pairing works
+  The body is idle-warmed at boot (`boot/warm.ts`), since pairing works
   offline. UI and Engine hold the transport as `WifiLink`, which both classes
   implement.
 - **REQ-pairing-is-serverless-and-non-trickle** — ICE is gathered to completion

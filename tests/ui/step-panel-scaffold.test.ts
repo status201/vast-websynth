@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { bankBarFor, wirePlayhead, VisibilityGate } from '../../src/ui/panels/step-panel-scaffold';
+import { bankBarFor, followPlayBank, wirePlayhead, VisibilityGate } from '../../src/ui/panels/step-panel-scaffold';
 import { PatternStore } from '../../src/state/patterns';
 import type { StudioApi } from '../../src/ui/studio-api';
 import { TestClock } from '../audio/transport/test-clock';
@@ -264,5 +264,24 @@ describe('wirePlayhead visibility gating (runtime-performance.md REQ-no-work-for
     wirePlayhead(api, 'drum', [row], { el: document.createElement('div'), refresh: () => {} });
     emit!(7);
     expect(playing.indexOf(true)).toBe(7);
+  });
+});
+
+// runtime-performance.md REQ-a-hidden-panel-is-built-after-boot: what Follow does before
+// the bank bar exists (banks.md REQ-follow-tracks-the-play-bank).
+describe('followPlayBank', () => {
+  it('keeps the edit bank on the play bank until it is stopped', () => {
+    const { patterns, api } = harness();
+    const listeners = new Set<() => void>();
+    const arrangement = api.arrangement as unknown as { samplerPlayBank: number; onChange: unknown };
+    arrangement.onChange = (fn: () => void) => { listeners.add(fn); return () => listeners.delete(fn); };
+    const play = (bank: number): void => { arrangement.samplerPlayBank = bank; listeners.forEach((l) => l()); };
+    const stop = followPlayBank(api, 'sampler');
+    play(1);
+    expect(patterns.samplerEditBank).toBe(1);
+    expect(patterns.motionEditBank).toBe(0);
+    stop();
+    play(2);
+    expect(patterns.samplerEditBank).toBe(1);
   });
 });

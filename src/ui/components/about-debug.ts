@@ -4,7 +4,7 @@
 // The largest of about.ts's five former tenants, and the one with its own spec —
 // so it gets its own file. It rides the lazy About chunk
 // (runtime-performance.md REQ-boot-cost-matches-the-request); the late-bound row sources it reads are in
-// `state/debug-sources.ts` precisely so `main.ts` can bind them at boot without
+// `state/debug-sources.ts` precisely so the boot can bind them without
 // importing any of this.
 import { Modal } from './modal';
 import { createButton, setButtonLabel } from './button';

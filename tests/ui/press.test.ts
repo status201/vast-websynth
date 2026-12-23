@@ -324,9 +324,9 @@ describe('the live controls go through onPress (touch-press.md)', () => {
   it('the panels press their note ± and audition labels through onPress', () => {
     expect(src('src/ui/panels/seq-panel.ts')).toMatch(/onPress\(downBtn,[\s\S]*onPress\(upBtn,/);
     expect(src('src/ui/panels/drum-panel.ts')).toMatch(/onPress\(label,/);
-    expect(src('src/ui/panels/sampler-panel.ts')).toMatch(/onPress\(label,/);
+    expect(src('src/ui/panels/sampler-slot-controls.ts')).toMatch(/onPress\(label,/);
     expect(src('src/ui/panels/step-panel-scaffold.ts')).toMatch(/onPress\(toggle,/);
-    expect(src('src/ui/panels/motion-panel.ts')).toMatch(/onPress\(resetBtn,/);
+    expect(src('src/ui/panels/motion-axes.ts')).toMatch(/onPress\(resetBtn,/);
     expect(src('src/ui/shell/scope-panel.ts')).toMatch(/onPress\(b,/);
   });
 
@@ -351,7 +351,8 @@ describe('the live controls go through onPress (touch-press.md)', () => {
     'components/xy-pad.ts': 'the XY pad\'s gear',
     'onboarding/help-widgets.ts': 'help',
     'onboarding/info-badges.ts': 'help',
-    'panels/sampler-panel.ts': 'file chores',
+    'panels/sampler-header.ts': 'opens a dialog',
+    'panels/sampler-slot-controls.ts': 'file chores',
     'panels/song-panel.ts': 'file chores',
     'signal-flow/signal-flow-modal.ts': 'dialog',
   };

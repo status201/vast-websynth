@@ -307,8 +307,8 @@ npm run docs:diagram # redraw the signal-flow posters (docs/) from scripts/diagr
 npm run check:diagram # measure them in Chromium: text in its box, labels clear (e2e runs it too)
 
 # Build budget and CSS (CI's build job runs check:bundle after the build)
-npm run check:bundle        # fail if the entry chunk is over 500 kB (run after build)
-npm run check:bundle -- --why  # …and list the entry's 40 largest sources
+npm run check:bundle        # fail if the start loads over 540 kB of JS (run after build)
+npm run check:bundle -- --why  # …and list its 40 largest sources
 npm run cascade:fingerprint # snapshot computed styles, to prove a CSS move changed nothing
 npm run cascade:conflicts   # list rules whose winner depends on stylesheet load order
 
@@ -484,6 +484,8 @@ built `dist/`.
 ```
 src/
   main.ts            boot: create Engine + ParamBus, mount UI, wire input
+  boot/              the phases main.ts runs in order: session restore, autosaves, start gate,
+                     shared links, service worker, and the idle warms
   audio/             AudioContext graph
     engine.ts        AudioContext owner: graph wiring, param subscriptions, transport
     engine-params.ts the voice and machine param binders engine.ts calls (their order is boot order)

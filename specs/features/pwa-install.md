@@ -21,7 +21,10 @@ source:
   - src/ui/panels/song-io.ts            # importBytes / importFile behind SongPanel
   - src/ui/ui-bridge.ts
   - src/ui/app.ts
-  - src/main.ts
+  - src/boot/audio-state.ts
+  - src/boot/service-worker.ts
+  - src/boot/warm.ts
+  - src/boot/shared-links.ts
   - src/types/pwa.d.ts
   - public/sw.js
   - public/site.webmanifest
@@ -59,7 +62,7 @@ vite-plugin-pwa/workbox), per ADR-003's precedent.
   for every *later* transition, but a context the browser created already
   `running` ([audio-lifecycle](audio-lifecycle.md) REQ-the-gesture-is-required-only-when-required) never fires one, and
   resuming an already-running context does not either — so on precisely the
-  devices that skip the start modal the lock would never be taken at all. `main.ts`
+  devices that skip the start modal the lock would never be taken at all. The boot
   therefore also syncs the lock explicitly once, straight after the auto-start
   resume. The modal path needs no such call: there the context really does
   transition, so the listener covers it.
@@ -144,7 +147,7 @@ vite-plugin-pwa/workbox), per ADR-003's precedent.
 - **REQ-deferred-chunks-are-warmed-on-idle** — The build is not one eager bundle
   (demo songs, jsQR, the sync-pair modal and the MP3 encoder are split off), so a
   deferred chunk a player can reach **offline** is warmed on idle at boot by
-  `main.ts`'s `warmDeferred` — that function is the list, not this spec. It holds
+  `boot/warm.ts`'s `warmDeferred` — that function is the list, not this spec. It holds
   the MP3 encoder ([audio-export](audio-export.md) REQ-the-mp3-encoder-loads-lazily),
   the onboarding layer (it also beats the tour's 350 ms auto-launch), the About
   card ([onboarding](onboarding.md) REQ-about-is-the-single-door-for-help — warming
@@ -242,7 +245,7 @@ offline-copy refresh when an older cache holds the marker
 
 ### Layer touchpoints & ordering
 
-- `main.ts` `boot()` wires everything platform-side, keeping `Engine`
+- `src/boot/` wires everything platform-side, keeping `Engine`
   audio-only (ADR-008): a `WakeLockManager` toggled by `engine.ctx`'s
   `statechange` (enable iff `state === 'running'`); the feature-detected
   `window.launchQueue.setConsumer` forwarding each unread `File` to
@@ -404,7 +407,7 @@ Scenario: the MCP endpoint is never cached (v3, REQ-service-worker-is-registered
   manually while developing (it poisons HMR); if you did, unregister via
   DevTools → Application → Service Workers.
 - Registration is deferred to the window `load` event, but `boot()` is async —
-  `load` has usually already fired by then, so `main.ts` must check
+  `load` has usually already fired by then, so `boot/service-worker.ts` must check
   `document.readyState === 'complete'` first or the SW silently never
   registers (caught by the manual offline pass; a load-listener alone
   verified fine in unit tests).
@@ -419,7 +422,7 @@ Scenario: the MCP endpoint is never cached (v3, REQ-service-worker-is-registered
   non-issue: REQ-deferred-chunks-are-warmed-on-idle enumerates several split chunks and **none** loads eagerly —
   demos are fetched on click ([song-mode](song-mode.md) REQ-drop-in-demos-are-fetched-on-click), and lamejs, the
   onboarding body, jsQR and the WiFi pair modal are all `import()`ed on demand
-  (some warmed on idle from `main.ts`, which is not the same as bundled).
+  (some warmed on idle from `boot/warm.ts`, which is not the same as bundled).
 
 ## Open questions / future
 

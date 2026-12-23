@@ -432,7 +432,7 @@ dropdown pick: createPresetPicker — the song's sound, or Presets.load -> Prese
                  then session.setActive(name)   # REQ-the-factory-bank-loads-after-boot
 song-session:  apply -> Song.apply(...) -> session.setActiveSong(
                  file.name, patchSnapshot(bus.snapshot()))             # REQ-a-songs-sound-is-a-selectable-entry
-main.ts:       autosave restore -> Song.apply -> session.setActiveSong(...)  # same
+session-restore: autosave restore -> Song.apply -> session.setActiveSong(...)  # same
 modal save:    promptDialog (dialog.md) -> Presets.save -> bus.setBaselines(snap)
                  -> session.setActive(name)
 modal export:  buildPresetFile / buildBankFile -> Blob -> <a download>
@@ -682,7 +682,7 @@ Scenario: The pinned sound is the effective patch, not the file's sparse map (RE
   When the song is applied
   Then the pinned patch carries that id at its registered default
   So re-selecting it cannot leak the previous song's value
-# The mechanism is one helper: every caller (song-session.ts, main.ts) pins
+# The mechanism is one helper: every caller (song-session.ts, boot/session-restore.ts) pins
 # through `pinAppliedSong`, which reads the settled bus after `Song.apply` has run
 # `resetDefaults()` — never `file.params`. apply's resetDefaults is what makes the
 # omitted id revert.

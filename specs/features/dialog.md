@@ -209,7 +209,7 @@ src/ui/panels/song-panel.ts:
   Import errors   -> alertDialog + copyable (the full list, not the shown 8)
   import/demo/clip failures -> alertDialog + copyable   # failure-report.md REQ-every-failure-surface-emits-one
 src/ui/components/preset-manager-modal.ts: Save current sound -> promptName
-src/ui/panels/sampler-panel.ts: decode error -> alertDialog + copyable
+src/ui/panels/sampler-slot-files.ts: decode error -> alertDialog + copyable
 src/main.ts:              boot-failure alert() stays NATIVE (app graph never
                           initialised — must not depend on healthy app DOM/CSS)
 ```

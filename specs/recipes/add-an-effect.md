@@ -136,7 +136,7 @@ Add controls in `panels/fx-rack.ts` (or the drum/sampler panel for a bus variant
 - One that loads on its **first switch-on** (the [flanger](../features/flanger.md))
   must hold its bypass until the node is in, not stand a passthrough in for it: a
   swap mid-crossfade clicks. Its DSP can be a lazy chunk too, to keep the entry
-  chunk under `check:bundle`'s ceiling.
+  start under `check:bundle`'s ceiling.
 - A shared panel lists its effects in chain order
   ([fx-slot-picker](../features/fx-slot-picker.md) REQ-the-slot-lists-its-effects-in-chain-order).
 - A panel with more than four knobs keeps the width of four and pages the rest
