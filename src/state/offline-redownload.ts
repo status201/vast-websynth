@@ -5,7 +5,7 @@
  *
  * `sessionStorage`, not `localStorage`: the intent must survive exactly the
  * reload the reset triggers and die with the tab. A key this small is also what
- * lets `main.ts` check it at boot for the price of one read, without importing
+ * lets `boot/warm.ts` check it at boot for the price of one read, without importing
  * the downloader.
  *
  * Every access is guarded: with storage blocked the reset simply does not

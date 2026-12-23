@@ -13,7 +13,8 @@ related:
   - ../decisions/adr-014-dont-make-me-think
 source:
   - src/ui/file-drop.ts             # attachFileDropTarget + the window drop's yield to it
-  - src/ui/panels/sampler-panel.ts  # each slot row is a target; loadSlotFile is the one Load path
+  - src/ui/panels/sampler-panel.ts  # each slot row is a target
+  - src/ui/panels/sampler-slot-files.ts  # loadSlotFile is the one Load path
   - src/state/import-cap.ts         # fileKindOf's audio-by-extension fallback
   - src/ui/styles/sampler.module.css # .dropping, the lit row
 ```
@@ -95,7 +96,7 @@ FileDropTargetOptions:
   onFile: (file: File) => void    # called with the first file, once it is known to be `kind`
 installFileDrop(routes, target?)  # unchanged; now yields to a target that claimed the event
 
-# src/ui/panels/sampler-panel.ts (module-private)
+# src/ui/panels/sampler-slot-files.ts (createSlotFiles' `load` and `drop`)
 loadSlotFile(slot: number, file: File): Promise<{ buf, restore, replaced } | null>
   # size → ticket → decode → snapshot → writeSamplerSlot; null on refusal or a stale ticket
   # restore: the slot as the write found it; replaced: it held audio or a name

@@ -88,7 +88,7 @@ never embedded) are [song-file](song-file.md)'s.
   before `patterns.restore`, so the store's meta emit repaints the slot (with its
   `.needs-reload` hint) instead of song A's audio playing under song B's label. A
   file that **omits** `sampleNames` renames nothing and evicts nothing. Callers that
-  hold a sampler pass it (`SongSession.apply` and the boot restore in `main.ts`); unit tests without an audio graph omit it.
+  hold a sampler pass it (`SongSession.apply` and the boot restore in `boot/session-restore.ts`); unit tests without an audio graph omit it.
 - **REQ-mute-and-solo-share-one-rule** — Mute/solo audibility follows one shared
   pure rule (solo wins over mute), used by both the engine and the UI.
 - **REQ-a-lane-mute-silences-the-pattern-not-the-hands** (v34) — Mute, or a solo

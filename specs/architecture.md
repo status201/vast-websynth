@@ -3,11 +3,12 @@
 ```yaml
 id: architecture
 status: implemented
-version: 17
+version: 18
 owner: core
 related: []
 source:
   - src/main.ts
+  - src/boot/session-restore.ts
   - src/state/params.ts
   - src/audio/engine.ts
   - src/state/patterns.ts
@@ -50,6 +51,7 @@ means a UI control and its audio effect can be reasoned about independently.
   | `state/` | `utils/`, `dsp/` |
   | `audio/` | `utils/`, `dsp/`, `platform/`, `state/` |
   | `ui/` | all of these but `audio/`, of which only the leaves the test names |
+  | `boot/` | all of these |
 
   A type-only import is erased, so it may point anywhere, except from `audio/` to
   `ui/`. `src/dsp/` is maths on plain arrays: no Web Audio object, no DOM. The leaves
@@ -141,7 +143,9 @@ never call each other directly.
     └─ Recorder    — RecorderController (audio export), taps masterLimit
 ```
 
-`main.ts` constructs `ParamBus` then `Engine(bus)` and threads both everywhere;
+`main.ts` constructs `ParamBus` then `Engine(bus)` and threads both everywhere. Its
+`boot()` is the order of the start; each phase with a body of its own is a module in
+`src/boot/`, which only `main.ts` imports.
 `Song` is the only thing that snapshots `ParamBus` **and** `PatternStore` together.
 
 For **non-param** interactions (transport, pattern grids, recorder, GR meters,

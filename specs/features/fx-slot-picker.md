@@ -18,7 +18,7 @@ source:
   - src/ui/components/menu-anchor.ts   # the shared anchor + dismiss (dropdown.md REQ-every-fixed-menu-shares-one-anchor-and-dismiss)
   - src/ui/styles/fx-slot-picker.module.css
   - src/ui/panels/fx-rack.ts         # synth: Phaser / Flanger / Chorus panel
-  - src/ui/panels/sampler-panel.ts   # sampler: PHASER / FLANGER / CHORUS group
+  - src/ui/panels/sampler-header.ts  # sampler: PHASER / FLANGER / CHORUS group
   - src/ui/onboarding/info-badges.ts # the view shells join the reflow list
 ```
 
@@ -133,7 +133,7 @@ createFxSlot(bus, views): { current: string; show(prefix): void }
   badge lands after the caret, not on it. A single-effect panel's row holds
   only its title, which renders as it always did. The rack
   still has six panels, so its grid and `fxPatchDecoration` parity are untouched.
-- **Sampler header** (`sampler-panel.ts`): three `fxGroup`s (v3) side by side in the
+- **Sampler header** (`sampler-header.ts`): three `fxGroup`s (v3) side by side in the
   FX cluster, each view being a group root; the caret goes in the group's
   `afterTitle` host (fx-group REQ-a-group-can-host-a-title-companion). Each group's `collapsed` behaviour is
   its own (fx-group REQ-bypassed-group-collapses-its-knobs), so a hidden-and-off

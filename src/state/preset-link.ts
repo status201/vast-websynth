@@ -23,7 +23,7 @@ import {
 } from './preset-file';
 import { expandPresetParams } from './preset-validate';
 
-// The boot check lives apart, so main.ts reads the hash without loading this module
+// The boot check lives apart, so the boot reads the hash without loading this module
 // (preset-share-link.md REQ-the-decoder-loads-only-for-a-sound-link).
 export { parsePresetLink } from './preset-link-hash';
 

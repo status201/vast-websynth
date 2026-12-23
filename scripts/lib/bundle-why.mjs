@@ -1,7 +1,7 @@
 /**
  * Where a chunk's bytes come from: each source module's share of a built chunk,
  * read from its sourcemap (runtime-performance.md REQ-boot-cost-matches-the-request).
- * `check-bundle.mjs --why` prints it, and prints it unasked when the entry is over
+ * `check-bundle.mjs --why` prints it, and prints it unasked when the start is over
  * its ceiling, so an overrun names its culprits instead of needing a hunt.
  *
  * Dependency-free: a base64 VLQ decoder over the `mappings` string. Each mapped

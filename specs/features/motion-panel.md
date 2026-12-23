@@ -15,6 +15,10 @@ related:
   - ../recipes/design-an-interaction
 source:
   - src/ui/panels/motion-panel.ts
+  - src/ui/panels/motion-axes.ts           # the bank's X/Y assignment
+  - src/ui/panels/motion-track-row.ts      # one of the lanes A-D
+  - src/ui/panels/motion-readout.ts        # the value readouts
+  - src/ui/panels/motion-lane-graph.ts     # the curve overlay
   - src/ui/panels/step-panel-scaffold.ts    # lane hooks: bank bar content dot, playhead, Clear ▾
   - src/ui/components/motion-step-pad.ts
   - src/ui/components/motion-graph.ts

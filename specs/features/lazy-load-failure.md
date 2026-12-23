@@ -22,7 +22,8 @@ source:
   - src/ui/onboarding/index.ts             # triggers: the tour, the info badges
   - src/ui/shell/header.ts                 # trigger: the preset manager
   - src/ui/panels/song-panel.ts            # trigger: the audio-export dialog
-  - src/ui/panels/sampler-panel.ts         # trigger: the sound recorder
+  - src/ui/panels/sample-studio-door.ts    # trigger: the sound recorder
+  - src/ui/panels/deferred-panel.ts        # trigger: opening the Sampler or Motion tab before its panel is built
   - src/ui/components/sync-section.ts      # trigger: WiFi pairing
   - src/ui/components/ai-prompt.ts         # trigger: the authoring guide
   - src/ui/components/lazy-load-toast.ts   # loadSurface: import-or-report, for the triggers below
@@ -30,7 +31,7 @@ source:
   - src/ui/components/draw-wave-button.ts  # trigger: the wave editor
   - src/ui/components/mod-matrix-window.ts # trigger: the mod matrix
   - src/ui/components/record-window.ts     # trigger: the Record window
-  - src/main.ts                            # the idle warms (prevention)
+  - src/boot/warm.ts                       # the idle warms (prevention)
 ```
 
 ## Background / Why
@@ -189,7 +190,7 @@ authoring guide).
 
 ### Layer touchpoints & ordering
 
-- `components/lazy-load-toast.ts` imports only `toast.ts` (already in the entry
+- `components/lazy-load-toast.ts` imports only `toast.ts` (already in the boot
   chunk), the `offline-wording.ts` strings and `version-skew-toast.ts` (itself
   only those two plus the `live-version.ts` leaf,
   [version-skew](version-skew.md)), so the helper adds next to no boot-path
@@ -197,7 +198,7 @@ authoring guide).
   the split saves.
 - Each trigger owns its own `surface` string and its own retry closure; the
   helper holds no state and no registry.
-- `main.ts`'s `warmDeferred` warms the offline-reachable deferred chunks on one
+- `boot/warm.ts`'s `warmDeferred` warms the offline-reachable deferred chunks on one
   `requestIdleCallback` (timeout fallback for Safari <17.4); that function is the
   list ([pwa-install](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
 
@@ -276,7 +277,7 @@ Scenario: no deferred surface is left silent (REQ-every-lazy-trigger-reports, dr
   (the SW takes control), then DevTools ▸ Network ▸ Offline and reload: the `?`
   button must open About and its tour button must start the tour.
 - Boot payload: `npm run build` — the helper must not pull anything new into the
-  entry chunk, each surface must still appear as its own chunk, and **no lazy
+  boot chunk, each surface must still appear as its own chunk, and **no lazy
   chunk may grow**: adding a guard is a pure control-flow change, so a chunk that
   gets bigger means the destructure trap above was tripped. Compare against the
   previous build's chunk table.

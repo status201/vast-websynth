@@ -18,7 +18,7 @@ source:
   - src/state/preset-link-hash.ts         # parsePresetLink, the boot check (REQ-the-decoder-loads-only-for-a-sound-link)
   - src/state/preset-link.ts              # encode/decodePresetLink, buildPresetShareUrl; re-exports parsePresetLink
   - src/state/limits.ts                   # MAX_PRESET_JSON_BYTES
-  - src/main.ts                           # boot hook, beside the song link's
+  - src/boot/shared-links.ts              # boot hook, beside the song link's
   - src/ui/components/preset-manager-modal.ts  # the Share link row; onImported
   - src/ui/shell/header.ts                # bridge.openPresetImport, the manager's opener
   - src/ui/ui-bridge.ts                   # PresetLinkImport
@@ -141,7 +141,7 @@ MAX_PRESET_JSON_BYTES: 1048576   # 1 MiB decoded — every factory sound as a ba
 
 ### Layer touchpoints & ordering
 
-- `main.ts` boot: `parseSongLink` first; only when it is null, `parsePresetLink`.
+- `boot/shared-links.ts`: `parseSongLink` first; only when it is null, `parsePresetLink`.
   Loading the decoder, decoding, parsing and the wizard all run from the start handler, through
   `bridge.openPresetImport(readPresetLink(text, bus), { onImported })`: the
   wizard and a decode failure's `alertDialog` are both modals. The header owns
@@ -218,7 +218,7 @@ Scenario: The preset manager's Share link row opens the share window (REQ-the-pr
 # pinned by: tests/ui/preset-manager-modal.test.ts, e2e/preset-link.spec.ts
 
 Scenario: A boot without a sound link never loads the decoder (REQ-the-decoder-loads-only-for-a-sound-link)
-  Given src/main.ts
+  Given src/boot/shared-links.ts
   Then it imports parsePresetLink from preset-link-hash.ts and nothing from preset-link.ts statically
   And it reaches preset-link.ts only through import(), inside the decode's try
 # pinned by: tests/state/preset-link.test.ts

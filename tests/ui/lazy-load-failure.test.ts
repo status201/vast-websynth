@@ -249,7 +249,7 @@ describe('A deferred help surface that cannot load (onboarding.md REQ-the-help-d
 /**
  * The behavioural cases above reach the four triggers a jsdom test can build
  * cheaply. The other three live inside `shell/header.ts` / `song-panel.ts` /
- * `sampler-panel.ts` as private functions behind a whole panel's dependency
+ * `sample-studio-door.ts` as functions behind a whole panel's dependency
  * graph, and — more to the point — no behavioural test can pin the *set*: the
  * regression this spec exists to prevent is someone adding an eighth deferred
  * surface and forgetting the catch. So the set is pinned structurally, the way
@@ -266,7 +266,11 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
 
   /** REQ-lazy-report-is-the-backstop and REQ-lazy-scope-is-surfaces-not-operations: the imports that legitimately do not report. */
   const EXEMPT = new Map<string, string>([
-    ['src/main.ts', 'REQ-lazy-report-is-the-backstop — idle warms; not a gesture, so a toast would be noise'],
+    ['src/main.ts', 'REQ-lazy-report-is-the-backstop — the idle warms\' own chunk; not a gesture, and the click that needs a surface still loads it'],
+    ['src/boot/warm.ts', 'REQ-lazy-report-is-the-backstop — idle warms; not a gesture, so a toast would be noise'],
+    ['src/boot/session-restore.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the clip store at boot; without it the session has no clip persistence (sample-persistence.md REQ-every-clip-storage-failure-is-survivable)'],
+    ['src/boot/shared-links.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the link decoders; a failure is reported by the link\'s own dialog (song-share-link.md, preset-share-link.md)'],
+    ['src/ui/shell/pattern-row.ts', 'REQ-lazy-report-is-the-backstop — loaders, not triggers: deferPanel reports the showing that needs one (runtime-performance.md REQ-a-hidden-panel-is-built-after-boot)'],
     ['src/dsp/encode.ts', 'REQ-lazy-scope-is-surfaces-not-operations — lamejs mid-export, owned by audio-export.md'],
     ['src/ui/components/sync-pair-modal.ts', 'REQ-lazy-scope-is-surfaces-not-operations — jsqr mid-scan, owned by webrtc-sync.md'],
     ['src/state/song.ts', 'REQ-lazy-scope-is-surfaces-not-operations — the dialect expander mid-parse, a refused parse (song-authoring-dialect.md)'],
@@ -312,7 +316,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
     const { readFileSync, globSync } = await import('node:fs');
     const callers = globSync('src/**/*.ts', { cwd: process.cwd() })
       .map((f) => f.replace(/\\/g, '/'))
-      .filter((f) => f !== 'src/main.ts' && f !== 'src/ui/components/floating-window-load.ts')
+      .filter((f) => f !== 'src/boot/warm.ts' && f !== 'src/ui/components/floating-window-load.ts')
       .filter((f) => readFileSync(f, 'utf8').includes('loadFloatingWindow'));
     expect(callers.length).toBeGreaterThanOrEqual(4);
     for (const f of callers) expect(reports(readFileSync(f, 'utf8')), `${f} does not report a failed load`).toBe(true);
@@ -342,7 +346,7 @@ describe('Every deferred-surface trigger is guarded (lazy-load-failure.md REQ-ev
       'src/ui/panels/song-panel.ts',
       'src/ui/panels/song-io.ts',     // the file I/O body behind its facade (project-export.md REQ-file-io-loads-on-first-use)
       'src/ui/panels/song-io-impl.ts', // the MIDI import review (midi-import.md REQ-the-importer-loads-on-demand)
-      'src/ui/panels/sampler-panel.ts',
+      'src/ui/panels/sample-studio-door.ts',
       'src/ui/shell/play-button.ts',  // empty-play-hint.md REQ-the-hint-loads-on-the-press
       'src/ui/file-drop.ts',          // the dropped text's reader (paste-import.md REQ-the-drop-reader-loads-on-drop)
       'src/ui/components/sync-section.ts',

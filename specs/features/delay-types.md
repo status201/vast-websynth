@@ -32,7 +32,7 @@ source:
   - src/ui/components/param-dropdown.ts # typeDropdown: shared with Dirt (dirt-types.md)
   - src/ui/components/knob.ts          # dimWhileParamIs: CHAR dims at DIGITAL
   - src/ui/panels/drum-panel.ts
-  - src/ui/panels/sampler-panel.ts
+  - src/ui/panels/sampler-header.ts
 ```
 
 ## Background / Why
@@ -83,7 +83,7 @@ reverb tank, so it lives here as the Space Echo's tank rather than as a type.
   `DelaySwitch` re-routes the digital line through two unity gates in one task,
   which is inaudible. From then on it **binds the delay's knobs itself**
   (`time`/`sync`, `feedback`, `char`, `type`), and `Delay`'s own setters stand
-  down. The chunk is idle-warmed at boot (`main.ts` `warmDeferred`). REVERSE also
+  down. The chunk is idle-warmed at boot (`boot/warm.ts`). REVERSE also
   loads `/worklets/reverse-delay.js` once per context (`loadWorkletModule`,
   precached by `public/sw.js`). Until a core is in, the wet path carries only the
   outgoing type's spill. A failed import is logged: the delay stays DIGITAL, or
@@ -177,7 +177,7 @@ reverb tank, so it lives here as the Space Echo's tank rather than as a type.
 - **REQ-delay-type-testids** — `dropdown-<prefix>.type` and `knob-<prefix>.char`.
 - **REQ-the-delay-types-cost-the-boot-path-nothing-net** — Everything except the
   digital line, the two params, the label table and the header controls is in the
-  lazy `delay-switch` chunk. `npm run check:bundle` holds the entry ceiling.
+  lazy `delay-switch` chunk. `npm run check:bundle` holds the boot ceiling.
 
 ## Technical design
 
@@ -433,9 +433,9 @@ Scenario: The Delay header fits its panel at narrow widths (regression, REQ-type
   Then the Delay panel's ON switch lies inside the panel and does not overlap the TYPE title
 # pinned by: e2e/delay-type-header.spec.ts
 
-Scenario: The entry chunk stays under its ceiling (REQ-the-delay-types-cost-the-boot-path-nothing-net)
+Scenario: The start stays under its ceiling (REQ-the-delay-types-cost-the-boot-path-nothing-net)
   When the app is built
-  Then delay-switch is its own chunk and the entry chunk is under its ceiling
+  Then delay-switch is its own chunk and the start is under its ceiling
 # pinned by: npm run build && npm run check:bundle (CI build job)
 
 Scenario: Each type is musical and switches without a click (ADR-010)

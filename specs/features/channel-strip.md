@@ -25,7 +25,7 @@ source:
   - src/state/params.ts               # mixer.level, drum.level, sampler.level
   - src/ui/panels/synth-panels.ts     # LEVEL on MIX / FEEL
   - src/ui/panels/drum-panel.ts       # LEVEL beside MASTER
-  - src/ui/panels/sampler-panel.ts    # LEVEL beside MASTER
+  - src/ui/panels/sampler-header.ts   # LEVEL beside MASTER
 ```
 
 Each of the three audio lanes (synth, drums, sampler) is a mixing-desk channel: a

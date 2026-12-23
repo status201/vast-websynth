@@ -31,6 +31,9 @@ source:
   - src/audio/engine.ts
   - src/audio/engine-params.ts  # bindMachineParams, called from Engine.subscribeParams
   - src/ui/panels/sampler-panel.ts
+  - src/ui/panels/sampler-slot-controls.ts
+  - src/ui/panels/sampler-slot-files.ts
+  - src/ui/panels/sampler-slot-strip.ts
   - src/ui/panels/step-panel-scaffold.ts   # the Clear ▾ row
   - src/audio/recorder/audio-buffer.ts     # reverseBuffer
   - src/audio/param-utils.ts               # the shared toneCutoff
@@ -300,7 +303,7 @@ engine (subscribeParams → bindMachineParams, engine-params.ts):
   sampler.t{i}.* -> the matching setters
 graph: perHitGain -> slotIn -> slotTone -> slotGain -> slotPan -> samplerBus
        -> the sampler FX chain (effects.md REQ-the-drum-bus-chain-order) -> preMaster
-ui: src/ui/panels/sampler-panel.ts
+ui: src/ui/panels/sampler-panel.ts, with its parts in the sampler-*.ts beside it
   sampler-step-<slot>-<s> grid; sampler-load/del/name/edit/file-<slot>; per-slot mute;
   the Del toast is sampler-del-toast
   a selected-slot strip below the grid (like the drum tuning strip), rebinding on a row

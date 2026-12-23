@@ -28,7 +28,7 @@ source:
   - src/ui/components/fx-slot-picker.ts     # the caret, the title and the menu
   - src/ui/shell/scope-panel.ts             # the Widgets toggle, Wave / Spectrum, Mono / Stereo, Zones
   - src/ui/panels/step-panel-scaffold.ts    # a machine's Grid button (LEN / RATE)
-  - src/ui/panels/motion-panel.ts           # the X/Y assignment's inherit button
+  - src/ui/panels/motion-axes.ts            # the X/Y assignment's inherit button
   - src/ui/panels/song-panel.ts             # Load, the path a song shortcut shares
   - src/ui/components/chain-toggle.ts
   - src/ui/components/chain-lane.ts
@@ -40,7 +40,7 @@ source:
   - src/ui/components/step-settings.ts
   - src/ui/panels/seq-panel.ts              # the note − / +
   - src/ui/panels/drum-panel.ts             # tap a track label to audition
-  - src/ui/panels/sampler-panel.ts          # tap a slot name to audition
+  - src/ui/panels/sampler-slot-controls.ts  # tap a slot name to audition
 ```
 
 One rule for every control a player taps with one hand while the other holds a

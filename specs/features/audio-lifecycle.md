@@ -21,7 +21,8 @@ source:
   - src/audio/transport/clock.ts
   - src/audio/ios-audio-session.ts
   - src/types/pwa.d.ts                # AudioRenderCapacity ambient types
-  - src/main.ts
+  - src/boot/start-gate.ts
+  - src/boot/audio-state.ts
   - src/ui/studio-api.ts
   - src/ui/components/about-debug.ts   # the Debug rows that surface context state
 ```
@@ -231,7 +232,7 @@ shows. Its rules come from device reports that do not reproduce on a desktop:
   long. **The layers stay apart**
   ([ADR-001](../decisions/adr-001-parambus-over-redux.md)): the Engine owns the
   state (`Engine.audioRecovery` + `Engine.onAudioBlocked`) and touches no DOM;
-  `main.ts`, which already owns the start modal and the wake lock, subscribes
+  `boot/audio-state.ts`, which also owns the wake lock, subscribes
   and drives the toast. The toast facility is single-slot, so another toast can
   evict this one — acceptable, because the toast is not what performs the
   recovery.
@@ -293,7 +294,7 @@ shows. Its rules come from device reports that do not reproduce on a desktop:
   lost.
 
   **Deliberately not solved by suspending the context at boot.** That would have
-  restored `main.ts`'s assumption at the cost of destroying the evidence REQ-the-gesture-is-required-only-when-required
+  restored the boot's assumption at the cost of destroying the evidence REQ-the-gesture-is-required-only-when-required
   reads, and it buys nothing audible: with the master at 0 the boot's node
   construction, worklet loading and param burst are inaudible whether or not the
   renderer is running. The seeded 0 is an intrinsic `.value =`, which is safe here
@@ -305,7 +306,7 @@ shows. Its rules come from device reports that do not reproduce on a desktop:
   records whether the context reached `running` without a gesture: read from the
   state `new AudioContext()` returned, and OR'd in from a `statechange →
   running` arriving before the decision, since the spec allows that transition
-  to be asynchronous. When it is true, `main.ts` calls `resume()` directly —
+  to be asynchronous. When it is true, `boot/start-gate.ts` calls `resume()` directly —
   taking REQ-nothing-is-audible-before-the-first-start's fade, so the start is
   click-free — and shows **no** start modal; when it is false the modal is shown
   exactly as before.
@@ -417,7 +418,7 @@ engine.init():     installContextRearm()                     # after the graph +
 watchdog trip:     master.gain → 0 over GLITCH_FADE_S, then ctx.suspend()
                    #   the fade first so the exit is not itself a click (REQ-a-start-is-click-free's sibling)
                    #   v5: glitchMuted = true; the pending suspend is cancellable (REQ-the-glitch-fade-out-is-always-undone)
-main.ts:           autoplayAllowed ? await resume() + onStart({defer}) : showStartModal(...)
+start-gate.ts:     autoplayAllowed ? await resume() + onStart({defer}) : showStartModal(...)
                    #   v6, REQ-the-gesture-is-required-only-when-required/REQ-post-gesture-work-is-deferred — the modal is the blocked-browser path only.
                    #   deferred: initMIDI + media.unlock() via engine.onFirstGesture
                    #   immediate: the clips toast + the #songUrl= consent dialog
@@ -426,7 +427,7 @@ main.ts:           autoplayAllowed ? await resume() + onStart({defer}) : showSta
 ui (about-debug.ts): Transport row appends `· <n> dropouts` (debug-panel.md)
                    #   v5: Suspend goes through engine.suspendForDebug(); the ctx-state row
                    #   appends `· awaiting gesture` while the fallback is armed
-wake lock:         unchanged — it follows ctx.state from main.ts and the OS drops it
+wake lock:         unchanged — it follows ctx.state from audio-state.ts and the OS drops it
                    on screen-off anyway (pwa-install.md REQ-wake-lock-follows-the-context)
 ```
 

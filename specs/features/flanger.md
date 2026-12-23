@@ -23,9 +23,9 @@ source:
   - src/state/tempo-lock.ts            # fx.flanger.rate / fx.sampler.flanger.rate
   - src/state/preset.ts                # the base reset carries fx.flanger.on: 0
   - src/ui/panels/fx-rack.ts           # synth: the Phaser panel's slot
-  - src/ui/panels/sampler-panel.ts     # sampler: the PHASER group's slot
+  - src/ui/panels/sampler-header.ts    # sampler: the PHASER group's slot
   - public/sw.js                       # CORE_ASSETS precaches the worklet
-  - src/main.ts                        # the idle warm fetches flanger-live
+  - src/boot/warm.ts                   # the idle warm fetches flanger-live
 ```
 
 ## Background / Why
@@ -108,7 +108,7 @@ shell at boot.
   cached at boot ([runtime-performance](runtime-performance.md)
   REQ-boot-cost-matches-the-request).
   - **Offline.** The worklet is precached in `public/sw.js`'s `CORE_ASSETS`,
-    and the `flanger-live` chunk joins `main.ts`'s idle warm
+    and the `flanger-live` chunk joins `boot/warm.ts`'s idle warm
     ([pwa-install](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle), so one online
     visit makes the first switch-on work offline.
 - **REQ-an-unloaded-flanger-stays-bypassed** — Until the DSP is spliced in, the

@@ -26,7 +26,7 @@ export interface Onboarding {
   isInfoBadgesActive(): boolean;
   /** Subscribe to on/off changes — the header ⓘ button lights up from this. */
   onInfoBadgesChange(cb: (active: boolean) => void): void;
-  /** True the first time only — used by main.ts to auto-launch. */
+  /** True the first time only — used by the start gate to auto-launch. */
   shouldAutoLaunch(): boolean;
 }
 

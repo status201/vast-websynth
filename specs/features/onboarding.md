@@ -32,7 +32,7 @@ source:
   - src/ui/styles/tour.module.css       # the tour overlay and the badge colours
   - src/ui/styles/header-toggle.module.css  # .toggleActive + the ⓘ glyph's inverted colours, at boot
   - src/ui/components/about-button.ts   # the tour-replay route (REQ-about-is-the-single-door-for-help)
-  - src/main.ts                         # REQ-the-help-door-never-fails-silently — the idle warm that prevents it
+  - src/boot/warm.ts                    # REQ-the-help-door-never-fails-silently — the idle warm that prevents it
 ```
 
 First-run guidance: an interactive spotlight tour, the help copy, and the About
@@ -207,7 +207,7 @@ thing.
   other way in sits right under it: **"Explore the signal flow"** (testid
   `open-signal-flow`), the zoomable map of the whole instrument
   ([signal-flow-map](signal-flow-map.md)). The tour button is the only tour-replay route in the app;
-  the first-visit auto-launch (`websynth.onboarding.done`, `main.ts`) is
+  the first-visit auto-launch (`websynth.onboarding.done`, `boot/start-gate.ts`) is
   unchanged and still calls the same `Onboarding.startTour`. `createAboutButton`
   therefore takes that hook as an injected dep, the same way the tour takes its
   `TourCtx` (REQ-interactive-tour-steps-work-for-real) — the About modal must
@@ -228,7 +228,7 @@ thing.
   Two halves, because either alone is insufficient:
 
   - **Prevention.** The About body joins `lamejs` and the onboarding body in
-    `main.ts`'s idle warm set, so one online visit is enough to make it openable
+    `boot/warm.ts`'s idle warm set, so one online visit is enough to make it openable
     offline forever after. This is REQ-the-tour-highlights-one-target's standing rule — *a deferred surface
     the user can reach offline is warmed on idle* — applied to the surface that
     most needs it; the warm swallows its error, because the click still retries.
@@ -296,7 +296,7 @@ facade must already exist and answer then. The two readers keep working because
 cannot be showing before the code that shows them exists. The load is memoized,
 so the ⓘ button and the `?` key racing each other still yield one `InfoBadges`.
 Because a returning visitor can reach help **offline**, the chunk is also warmed
-on idle from `main.ts` ([`pwa-install.md`](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
+on idle from `boot/warm.ts` ([`pwa-install.md`](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
 
 ### Layer touchpoints
 

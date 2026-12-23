@@ -234,7 +234,7 @@ SustainPedal                                            # src/audio/sustain-peda
 ### Layer touchpoints
 
 ```yaml
-start gesture (main.ts showStartModal): initMIDI(...) fires on tap-to-start (REQ-midi-access-follows-a-gesture)
+start gesture (boot/start-gate.ts showStartModal): initMIDI(...) fires on tap-to-start (REQ-midi-access-follows-a-gesture)
 Song tab Sync section (sync-section.ts): the MIDI in picker (REQ-the-midi-input-channel-is-selectable)
 ```
 
@@ -404,7 +404,7 @@ Scenario: MIDI permission is not requested before the start gesture
   Then initMIDI runs (a browser permission prompt may appear)
   And a denied prompt is a logged no-op, like absence of Web MIDI
 # pinned by: tests/audio/midi.test.ts (the denial no-op); the ordering itself is
-#            main.ts showStartModal onStart -> initMIDI
+#            boot/start-gate.ts showStartModal onStart -> initMIDI
 
 Scenario: Sustain pedal defers note-offs until release
   Given a MIDI device sends CC64 value 127 (pedal down)

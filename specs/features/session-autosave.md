@@ -21,7 +21,8 @@ source:
   - src/ui/panels/song-panel.ts
   - src/ui/panels/song-session.ts         # the stash, the Undo toast, the apply token, the slot provenance
   - src/ui/panels/song-io.ts              # saveImportedSlot, applyProjectBundle
-  - src/main.ts
+  - src/boot/session-restore.ts
+  - src/boot/autosaves.ts
 ```
 
 `SessionAutosave.stats()` — `{bytes, savedAt}` of the stored payload, or `null`
@@ -289,7 +290,7 @@ export class SessionAutosave {
 ```
 
 The capture callback is injected (closes over `Song.capture(bus, patterns,
-arr, session.label || 'My Song', xy)` in `main.ts`) so the module depends only
+arr, session.label || 'My Song', xy)` in `boot/autosaves.ts`) so the module depends only
 on `song-validate`/`serialize`, not `song.ts`.
 
 ### Layer touchpoints & ordering

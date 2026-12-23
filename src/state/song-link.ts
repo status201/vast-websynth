@@ -4,7 +4,7 @@
  * base64url), `#songUrl=<https url>` points at a hosted song/project file.
  * Both are untrusted (untrusted-input.md): the payload is size-capped here, and
  * the fetch is https-only, consent-gated and hardened by the boot hook in
- * `main.ts`.
+ * `boot/shared-links.ts`.
  * Hash-based so payloads stay out of server logs and static hosts need no
  * route handling. Pure: no DOM beyond TextEncoder/TextDecoder + btoa/atob,
  * so it is unit-testable under jsdom and bundleable for Node (the MCP server

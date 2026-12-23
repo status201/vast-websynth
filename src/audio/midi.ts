@@ -55,7 +55,7 @@ const isHolder = (h: Holder | null, port: string, channel: number): boolean =>
 
 /**
  * Request Web MIDI and wire it up. Resolves the `MIDIAccess` on success (and
- * `null` when unavailable or denied) so `main.ts` can expose live port counts
+ * `null` when unavailable or denied) so `boot/start-gate.ts` can expose live port counts
  * to the Debug panel — the audio layer must never import UI, and this module
  * stays the sole owner of the handle. `onProgram` is a callback for the same reason.
  */

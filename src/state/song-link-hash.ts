@@ -1,7 +1,7 @@
 /**
  * The boot check for a song link (song-share-link.md
  * REQ-the-decoder-loads-only-for-a-song-link): alone and import-free, so
- * `main.ts` can ask whether the hash carries one without loading the codec,
+ * the boot can ask whether the hash carries one without loading the codec,
  * which it then `import()`s only when it does. `song-link.ts` re-exports it.
  */
 

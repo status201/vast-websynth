@@ -3,7 +3,7 @@
 ```yaml
 id: runtime-performance
 status: implemented
-version: 15
+version: 16
 owner: core
 related:
   - architecture
@@ -44,13 +44,16 @@ source:
   - src/ui/components/visibility-gate.ts   # VisibilityGate: a hidden panel does no playhead work
   - src/ui/shell/pattern-row.ts             # REQ-no-work-for-offscreen-dom — one gate per machine tab
   - src/ui/shell/header.ts                  # REQ-boot-cost-matches-the-request — the preset manager loads on click
-  - src/main.ts                             # REQ-boot-cost-matches-the-request — the idle warms (lamejs,
-                                            #         onboarding, About)
+  - src/main.ts                             # REQ-the-start-is-one-chunk — what it imports is the start
+  - src/boot/warm.ts                        # REQ-boot-cost-matches-the-request — the idle warms
+  - scripts/lib/boot-chunk.mjs              # REQ-the-start-is-one-chunk
+  - scripts/check-bundle.mjs                # the gate
+  - src/ui/panels/deferred-panel.ts         # REQ-a-hidden-panel-is-built-after-boot
   - src/ui/onboarding/index.ts              # REQ-boot-cost-matches-the-request — the synchronous facade
   - src/ui/onboarding/onboarding-impl.ts    # REQ-boot-cost-matches-the-request — the lazy body behind it
   - src/ui/components/about-button.ts       # REQ-boot-cost-matches-the-request — eager factory, lazy modal body
-  - src/state/debug-sources.ts              # REQ-boot-cost-matches-the-request — late-bound rows, so main.ts
-                                            #         never imports the modal
+  - src/state/debug-sources.ts              # REQ-boot-cost-matches-the-request — late-bound rows, so the
+                                            #         boot never imports the modal
   - src/ui/styles/modal.module.css          # REQ-no-viewport-scaled-compositing-on-hot-surfaces — the shared .backdrop
   - src/ui/styles/tour.module.css           # REQ-no-viewport-scaled-compositing-on-hot-surfaces — the tour's centred steps
   - scripts/clean-demos.ts
@@ -85,22 +88,44 @@ so a reviewer has something concrete to hold a new feature against.
   one of it, and **a surface reached only by a deliberate click is loaded by that
   click** (`import()` at its trigger). Applies to bundle payload and to
   synchronous CPU alike. The rule is about *reachability, not size*: a small
-  module on a click path is fine to defer, and the engine and panels are not
-  deferrable at all.
+  module on a click path is fine to defer, and the engine and the controls that
+  can be on screen at boot are not deferrable at all. A panel behind a tab is
+  (REQ-a-hidden-panel-is-built-after-boot).
 
   **This REQ does not list the deferred surfaces.** Each one's own spec names its
   trigger (e.g. [flanger](flanger.md) REQ-the-flanger-loads-on-first-use,
   [delay-types](delay-types.md) REQ-the-other-types-load-on-first-use,
   [webrtc-sync](webrtc-sync.md) REQ-the-wifi-transport-loads-at-pairing), and the
   catalogue is code: `tests/ui/lazy-load-failure.test.ts`'s `TRIGGERS` / `EXEMPT`
-  tables ([lazy-load-failure](lazy-load-failure.md)) and `main.ts`'s
+  tables ([lazy-load-failure](lazy-load-failure.md)) and `boot/warm.ts`'s
   `warmDeferred` list. A new deferred surface adds itself there, not here, and is
   built the way REQ-a-deferred-surface-keeps-its-edges says.
 
-  **The gate is `npm run build` + `npm run check:bundle`:** the entry chunk stays
-  under 500 kB and `scripts/check-bundle.mjs` (which prints the headroom and the
-  boot set) fails past it, naming the entry's largest sources from its sourcemap
+  **The gate is `npm run build` + `npm run check:bundle`:** the JavaScript
+  `dist/index.html` loads stays under 540 kB, and `scripts/check-bundle.mjs` (which
+  prints the headroom) fails past it, naming the largest sources from the sourcemaps
   (`--why` lists them on a pass too). CI's `build` job runs both.
+
+- **REQ-the-start-is-one-chunk** — **Everything the start needs is in one chunk**:
+  every module `src/main.ts` reaches over static imports. `bootChunkGroup`
+  (`scripts/lib/boot-chunk.mjs`) says so to the bundler. Left to itself, rolldown puts
+  a module the start shares with lazy code in a file of its own unless a heuristic
+  merges it back, so one more lazy panel took the start from 30 files to 65. A lazy
+  chunk may therefore import anything the start holds, at no cost to either.
+  `check:bundle` fails when the page loads more scripts than the entry and this chunk.
+
+- **REQ-a-hidden-panel-is-built-after-boot** — **The Sampler and Motion panels are
+  built after the page is up**, since neither tab can be in front at boot
+  (`deferPanel`, `ui/panels/deferred-panel.ts`):
+  - It is built **once, in idle time right after boot**, one panel per idle turn. Not
+    on the first tap: building a panel takes long enough to hold up a frame, and by
+    then the transport may be running. A tab opened sooner builds it at once.
+  - Nothing may depend on a hidden panel existing. A panel reads the present state when
+    it is built, and what one does while hidden is done for it until then: its lane's
+    edit bank keeps following the song
+    ([banks](banks.md) REQ-follow-tracks-the-play-bank), and Delete falls through.
+  - A failed idle load is silent; the showing that needs the panel reports it, with
+    Retry ([lazy-load-failure](lazy-load-failure.md)).
 
 - **REQ-a-deferred-surface-keeps-its-edges** — **A deferral holds only if no edge
   pulls the body back into the boot set**, and the patterns that keep it so:
@@ -111,34 +136,23 @@ so a reviewer has something concrete to hold a new feature against.
     triggers must not build two bodies). Plain on-demand modals may re-`import()`.
   - **A button factory lives apart from the body it opens**, or importing the
     factory eagerly pulls the body back in (`about-button.ts` / `about-modal.ts`;
-    `main.ts`'s boot-time setters live in `state/debug-sources.ts` for the same
+    the boot's own setters live in `state/debug-sources.ts` for the same
     reason). Every edge to the body has to go.
-  - **The boot payload is the entry chunk plus every chunk it imports
-    statically** (`dist/index.html`'s `modulepreload`s). A shared module rolldown
-    cannot merge back becomes a sibling chunk the entry still loads, and **its CSS
-    moves with it**, so a split is judged by the **boot set**, and the entry's CSS
-    links must not change unless every class the moved sheet styles lives in the
-    deferred body.
   - **Deferring makes a load fallible, and the trigger pays for it**: a trigger is
     not finished until it handles the rejection
     ([lazy-load-failure](lazy-load-failure.md)). A *warm* swallows its error,
     because it is not a gesture; a deferred surface reachable offline is warmed on
     idle ([pwa-install](pwa-install.md) REQ-deferred-chunks-are-warmed-on-idle).
-  - **A warm names the deferred chunk itself**, never a module the boot set already
-    holds: an `import()` of an entry module fetches nothing and the build warns
-    `INEFFECTIVE_DYNAMIC_IMPORT`. When the entry holds the module and only part of
+  - **A warm names the deferred chunk itself**, never a module the boot chunk already
+    holds: an `import()` of one fetches nothing and the build warns
+    `INEFFECTIVE_DYNAMIC_IMPORT`. When the boot chunk holds the module and only part of
     it is deferred, the warm calls that module's own loader (`warmKnobSlide`,
     [knob-pager](knob-pager.md) REQ-a-page-turn-slides).
 
-- **REQ-a-deferred-body-shares-no-boot-module** (v15) — **A boot read lives apart
-  from the body, and the body imports leaves, not its trigger.** What boot asks
-  of a deferred module goes in a tiny module the body re-exports
-  (`song-link-hash.ts`, `empty-play-pref.ts`), since a module both sides import
-  lands whole in the entry. A lazy body that imports a *value* from a boot module
-  can make rolldown re-split the modules the two share into new boot-set
-  siblings, so the body takes the leaf itself (`file-drop-reader.ts` imports
-  `showToast`, not `file-drop.ts`'s wrapper) and holds only type imports from its
-  trigger. Judged by the boot set, as REQ-a-deferred-surface-keeps-its-edges says.
+- **REQ-a-deferred-body-shares-no-boot-module** — **A boot read lives apart from the
+  body.** What boot asks of a deferred module goes in a tiny module the body re-exports
+  (`song-link-hash.ts`, `empty-play-pref.ts`), since a module both sides import lands
+  whole in the boot chunk.
 
 - **REQ-immutable-artefacts-are-shared** — **Expensive immutable artefacts are
   shared, not rebuilt per instance.** An artefact that is a pure function of its
@@ -400,7 +414,9 @@ pass a **pre-bound** closure rather than an inline arrow (REQ-no-allocation-in-a
 
 | Rule | Enforced at |
 |---|---|
-| REQ-boot-cost-matches-the-request | `state/song.ts` (`?url` demo glob + build-time index), `audio/effects/reverb.ts`, `ui/onboarding/index.ts` (facade → `onboarding-impl.ts`), `ui/components/about-button.ts` (→ `about-modal.ts`), `state/debug-sources.ts`, `main.ts` (idle warms); the rejection report is `lazy-load-failure.md` |
+| REQ-boot-cost-matches-the-request | `state/song.ts` (`?url` demo glob + build-time index), `audio/effects/reverb.ts`, `ui/onboarding/index.ts` (facade → `onboarding-impl.ts`), `ui/components/about-button.ts` (→ `about-modal.ts`), `state/debug-sources.ts`, `boot/warm.ts` (idle warms); the rejection report is `lazy-load-failure.md` |
+| REQ-the-start-is-one-chunk | `scripts/lib/boot-chunk.mjs` (used by `vite.config.ts`), `scripts/check-bundle.mjs` |
+| REQ-a-hidden-panel-is-built-after-boot | `ui/panels/deferred-panel.ts`, `ui/shell/pattern-row.ts`; `ui/onboarding/info-badges.ts` pins a late panel's badges |
 | REQ-immutable-artefacts-are-shared | `audio/effects/reverb.ts` (IR bank), `audio/effects/dirt.ts` + `audio/transport/drum-machine.ts` (drive curves), `audio/oscillator.ts` (the PWM duty bank — per entry, v5) |
 | REQ-global-listeners-live-only-for-a-gesture | `ui/components/step-settings.ts`, `knob.ts`, `strip.ts`, `floating-window.ts` |
 | REQ-no-work-for-offscreen-dom | `ui/panels/step-panel-scaffold.ts` (`wirePlayhead`), the four machine panels, `ui/shell/pattern-row.ts` |
@@ -413,7 +429,8 @@ pass a **pre-bound** closure rather than an inline arrow (REQ-no-allocation-in-a
 
 The `VisibilityGate` is created by each panel builder and returned on its
 `MachinePanel`; `buildPatternRow` wires every gate from one `tabs.onViewChange`, which
-already fires on both tab switches and folds. Panels are built *before* the
+already fires on both tab switches and folds. A deferred panel's gate is its host's
+until it is built. The others are built *before* the
 `TabContainer` exists, so the gate starts `shown` and is corrected on the first view
 change — a panel can never be stuck dark.
 
@@ -443,6 +460,31 @@ Scenario: a hidden panel does no per-tick repaint
   When the Drum Machine tab is revealed
   Then the playhead shows the current step immediately
 # pinned by: tests/ui/step-panel-scaffold.test.ts, e2e/patterns.spec.ts
+
+Scenario: the Sampler panel is built in idle time after boot (REQ-a-hidden-panel-is-built-after-boot)
+  Given a page that has just started, on the Arpeggiator tab
+  When the browser is idle
+  Then the Sampler panel is built once, hidden, and opening its tab shows it at once
+# pinned by: tests/ui/deferred-panel.test.ts
+
+Scenario: a tab opened before its panel is built (REQ-a-hidden-panel-is-built-after-boot)
+  Given the Sampler panel is not built yet
+  When the player opens the Sampler tab
+  Then the panel is built at once, and the idle build does not make a second one
+  And if its code will not load, a toast says so and Retry builds it
+# pinned by: tests/ui/deferred-panel.test.ts
+
+Scenario: the song moves on before the panel is there (REQ-a-hidden-panel-is-built-after-boot)
+  Given the Sampler panel is not built yet and its lane is chained A,B
+  When the arrangement moves to bank B
+  Then the sampler's edit bank is B, as its bank bar would have made it
+# pinned by: tests/ui/step-panel-scaffold.test.ts
+
+Scenario: lazy code shares modules with the start (REQ-the-start-is-one-chunk)
+  Given a lazy panel that imports knobs, switches and the pattern store
+  When the app is built
+  Then dist/index.html loads two scripts, and the shared modules are in the second
+# pinned by: tests/scripts/boot-chunk.test.ts, npm run check:bundle (CI build job)
 
 Scenario: the reverb IR bank is shared and lazily built
   Given three FX chains each own a Reverb
@@ -542,12 +584,9 @@ Scenario: a worklet speed rewrite changes no samples
   `bench/`, `--compare a b` diffs two, and `--set id=value` writes a param under every
   scenario's own (one filter model's cost: `--only "8 voices" --set filter.model=2`). No web API reports render load, which is
   why this goes through tracing; compare runs from one machine.
-- Boot payload: `npm run build && npm run check:bundle` (prints the entry size, its
-  headroom, and the boot set: every chunk and stylesheet `dist/index.html` loads).
-  The gate reads `index-*.js` only, which understates the boot set by whatever
-  rolldown hoists into sibling chunks; a boot set that grew without a deliberate
-  reason is the signal to re-check what joined the boot path. `-- --why` lists the
-  entry's 40 largest sources, which is where a hunt starts.
+- Boot payload: `npm run build && npm run check:bundle` prints what the start loads
+  and its headroom; `-- --why` lists its 40 largest sources, which is where a hunt
+  starts.
 - Profiling: a DevTools Performance trace of boot (REQ-boot-cost-matches-the-request/REQ-immutable-artefacts-are-shared) and a 10 s trace of a
   motion-heavy demo playing (REQ-automation-is-not-an-edit/REQ-no-allocation-in-a-hot-loop/REQ-dom-writes-are-guarded-on-what-is-rendered — watch the GC sawtooth).
 - REQ-no-viewport-scaled-compositing-on-hot-surfaces is a *frame-rate* rule that its unit test can only pin by proxy (the absence

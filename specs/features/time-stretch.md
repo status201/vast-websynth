@@ -26,7 +26,8 @@ source:
   - src/audio/recorder/offline-render.ts
   - src/ui/components/record-sound-modal.ts
   - src/state/fit-targets.ts           # FIT_TARGETS, fitLabel, nearestTarget — the pure half of the Fit row
-  - src/ui/panels/sampler-panel.ts
+  - src/ui/panels/sampler-fit.ts
+  - src/ui/panels/sampler-slot-controls.ts
   - src/state/limits.ts
   - src/ui/onboarding/help-content.ts   # the `sampler` / `sampler.pitch` copy
 ```
@@ -181,8 +182,8 @@ src/audio/recorder/offline-render.ts: 'resample' + renderPitchShift (async, Offl
 src/ui/components/studio-tools.ts (buildStretchPage):
   one `Fit & Shift` tab holding both rows, built AFTER the chop page
   both go through runOp() (record-sound-modal.ts: setBusy()/afterMutate()), so undo, the busy latch and the marks reset are inherited
-src/ui/panels/sampler-panel.ts:
-  FIT button per slot row, shown by refreshLabel(slot) beside the edit button;
+src/ui/panels/sampler-slot-controls.ts:
+  FIT button per slot row, shown by its refresh() beside the edit button;
   title recomputed there and on tempo change
 ```
 

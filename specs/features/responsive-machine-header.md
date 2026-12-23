@@ -15,7 +15,7 @@ related:
   - sample-recorder        # what the Sampler's record button opens
 source:
   - src/ui/styles/panel.module.css   # .patternPanelHeader wrap + .fxCluster
-  - src/ui/panels/sampler-panel.ts    # DIRT / PHASER·FLANGER·CHORUS / DELAY / REVERB / DUCK cluster; the record button
+  - src/ui/panels/sampler-header.ts   # DIRT / PHASER·FLANGER·CHORUS / DELAY / REVERB / DUCK cluster; the record button
   - src/ui/styles/sampler.module.css  # .fxCluster (grow) / .rec
   - src/ui/panels/drum-panel.ts       # COMP (+GR meter) / PHASER / DELAY / REVERB cluster
 ```
@@ -215,7 +215,7 @@ header.appendChild(fx);
   `flex-basis: 100%` line goes in the **existing** `@container viewport (max-width: 1140px)`
   block, preserving the file's fixed breakpoint cascade order
   1280 → 1140 → 992 → 720.
-- `src/ui/panels/sampler-panel.ts` — the four `fxGroup` calls move from
+- `src/ui/panels/sampler-header.ts` — the four `fxGroup` calls move from
   `header.appendChild(...)` into the cluster div.
 - `src/ui/panels/drum-panel.ts` — same for COMP (with its `GrMeter` trailing
   element) / PHASER / DELAY / REVERB.

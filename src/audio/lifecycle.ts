@@ -87,7 +87,7 @@ export class AudioLifecycle {
    * be created `suspended` and transition asynchronously.
    *
    * This is an observation, not a policy guess: a running context is an open
-   * output stream. `main.ts` reads it to decide whether the "Tap to start" modal
+   * output stream. `boot/start-gate.ts` reads it to decide whether the "Tap to start" modal
    * is needed at all — and iOS excludes itself, since Safari never creates a
    * running context without a gesture, so no user-agent check is involved.
    */
@@ -266,7 +266,7 @@ export class AudioLifecycle {
 
   /**
    * Subscribe to "audio is stuck and needs a tap" (REQ-a-stuck-context-is-visible). The Engine owns the
-   * state and touches no DOM; `main.ts` turns this into the toast (ADR-001).
+   * state and touches no DOM; `boot/audio-state.ts` turns this into the toast (ADR-001).
    * Returns an unsubscribe.
    */
   onAudioBlocked(fn: (blocked: boolean) => void): () => void {
@@ -276,7 +276,7 @@ export class AudioLifecycle {
 
   /**
    * Whether audio is unblocked without a user gesture (audio-lifecycle.md
-   * REQ-the-gesture-is-required-only-when-required). `main.ts` reads this to decide whether the "Tap to start" modal is
+   * REQ-the-gesture-is-required-only-when-required). `boot/start-gate.ts` reads this to decide whether the "Tap to start" modal is
    * needed; the Debug panel surfaces it on the context row.
    */
   get autoplayAllowed(): boolean { return this.autoplayAllowedFlag; }

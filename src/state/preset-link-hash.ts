@@ -1,7 +1,7 @@
 /**
  * The boot check for a sound link (preset-share-link.md
  * REQ-the-decoder-loads-only-for-a-sound-link): alone and import-free, so
- * `main.ts` can ask whether the hash carries one without loading the decoder,
+ * the boot can ask whether the hash carries one without loading the decoder,
  * which it then `import()`s only when it does. `preset-link.ts` re-exports it.
  */
 

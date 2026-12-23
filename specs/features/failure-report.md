@@ -140,9 +140,9 @@ via alertDialog copyable (dialog REQ-an-alert-may-offer-copyable-text):
                              the catch's exception message otherwise  # song-mode REQ-a-rejected-import-is-copyable-in-full v25
     'Export failed'       -> the exception message
     # the exception rows share song-io.ts's thrownAlert(title, lead, e, file)
-  src/ui/panels/sampler-panel.ts:
+  src/ui/panels/sampler-slot-files.ts:
     'Load failed'         -> the decode message
-  src/main.ts:
+  src/boot/shared-links.ts:
     'Could not load the shared song' -> the exception message
 via copyText/flashCopied on an inline control:            # v2
   src/ui/components/preset-manager-modal.ts:

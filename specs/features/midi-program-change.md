@@ -17,7 +17,7 @@ related:
   - dialog
 source:
   - src/audio/midi.ts                    # 0xC0 → onProgram
-  - src/main.ts                          # onProgram → UiBridge.midiProgram
+  - src/boot/start-gate.ts               # onProgram → UiBridge.midiProgram
   - src/state/midi-program.ts            # what programs pick, remembered
   - src/state/midi-sounds.ts             # program → sound, the validator
   - src/ui/midi-program-door.ts          # at boot: Off returns, anything else loads the rest
@@ -157,7 +157,7 @@ createMidiPrograms(deps, runtime?): { el: HTMLElement; pick(program): void }
 ### Layer touchpoints & ordering
 
 ```yaml
-midi.ts → main.ts's callback → bridge.midiProgram → the door → midi-programs → player.select | bridge.pickPreset
+midi.ts → start-gate.ts's callback → bridge.midiProgram → the door → midi-programs → player.select | bridge.pickPreset
 # audio never calls UI (architecture.md): midi.ts knows only the callback it was given
 sync-section: asks door.controls() once an input is connected, and puts the element after MIDI in
 ```

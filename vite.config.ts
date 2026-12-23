@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildId } from './scripts/lib/build-id.mjs';
+import { bootChunkGroup } from './scripts/lib/boot-chunk.mjs';
 import { offlineManifestPlugin } from './scripts/lib/offline-manifest.mjs';
 import { cssLayerOrderPlugin } from './scripts/lib/css-layer-order.mjs';
 
@@ -45,6 +46,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
+    // The same ceiling as `npm run check:bundle`, which is the gate.
+    chunkSizeWarningLimit: 540,
     rolldownOptions: {
       output: {
         // The drop-in demo songs (src/state/demos/*.json) used to be imported
@@ -55,6 +58,8 @@ export default defineConfig({
         // dist/assets/ as plain files.
         codeSplitting: {
           groups: [
+            // Everything the start needs, in one file (runtime-performance.md REQ-the-start-is-one-chunk).
+            bootChunkGroup(fileURLToPath(new URL('./src/main.ts', import.meta.url)).replaceAll('\\', '/')),
             // The vendored lamejs MP3 encoder is 153 kB of pre-minified JS —
             // 30% of what used to be a single 505 kB entry chunk, downloaded by
             // every visitor whether or not they ever export MP3. It is reached

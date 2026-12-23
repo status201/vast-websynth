@@ -199,6 +199,17 @@ export function bankBarFor(engine: StudioApi, lane: StepLane): BankBar {
 }
 
 /**
+ * What a lane's bank bar does while Follow is on, for a panel that is not built yet
+ * (banks.md REQ-follow-tracks-the-play-bank). Returns the way to stop.
+ */
+export function followPlayBank(engine: StudioApi, lane: StepLane): () => void {
+  const h = laneHooks(engine, lane);
+  return h.onPlayChange(() => {
+    if (h.getPlay() !== h.getEdit()) h.setEdit(h.getPlay());
+  });
+}
+
+/**
  * `position: relative` wrapper holding the grid plus the rest overlay that
  * covers it while the arrangement plays a rest bar (arrangement-rest.md REQ-a-resting-machine-tab-shows-it).
  * `content` is appended in order *before* the overlay, so the overlay always

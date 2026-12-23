@@ -148,7 +148,7 @@ what a demo owes the shelf.
     `demo-notes.json`). Only lazy code imports it: the library chunk statically,
     and the Song panel through `import()`.
   - The Song panel imports it on **idle** once the row is built
-    (`requestIdleCallback`, else a 2 s timeout, as `main.ts` warms). It then
+    (`requestIdleCallback`, else a 2 s timeout, as `boot/warm.ts` warms). It then
     rewrites each button's `title` and `aria-label` to the full summary. A
     hover in the first moments shows the facts alone, which is never wrong,
     only shorter.

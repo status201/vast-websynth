@@ -85,10 +85,10 @@ Scripts are in `package.json`. Only the non-obvious ones need saying:
   the publish commands. Arguments, flags and the publish flow: `DEPLOYMENT.md`.
 - `npm run clean:demos` / `check:demos` keep `src/state/demos-index.json` in sync;
   `check:demos` fails the build if it drifts.
-- `npm run check:bundle` (after `npm run build`) fails the entry chunk over 500 kB —
-  CI's `build` job runs both, and the script prints the headroom and the boot set.
+- `npm run check:bundle` (after `npm run build`) fails when the start loads over
+  540 kB of JS, or more than the entry and one boot chunk — CI's `build` job runs both.
   Anything new at boot comes out of it; defer it behind an `import()` instead
-  (`runtime-performance.md`). `npm run check:bundle -- --why` names the entry's
+  (`runtime-performance.md`). `npm run check:bundle -- --why` names the start's
   largest sources (an overrun prints them unasked).
 - The shipped CSP, the service worker and Firefox are tested by `npm run e2e:build`
   (after `npm run build`; CI runs both). `npm run e2e` drives `vite dev`, which relaxes
@@ -127,6 +127,7 @@ material keyed by feature name).
 | `src/state/demos/` | `recipes/add-a-demo-song.md` (data drop-in — SDD-exempt) |
 | `src/audio/engine.ts`, `engine-params.ts` | `specs/architecture.md`, ADR-008, ADR-009 — the binders in `engine-params.ts` subscribe in boot order, so moving a subscription between them is a behaviour change |
 | the **version** a build shows or compares — `__APP_VERSION__` / `__APP_BUILD__` (`vite.config.ts`, `scripts/lib/build-id.mjs`) | `features/build-id.md` — compare and key on `__APP_VERSION__` (version-skew, the worker's `?v=`, the offline manifest); `__APP_BUILD__` (`2.22.1+7.c09145c`, git-derived) is display only, for the About card and the copied reports |
+| the **start** — `src/main.ts`, `src/boot/`, or a panel behind a tab (`panels/deferred-panel.ts`) | `features/runtime-performance.md` — `boot()` is the order, each phase a module in `src/boot/`. Everything `main.ts` reaches statically ships as one chunk (`scripts/lib/boot-chunk.mjs`); the Sampler and Motion panels are built in idle time after boot, so nothing may assume they exist |
 | context start / background / resume — `src/audio/lifecycle.ts` | `features/audio-lifecycle.md`, `features/ios-audio.md`, `features/media-session.md` |
 | `public/sw.js`, the **offline copy** (`utils/offline-copy.ts`, `scripts/lib/offline-manifest.mjs`) | `features/pwa-install.md`, `features/play-offline.md` — every cache lookup passes `{ ignoreVary: true }` (hosts send `Vary: Origin`, and a file saved by `fetch()` then never matches the script request for it); `npm run e2e` runs the dev server, which has no worker, so verify against `vite preview`. `activate` claims every tab and purges the old cache, so a tab still on the previous release runs uncached after a deploy — what it says then is `features/version-skew.md` |
 | `src/audio/effects/` | `features/effects.md`, `recipes/add-an-effect.md`, ADR-012 — a panel over four knobs pages them (`features/knob-pager.md`) |

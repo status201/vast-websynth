@@ -18,7 +18,7 @@ source:
   - src/ui/offline-wording.ts                # the shared clauses
   - src/ui/components/lazy-load-toast.ts     # consumer: a failed surface import
   - src/ui/panels/demo-loader.ts             # consumer: a failed demo load
-  - src/main.ts                              # wires the takeover watch
+  - src/boot/service-worker.ts               # wires the takeover watch
 ```
 
 ## Background / Why
@@ -160,7 +160,7 @@ in `src/ui/offline-wording.ts` beside `NEWER_VERSION_LIVE` and `RELOAD_TO_GET_IT
 - `demo-loader.ts`: `loadJsonDemo` / `loadZipDemo` route every fetch-or-parse
   failure through one helper that asks `reportIfNewerVersion` first, and keep a
   separate catch around the apply.
-- `main.ts` calls `watchForTakeover(…, onTakeover)` beside the worker
+- `boot/service-worker.ts` calls `watchForTakeover(…, onTakeover)` beside the worker
   registration, under the same `import.meta.env.PROD` guard.
 - Overlap with [play-offline](play-offline.md)'s own takeover notice (a download
   interrupted by a new worker) is fine: toasts replace, not stack, and both
@@ -254,7 +254,7 @@ Scenario: the takeover toast stays until dismissed (REQ-a-takeover-by-a-newer-wo
   `tests/ui/version-skew.test.ts` (jsdom: the toasts, the lazy-load branch) —
   `npm test`.
 - Typecheck: `npm run typecheck`.
-- Boot payload: `npm run build && npm run check:bundle`. The entry chunk grows
+- Boot payload: `npm run build && npm run check:bundle`. The boot chunk grows
   only by the leaf modules, and no lazy chunk grows.
 - **By hand** (`npm run build && npx vite preview`, Firefox then Chrome). Load
   and reload so the worker controls the tab. Then edit

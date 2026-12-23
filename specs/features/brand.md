@@ -44,7 +44,7 @@ not a feature — it owns markup and styling only, and has no state.
   from its own framing class (REQ-a-consumer-may-scale-the-block).
 - **REQ-name-surfaces-call-create-brand** — Consumers: the header (`ui/shell/header.ts`
   `buildHeader`), the About modal (`ui/components/about-modal.ts`, whose
-  `buildModal` calls `createBrand()`), and the start modal (`main.ts`
+  `buildModal` calls `createBrand()`), and the start modal (`boot/start-gate.ts`
   `showStartModal`). A new surface that shows the name calls this rather than
   restating it.
 - **REQ-brand-block-carries-no-framing** — **The block carries no outer

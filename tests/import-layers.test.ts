@@ -25,6 +25,7 @@ const BELOW: Record<string, readonly string[]> = {
   state: ['utils', 'dsp'],
   audio: ['utils', 'dsp', 'platform', 'state'],
   ui: ['utils', 'dsp', 'vendor', 'platform', 'state'],
+  boot: ['utils', 'dsp', 'vendor', 'platform', 'state', 'audio', 'ui'],
 };
 
 /** The modules of `audio/` the UI may import at runtime: none holds the live graph. */

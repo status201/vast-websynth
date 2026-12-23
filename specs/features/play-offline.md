@@ -25,7 +25,7 @@ source:
   - src/ui/components/about-offline.ts
   - src/ui/components/offline-notices.ts
   - src/state/offline-redownload.ts
-  - src/main.ts
+  - src/boot/warm.ts
   - src/ui/components/about-modal.ts
   - src/ui/components/about-button.ts
   - src/ui/components/about-debug.ts
@@ -45,7 +45,7 @@ prompt's authoring guide, WiFi pairing, jsQR, time-stretch and the clock worker
 are all split chunks. After a normal online session most of that is still absent,
 so a user who takes the device somewhere with no connection finds demos that will
 not load and dialogs that will not open ([lazy-load-failure](lazy-load-failure.md)).
-The idle warm list in `main.ts` covers three chunks by hand and cannot scale to
+The idle warm list in `boot/warm.ts` covers three chunks by hand and cannot scale to
 "everything".
 
 This feature gives the user an explicit **Play offline** button in the About card:
@@ -347,7 +347,7 @@ about-offline.ts: renders the state; subscribes once for the card's lifetime (bu
                   reused) and hands watchOfflineRuns its "inline view showing" test
 offline-notices.ts: the only module that raises play-offline-toast
 factory-reset.ts: deleteOfflineCopies() -> requestOfflineRedownload() after the storage clear
-main.ts boot idle: offlineRedownloadPending()? -> import(offline-notices).resumeOfflineRedownload()
+boot/warm.ts idle: offlineRedownloadPending()? -> import(offline-notices).resumeOfflineRedownload()
 sw.js install: addAll(CORE_ASSETS) -> hadOfflineCopy() -> refreshOfflineCopy(cache)? -> skipWaiting
 ```
 

@@ -11,10 +11,10 @@ import { buildArpPanel } from '../panels/arp-panel';
 import { buildKeyPanel } from '../panels/key-panel';
 import { buildSeqPanel } from '../panels/seq-panel';
 import { buildDrumPanel } from '../panels/drum-panel';
-import { buildSamplerPanel } from '../panels/sampler-panel';
-import { buildMotionPanel } from '../panels/motion-panel';
+import { deferPanel } from '../panels/deferred-panel';
 import { buildSongPanel } from '../panels/song-panel';
-import type { MachinePanel } from '../panels/step-panel-scaffold';
+import { followPlayBank, type MachinePanel } from '../panels/step-panel-scaffold';
+import { whenIdle } from '../../utils/idle';
 import { isCompact } from '../viewport';
 import patternRowStyles from '../styles/pattern-row.module.css';
 
@@ -44,8 +44,19 @@ export function buildPatternRow(
   // exists, so this is the only way to keep a handle on it (see below).
   const seq = buildSeqPanel(bus, engine, patternUndo, bridge);
   const drums = buildDrumPanel(bus, engine, patternUndo, bridge);
-  const sampler = buildSamplerPanel(bus, engine, patternUndo, bridge);
-  const motion = buildMotionPanel(bus, engine, xy, windows.xyPad, patternUndo, bridge);
+  // Neither of these two can be in front at boot, so their code is no part of the
+  // start (runtime-performance.md REQ-a-hidden-panel-is-built-after-boot). Until the
+  // panel is there, its lane's bank follows the song as its bank bar will.
+  const unfollowSampler = followPlayBank(engine, 'sampler');
+  const sampler = deferPanel('the Sampler', () => import('../panels/sampler-panel').then((m) => () => {
+    unfollowSampler();
+    return m.buildSamplerPanel(bus, engine, patternUndo, bridge);
+  }));
+  const unfollowMotion = followPlayBank(engine, 'motion');
+  const motion = deferPanel('the Motion sequencer', () => import('../panels/motion-panel').then((m) => () => {
+    unfollowMotion();
+    return m.buildMotionPanel(bus, engine, xy, windows.xyPad, patternUndo, bridge);
+  }));
   const tabs = new TabContainer([
     { id: 'arp', label: 'Arpeggiator', content: buildArpPanel(bus), indicator: true },
     { id: 'key', label: 'Key', content: buildKeyPanel(bus), indicator: true },
@@ -82,9 +93,11 @@ export function buildPatternRow(
   // Delete/Backspace clears the selected step of the machine behind the active
   // tab (step-grid-editing.md REQ-delete-clears-the-selected-step) — the same routing shape as Ctrl+Z above.
   // Motion is absent on purpose: it has no selection cursor (REQ-motion-keeps-its-own-gesture).
-  const TAB_PANEL: Record<string, MachinePanel> = { seq, drums, sampler };
+  const TAB_PANEL: Record<string, () => MachinePanel | null> = {
+    seq: () => seq, drums: () => drums, sampler: () => sampler.panel,
+  };
   bridge.clearSelectedStep = () => {
-    const panel = TAB_PANEL[tabs.activeId];
+    const panel = TAB_PANEL[tabs.activeId]?.();
     if (!panel) return false;
     panel.clearSelectedStep();
     return true;
@@ -110,6 +123,9 @@ export function buildPatternRow(
   };
   tabs.onViewChange(syncGates);
   syncGates(); // the panels were built before the tabs existed
+  // One idle turn each, so neither holds up a frame for both.
+  whenIdle(() => sampler.warm());
+  whenIdle(() => motion.warm());
 
   // The Song panel's lane titles navigate here (machine-status.md REQ-lane-titles-navigate).
   bridge.showTab = (id) => tabs.reveal(id);

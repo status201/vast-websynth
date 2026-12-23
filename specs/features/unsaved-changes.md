@@ -19,7 +19,7 @@ source:
   - src/ui/panels/demo-loader.ts   # loadDemo asks first
   - src/ui/panels/song-panel.ts    # Load asks; Save marks saved
   - src/state/session-autosave.ts  # persists the baseline across a reload
-  - src/main.ts                    # the boot baseline
+  - src/boot/session-restore.ts    # the boot baseline
 ```
 
 A load replaces the whole session. When that session holds work that is in no
@@ -129,7 +129,7 @@ SessionPayload:        # localStorage websynth.session.<tab>, session-autosave.m
 
 ### Layer touchpoints & ordering
 
-`main.ts` builds the `SessionBaseline` with the same capture the autosave uses.
+`boot/session-restore.ts` builds the `SessionBaseline` with the same capture the autosave uses.
 After a boot restore it calls `set(payload.base ?? null)`; with no session, it
 calls `mark()` once the boot patch is applied. The baseline is handed to the
 autosave (to persist) and through `mountApp` to the Song panel's `SongSession`.

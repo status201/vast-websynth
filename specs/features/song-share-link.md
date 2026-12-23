@@ -16,7 +16,7 @@ related:
 source:
   - src/state/song-link.ts                # encode/decodeSongPayload, readCappedBody, buildShareUrl
   - src/state/song-link-hash.ts           # parseSongLink — the boot check (REQ-the-decoder-loads-only-for-a-song-link)
-  - src/main.ts                           # boot hook (next to the launchQueue consumer)
+  - src/boot/shared-links.ts              # boot hook (next to the launchQueue consumer)
   - src/ui/components/export-song-modal.ts # the Copy Link action (song-share-link testid)
   - src/ui/panels/song-panel.ts           # wires makeShareUrl into the export modal
   - src/state/link-payload.ts             # the payload codec, shared with sound links
@@ -50,7 +50,7 @@ the Import button, so canonical files, authoring-dialect files, and (via
   contains `:`. `decodeSongPayload` inverts both forms. Byte→binary-string
   conversion is chunked (no spread on large arrays).
 
-- **REQ-boot-consumes-a-present-hash** — At boot (`main.ts`, beside the
+- **REQ-boot-consumes-a-present-hash** — At boot (`boot/shared-links.ts`, beside the
   launchQueue consumer) a present song link is decoded/fetched and driven
   through `UiBridge.importSongBytes` — the same one-import-path as the Import
   button and OS file launches (pwa-install.md REQ-one-import-parse-path), so
@@ -135,7 +135,7 @@ export function buildShareUrl(origin: string, payload: string): string;
 
 - `song-link.ts` reuses `deflateRaw`/`inflateRaw`/`hasCompression` from
   `src/utils/compression.ts` (feature-detected on `globalThis`).
-- `main.ts` boot: `parseSongLink(location.hash)` → data: `import('song-link')`,
+- `boot/shared-links.ts`: `parseSongLink(location.hash)` → data: `import('song-link')`,
   `decodeSongPayload` → UTF-8 bytes; url: `fetch` → `readCappedBody` (the same
   import) → bytes (the filename tail keeps a `.zip`
   extension working through the magic-byte sniff). Then

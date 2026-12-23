@@ -3,7 +3,7 @@
 ```yaml
 id: info-badges
 status: implemented
-version: 2
+version: 3
 owner: core
 related:
   - onboarding            # the help copy, the tour and About; the lazy body these load with
@@ -24,7 +24,7 @@ source:
   - src/ui/onboarding/info-badges.ts
   - src/ui/components/info-badges-button.ts
   - src/ui/components/header-icons.ts   # the ⓘ glyph's part hooks (REQ-the-glyph-inverts-while-badges-show)
-  - src/ui/panels/sampler-panel.ts      # the REQ-the-sampler-strip-carries-five-badges badge cells
+  - src/ui/panels/sampler-slot-strip.ts # the REQ-the-sampler-strip-carries-five-badges badge cells
   - src/ui/panels/eq-panel.ts           # the REQ-the-equalizer-carries-seven-badges knob-row cells
   - src/ui/onboarding/help-content.ts   # the copy each badge opens
 ```
@@ -341,6 +341,14 @@ where a badge may show, and which controls carry one.
   and that 5/4 and 7/4 need a coarser rate because a bar of them is longer than
   the grid.
 
+- **REQ-a-late-panel-gets-its-badges** — **A badge whose control is not in the page
+  yet is added when it arrives.** The Sampler and Motion panels are built after boot
+  ([runtime-performance](runtime-performance.md)
+  REQ-a-hidden-panel-is-built-after-boot), so the badges can be on first. Whenever a
+  watched container resizes, which a panel appearing in it causes, the topics and
+  containers still missing are looked up again. One lookup each, and none once all are
+  found; scrolling never does it.
+
 - **REQ-the-sampler-strip-carries-five-badges** — **The Sampler's
   selected-slot strip carries five badges**: `sampler.pitch`, `sampler.window`
   (START, speaking for END, REV and SLICES), `sampler.env` (DECAY, for ATK),
@@ -359,7 +367,7 @@ where a badge may show, and which controls carry one.
   the `Element`, so a badge pinned to `knob-sampler.t0.pitch` would be holding a
   detached node the moment the user selected slot 3 — measuring 0×0 and hiding
   itself on the next reflow. Nothing throws and nothing logs; the help just
-  stops being there. `sampler-panel.ts` therefore builds one persistent cell per
+  stops being there. `sampler-slot-strip.ts` therefore builds one persistent cell per
   control and swaps only its contents.
 
   The failure is invisible until something forces a re-measure, so the e2e that
