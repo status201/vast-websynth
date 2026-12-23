@@ -110,8 +110,8 @@ rig), the iOS session exposes diagnostics rendered in the [`debug-panel`](debug-
   `unlock()`/`rearm()` return immediately, and nothing iOS-specific is
   persisted. What is **not** iOS-gated is the visibility re-arm above and
   the click-free start fade, both owned by
-  [audio-lifecycle](audio-lifecycle.md). `main.ts` is unchanged — `await
-  engine.resume()` keeps doing everything.
+  [audio-lifecycle](audio-lifecycle.md). The start gate knows nothing of iOS: its
+  `await engine.resume()` does everything.
 - **REQ-ios-session-reports-diagnostics** — `IosAudioSession.diagnostics` (`{
   active, status, routed, paused, currentTime, audioSessionSet }` — the last set
   when `navigator.audioSession.type = 'playback'` succeeds) is re-exported by
@@ -159,7 +159,7 @@ engine.init(): installContextRearm() (after graph + voices exist) — visibility
   + pageshow everywhere, ctx 'statechange' everywhere (v4; gated on deliberateSuspend,
   not on iosSession.active)
 engine.resume(): unlock() (sync, in gesture) → shouldResumeContext(ctx.state) ? fade + ctx.resume()
-main.ts: unchanged — start handler still calls `await engine.resume()`
+boot/start-gate.ts: calls `await engine.resume()`, on every platform
 ui (about-debug.ts): buildDebugSection reads engine.iosAudio for its two rows (panel owned by debug-panel)
 ```
 
