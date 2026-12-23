@@ -271,7 +271,7 @@
     border-radius: 3px;
     color: var(--text-dim);
   }
-  .addRow .add:hover { color: var(--accent-secondary); }
+  .addRow .add:hover { color: var(--hover-ink); }
 
   .ctl { min-height: 26px; padding: 4px 8px; }
 
@@ -369,7 +369,9 @@
     height: 0;
   }
 
-  .demo { color: var(--accent-secondary); }
+  /* What tells a demo from an action button beside it
+     (ui-themes.md REQ-a-demo-button-reads-apart-from-an-action). */
+  .demo { color: var(--demo-ink); }
 
   /* The loaded demo's ⓘ (demo-library.md REQ-the-loaded-demo-carries-an-info-button): an
      icon-only button right after that demo's button, pulled in so the two read as a pair. */
@@ -377,7 +379,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--accent-secondary);
+    color: var(--demo-ink);
     margin-left: -4px;
   }
 

@@ -58,6 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Demo buttons stand out in every theme.** In Race and Jungle they looked the same as
+  Load, Save and the other song buttons, and in Classic nearly so. They are now orange
+  in Race, deep rose in Jungle and near white in Classic. In Race and Jungle the bank
+  bar's **+** and **−** and the small arrows beside effect titles light up under the
+  pointer again.
 - **The hosted MCP server needs Node 22 or newer.** Node 20 stopped getting security
   fixes in April 2026. `DEPLOYMENT.md` now lists when each version runs out.
 - **The app starts faster.** It loads less code before the first screen, and builds the

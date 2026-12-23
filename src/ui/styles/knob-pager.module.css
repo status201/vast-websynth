@@ -30,7 +30,7 @@
   }
 
   @media (hover: hover) {
-    .arrow:hover { color: var(--accent-secondary); }
+    .arrow:hover { color: var(--hover-ink); }
   }
 
   .arrow:focus-visible {

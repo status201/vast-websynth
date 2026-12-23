@@ -31,6 +31,8 @@
     --text-error: #e6a08f;
     --border-error: #a0523f;
     --text-good: #9fd4a6;
+    /* Teal and powder both sit close to the dim legends. */
+    --demo-ink: var(--text);
 
     /* ===== Accents and LEDs: teal on, powder selected, one brick ===== */
     --accent: #a3c6c1;

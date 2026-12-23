@@ -321,12 +321,12 @@
 
   .root.titled:global(.open) .caret,
   .root.titled .toggle:focus-visible .caret {
-    color: var(--accent-secondary);
+    color: var(--hover-ink);
   }
 
   /* Hover devices only, like the slot title's: a tapped title keeps a sticky
      :hover on touch, and a lit caret there reads as a menu still open. */
   @media (hover: hover) {
-    .root.titled .toggle:hover .caret { color: var(--accent-secondary); }
+    .root.titled .toggle:hover .caret { color: var(--hover-ink); }
   }
 }

@@ -93,7 +93,7 @@
     border-radius: 3px;
     color: var(--text-dim);
   }
-  .add:hover:not(:disabled) { color: var(--accent-secondary); }
+  .add:hover:not(:disabled) { color: var(--hover-ink); }
 
   /* The shrink arm spends most of its life disabled — at the floor, or while the
      top bank still holds steps or a chain names it (features/banks.md

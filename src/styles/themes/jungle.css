@@ -47,6 +47,9 @@
     --text-error: #6e2230;
     --border-error: #b9737f;
     --text-good: #24481f;
+    /* "Selected" is a deep slate, like the dim legends. */
+    --demo-ink: var(--accent);
+    --hover-ink: var(--accent);
 
     /* ===== Accents and LEDs: the palette's hues, darkened to read as type ===== */
     --accent: #6e2c3b;

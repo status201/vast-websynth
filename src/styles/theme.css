@@ -70,6 +70,12 @@
     --text-error: #e2705a;
     --border-error: #7a2b22;
     --text-good: #6fcf7f;
+    /* A demo button's name, which only this sets apart from the action buttons beside
+       it; and a dim control lighting up under the pointer. A theme whose selected
+       colour is close to its --text-dim gives them another
+       (ui-themes.md REQ-a-demo-button-reads-apart-from-an-action). */
+    --demo-ink: var(--accent-secondary);
+    --hover-ink: var(--accent-secondary);
 
     /* ===== Accents and LEDs ===== */
     --accent: #e8742e;

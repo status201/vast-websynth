@@ -194,7 +194,7 @@
   }
 
   .crumb:hover {
-    color: var(--accent-secondary);
+    color: var(--hover-ink);
     text-decoration: underline;
   }
 
