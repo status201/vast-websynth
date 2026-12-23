@@ -1,10 +1,9 @@
 /**
- * The single bridge from the pure `CapturedAudio` interchange type to a Web
- * Audio `AudioBuffer` (for sampler playback / preview / offline rendering).
- * Kept out of `buffer-dsp.ts` so that module stays AudioContext-free and
- * unit-testable under jsdom.
+ * Making an `AudioBuffer`, for sampler playback, a preview or an offline render.
+ * It takes a context, so it is not in `src/dsp/`; reading one back is
+ * `src/dsp/captured-audio.ts`.
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
 
 export function capturedToAudioBuffer(ctx: BaseAudioContext, a: CapturedAudio): AudioBuffer {
   const len = Math.max(1, Math.min(a.left.length, a.right.length));
@@ -33,27 +32,4 @@ export function reverseBuffer(ctx: BaseAudioContext, buf: AudioBuffer): AudioBuf
     for (let i = 0, n = src.length; i < n; i++) dst[i] = src[n - 1 - i]!;
   }
   return out;
-}
-
-/** Reverse bridge: an AudioBuffer (sampler slot / decoded file) → the pure
- * `CapturedAudio` interchange type, so a loaded sample can be re-edited.
- * Mono buffers duplicate channel 0 to the right (matches the recorder). */
-export function audioBufferToCaptured(buf: AudioBuffer): CapturedAudio {
-  const left = buf.getChannelData(0).slice();
-  const right = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
-  return { left, right, sampleRate: buf.sampleRate };
-}
-
-/**
- * The same shape, **uncopied and read-only**: the buffer's own channel data, with
- * a mono buffer's `right` being its `left` (the same array). For a caller that
- * only *encodes* — the clip store and the project export — where the two copies
- * `audioBufferToCaptured` makes were pure cost, and the shared array lets
- * `clipChannels` recognise a mono clip without comparing a sample. Never hand it
- * to an editor: writing to it writes to the slot.
- */
-export function audioBufferView(buf: AudioBuffer): CapturedAudio {
-  const left = buf.getChannelData(0);
-  const right = buf.numberOfChannels > 1 ? buf.getChannelData(1) : left;
-  return { left, right, sampleRate: buf.sampleRate };
 }

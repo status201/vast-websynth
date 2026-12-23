@@ -13,8 +13,8 @@ import {
   sliceEqual,
   sliceRanges,
   detectOnsets,
-} from '../../src/audio/recorder/buffer-dsp';
-import type { CapturedAudio } from '../../src/audio/recorder/node';
+} from '../../src/dsp/buffer-dsp';
+import type { CapturedAudio } from '../../src/dsp/captured-audio';
 
 function cap(left: number[], right?: number[], sampleRate = 48000): CapturedAudio {
   return {

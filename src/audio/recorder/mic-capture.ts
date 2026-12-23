@@ -4,7 +4,8 @@
  * same `CapturedAudio` the encode pipeline already consumes — no lossy
  * intermediate, no extra codec variance.
  */
-import { RecorderNode, type CapturedAudio } from './node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
+import { RecorderNode } from './node';
 
 export type MicError = 'insecure-context' | 'unsupported' | 'denied' | 'no-device' | 'unknown';
 

@@ -28,12 +28,12 @@
  * drew reaches a length calculation and an allocation, and every entry point
  * below is total with the bound checked before anything is created (REQ-every-scratch-entry-point-is-total).
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from './captured-audio';
 import { cloneCaptured, fadeIn, fadeOut } from './buffer-dsp';
 import {
   scratchPlan, segmentAt, positionIn, rateIn, cutIn, type ScratchCurve,
 } from './scratch-curve';
-import { MAX_SCRATCH_RATE, MAX_STRETCH_OUTPUT_FRAMES } from '../../state/limits';
+import { MAX_SCRATCH_RATE, MAX_STRETCH_OUTPUT_FRAMES } from '../state/limits';
 
 /**
  * Crossfader slew (REQ-a-segment-may-be-cut). A hard multiply on a moving waveform steps from a

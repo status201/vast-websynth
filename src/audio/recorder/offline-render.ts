@@ -5,10 +5,10 @@
  * changes both pitch AND duration, which is the fun/cheap behaviour for a
  * sampler toy, not a formant-preserving shifter).
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
 import { BUTTERWORTH_Q_DB } from '../effects/effect';
 import { capturedToAudioBuffer } from './audio-buffer';
-import { timeStretch, type StretchMode } from './time-stretch';
+import { timeStretch, type StretchMode } from '../../dsp/time-stretch';
 import { MAX_PITCH_SHIFT_SEMITONES } from '../../state/limits';
 
 export type RenderEffect =

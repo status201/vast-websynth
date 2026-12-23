@@ -21,8 +21,8 @@ related:
   - panel-tabs           # the Fit & Shift tab
   - testids
 source:
-  - src/audio/recorder/fft.ts
-  - src/audio/recorder/time-stretch.ts
+  - src/dsp/fft.ts
+  - src/dsp/time-stretch.ts
   - src/audio/recorder/offline-render.ts
   - src/ui/components/record-sound-modal.ts
   - src/state/fit-targets.ts           # FIT_TARGETS, fitLabel, nearestTarget — the pure half of the Fit row
@@ -48,9 +48,9 @@ material.
 
 ## Requirements
 
-- **REQ-time-stretching-is-pure** — `src/audio/recorder/time-stretch.ts` takes and
+- **REQ-time-stretching-is-pure** — `src/dsp/time-stretch.ts` takes and
   returns `CapturedAudio` with no `AudioContext` and no DOM. The FFT is in
-  `src/audio/recorder/fft.ts`, exported and testable alone.
+  `src/dsp/fft.ts`, exported and testable alone.
 - **REQ-two-stretch-modes** — `'rhythmic'` is **WSOLA** (the default); `'tonal'` is
   a **phase vocoder**. Mode is an argument, never persisted.
 - **REQ-fit-to-frames-is-the-primary-entry** — `fitToFrames(a, targetFrames,
@@ -132,10 +132,10 @@ material.
 ### Contract / public interface
 
 ```ts
-// src/audio/recorder/fft.ts — iterative in-place radix-2, length must be a power of 2
+// src/dsp/fft.ts — iterative in-place radix-2, length must be a power of 2
 export function fftInPlace(re: Float32Array, im: Float32Array, inverse?: boolean): void;
 
-// src/audio/recorder/time-stretch.ts
+// src/dsp/time-stretch.ts
 export type StretchMode = 'rhythmic' | 'tonal';
 export function timeStretch(a: CapturedAudio, ratio: number, mode?: StretchMode): CapturedAudio;
 export function fitToFrames(a: CapturedAudio, targetFrames: number, mode?: StretchMode): CapturedAudio;
@@ -175,8 +175,8 @@ limits (src/state/limits.ts):
 ### Layer touchpoints & ordering
 
 ```yaml
-src/audio/recorder/fft.ts:           pure; no imports
-src/audio/recorder/time-stretch.ts:  pure; imports fft.ts, limits.ts, node.ts (type only)
+src/dsp/fft.ts:           pure; no imports
+src/dsp/time-stretch.ts:  pure; imports fft.ts, limits.ts, captured-audio.ts (type only)
 src/audio/recorder/offline-render.ts: 'resample' + renderPitchShift (async, OfflineAudioContext)
 src/ui/components/studio-tools.ts (buildStretchPage):
   one `Fit & Shift` tab holding both rows, built AFTER the chop page
@@ -236,31 +236,31 @@ Scenario: a clip is fitted to an exact target length
   Given a captured clip of an arbitrary length
   When it is fitted to N sixteenths at the current tempo
   Then the result is exactly round(N * sixteenthDuration * sampleRate) frames long
-# pinned by: tests/audio/time-stretch.test.ts
+# pinned by: tests/dsp/time-stretch.test.ts
 
 Scenario: pitch survives the stretch
   Given a 440 Hz sine
   When it is stretched to twice its length in either mode
   Then the result is twice as long and still measures 440 Hz
-# pinned by: tests/audio/time-stretch.test.ts
+# pinned by: tests/dsp/time-stretch.test.ts
 
 Scenario: a ratio of 1 runs no analysis
   Given any clip
   When it is stretched by exactly 1
   Then the result is a clone, sample for sample
-# pinned by: tests/audio/time-stretch.test.ts
+# pinned by: tests/dsp/time-stretch.test.ts
 
 Scenario: the stereo image survives (edge)
   Given a broadband clip whose channels are correlated but not identical
   When it is stretched in either mode
   Then the mono down-mix keeps its level — the channels stayed coherent
-# pinned by: tests/audio/time-stretch.test.ts
+# pinned by: tests/dsp/time-stretch.test.ts
 
 Scenario: hostile ratios are refused, not thrown (failure)
   Given a clip
   When it is stretched by NaN, 0, a negative, or a ratio past the limits
   Then a clone comes back, nothing throws, and no oversized buffer is allocated
-# pinned by: tests/audio/time-stretch.test.ts
+# pinned by: tests/dsp/time-stretch.test.ts
 
 Scenario: pitch-shift keeps the length
   Given a clip
@@ -302,7 +302,7 @@ Scenario: The fit's Undo does not overwrite a newer clip (REQ-the-quick-fit-is-r
 
 ## Tests & verification
 
-- Unit: `tests/audio/fft.test.ts`, `tests/audio/time-stretch.test.ts`,
+- Unit: `tests/dsp/fft.test.ts`, `tests/dsp/time-stretch.test.ts`,
   `tests/audio/recorder/offline-render.test.ts`, `tests/ui/sampler-panel.test.ts`,
   `tests/ui/help-content.test.ts` (help text has no other gate) — `npm test`.
 - E2E: `e2e/time-stretch.spec.ts` (picks the tab first),

@@ -1,5 +1,5 @@
 import { capturedToAudioBuffer } from './audio-buffer';
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
 import { clipFades, fadeOutAt } from '../clip-fades';
 import { liveStartTime } from '../param-utils';
 

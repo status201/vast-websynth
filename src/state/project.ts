@@ -11,8 +11,8 @@
 import { Song, type SongFile } from './song';
 import { SAMPLER_SLOT_COUNT } from './patterns';
 import type { ZipEntry } from '../utils/zip';
-import { encodeClipWav, encodeClipMp3 } from '../audio/recorder/encode';
-import type { CapturedAudio } from '../audio/recorder/node';
+import { encodeClipWav, encodeClipMp3 } from '../dsp/encode';
+import type { CapturedAudio } from '../dsp/captured-audio';
 import { safeFilename } from '../utils/download';
 
 export type ClipExt = 'wav' | 'mp3';

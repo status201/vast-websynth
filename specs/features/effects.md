@@ -33,7 +33,7 @@ source:
   - src/audio/effects/flanger.ts       # (+ public/worklets/flanger.js)
   - src/audio/effects/delay.ts
   - src/audio/effects/reverb.ts
-  - src/audio/drive-curve.ts            # bucketed WaveShaper curve cache
+  - src/dsp/drive-curve.ts            # bucketed WaveShaper curve cache
   - src/audio/transport/drum-machine.ts # the per-track drive, same cache
   - src/state/params.ts
   - src/audio/engine.ts                 # holds synthFx/drumFx/samplerFx; wire + bind
@@ -149,7 +149,7 @@ colours each bus independently.
 - **REQ-drive-curves-are-bucketed-and-memoized** — (v4) DRIVE is a knob, and a
   `WaveShaper` curve is a table with a transcendental per tap. So the amount is
   quantized to `DRIVE_CURVE_STEPS` (64) buckets and cached by `memoizeDriveCurve`
-  (`src/audio/drive-curve.ts`). The pre/post gains track the raw amount, so the
+  (`src/dsp/drive-curve.ts`). The pre/post gains track the raw amount, so the
   sweep is continuous and only the table steps, which is inaudible (ADR-010).
   Arrays are identity-stable, so callers skip an unchanged `shaper.curve` with
   `!==`. Each caller keeps its own cache and shape. The drum's is anchored at a
@@ -443,7 +443,7 @@ Scenario: A drive drag reuses curves instead of rebuilding them (REQ-drive-curve
   Given 500 drive updates across the full range, repeated
   Then at most DRIVE_CURVE_STEPS curves were built
   And amounts inside one bucket receive the identical array
-# pinned by: tests/audio/drive-curve.test.ts
+# pinned by: tests/dsp/drive-curve.test.ts
 
 Scenario: A locked effect takes its rate from the tempo (REQ-wah-phaser-and-delay-can-be-tempo-locked)
   Given fx.delay.sync is 1/8 and transport.bpm is 120
@@ -468,13 +468,13 @@ Scenario: Drive 0 stays an exact no-op after bucketing (REQ-drive-curves-are-buc
   Given the drum machine's identity-anchored curve
   When drive is 0
   Then the builder receives exactly 0 and the curve is the identity line
-# pinned by: tests/audio/drive-curve.test.ts
+# pinned by: tests/dsp/drive-curve.test.ts
 ```
 
 ## Tests & verification
 
 - `tests/state/params.test.ts`, `tests/audio/effects/{effect-bind,bypass,reverb,wah,phaser,fx-cost}.test.ts`,
-  `tests/audio/drive-curve.test.ts`, `tests/audio/fx-tempo-lock.test.ts`, `tests/audio/butterworth-q.test.ts`,
+  `tests/dsp/drive-curve.test.ts`, `tests/audio/fx-tempo-lock.test.ts`, `tests/audio/butterworth-q.test.ts`,
   `e2e/controls.spec.ts`, `e2e/fx-tempo-lock.spec.ts` — `npm test` / `npm run e2e`.
 - Sound changes are signed off by ear (ADR-010, [verify-audio-by-ear](../recipes/verify-audio-by-ear.md)).
 

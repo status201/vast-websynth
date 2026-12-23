@@ -10,7 +10,7 @@
  * (REQ-vocoder-registers-no-params).
  */
 import recStyles from '../styles/record-sound.module.css';
-import type { CapturedAudio } from '../../audio/recorder/node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
 import type { Metronome } from '../../audio/metronome';
 import { createButton, setButtonLabel } from './button';
 import { Dropdown } from './dropdown';
@@ -18,16 +18,16 @@ import { UI_ICONS } from './ui-icons';
 import { el } from '../dom';
 import { fitCanvas, drawMidline, waveColours } from './studio-kit';
 import type { ToolContext, ToolPage } from './studio-tools';
-import { capturedFrames, computePeaks, crop } from '../../audio/recorder/buffer-dsp';
+import { capturedFrames, computePeaks, crop } from '../../dsp/buffer-dsp';
 import { openMicSession, MicCaptureError, type MicSession } from '../../audio/recorder/mic-capture';
-import { audioBufferToCaptured } from '../../audio/recorder/audio-buffer';
-import { fitToFrames } from '../../audio/recorder/time-stretch';
+import { audioBufferToCaptured } from '../../dsp/captured-audio';
+import { fitToFrames } from '../../dsp/time-stretch';
 import {
   vocode, MIN_SMOOTH_MS, MAX_SMOOTH_MS, type VocoderSettings,
-} from '../../audio/recorder/vocoder';
+} from '../../dsp/vocoder';
 import {
   buildCuePass, autoLatency, takeStartFrame, readVoice, VOICE_TAKE_MARGIN_S,
-} from '../../audio/recorder/voice-take';
+} from '../../dsp/voice-take';
 import { slotOptionLabels } from '../../state/patterns';
 import {
   MAX_VOCODER_FRAMES, VOCODER_BANDS, MAX_VOCODER_FORMANT, MAX_VOICE_OFFSET_MS,

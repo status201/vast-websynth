@@ -1,7 +1,8 @@
 import type { Clock } from '../transport/clock';
-import type { CapturedAudio, RecorderNode } from './node';
+import type { CapturedAudio } from '../../dsp/captured-audio';
+import type { RecorderNode } from './node';
 import { DEFAULT_BAR_TICKS, safeBarTicks} from '../../state/meter';
-import { crop, fadeIn, fadeOut } from './buffer-edit';
+import { crop, fadeIn, fadeOut } from '../../dsp/buffer-edit';
 import { TAIL_MS } from './recorder-controller';
 import { ListenerSet } from '../../utils/listeners';
 

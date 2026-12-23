@@ -3,7 +3,7 @@
  * tested without a mic: the cue pass the singer hears, where in the raw capture
  * the carrier's pass was heard, and reading the voice from there with Offset.
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from './captured-audio';
 import { capturedFrames, crop } from './buffer-dsp';
 
 /** How long the take runs past the end of the carrier's pass, beyond latency and Offset. */

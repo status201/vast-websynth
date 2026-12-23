@@ -22,7 +22,7 @@ source:
   - src/audio/effects/effect.ts
   - src/state/validate-utils.ts
   - src/ui/dom.ts
-  - src/audio/recorder/buffer-dsp.ts
+  - src/dsp/buffer-dsp.ts
 ```
 
 ## Background / Why
@@ -54,11 +54,11 @@ Each replaced a helper that had been copy-pasted across modules.
 
 The import rule is **directional, not absolute**: a util may never import from
 `audio/` or `ui/`, so the audio layer can use one without dragging in UI code
-([architecture](../architecture.md) REQ-ui-and-audio-never-call-each-other, ADR-001) and neither layer can reach the other through here. It *may*
+([architecture](../architecture.md) REQ-imports-point-down) and neither layer can reach the other through here. It *may*
 import a **pure declaration** from `state/` — `state/limits.ts` (the one place a
 bound is written down, ADR-015) and the `ParamDef` **type** from `state/params.ts`
 — because duplicating either is the drift the single-source rules exist to
-prevent. Three do today: `music.ts` and `zip.ts` take bounds from `limits.ts`,
+prevent. `music.ts`, `zip.ts` and `live-version.ts` take bounds from `limits.ts`;
 `taper.ts` takes `ParamDef` as a type-only import. Nothing here imports a
 `state/` module that *holds* state.
 
@@ -250,7 +250,7 @@ Four smaller bodies follow the same rule:
   hand-built surfaces (the song panel, its chain lanes, the sample studio, the
   pairing modal, the signal-flow map) each declared privately. Text only, never
   markup; the help widgets keep their own because theirs takes HTML.
-- **`peakOf(...channels)`** (`audio/recorder/buffer-dsp.ts`) — the recorder's
+- **`peakOf(...channels)`** (`dsp/buffer-edit.ts`) — the recorder's
   per-batch meter, the vocoder's gain staging and the normalizer each looped
   for the largest absolute sample.
 - **`startDevServer` / `bootApp`** (`scripts/lib/bench-app.mjs`) — the two
@@ -274,7 +274,6 @@ Scenario: A value that rounds to zero reads unsigned (regression, REQ-a-signed-r
 
 ## Tests & verification
 
-- `npm run typecheck` (the import rule is structural: a util that imports `audio/`
-  or `ui/` is a review failure, not a type error), `npm run check:params` (the
+- `tests/import-layers.test.ts` (the import rule), `npm run check:params` (the
   shared effect param factories), `tests/audio/no-unanchored-cancel.test.ts`, and
   each helper's own suite under `tests/`.

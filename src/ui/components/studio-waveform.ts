@@ -10,8 +10,8 @@
  * repaints itself when its box changes.
  */
 import recStyles from '../styles/record-sound.module.css';
-import type { CapturedAudio } from '../../audio/recorder/node';
-import { capturedFrames, createPeakCache } from '../../audio/recorder/buffer-dsp';
+import type { CapturedAudio } from '../../dsp/captured-audio';
+import { capturedFrames, createPeakCache } from '../../dsp/buffer-dsp';
 import { toLocal } from '../ui-scale';
 import { el } from '../dom';
 import { fitCanvas, drawMidline, waveColours } from './studio-kit';

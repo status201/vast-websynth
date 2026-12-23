@@ -1,4 +1,4 @@
-import { fftInPlace } from '../audio/recorder/fft';
+import { fftInPlace } from '../dsp/fft';
 import { FIRST_CUSTOM_WAVE, SHAPE_POINTS } from './osc-waves';
 
 /**

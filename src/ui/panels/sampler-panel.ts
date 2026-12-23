@@ -25,7 +25,8 @@ import { attachFileDropTarget } from '../file-drop';
 import { loadSurface } from '../components/lazy-load-toast';
 import { StepSettingsEditor, paintSamplerCell } from '../components/step-settings';
 import { attachWheelSteps } from '../wheel-steps';
-import { audioBufferToCaptured, capturedToAudioBuffer } from '../../audio/recorder/audio-buffer';
+import { audioBufferToCaptured } from '../../dsp/captured-audio';
+import { capturedToAudioBuffer } from '../../audio/recorder/audio-buffer';
 import { showToast } from '../components/toast';
 import { NOT_DOWNLOADED_YET, PLAY_OFFLINE_HINT } from '../offline-wording';
 import { MIN_STRETCH_RATIO, MAX_STRETCH_RATIO, STEP_PITCH_MAX } from '../../state/limits';
@@ -254,9 +255,9 @@ export function buildSamplerPanel(
     const plan = fitPlan(prev);
     if (!prev || !plan) return;
 
-    let m: typeof import('../../audio/recorder/time-stretch');
+    let m: typeof import('../../dsp/time-stretch');
     try {
-      m = await import('../../audio/recorder/time-stretch');
+      m = await import('../../dsp/time-stretch');
     } catch {
       // Deliberately NOT `showLazyLoadFailure`: this import sits inside an
       // *operation*, not behind a surface that opens, and

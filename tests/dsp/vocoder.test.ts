@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   vocode, bandCentres, DEFAULT_VOCODER, VOCODER_PEAK_CAP, type VocoderSettings,
-} from '../../../src/audio/recorder/vocoder';
-import { fftInPlace } from '../../../src/audio/recorder/fft';
-import type { CapturedAudio } from '../../../src/audio/recorder/node';
-import { MAX_VOCODER_FRAMES } from '../../../src/state/limits';
+} from '../../src/dsp/vocoder';
+import { fftInPlace } from '../../src/dsp/fft';
+import type { CapturedAudio } from '../../src/dsp/captured-audio';
+import { MAX_VOCODER_FRAMES } from '../../src/state/limits';
 
 /**
  * vocoder.md — the pure channel vocoder. Every check folds the samples to one

@@ -33,7 +33,7 @@ import {
 } from '../../state/project';
 import { encodeSongPayload, buildShareUrl } from '../../state/song-link';
 import { triggerDownload } from '../../utils/download';
-import { audioBufferView } from '../../audio/recorder/audio-buffer';
+import { audioBufferView } from '../../dsp/captured-audio';
 import { SAMPLER_SLOT_COUNT } from '../../state/patterns';
 import { MAX_WORKSPACE_BYTES } from '../../state/limits';
 import type { SlotPicker, SongSession } from './song-session';

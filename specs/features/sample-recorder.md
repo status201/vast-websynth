@@ -35,12 +35,13 @@ source:
   - src/ui/styles/record-sound.module.css
   - src/ui/components/panel-tabs.ts
   - src/audio/recorder/mic-capture.ts
-  - src/audio/recorder/buffer-dsp.ts
+  - src/dsp/buffer-dsp.ts
   - src/audio/recorder/offline-render.ts
-  - src/audio/recorder/time-stretch.ts
+  - src/dsp/time-stretch.ts
   - src/audio/recorder/audio-buffer.ts
   - src/audio/recorder/clip-preview.ts    # ClipPreview, the audition player (StudioApi.clipPreview)
-  - src/audio/recorder/node.ts            # CapturedAudio
+  - src/audio/recorder/node.ts
+  - src/dsp/captured-audio.ts             # CapturedAudio, and an AudioBuffer read as one
   - src/ui/onboarding/help-content.ts     # the `sampler` topic describes the studio
 ```
 
@@ -51,9 +52,10 @@ it. It has two screens over one frame: **Record** and **Edit**.
 ## Background / Why
 
 Pure DSP (`buffer-dsp.ts`) is **AudioContext-free**, so it is unit-testable like
-[encode.ts](audio-export.md). The only `CapturedAudio ↔ AudioBuffer` bridge is
-`audio-buffer.ts`. Operations that need rendering (filter, octave shift) go
-through an `OfflineAudioContext` in `offline-render.ts`. Mic capture needs a
+[encode.ts](audio-export.md). `captured-audio.ts` reads an `AudioBuffer` as a
+`CapturedAudio`, and `audio-buffer.ts` makes one back. Operations that need
+rendering (filter, octave shift) go through an `OfflineAudioContext` in
+`offline-render.ts`. Mic capture needs a
 **secure context**: `localhost` qualifies, while the LAN-over-HTTP dev server does
 not, and the studio says so.
 
@@ -295,9 +297,9 @@ buffer-dsp.ts (pure, CapturedAudio in/out):
   peakDb(a): number
 offline-render.ts:
   renderEffect(a, fx: RenderEffect): Promise<CapturedAudio>   # filter / octave / resample
-audio-buffer.ts (the ONLY bridge):
-  capturedToAudioBuffer(ctx, a) / audioBufferToCaptured(buf)
-node.ts: CapturedAudio { ... }            # the editor's audio value type
+audio-buffer.ts:   capturedToAudioBuffer(ctx, a)
+captured-audio.ts: CapturedAudio { ... }  # the editor's audio value type
+  audioBufferToCaptured(buf) / audioBufferView(buf)   # the view is uncopied: read only
 record-sound-modal.ts:
   openRecordSoundModal(engine, { slot?, source?, toggleTransport })   # toggleTransport required
   UNDO_DEPTH = 10 · UNDO_FRAME_BUDGET · MAX_TAKE_SECONDS (re-exported from record-screen.ts)
@@ -504,7 +506,7 @@ Scenario: Pure DSP is deterministic and AudioContext-free
   Given a CapturedAudio buffer
   When normalize/reverse/crop are applied
   Then the output samples match expectations with no AudioContext
-# pinned by: tests/audio/buffer-dsp.test.ts
+# pinned by: tests/dsp/buffer-dsp.test.ts
 
 Scenario: A rendered effect changes the length it should, and only then (REQ-edit-in-captured-audio-space)
   Given a captured take
@@ -524,7 +526,7 @@ Scenario: Insecure context is reported, not crashed (edge)
 
 ## Tests & verification
 
-- `tests/audio/buffer-dsp.test.ts`, `tests/audio/recorder/offline-render.test.ts`
+- `tests/dsp/buffer-dsp.test.ts`, `tests/audio/recorder/offline-render.test.ts`
   (length math and graph shape against a stubbed context),
   `tests/audio/recorder/mic-capture.test.ts`, `tests/ui/record-sound-modal.test.ts`,
   `e2e/mic.spec.ts` (`--use-fake-device-for-media-stream` +

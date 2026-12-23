@@ -1,4 +1,4 @@
-import type { CapturedAudio } from '../../src/audio/recorder/node';
+import type { CapturedAudio } from '../../src/dsp/captured-audio';
 
 /** The rate the offline-DSP suites render at. */
 export const SR = 48000;

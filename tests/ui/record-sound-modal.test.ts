@@ -5,7 +5,7 @@ import {
   type RecordSoundOptions,
 } from '../../src/ui/components/record-sound-modal';
 import type { StudioApi } from '../../src/ui/studio-api';
-import type { CapturedAudio } from '../../src/audio/recorder/node';
+import type { CapturedAudio } from '../../src/dsp/captured-audio';
 
 /**
  * The sample studio (sample-recorder.md). Its mic session is mocked so a take
@@ -13,7 +13,7 @@ import type { CapturedAudio } from '../../src/audio/recorder/node';
  * studio over a stub engine.
  */
 const mic = vi.hoisted(() => ({
-  resolveStop: null as ((c: import('../../src/audio/recorder/node').CapturedAudio) => void) | null,
+  resolveStop: null as ((c: import('../../src/dsp/captured-audio').CapturedAudio) => void) | null,
   disposed: 0,
   started: 0,
   startedAt: 0,
@@ -33,8 +33,8 @@ vi.mock('../../src/audio/recorder/mic-capture', async (importOriginal) => {
 });
 
 const encoder = vi.hoisted(() => ({ fail: false }));
-vi.mock('../../src/audio/recorder/encode', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../src/audio/recorder/encode')>();
+vi.mock('../../src/dsp/encode', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/dsp/encode')>();
   return {
     ...real,
     encodeMp3: async (...a: Parameters<typeof real.encodeMp3>) => {
@@ -45,8 +45,8 @@ vi.mock('../../src/audio/recorder/encode', async (importOriginal) => {
 });
 
 const dsp = vi.hoisted(() => ({ failReverse: false }));
-vi.mock('../../src/audio/recorder/buffer-dsp', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../src/audio/recorder/buffer-dsp')>();
+vi.mock('../../src/dsp/buffer-dsp', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/dsp/buffer-dsp')>();
   return {
     ...real,
     reverse: (a: CapturedAudio): CapturedAudio => {

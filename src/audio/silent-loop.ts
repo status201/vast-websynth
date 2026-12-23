@@ -1,4 +1,4 @@
-import { encodeWav } from './recorder/encode';
+import { encodeWav } from '../dsp/encode';
 
 /**
  * The silent, looping `<audio>` element both platform audio workarounds are

@@ -1,5 +1,5 @@
 import { WrappedEffect, bindBypassMix, butterworth } from './effect';
-import { memoizeDriveCurve } from '../drive-curve';
+import { memoizeDriveCurve } from '../../dsp/drive-curve';
 import { RAMP_BYPASS, RAMP_SMOOTH, rampTo } from '../param-utils';
 import { levelGain } from '../../state/channel-strip';
 import { glideTo } from '../frequency-line';

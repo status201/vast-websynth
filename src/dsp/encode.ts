@@ -1,7 +1,6 @@
 /**
- * Pure audio-encoding helpers — NO AudioContext / DOM dependency (except the
- * standalone `triggerDownload`), so the WAV path is unit-testable under
- * vitest+jsdom. WAV is dependency-free; MP3 uses the vendored lamejs, pulled in
+ * Pure audio-encoding helpers — no AudioContext and no DOM, so the WAV path is
+ * unit-testable on its own. WAV is dependency-free; MP3 uses the vendored lamejs, pulled in
  * by a dynamic import so its 153 kB stay off the boot path (audio-export.md
  * REQ-the-mp3-encoder-loads-lazily — that is why `encodeMp3` is async and `encodeWav` is not).
  */
@@ -111,7 +110,7 @@ export async function encodeMp3Channels(channels: PcmChannels, sampleRate: numbe
     console.warn(`encodeMp3: sample rate ${sampleRate} unsupported by lamejs — exporting WAV instead.`);
     return encodeWavChannels(channels, sampleRate);
   }
-  const { Mp3Encoder } = await import('../../vendor/lamejs');
+  const { Mp3Encoder } = await import('../vendor/lamejs');
   const pcm = channels.map(floatToInt16Array);
   const l16 = pcm[0]!;
   const r16 = pcm[1]; // absent: a one-channel encoder

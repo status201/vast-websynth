@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { memoizeDriveCurve, DRIVE_CURVE_STEPS } from '../../src/audio/drive-curve';
+import { memoizeDriveCurve, DRIVE_CURVE_STEPS } from '../../src/dsp/drive-curve';
 
 /**
  * Bucketed WaveShaper curve caching (runtime-performance.md REQ-immutable-artefacts-are-shared). Drive knobs

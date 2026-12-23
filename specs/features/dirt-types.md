@@ -20,7 +20,7 @@ source:
   - src/audio/effects/dirt-switch.ts    # lazy: DirtSwitch — the dip-and-swap, TYPE and DRIVE once it is in
   - src/audio/effects/dirt-voicings.ts  # lazy, with the switch: VOICINGS (overdrive, fuzz), VoicingRouter's biquad pool
   - src/audio/effects/fx-chain.ts       # the `dirt` member of the synth and sampler chains
-  - src/audio/drive-curve.ts            # memoizeDriveCurve: one cache per voicing
+  - src/dsp/drive-curve.ts            # memoizeDriveCurve: one cache per voicing
   - src/main.ts                         # warmDeferred idle-imports the switch
   - src/ui/components/dirt-type-controls.ts # Dirt's face: DIRT_KNOBS and the TYPE dropdown, shared by both surfaces
   - src/ui/components/param-dropdown.ts # typeDropdown: the `${prefix}.type` selector the delay shares

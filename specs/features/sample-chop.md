@@ -18,8 +18,8 @@ related:
   - panel-tabs           # REQ-chop-row-lives-in-a-tab's strip
   - testids
 source:
-  - src/audio/recorder/buffer-dsp.ts        # sliceEqual / detectOnsets (pure)
-  - src/audio/recorder/buffer-edit.ts       # crop / fades / peakOf: the boot half buffer-dsp re-exports
+  - src/dsp/buffer-dsp.ts        # sliceEqual / detectOnsets (pure)
+  - src/dsp/buffer-edit.ts       # crop / fades / peakOf: the boot half buffer-dsp re-exports
   - src/ui/components/studio-tools.ts       # buildChopPage: the chop row and Spread
   - src/ui/components/studio-waveform.ts    # the markers: drawn, hit-tested, dragged
   - src/ui/components/record-sound-modal.ts # owns the marks and the selection
@@ -139,7 +139,7 @@ hits suits the chop.
 ### Contract / public interface
 
 ```yaml
-# src/audio/recorder/buffer-dsp.ts — pure, AudioContext-free
+# src/dsp/buffer-dsp.ts — pure, AudioContext-free
 sliceEqual(a: CapturedAudio, n, from?, to?): number[]
   # n-1 interior boundaries, evenly spaced across [from, to). Never returns the
   # outer edges: a boundary list is what falls BETWEEN slices.
@@ -225,14 +225,14 @@ Scenario: Chop a break into four and play the pieces
   When the user chooses 4 slices and presses Spread to slots
   Then slots 0..3 hold four consecutive quarters of the loop
   And each is named "<base> 1/4" … "<base> 4/4"
-# pinned by: tests/audio/buffer-dsp.test.ts, e2e/sample-chop.spec.ts
+# pinned by: tests/dsp/buffer-dsp.test.ts, e2e/sample-chop.spec.ts
 
 Scenario: The chop divides the selection, not the file (REQ-chop-divides-the-selection)
   Given the crop handles select the middle half of a recording
   When the user chops it into two
   Then the two slices together are that middle half — the topped and tailed
     audio is not chopped and not spread
-# pinned by: tests/audio/buffer-dsp.test.ts
+# pinned by: tests/dsp/buffer-dsp.test.ts
 
 Scenario: Cropping after a chop counts only the slices inside (REQ-chop-divides-the-selection, regression #269)
   Given a clip chopped into four
@@ -245,19 +245,19 @@ Scenario: Transient detection finds the hits (REQ-detect-onsets-is-pure-and-chea
   Given a click train with four hits at known offsets
   When detectOnsets runs
   Then it returns boundaries at those offsets and not between them
-# pinned by: tests/audio/buffer-dsp.test.ts
+# pinned by: tests/dsp/buffer-dsp.test.ts
 
 Scenario: A boundary never cuts into the attack it marks (REQ-a-boundary-lands-at-or-before-its-onset, regression)
   Given a click train with four hits at known offsets
   When detectOnsets runs
   Then every boundary is at or before its hit, within ~25 ms
-# pinned by: tests/audio/buffer-dsp.test.ts
+# pinned by: tests/dsp/buffer-dsp.test.ts
 
 Scenario: A long decay does not register as a second hit (REQ-detect-onsets-is-pure-and-cheap, edge)
   Given one hit whose tail rings for half a second
   When detectOnsets runs with the default minimum gap
   Then exactly one onset is reported
-# pinned by: tests/audio/buffer-dsp.test.ts
+# pinned by: tests/dsp/buffer-dsp.test.ts
 
 Scenario: The count offered fits the slots remaining (REQ-no-slice-spreads-into-a-missing-slot, edge)
   Given the slot picker is on S7
@@ -288,7 +288,7 @@ Scenario: Declining the confirmation changes nothing (REQ-spreading-is-confirmed
 
 ## Tests & verification
 
-- Unit: `tests/audio/buffer-dsp.test.ts` — `sliceEqual`, `sliceRanges`,
+- Unit: `tests/dsp/buffer-dsp.test.ts` — `sliceEqual`, `sliceRanges`,
   `detectOnsets` against synthetic material with known onsets.
 - E2E: `e2e/sample-chop.spec.ts` — the chop row, the fitted count, spread, its
   confirmation and its undo. Its `openEditor` helper picks the tab first

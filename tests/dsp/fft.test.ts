@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fftInPlace, isPowerOfTwo } from '../../src/audio/recorder/fft';
+import { fftInPlace, isPowerOfTwo } from '../../src/dsp/fft';
 
 /** A real cosine at exactly `bin` cycles across `n` samples. */
 function cosBin(n: number, bin: number, amp = 1): { re: Float32Array; im: Float32Array } {

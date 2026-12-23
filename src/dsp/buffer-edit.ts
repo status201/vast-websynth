@@ -6,7 +6,7 @@
  *
  * Pure, like everything in `buffer-dsp.ts`: no AudioContext, no DOM.
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from './captured-audio';
 
 /** Build a NEW Float32Array by mapping each sample of `src`. */
 export function mapChannel(src: Float32Array, fn: (v: number, i: number) => number): Float32Array {

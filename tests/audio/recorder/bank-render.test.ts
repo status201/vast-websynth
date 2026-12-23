@@ -7,7 +7,8 @@ import {
   RENDER_TAIL_MS,
   type BankSource,
 } from '../../../src/audio/recorder/bank-render';
-import type { CapturedAudio, RecorderNode } from '../../../src/audio/recorder/node';
+import type { CapturedAudio } from '../../../src/dsp/captured-audio';
+import type { RecorderNode } from '../../../src/audio/recorder/node';
 import { Clock } from '../../../src/audio/transport/clock';
 import { TimeoutTimer } from '../../../src/audio/transport/tick-timer';
 import { SEQ_LENGTH } from '../../../src/state/patterns';

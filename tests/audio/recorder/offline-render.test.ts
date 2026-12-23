@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderEffect, renderPitchShift } from '../../../src/audio/recorder/offline-render';
 import { MAX_PITCH_SHIFT_SEMITONES } from '../../../src/state/limits';
 import { BUTTERWORTH_Q_DB } from '../../../src/audio/effects/effect';
-import type { CapturedAudio } from '../../../src/audio/recorder/node';
+import type { CapturedAudio } from '../../../src/dsp/captured-audio';
 
 /**
  * `renderEffect` — the two edits that need real DSP (filter, octave), rendered

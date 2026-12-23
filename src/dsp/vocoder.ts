@@ -12,9 +12,9 @@
  * Memory is O(frames): the bank is walked one band at a time into reused
  * scratch arrays, never as `bands × frames` at once.
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from './captured-audio';
 import { capturedFrames, cloneCaptured, peakOf } from './buffer-dsp';
-import { MAX_VOCODER_FRAMES, VOCODER_BANDS, MAX_VOCODER_FORMANT } from '../../state/limits';
+import { MAX_VOCODER_FRAMES, VOCODER_BANDS, MAX_VOCODER_FORMANT } from '../state/limits';
 
 export interface VocoderSettings {
   /** One of `VOCODER_BANDS`. */

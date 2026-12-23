@@ -1,8 +1,8 @@
 import { SAMPLER_SLOT_COUNT } from './patterns';
 import { IdbClipKv, LEGACY_CLIP_SESSION } from './idb-clip-kv';
 import { Debounce } from '../utils/debounce';
-import { encodeClipWav } from '../audio/recorder/encode';
-import { audioBufferView } from '../audio/recorder/audio-buffer';
+import { encodeClipWav } from '../dsp/encode';
+import { audioBufferView } from '../dsp/captured-audio';
 
 /**
  * Sampler-clip persistence — the audio half of the reload safety net

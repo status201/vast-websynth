@@ -4,7 +4,7 @@ import {
   openRecordSoundModal, resetStudioMemory,
 } from '../../src/ui/components/record-sound-modal';
 import type { StudioApi } from '../../src/ui/studio-api';
-import type { CapturedAudio } from '../../src/audio/recorder/node';
+import type { CapturedAudio } from '../../src/dsp/captured-audio';
 
 /**
  * The sample studio's Vocoder tab (vocoder.md). The mic session and the
@@ -16,7 +16,7 @@ const mic = vi.hoisted(() => ({
   opened: 0,
   started: 0,
   disposed: 0,
-  resolveStop: null as ((c: import('../../src/audio/recorder/node').CapturedAudio) => void) | null,
+  resolveStop: null as ((c: import('../../src/dsp/captured-audio').CapturedAudio) => void) | null,
 }));
 vi.mock('../../src/audio/recorder/mic-capture', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../src/audio/recorder/mic-capture')>();

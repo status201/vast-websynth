@@ -22,14 +22,14 @@
  *   tonal     Phase vocoder — resynthesises from magnitudes and integrated phase.
  *             Smoother on sustained tones, and smears drums into a wash.
  */
-import type { CapturedAudio } from './node';
+import type { CapturedAudio } from './captured-audio';
 import { cloneCaptured } from './buffer-dsp';
 import { fftInPlace } from './fft';
 import {
   MIN_STRETCH_RATIO,
   MAX_STRETCH_RATIO,
   MAX_STRETCH_OUTPUT_FRAMES,
-} from '../../state/limits';
+} from '../state/limits';
 
 export type StretchMode = 'rhythmic' | 'tonal';
 
