@@ -1,10 +1,11 @@
 // The AI Prompt window's opener, and the Song panel's button over it. The window
-// hands the user a copyable prompt that exactly describes the song (or sound)
-// format and takes the AI's reply back (ai-prompt.md). The prompt text lives in the
+// hands the user a copyable prompt that exactly describes the song (or sound, or
+// drum-kit) format and takes the AI's reply back (ai-prompt.md). The prompt text lives in the
 // pure state/authoring-guide.ts (shared with the MCP server) and the modal body in
 // ai-prompt-modal.ts; both load with the first click (runtime-performance.md
 // REQ-boot-cost-matches-the-request). This module keeps only the open/close lifecycle.
 import type { ParamBus } from '../../state/params';
+import type { UiBridge } from '../ui-bridge';
 import type { PasteImportOptions } from './paste-import';
 import { createButton } from './button';
 import { loadSurface } from './lazy-load-toast';
@@ -13,14 +14,24 @@ import { UI_ICONS } from './ui-icons';
 import { isTopModal, pushModal, removeModal } from '../modal-stack';
 
 /** Which window: what it asks the AI for, and the word its labels use for it. */
-export type AiPromptKind = 'song' | 'sound';
+export type AiPromptKind = 'song' | 'sound' | 'kit';
 
 /**
- * The two routes the embedded paste step hands its payload to — the Song panel
+ * The routes the embedded paste step hands its payload to — the Song panel
  * passes the same object it gives its own Paste button, so both doors behave
  * identically (paste-import.md REQ-one-paste-fragment-two-placements).
  */
 export type AiPromptRoutes = Pick<PasteImportOptions, 'onSong' | 'onPresets' | 'onKits'>;
+
+/**
+ * The routes for a window opened outside the Song panel. Looked up on the bridge when
+ * used: the panels assign them after the openers are made.
+ */
+export const aiPromptRoutes = (bridge: UiBridge): AiPromptRoutes => ({
+  onSong: (bytes, name) => bridge.importSongBytes(bytes, name),
+  onPresets: (parse) => bridge.openPresetImport(parse),
+  onKits: (parse) => bridge.openKitImport(parse),
+});
 
 /** The Song panel's ✨ AI Prompt button. */
 export function createAiPromptButton(bus: ParamBus, routes: AiPromptRoutes): HTMLButtonElement {

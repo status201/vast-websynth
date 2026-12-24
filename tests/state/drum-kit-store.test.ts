@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { DrumKits, ownKitName } from '../../src/state/drum-kit-store';
-import { DRUM_KITS, KIT_CUSTOM } from '../../src/state/drum-kits';
+import { DrumKits } from '../../src/state/drum-kit-store';
+import { DRUM_KITS, KIT_CUSTOM, ownKitName } from '../../src/state/drum-kits';
 import { MAX_NAME_CHARS } from '../../src/state/limits';
 import { installLocalStorageMock } from '../storage-mock';
 

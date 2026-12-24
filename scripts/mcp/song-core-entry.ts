@@ -16,7 +16,7 @@ export type { SongValidation } from '../../src/state/song-validate';
 export { SONG_VERSION, KNOWN_SONG_VERSIONS } from '../../src/state/song-version';
 export { isAuthorSong, expandAuthorSong, AUTHOR_FORMAT } from '../../src/state/song-author';
 export { compactSongForExport } from '../../src/state/serialize';
-export { buildAuthoringGuide, buildSongPrompt, buildPresetGuide } from '../../src/state/authoring-guide';
+export { buildAuthoringGuide, buildSongPrompt, buildPresetGuide, buildKitGuide } from '../../src/state/authoring-guide';
 export { ParamBus, registerDefaults } from '../../src/state/params';
 // The structured parameter catalogue `get_params` serves — the same registry the
 // guides render as prose, minus the prose (param-catalogue.md REQ-mcp-serves-the-catalogue).
@@ -40,6 +40,9 @@ export {
   presetFilename,
   bankFilename,
 } from '../../src/state/preset-file';
+// Drum kits (drum-kit-authoring.md): the file's check and builder. The store they are
+// saved in (`drum-kit-store.ts`, localStorage) is never pulled in.
+export { validateKitsPayload, buildKitsFile, kitsFilename } from '../../src/state/drum-kit-file';
 // The sparse file a `#preset=` link carries (preset-share-link.md REQ-an-agent-can-share-a-sound).
 export { sparsePresetLinkFile } from '../../src/state/preset-link';
 export {

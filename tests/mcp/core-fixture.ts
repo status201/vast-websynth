@@ -13,10 +13,11 @@
 import { validateSongFile } from '../../src/state/song-validate';
 import { isAuthorSong, expandAuthorSong } from '../../src/state/song-author';
 import { compactSongForExport } from '../../src/state/serialize';
-import { buildAuthoringGuide, buildSongPrompt, buildPresetGuide } from '../../src/state/authoring-guide';
+import { buildAuthoringGuide, buildSongPrompt, buildPresetGuide, buildKitGuide } from '../../src/state/authoring-guide';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { validatePresetPayload, expandPresetParams } from '../../src/state/preset-validate';
 import { buildPresetFile, buildBankFile, presetFilename, bankFilename } from '../../src/state/preset-file';
+import { validateKitsPayload, buildKitsFile, kitsFilename } from '../../src/state/drum-kit-file';
 import { buildParamCatalog } from '../../src/state/param-catalog';
 import { parseMidiFile, analyzeMidi } from '../../src/state/midi-file';
 import { draftMidiSong, defaultMidiParts } from '../../src/state/midi-draft';
@@ -30,6 +31,8 @@ export const core = {
   // presets (preset-authoring.md)
   buildPresetGuide, validatePresetPayload, expandPresetParams,
   buildPresetFile, buildBankFile, presetFilename, bankFilename,
+  // drum kits (drum-kit-authoring.md)
+  buildKitGuide, validateKitsPayload, buildKitsFile, kitsFilename,
   // make_share_link's preset (preset-share-link.md REQ-an-agent-can-share-a-sound)
   sparsePresetLinkFile,
   // read_midi (midi-file-reader.md)

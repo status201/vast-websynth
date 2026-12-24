@@ -1,4 +1,4 @@
-# AI Prompt (generate a song or a sound with AI)
+# AI Prompt (generate a song, a sound or a drum kit with AI)
 
 ```yaml
 id: ai-prompt
@@ -14,15 +14,17 @@ related:
   - mcp-server
   - presets
   - preset-authoring
+  - drum-kit-authoring
 source:
-  - src/state/authoring-guide.ts          # buildAuthoringGuide + buildSongPrompt + buildPresetPrompt (pure, no song.ts)
+  - src/state/authoring-guide.ts          # the guides + buildSongPrompt / buildPresetPrompt / buildKitPrompt (pure, no song.ts)
   - src/ui/components/ai-prompt.ts        # createAiPromptOpener (the open/close lifecycle) + createAiPromptButton
   - src/ui/components/ai-prompt-modal.ts  # buildModal — the modal body, loaded on click
-  - src/ui/components/ai-prompt-kinds.ts  # what differs between the song and the sound window
+  - src/ui/components/ai-prompt-kinds.ts  # what differs between the song, sound and kit windows
   - src/ui/clipboard.ts                   # copyText / flashCopied (shared clipboard util)
   - src/ui/styles/modal.module.css        # .aiText / .aiBrief / .aiActions
   - src/ui/panels/song-panel.ts           # mounts the ✨ AI Prompt button in the io row
   - src/ui/shell/header.ts                # the sound window's opener, handed to the preset manager
+  - src/ui/panels/drum-kit-picker.ts      # the kit window's opener, handed to the kit manager
   - public/schema/websynth-song-author.schema.json  # author-dialect schema (cited by the prompt)
   - public/llms.txt                       # discovery pointer for crawling agents
 ```
@@ -56,8 +58,10 @@ is ~40 lines. The prompt-building logic moved to the pure
 `song.ts`) so the MCP server's Node bundle can serve the same guide.
 
 A **sound** gets the same window from the Presets manager
-([presets](presets.md) REQ-one-door-for-saving), with the sound guide in the
-prompt. It is one window with two sets of wording, not a second window.
+([presets](presets.md) REQ-one-door-for-saving) with the sound guide in the prompt, and
+a **drum kit** from the Kits window with the kit guide
+([drum-kit-authoring](drum-kit-authoring.md)). It is one window with three sets of
+wording, not three windows.
 
 ## Requirements
 
@@ -136,14 +140,14 @@ prompt. It is one window with two sets of wording, not a second window.
   for chromatic material; and chord memory is staging for the player's keyboard
   and the arp, never for the sequencer, and needs poly.
 
-- **REQ-the-guide-teaches-the-mix** — Both guides carry one **mix** note
+- **REQ-the-guide-teaches-the-mix** — Every guide carries one **mix** note
   ([channel-strip](channel-strip.md), [master-limiter](master-limiter.md)),
   because the PARAMS table shows a lane's two gains as two unrelated ranges: each
   lane has a **LEVEL before its effects** (`mixer.level` in dB, which a sound
   carries; `drum.level` and `sampler.level`) and a **MASTER after them**
   (`seq.master`, `drum.master`, `sampler.master`); balance the song on the MASTERs,
   and use a LEVEL for how hard a lane drives its own effects (a sound's own
-  loudness, in the preset guide); and loudness is the limiter's `drive`, not a
+  or a kit's own loudness, in the preset and kit guides); and loudness is the limiter's `drive`, not a
   pile of gains. The song guide also says that `master.volume` is the player's,
   and the preset guide that only `mixer.level` of these is a sound's.
 
@@ -199,13 +203,13 @@ prompt. It is one window with two sets of wording, not a second window.
   It is **not** warmed on idle: the round trip needs an AI, so offline the modal
   has nothing to offer.
 
-- **REQ-one-window-serves-songs-and-sounds** — The AI Prompt window comes in two
-  kinds, `song` and `sound`, built by one `buildModal` and one open/close
+- **REQ-one-window-serves-songs-and-sounds** — The AI Prompt window comes in three
+  kinds, `song`, `sound` and `kit`, built by one `buildModal` and one open/close
   lifecycle. What differs is data: the `AI_PROMPTS` table, one entry per kind,
-  and `buildModal` never branches on the kind. Both are the numbered round trip
-  (REQ-the-prompt-modal-is-a-numbered-round-trip) and both take **any** payload
-  back: a preset or bank opens the import review, a song loads as a song, from
-  either window. Each window keeps its typed brief while the page is open.
+  and `buildModal` never branches on the kind. Each is the numbered round trip
+  (REQ-the-prompt-modal-is-a-numbered-round-trip) and takes **any** payload
+  back: a preset, a bank or a drum-kit file opens its import review, a song loads as a
+  song, from any window. Each window keeps its typed brief while the page is open.
 
 - **REQ-the-sound-window-is-the-short-version** — The sound window has only the
   three steps. It has no example buttons (the guide's QUICKSTART is a complete
@@ -216,6 +220,10 @@ prompt. It is one window with two sets of wording, not a second window.
   REQ-the-modal-leads-with-a-brief-field and
   REQ-an-empty-brief-shows-a-placeholder, and the sound guide
   ([preset-authoring](preset-authoring.md) REQ-preset-guide-is-generated).
+
+  The drum-kit window is the same, for the same reasons: `buildKitPrompt` is the intro,
+  a `DRUM KIT REQUEST` section and the kit guide
+  ([drum-kit-authoring](drum-kit-authoring.md) REQ-kit-guide-is-generated).
 
 ## Technical design
 
@@ -229,14 +237,18 @@ prompt. It is one window with two sets of wording, not a second window.
   intro + `SONG REQUEST` (the brief, or a bracketed placeholder) + the guide.
   Lives in `authoring-guide.ts`, and that is the only place it is exported from.
 - `buildPresetPrompt(bus: ParamBus, brief?: string): string` — the same for a
-  sound: intro + `SOUND REQUEST` + `buildPresetGuide`.
+  sound: intro + `SOUND REQUEST` + `buildPresetGuide`. `buildKitPrompt` is the one for a
+  drum kit.
 - `createAiPromptOpener(kind: AiPromptKind, bus: ParamBus, routes: AiPromptRoutes): () => void`
   — the lazily-built window of one kind, and the function that opens it (reuses
   the `Modal` classes + Escape/backdrop close). Created once per place that offers
   it, so the window and its brief outlive a close.
 - `createAiPromptButton(bus: ParamBus, routes: AiPromptRoutes): HTMLButtonElement`
   — the Song panel's `✨ AI Prompt` button over the `song` opener. `AiPromptRoutes` is
-  `Pick<PasteImportOptions, 'onSong' | 'onPresets'>` (v4, REQ-the-prompt-modal-is-a-numbered-round-trip).
+  `Pick<PasteImportOptions, 'onSong' | 'onPresets' | 'onKits'>` (v4, REQ-the-prompt-modal-is-a-numbered-round-trip).
+- `aiPromptRoutes(bridge: UiBridge): AiPromptRoutes` — the routes for a window opened
+  outside the Song panel, each looked up on the bridge when it is used, since the panels
+  assign them after the openers are made.
 
 Modal wiring: an editable brief `<textarea>` (`.aiBrief`) sits above the read-only
 prompt `<textarea>` (`.aiText`); an `input` listener rebuilds the prompt value via
@@ -284,9 +296,10 @@ prepends the intro + SONG REQUEST.
   label, matching `.aiText` tokens.
 - `src/ui/panels/song-panel.ts` — appends `createAiPromptButton(bus, pasteRoutes)`
   to the io row, passing the *same* routes object its Paste button uses.
-- `src/ui/shell/header.ts` — creates the `sound` opener over the bridge's
-  `importSongBytes` / `openPresetImport` and hands it to the preset manager, whose
-  AI Prompt row closes the manager before opening it.
+- `src/ui/shell/header.ts` — creates the `sound` opener over `aiPromptRoutes(bridge)` and
+  hands it to the preset manager, whose AI Prompt row closes the manager before opening
+  it. `src/ui/panels/drum-kit-picker.ts` does the same with the `kit` opener and the Kits
+  window.
 - `src/ui/components/paste-import.ts` — the embedded step 3 (v4).
 
 ### Persistence
@@ -392,6 +405,13 @@ Scenario: The sound window is the same round trip, without the extras (REQ-the-s
   When the sound window is opened
   Then it has the three numbered steps and the paste fragment
   And it has no example buttons and no connector aside
+# pinned by: tests/ui/ai-prompt.test.ts
+
+Scenario: The drum-kit prompt asks for a drum kit (REQ-the-sound-window-is-the-short-version)
+  When buildKitPrompt(bus, brief) is generated
+  Then the brief appears under DRUM KIT REQUEST, or a bracketed placeholder when it is blank
+  And the prompt teaches the websynth-drum-kits format and lists only a kit's parameters
+  And the kit window has the three steps, no example buttons and no connector aside
 # pinned by: tests/ui/ai-prompt.test.ts
 
 Scenario: An AI's sound goes from the Presets window to the Preset menu (REQ-one-window-serves-songs-and-sounds)

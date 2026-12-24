@@ -14,7 +14,7 @@ import { HEADER_ICONS } from '../components/header-icons';
 import { UI_ICONS } from '../components/ui-icons';
 import { loadSurface } from '../components/lazy-load-toast';
 import { createPresetPicker } from './preset-pick';
-import { createAiPromptOpener } from '../components/ai-prompt';
+import { aiPromptRoutes, createAiPromptOpener } from '../components/ai-prompt';
 import { createAboutButton } from '../components/about-button';
 import { createBrand } from '../components/brand';
 import { createInfoBadgesButton } from '../components/info-badges-button';
@@ -201,12 +201,7 @@ function buildPresetGroup(
     bus,
     session,
     onPresetsChanged: refreshPresetOptions,
-    // Bound late: the Song panel sets `importSongBytes` after the header is built.
-    openAiPrompt: createAiPromptOpener('sound', bus, {
-      onSong: (bytes, name) => bridge.importSongBytes(bytes, name),
-      onPresets: (parse) => bridge.openPresetImport(parse),
-      onKits: (parse) => bridge.openKitImport(parse),
-    }),
+    openAiPrompt: createAiPromptOpener('sound', bus, aiPromptRoutes(bridge)),
   };
 
   // One door for everything you can do with a sound — save, export a preset or

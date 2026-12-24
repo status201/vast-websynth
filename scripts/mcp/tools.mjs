@@ -18,6 +18,22 @@ import { resolve, relative, isAbsolute, basename } from 'node:path';
 const text = (s) => ({ content: [{ type: 'text', text: s }] });
 const json = (value) => text(JSON.stringify(value, null, 2));
 
+/** Run `check` on an argument given as an object or as a JSON string of one. */
+function checkArg(name, arg, check) {
+  let value = arg;
+  if (typeof arg === 'string') {
+    try {
+      value = JSON.parse(arg);
+    } catch (e) {
+      return { ok: false, errors: [`${name} is not valid JSON: ${e.message}`] };
+    }
+  }
+  if (value === undefined || value === null) {
+    return { ok: false, errors: [`${name} is required (an object or a JSON string).`] };
+  }
+  return check(value);
+}
+
 /** The `song` argument: an object, or a JSON string an agent pasted through. */
 const SONG_ARG = {
   description:
@@ -32,18 +48,8 @@ const SONG_ARG = {
  * holds the content; song-authoring-dialect.md REQ-the-emitted-version-is-the-lowest-that-fits) — or `{ok:false, errors}`.
  */
 function resolveSong(core, song) {
-  let value = song;
-  if (typeof song === 'string') {
-    try {
-      value = JSON.parse(song);
-    } catch (e) {
-      return { ok: false, errors: ['song is not valid JSON: ' + e.message] };
-    }
-  }
-  if (value === undefined || value === null) {
-    return { ok: false, errors: ['song is required (an object or a JSON string).'] };
-  }
-  return core.isAuthorSong(value) ? core.expandAuthorSong(value) : core.validateSongFile(value);
+  return checkArg('song', song, (value) =>
+    core.isAuthorSong(value) ? core.expandAuthorSong(value) : core.validateSongFile(value));
 }
 
 /** The `preset` argument: one sound or a whole bank, object or JSON string. */
@@ -60,18 +66,19 @@ const PRESET_ARG = {
  * unlike the app's file import, which must stay forward-compatible.
  */
 function resolvePreset(core, preset, bus) {
-  let value = preset;
-  if (typeof preset === 'string') {
-    try {
-      value = JSON.parse(preset);
-    } catch (e) {
-      return { ok: false, errors: ['preset is not valid JSON: ' + e.message] };
-    }
-  }
-  if (value === undefined || value === null) {
-    return { ok: false, errors: ['preset is required (an object or a JSON string).'] };
-  }
-  return core.validatePresetPayload(value, bus);
+  return checkArg('preset', preset, (value) => core.validatePresetPayload(value, bus));
+}
+
+/** The `kit` argument: a drum-kit file, with one kit or several. */
+const KIT_ARG = {
+  description:
+    'The drum kit(s): a JSON object in the "websynth-drum-kits" format, or the same as a JSON string.',
+  type: ['object', 'string'],
+};
+
+/** Parse + strictly check a kit file (drum-kit-authoring.md REQ-a-kit-is-checked-strictly-for-its-author). */
+function resolveKit(core, kit, bus) {
+  return checkArg('kit', kit, (value) => core.validateKitsPayload(value, bus));
 }
 
 /** Song.download's filename sanitize idiom (song.ts) — kept in sync by test. */
@@ -133,19 +140,20 @@ function midiBytes(core, { path, base64 }, local, cwd) {
 }
 
 /** The tools omitted from the read-only profile (mcp-server.md REQ-the-remote-profile-is-read-only). */
-const WRITE_TOOLS = new Set(['save_song', 'save_preset']);
+const WRITE_TOOLS = new Set(['save_song', 'save_preset', 'save_kit']);
 
 /**
- * Build the tool list: one shared discovery tool, then the song half and the
- * preset half.
+ * Build the tool list: one shared discovery tool, then the song, preset and
+ * drum-kit tools.
  * @param {object} core - the song core (bundle or src imports): validateSongFile,
  *   isAuthorSong, expandAuthorSong, compactSongForExport, buildAuthoringGuide,
  *   buildParamCatalog, ParamBus, registerDefaults, parseMidiFile, analyzeMidi,
- *   MAX_MIDI_FILE_BYTES, draftMidiSong, defaultMidiParts.
+ *   MAX_MIDI_FILE_BYTES, draftMidiSong, defaultMidiParts, buildKitGuide,
+ *   validateKitsPayload, buildKitsFile, kitsFilename.
  * @param {{baseUrl?: string, cwd?: string, allowWrites?: boolean}} [opts]
  */
 export function makeTools(core, opts = {}) {
-  // Whether the two write tools exist (mcp-server.md REQ-the-remote-profile-is-read-only). Defaults TRUE, so
+  // Whether the write tools exist (mcp-server.md REQ-the-remote-profile-is-read-only). Defaults TRUE, so
   // the stdio profile is exactly what it always was; the HTTP transport passes
   // false. This is a property of the transport, not of a deployment: a write
   // here lands in the *server's* working directory, which for a local agent is
@@ -211,7 +219,7 @@ export function makeTools(core, opts = {}) {
         'min/max/default, its taper/curve/unit, and — for a choice parameter — the value map its ' +
         'stored index refers to. Each entry has patch:true if it belongs to a SOUND (a preset) or ' +
         'patch:false if it is song-level (transport, key, sequencer, drums, sampler, motion). Use this when ' +
-        'you need ranges to compute against; use get_preset_format / get_song_format for the prose ' +
+        'you need ranges to compute against; use get_preset_format / get_song_format / get_kit_format for the prose ' +
         'guides that teach how to write a file.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       handler: async () => json(core.buildParamCatalog(bus())),
@@ -530,10 +538,71 @@ export function makeTools(core, opts = {}) {
         });
       },
     },
+
+    /* ---------------- drum kits (drum-kit-authoring.md) ---------------- */
+
+    {
+      name: 'get_kit_format',
+      description:
+        'Get the complete, current websynth/VAST G1-J8 DRUM-KIT authoring guide: the file shape, what ' +
+        'each synthesized drum voice is and how its settings behave, the drum effects, and the live ' +
+        'parameter table. A drum kit is the drum SOUND only — no beat, which belongs to a song (see ' +
+        'get_song_format). Call this before writing a kit.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      handler: async () => text(core.buildKitGuide(bus(), baseUrl)),
+    },
+    {
+      name: 'validate_kit',
+      description:
+        'Validate a drum-kit file against the live parameter registry. Returns {ok, name, kits[], ' +
+        'errors[], warnings[]}: unknown parameter ids and out-of-range values are errors, a parameter ' +
+        'that is no part of a drum kit is a warning and is left out. "kits" are the names the app will ' +
+        'use. A failed validation is a normal result: read the errors, fix, validate again. A valid file ' +
+        'is ready as it is: the user pastes it into the app or imports it with the Drums tab\'s Kits… button.',
+      inputSchema: {
+        type: 'object',
+        properties: { kit: KIT_ARG },
+        required: ['kit'],
+        additionalProperties: false,
+      },
+      handler: async ({ kit }) => {
+        const res = resolveKit(core, kit, bus());
+        return json(res.ok
+          ? { ok: true, name: res.name, kits: Object.keys(res.kits), errors: [], warnings: res.warnings ?? [] }
+          : { ok: false, errors: res.errors });
+      },
+    },
+    {
+      name: 'save_kit',
+      description:
+        'Validate a drum-kit file and write it as <name>.kits.websynth.json, ready to import with the ' +
+        'Drums tab\'s Kits… button. Returns the absolute path, or {ok:false, errors[]} to fix.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          kit: KIT_ARG,
+          dir: {
+            type: 'string',
+            description: 'Directory to write into (default: the server working directory).',
+          },
+        },
+        required: ['kit'],
+        additionalProperties: false,
+      },
+      handler: async ({ kit, dir }) => {
+        const res = resolveKit(core, kit, bus());
+        if (!res.ok) return json({ ok: false, errors: res.errors });
+        const target = containedDir(cwd, dir);
+        mkdirSync(target, { recursive: true });
+        const path = resolve(target, core.kitsFilename(res.name));
+        writeFileSync(path, JSON.stringify(core.buildKitsFile(res.name, res.kits), null, 2) + '\n');
+        return json({ ok: true, path, name: res.name, kits: Object.keys(res.kits), warnings: res.warnings ?? [] });
+      },
+    },
   ];
 
   // Filtered, not conditionally assembled: the read-only profile keeps the
-  // remaining ten in exactly the order above, which mcp-server.md REQ-the-remote-profile-is-read-only
+  // remaining twelve in exactly the order above, which mcp-server.md REQ-the-remote-profile-is-read-only
   // pins by name. Building two lists would let them drift.
   return allowWrites ? tools : tools.filter((t) => !WRITE_TOOLS.has(t.name));
 }

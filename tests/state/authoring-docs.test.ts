@@ -20,11 +20,13 @@ import {
 } from '../../src/state/patterns';
 import { SONG_VERSION } from '../../src/state/song';
 import { KNOWN_SONG_VERSIONS } from '../../src/state/song-version';
-import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
-import { buildAuthoringGuide, buildPresetGuide, paramTable } from '../../src/state/authoring-guide';
+import { ParamBus, registerDefaults, FILTER_MODEL_LABELS, DRUM_MODEL_LABELS } from '../../src/state/params';
+import { buildAuthoringGuide, buildKitGuide, buildPresetGuide, paramTable } from '../../src/state/authoring-guide';
 import { PRESET_FORMAT, BANK_FORMAT } from '../../src/state/preset-validate';
-import { buildKitsFile, parseKitsPayload } from '../../src/state/drum-kit-file';
-import { KIT_PARAMS } from '../../src/state/drum-kits';
+import { buildKitsFile, parseKitsPayload, validateKitsPayload } from '../../src/state/drum-kit-file';
+import { DRUM_KITS, KIT_PARAMS, isKitParam } from '../../src/state/drum-kits';
+import { toneCutoff } from '../../src/audio/param-utils';
+import { IR_DURATIONS } from '../../src/audio/effects/reverb';
 import { KITS_FORMAT } from '../../src/state/file-formats';
 import { isPatchParam } from '../../src/state/preset-session';
 import { EQ_BANDS } from '../../src/state/eq';
@@ -272,7 +274,7 @@ describe('the mix note', () => {
 describe('the EQ note', () => {
   const bus = new ParamBus();
   registerDefaults(bus);
-  const guides = { song: buildAuthoringGuide(bus, ''), preset: buildPresetGuide(bus, '') };
+  const guides = { song: buildAuthoringGuide(bus, ''), preset: buildPresetGuide(bus, ''), kit: buildKitGuide(bus, '') };
 
   for (const [name, text] of Object.entries(guides)) {
     it(`names every EQ band by frequency in the ${name} guide`, () => {
@@ -285,6 +287,52 @@ describe('the EQ note', () => {
   it('names the drum and sampler EQs in the song guide only', () => {
     expect(guides.song).toContain('"fx.drum.eq.*" and "fx.sampler.eq.*"');
     expect(guides.preset).not.toContain('fx.drum.eq');
+  });
+});
+
+describe('the drum-kit guide (drum-kit-authoring.md)', () => {
+  const bus = new ParamBus();
+  registerDefaults(bus);
+  const guide = buildKitGuide(bus, 'https://synth.example');
+
+  it('opens with a kit that is valid as written (REQ-kit-guide-is-generated)', () => {
+    const json = /QUICKSTART.*?\n(\{[\s\S]*?\n\})\n/.exec(guide)![1]!;
+    const res = validateKitsPayload(JSON.parse(json), bus);
+    expect(res).toMatchObject({ ok: true });
+    expect(res.ok && res.warnings).toBeUndefined();
+  });
+
+  it('lists every kit param and no other, and quotes only ids that exist', () => {
+    const table = guide.slice(guide.indexOf('\nPARAMS ('));
+    const listed = [...table.matchAll(/^- "([^"]+)": number/gm)].map((m) => m[1]);
+    expect(listed).toEqual(bus.ids().filter(isKitParam));
+    const quoted = [...guide.matchAll(/"((?:drum|fx\.drum)\.[\w.]+)"/g)].map((m) => m[1]!);
+    expect(quoted.filter((id) => !bus.def(id))).toEqual([]);
+  });
+
+  it('describes every voice beside its index (REQ-every-drum-voice-has-a-note)', () => {
+    DRUM_MODEL_LABELS.forEach((label, i) => {
+      const line = guide.split('\n').find((l) => l.startsWith(`  ${i} ${label}: `));
+      expect(line, `${label} (model ${i})`).toBeDefined();
+      expect(line!.length, `${label} has a note, not just a name`).toBeGreaterThan(`  ${i} ${label}: `.length + 10);
+    });
+  });
+
+  it('gives TONE corners that are the curve’s own (REQ-the-kit-guide-says-what-the-channel-does)', () => {
+    const corners = [.../"tone" is a low-pass.*/.exec(guide)![0].matchAll(/([\d.]+) is (?:about )?([\d.]+) kHz/g)];
+    expect(corners.length).toBeGreaterThan(2);
+    for (const [, tone, khz] of corners) expect(toneCutoff(Number(tone)) / 1000).toBeCloseTo(Number(khz), 1);
+  });
+
+  it('gives the reverb tails the effect plays (REQ-the-kit-guide-says-what-the-channel-does)', () => {
+    const text = /"fx\.drum\.reverb\.size"[\s\S]*?"damp"/.exec(guide)![0];
+    const sizes = [...text.matchAll(/([\d.]+) is (?:a )?([\d.]+) s/g)].map(([, size, s]) => [Number(size), Number(s)]);
+    expect(sizes).toEqual(IR_DURATIONS.map((s, i) => [i / (IR_DURATIONS.length - 1), s]));
+  });
+
+  it('cites the schema and the names that are taken', () => {
+    expect(guide).toContain('https://synth.example/schema/websynth-drum-kits.schema.json');
+    for (const name of [...Object.keys(DRUM_KITS), 'Custom']) expect(guide).toMatch(new RegExp(`These are taken:.*\\b${name}\\b`));
   });
 });
 

@@ -62,6 +62,10 @@ clamped hit's choke with it (REQ-a-clamped-hit-carries-its-choke).
   drum part can reach it ([midi-import](../features/midi-import.md)
   REQ-drum-notes-map-to-rows). Without an entry the import never plays it, and its
   report lists those notes as having no equivalent.
+- **Describe it for an AI.** `DRUM_VOICE_NOTES` in `src/state/authoring-guide.ts` gets a
+  line keyed by the label: what it is made of, its pitch at tune 0, a good decay
+  ([drum-kit-authoring](../features/drum-kit-authoring.md)
+  REQ-every-drum-voice-has-a-note). A test fails without one.
 - A factory drum kit may choose the voice for a track (`DRUM_KITS` in
   `src/state/drum-kits.ts`; [drum-kits](../features/drum-kits.md)
   REQ-a-kit-may-choose-voice-models).

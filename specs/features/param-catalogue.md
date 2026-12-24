@@ -29,9 +29,10 @@ source:
 
 The **discovery** half of machine authoring: what parameters exist, what they range
 over, and which file formats are at which version — as files an agent can simply
-fetch. The guides that teach *how to write* a sound or a song are
-[preset-authoring](preset-authoring.md) and
-[song-authoring-dialect](song-authoring-dialect.md); the tools that serve them are
+fetch. The guides that teach *how to write* a sound, a song or a drum kit are
+[preset-authoring](preset-authoring.md),
+[song-authoring-dialect](song-authoring-dialect.md) and
+[drum-kit-authoring](drum-kit-authoring.md); the tools that serve them are
 [mcp-server](mcp-server.md).
 
 ## Background / Why

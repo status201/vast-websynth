@@ -7,11 +7,12 @@
  *
  * Pure and importable anywhere: only `params.ts` + `patterns.ts` + the
  * import-free `song-version.ts` (plus the equally pure
- * `preset-session`/`preset-validate` for the preset guide) — **never**
+ * `preset-session`/`preset-validate` for the preset guide and `drum-kits` for the
+ * drum-kit guide) — **never**
  * `song.ts`, whose `import.meta.glob` demo registration would poison
  * the MCP server's Node bundle. The ✨ AI Prompt modal
  * (`ui/components/ai-prompt.ts`) and the MCP server's `get_song_format` /
- * `get_preset_format` tools all serve this text.
+ * `get_preset_format` / `get_kit_format` tools all serve this text.
  *
  * Every canonical `"version"` here interpolates `SONG_VERSION` — a literal in
  * this file is read by agents and drifts silently (the EXAMPLE SHAPE below sat
@@ -19,7 +20,11 @@
  * now fails on any canonical example that names a different version.
  */
 import type { ParamBus } from './params';
-import { DRUM_TRACK_LABELS, NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, FILTER_MODEL_LABELS } from './params';
+import {
+  DRUM_MODEL_LABELS, DRUM_TRACK_LABELS, NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, FILTER_MODEL_LABELS,
+} from './params';
+import { DRUM_KITS, KIT_CUSTOM, isKitParam } from './drum-kits';
+import { KITS_FORMAT } from './file-formats';
 import { DRAW_WAVE, FIRST_CUSTOM_WAVE, SHAPE_POINTS, isDrawPoint } from './osc-waves';
 import { isPatchParam } from './preset-session';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-validate';
@@ -92,8 +97,13 @@ const DUCK_NOTE = `- "fx.duck.*" is sidechain ducking, the house/EDM pump: the s
  * A lane's two gains (ai-prompt.md REQ-the-guide-teaches-the-mix). The PARAMS
  * table shows them as unrelated ranges; what they mean is where they sit.
  */
-function mixNote(guide: 'song' | 'preset'): string {
+function mixNote(guide: 'song' | 'preset' | 'kit'): string {
   const db = `in dB, ${LEVEL_DB_MIN}..+${LEVEL_DB_MAX}, 0 = unity`;
+  if (guide === 'kit') {
+    return `- A kit's own loudness is "drum.level" (0-1, default 0.85). It sits BEFORE the drum effects, so it also
+  sets how hard the kit drives the compressor. Balance the drums against each other with each "vol"; the
+  drum fader and the master volume belong to the song and to the player.`;
+  }
   if (guide === 'preset') {
     return `- A sound's own loudness is "mixer.level" (${db}, the default). It is the synth's LEVEL and sits BEFORE
   the insert effects, so it also sets how hard the sound drives Dirt and the delay. It is the only gain a
@@ -107,12 +117,20 @@ function mixNote(guide: 'song' | 'preset'): string {
   volume: leave it. For a louder song, push the limiter's "drive" (below), not every gain.`;
 }
 
+/** What the delay's "type" and "char" mean, for every guide with a delay (delay-types.md). */
+const DELAY_TYPE_NOTE = `0 DIGITAL (clean, the default), 1 PING PONG (stereo
+  bounce), 2 TAPE (wow/flutter, darker repeats), 3 BBD (murky analog), 4 SPACE ECHO (tape + spring),
+  5 REVERSE (backwards swells).`;
+
 /**
  * The EQ's bands by frequency (preset-authoring.md REQ-preset-guide-is-generated):
  * the PARAMS table names a band only b0..b7. Generated from `EQ_BANDS`, so a
  * retuned band cannot leave the guide behind.
  */
-function eqNote(guide: 'song' | 'preset'): string {
+function eqNote(guide: 'song' | 'preset' | 'kit'): string {
+  const [eq, on, tip] = guide === 'kit'
+    ? ['fx.drum.eq', 'whole kit', 'a boxy kit wants b2 or b3 down,\n  dull hats b7 up.']
+    : ['fx.eq', 'synth', 'a muddy pad wants b1 down,\n  a dull lead b6 or b7 up.'];
   const bands = EQ_BANDS.map((b, i) => {
     const hz = b.hz >= 1000 ? `${b.hz / 1000} kHz` : `${b.hz} Hz`;
     const kind = b.type === 'peaking' ? '' : ` ${b.type === 'lowshelf' ? 'low' : 'high'} shelf`;
@@ -121,10 +139,9 @@ function eqNote(guide: 'song' | 'preset'): string {
   const lanes = guide === 'song'
     ? ' "fx.drum.eq.*" and "fx.sampler.eq.*" are the same on the drum and sampler lanes.'
     : '';
-  return `- "fx.eq.*" is an ${EQ_BANDS.length}-band EQ on the synth, armed by "fx.eq.on": 1. Each band is a gain in dB (±${EQ_GAIN_MAX}) at a fixed
+  return `- "${eq}.*" is an ${EQ_BANDS.length}-band EQ on the ${on}, armed by "${eq}.on": 1. Each band is a gain in dB (±${EQ_GAIN_MAX}) at a fixed
   frequency: ${bands}. "width" is the Q of the six peaking bands; "hp" and "lp" are a high-pass and a
-  low-pass corner in Hz (${EQ_HP_REF} and ${EQ_LP_REF} are off). Cut before you boost: a muddy pad wants b1 down,
-  a dull lead b6 or b7 up.${lanes}`;
+  low-pass corner in Hz (${EQ_HP_REF} and ${EQ_LP_REF} are off). Cut before you boost: ${tip}${lanes}`;
 }
 
 /**
@@ -595,9 +612,7 @@ ${CUSTOM_WAVE_NOTE}
   1 OVERDRIVE (soft, warm, touch-sensitive, tight bass), 2 FUZZ (thick, buzzy, scooped mids). It shares
   "drive"/"tone"/"mix"; the sampler's "fx.sampler.dist.type" is the same. "fx.dist.level" (dB, default 0) is
   Dirt's output level: Dirt evens out its own output, so a dirty sound's loudness is set here, not with drive or mix.
-- "fx.delay.type" picks the delay's character: 0 DIGITAL (clean, the default), 1 PING PONG (stereo
-  bounce), 2 TAPE (wow/flutter, darker repeats), 3 BBD (murky analog), 4 SPACE ECHO (tape + spring),
-  5 REVERSE (backwards swells). "fx.delay.char" (0-1) is that type's one character knob; DIGITAL ignores it.
+- "fx.delay.type" picks the delay's character: ${DELAY_TYPE_NOTE} "fx.delay.char" (0-1) is that type's one character knob; DIGITAL ignores it.
   The drum and sampler delays take the same two params.
 ${DUCK_NOTE}
 ${eqNote('preset')}
@@ -616,6 +631,120 @@ ${mixNote('preset')}
 
 PARAMS (id, range, default, discrete value map)
 ${paramTable(bus, isPatchParam)}`;
+}
+
+/**
+ * What each drum voice is made of and where it sits at "tune" 0, keyed by
+ * `DRUM_MODEL_LABELS` (drum-kit-authoring.md REQ-every-drum-voice-has-a-note): an
+ * agent reads only the label from the PARAMS table. The figures are the voices' own
+ * (`audio/drums/drum-synths.ts`). A model added without a line here fails
+ * tests/state/authoring-docs.test.ts.
+ */
+const DRUM_VOICE_NOTES: Readonly<Record<string, string>> = {
+  Kick: 'a sine that drops from 330 Hz to 55 Hz in 50 ms. Tune -5 is about 41 Hz: deep, and nearly silent on small speakers without some drive.',
+  Snare: 'high-passed noise from 1.5 kHz over a short tone falling to 120 Hz. "decay" is the noise only; the tone always lasts 80 ms.',
+  'C.Hat': 'noise around 10 kHz. Closed only if you make it short: decay 0.03-0.08.',
+  'O.Hat': 'the same noise, meant to ring: decay 0.25-0.6. The voice that CHOKE cuts.',
+  'L.Tom': 'a sine that drops to 110 Hz.',
+  'M.Tom': 'the same, to 165 Hz.',
+  'H.Tom': 'the same, to 240 Hz.',
+  Clap: 'three quick bursts of noise around 1.1 kHz, then a tail. "decay" counts from the first burst: under 0.1 there is no tail.',
+  Conga: 'a round hand drum at 190 Hz with a faint octave above it.',
+  Bongo: 'a small tight head at 400 Hz with a woody click. Decay 0.06-0.12.',
+  Cowbell: 'two square waves at 560 and 845 Hz: clangy, not a note.',
+  Clave: 'a bare 1.2 kHz ping. Decay 0.04-0.08.',
+  Shaker: 'noise around 6.5 kHz that swells in over 12 ms, so it is softer than a hat. Decay 0.06-0.15.',
+};
+
+/**
+ * The **drum-kit** authoring guide — `specs/features/drum-kit-authoring.md`. Served by
+ * the MCP server's `get_kit_format` and, inside `buildKitPrompt`, by the Kits window.
+ */
+export function buildKitGuide(bus: ParamBus, origin?: string): string {
+  const schemaUrl = `${resolveOrigin(origin)}/schema/${KITS_FORMAT}.schema.json`;
+  const taken = [...Object.keys(DRUM_KITS), KIT_CUSTOM].join(', ');
+  const tracks = DRUM_TRACK_LABELS.map((l, i) => `t${i} ${l}`).join(', ');
+  const voices = DRUM_MODEL_LABELS.map((l, i) => `  ${i} ${l}: ${DRUM_VOICE_NOTES[l] ?? ''}`).join('\n');
+
+  return `OUTPUT RULES
+- Respond with exactly ONE JSON object and nothing else — no markdown fences, no commentary, no questions.
+- A drum kit is the drum SOUND, not a beat: the ${DRUM_TRACK_COUNT} drums, the hat choke, the drum level and the drum effects.
+  It carries no pattern, no tempo, no mutes and no samples: every drum is synthesized from the numbers you set.
+- A kit is SPARSE: set only what shapes it. Everything you omit takes its default when the kit is picked,
+  effects off included, so a kit always sounds the same.
+- NEVER truncate the JSON or emit placeholder text such as "…"/"..." — the object must parse as-is.
+- The user imports it from the Drums tab's Kits… button → Import, or by pasting it into the app.
+- Machine-readable JSON Schema (draft 2020-12): ${schemaUrl}
+
+QUICKSTART — a complete, valid, importable kit:
+{
+  "format": "${KITS_FORMAT}", "version": 1, "name": "Dusty Room",
+  "kits": {
+    "Dusty Room": {
+      "drum.t0.tune": -2, "drum.t0.decay": 0.4, "drum.t0.drive": 0.05, "drum.t0.tone": 0.6, "drum.t0.vol": 0.6,
+      "drum.t1.tune": -2, "drum.t1.decay": 0.18, "drum.t1.tone": 0.75,
+      "drum.t2.decay": 0.05, "drum.t2.tone": 0.8, "drum.t2.vol": 0.7, "drum.t2.pan": -0.15,
+      "drum.t3.decay": 0.35, "drum.t3.tone": 0.8, "drum.t3.vol": 0.7, "drum.t3.pan": -0.15,
+      "drum.t4.pan": -0.3, "drum.t6.pan": 0.3,
+      "drum.t7.decay": 0.25, "drum.t7.tone": 0.75, "drum.t7.pan": 0.1,
+      "drum.choke": 1,
+      "fx.drum.comp.on": 1, "fx.drum.comp.threshold": -14, "fx.drum.comp.makeup": 1,
+      "fx.drum.reverb.on": 1, "fx.drum.reverb.size": 0.25, "fx.drum.reverb.damp": 0.6, "fx.drum.reverb.mix": 0.12
+    }
+  }
+}
+
+FILE SHAPE
+{ "format": "${KITS_FORMAT}", "version": 1, "name": "string",
+  "kits": { "<kit name>": { "<id>": number }, … } }
+One kit or many in one file. Give each kit a short name of its own, up to ${MAX_NAME_CHARS} characters. These are taken: ${taken}.
+
+THE DRUMS
+- There are ${DRUM_TRACK_COUNT} tracks: ${tracks}. A song's pattern plays the TRACK, so keep each track in its
+  role: a kick on t0, a snare or what stands in for it on t1, hats on t2 and t3. A kit that puts the kick
+  elsewhere breaks every beat it is used in.
+- "drum.t{i}.model" picks the track's voice. The default is the track's own number. All voices, at "tune" 0:
+${voices}
+- Each track runs voice → DRIVE → TONE → VOL → PAN:
+  "tune" (semitones, whole numbers) moves the pitch, and on the noise voices the brightness.
+  "decay" is the time in seconds down to silence; what you hear is about a third of it, so 0.3 is a short
+  kick and 0.9 a long one. The default is 0.3 on EVERY track, the closed hat too.
+  "drive" bites early: 0.05 already thickens, 0.1-0.3 is dirty, more is a square-edged wreck. On a kick 0.1
+  adds about 8 dB and makes it sound nearly twice as long, so with drive lower "vol" (it comes after the
+  drive; 0.4-0.6) and shorten "decay".
+  "tone" is a low-pass, open at 1: 0.8 is about 8.6 kHz, 0.6 is 3.7 kHz, 0.4 is 1.6 kHz. It costs a hat 6 dB
+  at 0.8 and nearly all of it at 0.6, so darken the hats no further than 0.8.
+  "vol" is 0-1, default 0.85. Hats usually sit lower than the kick and snare. Aim for a kit about as loud as
+  one with nothing set: the user swaps kits under a finished mix.
+  "pan" is -1..1. Keep the kick and snare near 0.
+- "drum.choke": 1 lets a C.Hat voice cut a ringing O.Hat voice, as on a real hi-hat.
+
+SOUND DESIGN NOTES
+- The drum effects run on the WHOLE kit in this order: EQ, compressor, phaser, delay, reverb. There is no
+  send per drum, so the kick gets the reverb and the delay too: keep their "mix" low (0.05-0.2) unless a
+  washed-out kit is the point.
+- EVERY effect is gated by its own ".on" flag — "fx.drum.reverb.mix" does nothing while "fx.drum.reverb.on" is 0.
+${mixNote('kit')}
+${eqNote('kit')}
+- "fx.drum.comp.*" is a 1176-style FET compressor: fast and punchy. "ratio" is an INDEX (0 = 4:1 … 4 = ALL, the
+  crushed all-buttons-in sound). "attack" is 0.00002-0.0008 s: the longest lets the most punch through. A lower
+  "threshold" squeezes more; give back the loss with a few dB of "makeup".
+- "fx.drum.delay.type" picks the delay's character: ${DELAY_TYPE_NOTE} "char" (0-1) is that type's character knob.
+  "sync" above 0 locks it to the song's tempo (note values in PARAMS) and "time" is then ignored. A kit is used
+  at many tempos, so prefer "sync".
+- "fx.drum.reverb.size" moves in five steps: 0 is a 0.4 s tail, 0.25 is 0.8 s (a room), 0.5 is 1.5 s,
+  0.75 is 2.5 s (a hall), 1 is 4 s. "damp" darkens it.
+- "fx.drum.phaser.*" sweeps the whole kit: a slow "rate" (0.1-0.3) and a low "mix" for movement in the hats.
+- Starting points. Deep machine kit: kick tune -5, decay 0.9, clean; short snare; choke on. Hard techno: kick
+  decay 0.35, drive 0.15, vol 0.45, compressor on. Dusty: tone 0.5-0.75
+  (hats 0.8), a little drive, a small dark room.
+  Percussion: keep the kick, and give the other tracks models 8-12, spread with "pan".
+- Asked for several kits? Make them differ in length, pitch and dirt, not only in effects.
+- Only the parameters below belong in a kit. Any other id (a mute, a pattern, the tempo, a synth setting) is
+  left out on import.
+
+PARAMS (id, range, default, discrete value map)
+${paramTable(bus, isKitParam)}`;
 }
 
 /**
@@ -647,5 +776,13 @@ export function buildPresetPrompt(bus: ParamBus, brief?: string): string {
   return requestPrompt(
     { file: 'sound preset (a JSON file of settings, not audio)', noun: 'sound', details: 'instrument, character, how it moves, references' },
     brief, buildPresetGuide(bus),
+  );
+}
+
+/** The AI Prompt for a drum kit (drum-kit-authoring.md REQ-the-kits-window-has-an-ai-prompt). */
+export function buildKitPrompt(bus: ParamBus, brief?: string): string {
+  return requestPrompt(
+    { file: 'drum-kit file (a JSON file of settings, not audio)', noun: 'drum kit', details: 'style, character, how clean or dirty, references' },
+    brief, buildKitGuide(bus),
   );
 }

@@ -112,6 +112,27 @@ test.describe('saved drum kits (drum-kits.md)', () => {
     expect(await busGet(page, FX)).toBeCloseTo(0.1);
   });
 
+  // drum-kit-authoring.md REQ-the-kits-window-has-an-ai-prompt
+  test('an AI’s kit goes from the Kits window into the KIT menu', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-drums').click();
+    await page.getByTestId('drum-kits-open').click();
+    await page.getByTestId('kit-mgr-ai').click();
+    await expect(page.getByRole('dialog', { name: 'Generate a drum kit with AI' })).toBeVisible();
+    await expect(page.getByTestId('kit-manager')).not.toBeAttached();
+
+    const file = { format: 'websynth-drum-kits', version: 1, name: 'AI', kits: { 'AI Dust': { 'drum.t0.tune': -4 } } };
+    await page.getByTestId('paste-input').fill(`Here you go:\n\`\`\`json\n${JSON.stringify(file)}\n\`\`\`\nEnjoy!`);
+    await page.getByTestId('paste-confirm').click();
+    await expect(page.getByTestId('kit-import-row-AI Dust')).toContainText('new');
+    await expect(page.getByTestId('paste-input')).toBeHidden();
+    await page.getByTestId('kit-import-confirm').click();
+
+    expect(await busGet(page, 'drum.t0.tune')).toBe(0); // an import is not heard
+    await pick(page, 'AI Dust');
+    expect(await busGet(page, 'drum.t0.tune')).toBe(-4);
+  });
+
   test('a kit file makes the round trip', async ({ page }) => {
     await gotoAndStart(page);
     await saveKit(page);

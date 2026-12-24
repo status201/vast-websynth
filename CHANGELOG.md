@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   replaces the song's drum effects. Export one kit or all of them to a file, and import
   a kit file there, by dropping it on the window or by pasting it. Kits travel in a
   workspace too, and the kit file has a published JSON Schema (#175).
+- **Make drum kits with AI.** The Kits window has an **AI Prompt**: describe a kit, copy
+  the prompt into any AI, paste the reply, and review it before it is added. The MCP
+  server has three new tools for it: `get_kit_format`, `validate_kit` and, when it runs
+  locally, `save_kit`.
 - **Drag along the ruler to move the playhead.** On the strip above every step grid the
   outline follows your finger or mouse and a label names the beat and step; the playhead
   jumps there once, when you let go. A click still works as before (#179).
