@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-24
+
 ### Added
 
 - **Save your own drum kits.** The new **Kits…** button in the Drums tab saves the drum
@@ -79,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The hosted MCP server needs Node 22 or newer.** Node 20 stopped getting security
   fixes in April 2026. `DEPLOYMENT.md` now lists when each version runs out.
 - **The app starts faster.** It loads less code before the first screen, and builds the
-  Sampler and Motion tabs right after it instead of before.
+  Drums, Sampler and Motion tabs right after it instead of before.
 - **Note priority reads LST / LO / HI**, under PRIO beside the MOD wheel, to make room
   for LATCH. The scope is 20 px narrower. Sounds and songs are unchanged (#196).
 - **Your hand wins over a motion lane.** Drag a knob, a strip, the EQ or the XY Pad
@@ -4345,7 +4347,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   in-app sample recorder/editor. See the git history prior to this changelog
   for the detailed evolution.
 
-[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.26.1...HEAD
+[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.27.0...HEAD
+[2.27.0]: https://github.com/status201/vast-websynth/compare/v2.26.1...v2.27.0
 [2.26.1]: https://github.com/status201/vast-websynth/compare/v2.26.0...v2.26.1
 [2.26.0]: https://github.com/status201/vast-websynth/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/status201/vast-websynth/compare/v2.24.0...v2.25.0
