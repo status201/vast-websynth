@@ -368,8 +368,8 @@ export const Song = {
    * dropped into `src/state/demos/` keeps readable git diffs.
    * `apply()`/`restore` re-expand the defaults on load — sound is unchanged.
    */
-  toJSON(file: SongFile, pretty = false): string {
-    return JSON.stringify(compactSongForExport(file), null, pretty ? 2 : undefined);
+  toJSON(file: SongFile): string {
+    return JSON.stringify(compactSongForExport(file));
   },
 
   /**

@@ -18,7 +18,7 @@ source:
   - src/ui/storage-failure.ts
   - src/ui/panels/song-panel.ts
   - src/ui/panels/song-io.ts
-  - src/ui/components/preset-manager-modal.ts
+  - src/ui/components/library-manager.ts
 ```
 
 ## Background / Why
@@ -91,7 +91,7 @@ A quota error is a `DOMException` named `QuotaExceededError`, or Firefox's
 ```yaml
 main.ts boot: void Presets.ensureFactoryPresets() — never rejects (REQ-seeding-never-fails-the-boot)
 song-panel.ts Save: Song.saveSlot in try; on failure Song.download + alertStorageFailure
-preset-manager-modal.ts: Save and applyImport catch per Presets.save
+library-manager.ts: saveNamed and applyImport catch per store write (sounds and drum kits)
 song-io.ts saveImportedSlot: Song.saveSlot in try; on failure alertStorageFailure, returns false
 song-clips.ts: a saved song's clips that will not store → alertSongClipsFailed (sample-persistence.md REQ-a-song-clip-failure-says-so)
 ```

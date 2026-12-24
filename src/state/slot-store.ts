@@ -1,8 +1,8 @@
 /**
- * localStorage-backed named slots with a name index — the storage shape both
- * presets (`websynth.preset.*`) and saved songs (`websynth.song.*`) use. Each
- * store owns one prefix; its index lives at `<prefix>index` (both callers'
- * index keys are literally that, so one param suffices).
+ * localStorage-backed named slots with a name index — the storage shape presets
+ * (`websynth.preset.*`), saved songs (`websynth.song.*`) and drum kits
+ * (`websynth.drumkit.*`) use. Each store owns one prefix; its index lives at
+ * `<prefix>index`.
  *
  * Values are opaque JSON strings: serialization stays with the caller (presets
  * round params, songs go through the canonical compact form), so this class

@@ -19,12 +19,13 @@ source:
   - src/ui/panels/song-panel.ts              # the Song row's Paste button
   - src/ui/components/ai-prompt-modal.ts     # embeds the fragment as step 3
   - src/ui/components/preset-manager-modal.ts # initialImport → straight to review
-  - src/ui/ui-bridge.ts                      # openPresetImport late-bound seam
+  - src/ui/components/kit-manager-modal.ts   # the same, for drum kits
+  - src/ui/ui-bridge.ts                      # openPresetImport and openKitImport late-bound seams
   - src/ui/file-drop.ts                      # the window drop: listeners, overlay, size check
   - src/ui/file-drop-reader.ts               # the dropped text's classify + route (REQ-the-drop-reader-loads-on-drop)
 ```
 
-A **paste** door for song and preset JSON: the same import pipelines the file
+A **paste** door for song, preset and drum-kit JSON: the same import pipelines the file
 picker drives, fed from the clipboard instead of a file.
 
 ## Background / Why
@@ -205,7 +206,7 @@ readClipboardText(): Promise<string | null>
 
 # src/ui/ui-bridge.ts
 openPresetImport: (parse: PresetParse) => void    # late-bound in shell/header.ts
-openKitImport: (parse: KitsParse) => void         # late-bound in panels/drum-kit-picker.ts
+openKitImport: (parse: KitsParse) => void         # late-bound in shell/pattern-row.ts, then panels/drum-kit-picker.ts
 
 # src/ui/components/preset-manager-modal.ts
 PresetManagerOptions.initialImport?: PresetParse  # opens on the review step
@@ -228,8 +229,8 @@ PasteClassification:
 
 ```yaml
 song-panel:   Paste button -> openPasteImportModal({ onSong: importBytes,
-                onPresets: bridge.openPresetImport })
-ai-prompt:    createAiPromptButton(bus, { onSong, onPresets }) -> the same
+                onPresets: bridge.openPresetImport, onKits: bridge.openKitImport })
+ai-prompt:    createAiPromptButton(bus, { onSong, onPresets, onKits }) -> the same
                 fragment inline as step 3; onDone closes the AI modal
 header.ts:    bridge.openPresetImport = (parse) => openPresetManagerModal({
                 bus, session, onPresetsChanged, initialImport: parse })

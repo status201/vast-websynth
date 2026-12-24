@@ -1,4 +1,5 @@
 import type { UndoMachine } from '../../state/pattern-undo';
+import type { KitsParse } from '../../state/drum-kit-file';
 import type { ShellDeps } from './deps';
 import { TabContainer } from '../components/tabs';
 import type { AppWindows } from './windows';
@@ -10,7 +11,6 @@ import {
 import { buildArpPanel } from '../panels/arp-panel';
 import { buildKeyPanel } from '../panels/key-panel';
 import { buildSeqPanel } from '../panels/seq-panel';
-import { buildDrumPanel } from '../panels/drum-panel';
 import { deferPanel } from '../panels/deferred-panel';
 import { buildSongPanel } from '../panels/song-panel';
 import { followPlayBank, type MachinePanel } from '../panels/step-panel-scaffold';
@@ -43,10 +43,18 @@ export function buildPatternRow(
   // Hoisted out of the tabs array: the panel is built before the TabContainer
   // exists, so this is the only way to keep a handle on it (see below).
   const seq = buildSeqPanel(bus, engine, patternUndo, bridge);
-  const drums = buildDrumPanel(bus, engine, patternUndo, bridge);
-  // Neither of these two can be in front at boot, so their code is no part of the
+  // None of these three can be in front at boot, so their code is no part of the
   // start (runtime-performance.md REQ-a-hidden-panel-is-built-after-boot). Until the
   // panel is there, its lane's bank follows the song as its bank bar will.
+  const unfollowDrums = followPlayBank(engine, 'drum');
+  const drums = deferPanel('the Drum machine', () => import('../panels/drum-panel').then((m) => () => {
+    unfollowDrums();
+    return m.buildDrumPanel(bus, engine, patternUndo, bridge);
+  }));
+  // A kit file dropped before then builds the panel, which puts its own hook here.
+  const openKitImport = (parse: KitsParse): void => void drums.build(() => openKitImport(parse))
+    .then((panel) => { if (panel) bridge.openKitImport(parse); });
+  bridge.openKitImport = openKitImport;
   const unfollowSampler = followPlayBank(engine, 'sampler');
   const sampler = deferPanel('the Sampler', () => import('../panels/sampler-panel').then((m) => () => {
     unfollowSampler();
@@ -94,7 +102,7 @@ export function buildPatternRow(
   // tab (step-grid-editing.md REQ-delete-clears-the-selected-step) — the same routing shape as Ctrl+Z above.
   // Motion is absent on purpose: it has no selection cursor (REQ-motion-keeps-its-own-gesture).
   const TAB_PANEL: Record<string, () => MachinePanel | null> = {
-    seq: () => seq, drums: () => drums, sampler: () => sampler.panel,
+    seq: () => seq, drums: () => drums.panel, sampler: () => sampler.panel,
   };
   bridge.clearSelectedStep = () => {
     const panel = TAB_PANEL[tabs.activeId]?.();
@@ -123,7 +131,8 @@ export function buildPatternRow(
   };
   tabs.onViewChange(syncGates);
   syncGates(); // the panels were built before the tabs existed
-  // One idle turn each, so neither holds up a frame for both.
+  // One idle turn each, so none holds up a frame for the others.
+  whenIdle(() => drums.warm());
   whenIdle(() => sampler.warm());
   whenIdle(() => motion.warm());
 

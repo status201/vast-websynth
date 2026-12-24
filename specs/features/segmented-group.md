@@ -18,7 +18,8 @@ source:
   - src/ui/components/export-audio-modal.ts
   - src/ui/components/export-song-modal.ts
   - src/ui/components/record-window.ts
-  - src/ui/components/preset-manager-modal.ts  # bank scope, name-clash policy
+  - src/ui/components/preset-manager-modal.ts  # bank scope
+  - src/ui/components/library-manager.ts   # name-clash policy
   - src/ui/components/live-fx.ts           # stutter size
   - src/ui/components/wave-editor.ts       # OSC 1 / OSC 2 tabs
   - src/ui/panels/motion-panel.ts          # the XY lane's X / Y graph view

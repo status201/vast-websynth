@@ -8,6 +8,9 @@ export interface DeferredPanel<P extends GatedPanel> {
   readonly panel: P | null;
   /** Whether the panel's tab is on screen. Showing it before it is built builds it. */
   readonly gate: { set(visible: boolean): void };
+  /** Build it now, for a gesture that needs it. A failed load is reported, `retry`
+   *  re-running the gesture, and resolves null. */
+  build(retry: () => void): Promise<P | null>;
   /** Build it ahead of its first showing. Silent: not a gesture. */
   warm(): void;
 }
@@ -30,9 +33,11 @@ export function deferPanel<P extends GatedPanel>(
     panel.gate.set(visible);
     el.replaceWith(panel.el);
   };
-  const show = (): void => {
-    if (!panel) void loadSurface(surface, load, show).then(mount);
+  const build = async (retry: () => void): Promise<P | null> => {
+    if (!panel) mount(await loadSurface(surface, load, retry));
+    return panel;
   };
+  const show = (): void => void build(show);
 
   return {
     el,
@@ -44,6 +49,7 @@ export function deferPanel<P extends GatedPanel>(
         if (v) show();
       },
     },
+    build,
     warm: () => void load().catch(() => null).then(mount),
   };
 }

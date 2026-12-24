@@ -23,6 +23,9 @@ import { KNOWN_SONG_VERSIONS } from '../../src/state/song-version';
 import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
 import { buildAuthoringGuide, buildPresetGuide, paramTable } from '../../src/state/authoring-guide';
 import { PRESET_FORMAT, BANK_FORMAT } from '../../src/state/preset-validate';
+import { buildKitsFile, parseKitsPayload } from '../../src/state/drum-kit-file';
+import { KIT_PARAMS } from '../../src/state/drum-kits';
+import { KITS_FORMAT } from '../../src/state/file-formats';
 import { isPatchParam } from '../../src/state/preset-session';
 import { EQ_BANDS } from '../../src/state/eq';
 import { buildParamCatalog, PARAMS_FORMAT, PARAMS_VERSION } from '../../src/state/param-catalog';
@@ -312,6 +315,35 @@ describe('the published preset schemas', () => {
   });
 });
 
+describe('the published drum-kit schema (drum-kits.md REQ-the-kit-schema-is-published)', () => {
+  const schema = JSON.parse(read('schema/websynth-drum-kits.schema.json')) as Record<string, any>;
+  const bus = new ParamBus();
+  registerDefaults(bus);
+
+  it('has the tag, version and fields of the file the app writes', () => {
+    const file = buildKitsFile('x', { A: {} });
+    expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
+    expect(schema.properties.format.const).toBe(file.format);
+    expect(schema.properties.version.const).toBe(file.version);
+    expect(Object.keys(schema.properties)).toEqual(Object.keys(file));
+    expect(schema.required).toEqual(Object.keys(file));
+  });
+
+  it('describes a kit as an open map of numbers, like the import', () => {
+    expect(schema.$defs.kit.additionalProperties).toEqual({ type: 'number' });
+    expect(schema.properties.kits.additionalProperties).toEqual({ $ref: '#/$defs/kit' });
+    expect(schema.properties.kits.minProperties).toBe(1); // a file with no kits is refused
+  });
+
+  it('names every voice param, and its example imports without a warning', () => {
+    for (const p of KIT_PARAMS) expect(schema.$defs.kit.description).toContain(`.${p}`);
+    expect(schema.$defs.kit.description).toContain(`drum.t0 to drum.t${DRUM_TRACKS.length - 1}`);
+    const [example] = schema.$defs.kit.examples;
+    const res = parseKitsPayload(JSON.stringify(buildKitsFile('x', { A: example })), bus);
+    expect(res).toEqual({ ok: true, name: 'x', kits: { A: example } });
+  });
+});
+
 /**
  * The published parameter reference (param-catalogue.md). Unlike the schemas and
  * llms.txt these files ARE generated — `npm run gen:params` — so the pin here is
@@ -430,7 +462,7 @@ describe('llms.txt', () => {
   });
 
   it('publishes every format version it advertises a schema for', () => {
-    for (const fmt of ['websynth-song', 'websynth-song-author', PRESET_FORMAT, BANK_FORMAT]) {
+    for (const fmt of ['websynth-song', 'websynth-song-author', PRESET_FORMAT, BANK_FORMAT, KITS_FORMAT]) {
       expect(txt).toContain(`/schema/${fmt}.schema.json`);
     }
     // The version matrix must reach the version the app actually writes.

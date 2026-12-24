@@ -144,6 +144,15 @@ Import (or by pasting them into the app):
   (`presets`). Vintage naming: a preset is one sound, a bank is a collection.
   Schema: /schema/websynth-preset-bank.schema.json
 
+A drum sound has a file of its own, imported from the Drums tab's Kits… button ->
+Import (or by pasting it into the app):
+
+- `websynth-drum-kits` (v1) — one or more drum kits, keyed by kit name (`kits`),
+  each a SPARSE map of parameter id -> number like a preset's. A kit holds the
+  eight drum voices, the hat choke, the drum level and the `fx.drum.*` effects;
+  any other id is left out on import, with a warning.
+  Schema: /schema/websynth-drum-kits.schema.json
+
 A sound also travels as a link: `make_share_link` with `preset` returns a
 `#preset=` URL. Opening it shows the import review, and a single sound is
 loaded when the user confirms.
@@ -181,6 +190,7 @@ server above (`get_params` for the JSON catalogue, `get_song_format` /
 | `websynth-song-author` | 1 | /schema/websynth-song-author.schema.json | agents (input only) |
 | `websynth-preset` | 1 | /schema/websynth-preset.schema.json | the app + agents |
 | `websynth-preset-bank` | 1 | /schema/websynth-preset-bank.schema.json | the app + agents |
+| `websynth-drum-kits` | 1 | /schema/websynth-drum-kits.schema.json | the app + agents |
 
 Song versioning is ADDITIVE except for three steps: every bump adds optional
 fields or widens a range, and v11, v12 and v13 are the ones that moved stored

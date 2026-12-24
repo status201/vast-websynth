@@ -405,7 +405,7 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   };
   const pasteBtn = el('button', `${switchStyles.root!} ${styles.ctl!}`, 'Paste');
   pasteBtn.dataset.testid = 'song-paste';
-  pasteBtn.title = 'Paste song or preset JSON (e.g. an AI reply)';
+  pasteBtn.title = 'Paste song, preset or drum-kit JSON (e.g. an AI reply)';
   const openPaste = async (): Promise<void> => {
     const m = await loadSurface('the paste dialog', () => import('../components/paste-import'), () => void openPaste());
     m?.openPasteImportModal(pasteRoutes);

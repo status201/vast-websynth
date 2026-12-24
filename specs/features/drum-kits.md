@@ -19,6 +19,7 @@ source:
   - src/state/drum-kits.ts                   # factory tables, isKitParam, apply / capture / match
   - src/state/drum-kit-store.ts              # DrumKits: the saved kits
   - src/state/drum-kit-file.ts               # the kit file: build + parse
+  - public/schema/websynth-drum-kits.schema.json   # the file's published schema
   - src/state/import-plan.ts                 # planImport, shared with presets
   - src/state/snapshot-validate.ts           # the param-map checks, shared with presets
   - src/ui/panels/drum-kit-picker.ts         # KIT picker, Random, Kits…
@@ -140,11 +141,20 @@ keeps it by itself, to use under another song, and travels in a
   every reason; a param this version does not know, one that is no kit param and one
   out of range only warn, and a param that is no kit param is dropped.
 
+- **REQ-the-kit-schema-is-published** (v3) — The kit file has a draft 2020-12 JSON
+  Schema under `public/schema/`, named in `public/llms.txt`, as every format people
+  write by hand or with an AI has. It describes the shape and names the families of kit
+  params, not each id ([preset-authoring](preset-authoring.md)
+  REQ-preset-schemas-are-published), and is no stricter than the import. A workspace has
+  none on purpose: it is a raw copy of storage, not a format to write.
+
 - **REQ-every-door-knows-a-kit-file** (v3) — A kit file dropped on the window or
   pasted opens the kit review ([paste-import](paste-import.md)
   REQ-paste-confirm-routes-by-kind). In the Song tab's Import and the preset
   manager's it is refused with the name of the right door, and so is any other of our
-  files in the kit manager's Import.
+  files in the kit manager's Import. The Drums tab is built after boot
+  ([runtime-performance](runtime-performance.md) REQ-a-hidden-panel-is-built-after-boot);
+  a kit file that arrives sooner builds it first.
 
 ## Technical design
 
@@ -289,6 +299,12 @@ Scenario: A kit file makes the round trip
   Then the review counts them as new, and they are back as they were
 # pinned by: e2e/drum-kit.spec.ts, tests/state/drum-kit-file.test.ts
 
+Scenario: The published schema describes the file the app writes
+  Given the kit schema
+  When it is compared with an export and its own example is imported
+  Then the format, version and fields agree, and the example imports without a warning
+# pinned by: tests/state/authoring-docs.test.ts
+
 Scenario: A hostile or broken kit file is refused with its reasons (failure)
   Given a file with a reserved key, a value that is no number, too many params or no kits
   When it is chosen
@@ -305,7 +321,8 @@ Scenario: Each door knows a kit file
 ## Tests & verification
 
 - Unit: `tests/state/drum-kits.test.ts`, `tests/state/drum-kit-store.test.ts`,
-  `tests/state/drum-kit-file.test.ts`, `tests/ui/drum-kit-picker.test.ts`,
+  `tests/state/drum-kit-file.test.ts`, `tests/state/authoring-docs.test.ts` (the schema),
+  `tests/ui/drum-kit-picker.test.ts`,
   `tests/ui/kit-manager-modal.test.ts` — `npm test`
 - E2E: `e2e/drum-kit.spec.ts`, `e2e/workspace.spec.ts` — `npm run e2e`
 - By ear: a saved kit with delay and reverb picked while a song plays, in Chromium

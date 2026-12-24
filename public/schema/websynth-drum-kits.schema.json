@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/status201/vast-websynth/schema/websynth-drum-kits.schema.json",
+  "title": "VAST G1-J8 drum-kit file",
+  "description": "One or more DRUM KITS for the VAST G1-J8 (websynth) synthesizer, keyed by kit name. A kit is the whole drum sound and nothing else: the eight voices, the hat choke, the level into the drum effects and the drum effects themselves. It carries no patterns, mutes or tempo — those belong to a websynth-song file. Parameter ids, ranges and defaults are published at /params.json; they are deliberately not duplicated here, since they grow with the synth.",
+  "type": "object",
+  "required": ["format", "version", "name", "kits"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "websynth-drum-kits" },
+    "version": { "const": 1 },
+    "name": {
+      "type": "string",
+      "description": "Name of the set — used for the exported filename, not for any stored kit."
+    },
+    "kits": {
+      "type": "object",
+      "description": "Kit name -> parameter map. Must hold at least one entry. A name that already exists on the device is resolved by the import review (keep both / overwrite / skip); a factory kit's name, or \"Custom\", gets a number behind it.",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/kit" }
+    }
+  },
+  "$defs": {
+    "kit": {
+      "type": "object",
+      "description": "Parameter id -> value. Sparse: a kit parameter left out takes the synth's default when the kit is picked, so a kit always sounds the same. The kit parameters are drum.t0 to drum.t7 with .tune, .decay, .tone, .drive, .pan, .vol and .model, drum.choke, drum.level, and every id that starts with fx.drum. — any other id is left out on import, with a warning. Values are clamped to each parameter's registered range; a choice parameter's value is the integer index into its value map.",
+      "additionalProperties": { "type": "number" },
+      "examples": [
+        {
+          "drum.t0.tune": -3,
+          "drum.t0.decay": 0.6,
+          "drum.t1.tone": 0.7,
+          "drum.choke": 1,
+          "fx.drum.reverb.on": 1,
+          "fx.drum.reverb.mix": 0.3
+        }
+      ]
+    }
+  }
+}

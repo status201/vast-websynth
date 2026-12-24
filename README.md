@@ -345,13 +345,12 @@ from the running site (`/schema/…`) as well as from this repo.
 | `websynth-song-author` | 1 | [song-author](public/schema/websynth-song-author.schema.json) | [song-authoring-dialect](specs/features/song-authoring-dialect.md) | The compact dialect an AI writes — input only |
 | `websynth-preset` | 1 | [preset](public/schema/websynth-preset.schema.json) | [preset-authoring](specs/features/preset-authoring.md) | One sound |
 | `websynth-preset-bank` | 1 | [bank](public/schema/websynth-preset-bank.schema.json) | [presets](specs/features/presets.md) | Many sounds in one file |
+| `websynth-drum-kits` | 1 | [drum-kits](public/schema/websynth-drum-kits.schema.json) | [drum-kits](specs/features/drum-kits.md) | One or more drum kits, drum effects included |
 
 A **project** (`.websynth.zip`) is a `websynth-song` with its samples beside it. A
 **workspace** (`vast-workspace_….websynth.zip`) is a raw copy of what the browser stores,
 so it has no schema of its own; its layout is in
-[workspace](specs/features/workspace.md). A **drum-kit file** (`….kits.websynth.json`,
-format `websynth-drum-kits`) holds one or more saved kits; its layout is in
-[drum-kits](specs/features/drum-kits.md).
+[workspace](specs/features/workspace.md).
 
 Song versioning is **additive** — a bump adds optional fields or widens a
 range (v8 and v9 raised the bank count, v10 added the sampler's step locks), so every version from v1 up still loads (see

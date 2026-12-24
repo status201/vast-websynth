@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   lead the **KIT** menu in every song, and picking one offers **Undo**, since it also
   replaces the song's drum effects. Export one kit or all of them to a file, and import
   a kit file there, by dropping it on the window or by pasting it. Kits travel in a
-  workspace too (#175).
+  workspace too, and the kit file has a published JSON Schema (#175).
 - **Drag along the ruler to move the playhead.** On the strip above every step grid the
   outline follows your finger or mouse and a label names the beat and step; the playhead
   jumps there once, when you let go. A click still works as before (#179).

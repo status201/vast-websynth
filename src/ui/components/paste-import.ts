@@ -78,7 +78,7 @@ export function buildPasteImport(opts: PasteImportOptions): PasteImport {
 
   const label = document.createElement('label');
   label.className = styles.aiLabel!;
-  label.textContent = opts.label ?? 'Paste song or preset JSON';
+  label.textContent = opts.label ?? 'Paste song, preset or drum-kit JSON';
   label.htmlFor = 'paste-import-input';
 
   const ta = document.createElement('textarea');
@@ -175,7 +175,7 @@ export function buildPasteImport(opts: PasteImportOptions): PasteImport {
 /** The fragment behind the Song row's Paste button (REQ-one-paste-fragment-two-placements). */
 export function openPasteImportModal(opts: PasteImportOptions): void {
   const modal = new Modal({
-    title: 'Paste song or preset JSON',
+    title: 'Paste song, preset or drum-kit JSON',
     cardClass: Modal.cardWideClass,
   });
   modal.body.dataset.testid = 'paste-modal';
