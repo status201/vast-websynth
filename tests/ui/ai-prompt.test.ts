@@ -142,6 +142,7 @@ describe('AI Prompt modal', () => {
   const routes = (): AiPromptRoutes => ({
     onSong: vi.fn(async () => true),
     onPresets: vi.fn(),
+    onKits: vi.fn(),
   });
 
   it('joins the modal stack while open, and Escape closes it only when it is on top (regression)', async () => {
@@ -223,7 +224,7 @@ describe('AI Prompt sound window', () => {
   const isOpen = () => card() !== null && !card()!.parentElement!.classList.contains('hidden');
 
   it('is the same three steps, without the song extras (REQ-the-sound-window-is-the-short-version)', async () => {
-    createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets: vi.fn() })();
+    createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets: vi.fn(), onKits: vi.fn() })();
     await vi.waitFor(() => expect(card()).not.toBeNull());
 
     const text = card()!.textContent!;
@@ -236,7 +237,7 @@ describe('AI Prompt sound window', () => {
   });
 
   it('rebuilds the prompt as the brief is typed, and keeps the brief across a close', async () => {
-    const open = createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets: vi.fn() });
+    const open = createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets: vi.fn(), onKits: vi.fn() });
     open();
     await vi.waitFor(() => expect(card()).not.toBeNull());
     const brief = card()!.querySelector<HTMLTextAreaElement>('#ai-prompt-brief')!;
@@ -253,7 +254,7 @@ describe('AI Prompt sound window', () => {
 
   it('hands a pasted sound to onPresets with the registry warnings, then closes', async () => {
     const onPresets = vi.fn();
-    createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets })();
+    createAiPromptOpener('sound', bus(), { onSong: vi.fn(async () => true), onPresets, onKits: vi.fn() })();
     await vi.waitFor(() => expect(card()).not.toBeNull());
     const input = card()!.querySelector<HTMLTextAreaElement>('[data-testid="paste-input"]')!;
     input.value = JSON.stringify({ format: 'websynth-preset', version: 1, name: 'X', params: { 'osc1.invented': 1 } });

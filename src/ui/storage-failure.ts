@@ -29,7 +29,7 @@ export function alertStorageFailure(opts: { title: string; message: string; erro
   return alertDialog({
     title: opts.title,
     message: `${opts.message} — ${reason}.${isQuotaError(opts.error)
-      ? '\n\nDeleting saved songs or presets you no longer need frees room.'
+      ? '\n\nDeleting saved songs, presets or drum kits you no longer need frees room.'
       : ''}`,
     copyable: buildFailureReportFor(opts.title, thrownMessage(opts.error)),
     copyLabel: 'Copy error',

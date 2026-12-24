@@ -484,11 +484,11 @@ reset also deletes the service worker's `websynth-*` CacheStorage caches — app
 rather than user data, but a stale cache is exactly what a reset should cure — unless
 the server is unreachable (features/factory-reset.md REQ-reset-redownloads-the-offline-copy/REQ-reset-never-strands-an-offline-device).
 
-The two **named-slot** stores (presets and saved songs) share one implementation,
+The three **named-slot** stores (presets, saved songs and saved drum kits) share one implementation,
 `SlotStore` (`src/state/slot-store.ts`): a prefix plus a name index at
 `<prefix>index`, with `readIndex`/`writeIndex`/`addToIndex`/`removeFromIndex` and
 opaque-JSON `readRaw`/`writeRaw`/`remove`. Serialization stays with the caller —
-`Presets.save` rounds params, `Song.saveSlot` writes the canonical compact form —
+`Presets.save` and `DrumKits.save` round params, `Song.saveSlot` writes the canonical compact form —
 so the store never knows either schema. Reads never throw (a bad or blocked
 store is empty); writes do. One name needs escaping: `index` would address the index
 key itself, so `/^_*index$/` gains a leading `_` at the single point where a name

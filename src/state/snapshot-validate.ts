@@ -1,6 +1,6 @@
 /**
  * The checks every file of param values goes through: a preset, a bank and a drum-kit
- * file (preset-authoring.md, drum-kits.md). Pure, so
+ * file (preset-authoring.md, drum-kits.md REQ-a-kit-file-holds-one-or-many). Pure, so
  * the MCP server's Node bundle can carry it (mcp-server.md REQ-song-core-entry-exports-only-pure-code).
  */
 import type { ParamBus } from './params';

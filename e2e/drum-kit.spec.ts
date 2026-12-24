@@ -1,5 +1,6 @@
-import { test, expect } from './fixtures';
-import { gotoAndStart, busGet, busSet } from './helpers';
+import { readFileSync } from 'node:fs';
+import { test, expect, type Page } from './fixtures';
+import { gotoAndStart, startAudio, busGet, busSet } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -64,5 +65,75 @@ test.describe('drum kits & per-drum tuning', () => {
 
     // The 808 kit tunes the kick (track 0) down.
     await expect.poll(() => busGet(page, 'drum.t0.tune')).toBeLessThan(0);
+  });
+});
+
+test.describe('saved drum kits (drum-kits.md)', () => {
+  const KIT = 'Dub';
+  const FX = 'fx.drum.reverb.mix';
+
+  const pick = async (page: Page, name: string): Promise<void> => {
+    await page.getByTestId('drum-kit').click();
+    await page.getByTestId('drum-kit').getByText(name, { exact: true }).last().click();
+  };
+
+  /** Set a drum sound with its own reverb and save it. */
+  const saveKit = async (page: Page): Promise<void> => {
+    await page.getByTestId('tab-drums').click();
+    await busSet(page, 'drum.t0.tune', 5);
+    await busSet(page, FX, 0.4);
+    await expect(page.getByTestId('drum-kit')).toContainText('Custom');
+    await page.getByTestId('drum-kits-open').click();
+    await page.getByTestId('kit-mgr-save').click();
+    await page.getByTestId('dialog-input').fill(KIT);
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page.getByTestId('kit-toast')).toContainText(KIT);
+    await page.getByTestId('kit-mgr-close').click();
+    await expect(page.getByTestId('drum-kit')).toContainText(KIT);
+  };
+
+  test('a saved kit survives a reload, brings its FX back, and can be undone', async ({ page }) => {
+    await gotoAndStart(page);
+    await saveKit(page);
+    await page.reload();
+    await startAudio(page);
+    await page.getByTestId('tab-drums').click();
+
+    await busSet(page, 'drum.t0.tune', -3);
+    await busSet(page, FX, 0.1);
+    await expect(page.getByTestId('drum-kit')).toContainText('Custom');
+    await pick(page, KIT);
+    expect(await busGet(page, 'drum.t0.tune')).toBeCloseTo(5);
+    expect(await busGet(page, FX)).toBeCloseTo(0.4);
+    await expect(page.getByTestId('drum-kit')).toContainText(KIT);
+
+    await page.getByTestId('kit-toast').getByText('Undo').click();
+    expect(await busGet(page, 'drum.t0.tune')).toBeCloseTo(-3);
+    expect(await busGet(page, FX)).toBeCloseTo(0.1);
+  });
+
+  test('a kit file makes the round trip', async ({ page }) => {
+    await gotoAndStart(page);
+    await saveKit(page);
+    await page.getByTestId('drum-kits-open').click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('kit-mgr-export-all').click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/\.kits\.websynth\.json$/);
+    const path = (await download.path())!;
+
+    await page.getByTestId('kit-mgr-delete').click();
+    await page.getByTestId('kit-delete-row').getByRole('button').click();
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page.getByTestId('kit-delete-row')).toHaveCount(0);
+    await page.getByTestId('kit-delete-back').click();
+
+    await page.getByTestId('kit-mgr-file').setInputFiles({
+      name: 'mine.kits.websynth.json', mimeType: 'application/json', buffer: readFileSync(path),
+    });
+    await expect(page.getByTestId(`kit-import-row-${KIT}`)).toContainText('new');
+    await page.getByTestId('kit-import-confirm').click();
+    await expect(page.getByTestId('drum-kit')).toContainText(KIT);
   });
 });

@@ -24,6 +24,7 @@ source:
   - src/state/names.ts                  # cleanName — the one name sanitiser (REQ-names-are-capped)
   - src/state/preset-validate.ts        # preset/bank names + bank keys (REQ-names-are-capped)
   - src/state/snapshot-validate.ts      # the param-map checks a preset, a bank and a kit file share
+  - src/state/drum-kit-file.ts          # the kit file, on those checks
   - src/utils/compression.ts            # inflateRaw(bytes, maxBytes)
   - src/utils/zip.ts                    # entry/total/count caps + declared-size pre-flight
   - src/state/song-link.ts              # https-only songUrl; payload cap
@@ -133,7 +134,7 @@ decision and the alternatives. This spec is the contract.
   capped by **code points** (so an emoji is never cut in half), trimmed again.
   A long name is **shortened, never refused** — a whole song is not worth
   losing over its title. The doors:
-  - typed: both Save buttons (preset and song) ask through `promptName`
+  - typed: every Save (preset, song and drum kit) asks through `promptName`
     ([dialog](dialog.md)), so typing stops at 50 and the answer is cleaned;
   - every song ingest goes through `validateUntrusted` in `song.ts` (Import,
     project zip, share link, paste, drop, drop-in demo, slot), which cleans
@@ -142,7 +143,8 @@ decision and the alternatives. This spec is the contract.
     name and **each bank key**; two keys that become one once shortened keep
     the first and report the later as a warning; the wizard's rename policy
     (`freeName`, `name 2`) shortens the base so the suffix fits — a renamed
-    copy cut back to 50 would land on the very preset it renamed away from;
+    copy cut back to 50 would land on the very preset it renamed away from.
+    A drum-kit file takes the same path, its kit names cleaned by `ownKitName`;
   - backstops: `Presets.save` cleans its key, and `PresetSession.setActive` /
     `setActiveSong` clean what the header shows, so an autosave restore or a
     legacy long name can never display more than 50;
@@ -167,8 +169,8 @@ decision and the alternatives. This spec is the contract.
   lives in `validate-utils.ts` beside `isObject`, and runs in `validateSeqStep`,
   `validateTriggerCell`, `checkParams`, `validateMotionStep`, the
   `motionTracks[]` entries and their step cells, `checkXy`, `checkChain`,
-  `checkMotionAssigns`, and both preset paths (`checkSnapshot` and the bank's
-  `presets` map).
+  `checkMotionAssigns`, and the preset and drum-kit paths (`checkSnapshot`, and
+  `checkSnapshots` for a bank's `presets` and a kit file's `kits`).
 
   Two are live paths: the motion cells reach the same `Object.assign`, and the
   bank loop writes `presets[n] = …` with `n` from `JSON.parse` (a `__proto__` key

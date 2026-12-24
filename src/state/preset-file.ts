@@ -70,14 +70,3 @@ export function parsePresetPayload(text: string, bus?: ParamBus): PresetParse {
   }
   return validatePresetPayload(parsed, bus, { semantics: 'warning' });
 }
-
-/** Is this payload a preset/bank file? Used by the *song* importer to hand the
- *  user a pointer instead of a generic parse failure (REQ-a-malformed-preset-is-refused-with-a-reason). */
-export function describePresetPayload(text: string): 'preset' | 'bank' | null {
-  try {
-    const f = (JSON.parse(text) as { format?: unknown })?.format;
-    if (f === PRESET_FORMAT) return 'preset';
-    if (f === BANK_FORMAT) return 'bank';
-  } catch { /* not JSON — not our problem */ }
-  return null;
-}

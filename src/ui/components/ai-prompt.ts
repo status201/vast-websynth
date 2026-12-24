@@ -20,7 +20,7 @@ export type AiPromptKind = 'song' | 'sound';
  * passes the same object it gives its own Paste button, so both doors behave
  * identically (paste-import.md REQ-one-paste-fragment-two-placements).
  */
-export type AiPromptRoutes = Pick<PasteImportOptions, 'onSong' | 'onPresets'>;
+export type AiPromptRoutes = Pick<PasteImportOptions, 'onSong' | 'onPresets' | 'onKits'>;
 
 /** The Song panel's ✨ AI Prompt button. */
 export function createAiPromptButton(bus: ParamBus, routes: AiPromptRoutes): HTMLButtonElement {

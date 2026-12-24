@@ -5,7 +5,6 @@ import type { UiBridge } from '../ui-bridge';
 import { createUndoButtons } from '../components/undo-button';
 import { Switch } from '../components/switch';
 import { Knob } from '../components/knob';
-import { Dropdown } from '../components/dropdown';
 import { createButton } from '../components/button';
 import { StepButton } from '../components/step-button';
 import {
@@ -16,7 +15,7 @@ import { attachGridGestures } from '../components/grid-gestures';
 import { fxGroup, delayFxGroup } from '../components/fx-group';
 import { GrMeter } from '../components/gr-meter';
 import { StepSettingsEditor, paintTriggerCell } from '../components/step-settings';
-import { DRUM_KITS, applyKit, randomizeKit } from '../../state/drum-kits';
+import { buildKitPicker } from './drum-kit-picker';
 import { ParamDropdown } from '../components/param-dropdown';
 import { DRUM_TRACK_LABELS, DRUM_MODEL_LABELS } from '../../state/params';
 import { DRUM_TRACK_COUNT } from '../../state/patterns';
@@ -24,7 +23,6 @@ import { ALL_CELLS, bindLaneGrid, laneGrid } from '../lane-grid';
 import panelStyles from '../styles/panel.module.css';
 import styles from '../styles/drum.module.css';
 import editStyles from '../styles/step-settings.module.css';
-import { UI_ICONS } from '../components/ui-icons';
 import { onPress } from '../press';
 import { buildImportRow } from '../components/import-into-sampler';
 
@@ -242,20 +240,6 @@ export function buildDrumPanel(
       }
     },
   });
-  // Kit picker + randomize lead the sound-design row (kept out of the header so
-  // it doesn't widen it; see drum-kits.ts). These apply across all tracks.
-  const kitLabel = document.createElement('span');
-  kitLabel.className = styles.kitLabel!;
-  kitLabel.textContent = 'KIT';
-  const kitDd = new Dropdown(Object.keys(DRUM_KITS), 'Default');
-  kitDd.el.dataset.testid = 'drum-kit';
-  kitDd.onChange((name) => applyKit(bus, name));
-  const kitRandom = createButton({
-    label: 'Random',
-    iconBefore: UI_ICONS.dice,
-    testId: 'drum-randomize',
-    onClick: () => randomizeKit(bus),
-  });
 
   // The hat choke group (drum-machine.md REQ-a-closed-hat-cuts-an-open-hat) sits with the kit controls
   // rather than the per-track strip: it is a property of the *kit*, not of the
@@ -263,9 +247,9 @@ export function buildDrumPanel(
   const choke = new Switch(bus, 'drum.choke', 'CHOKE');
   choke.el.title = 'Closed hat cuts the open hat, as on an 808';
 
-  tuning.appendChild(kitLabel);
-  tuning.appendChild(kitDd.el);
-  tuning.appendChild(kitRandom);
+  // The kit controls lead the sound-design row (kept out of the header so they don't
+  // widen it). They apply across all tracks.
+  tuning.append(...buildKitPicker(bus, bridge));
   tuning.appendChild(choke.el);
   tuning.appendChild(tuningLabel);
   tuning.appendChild(tuningKnobs);

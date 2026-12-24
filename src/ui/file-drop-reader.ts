@@ -5,6 +5,7 @@
  */
 import { classifyPayload } from '../state/paste-payload';
 import { parsePresetPayload } from '../state/preset-file';
+import { parseKitsPayload } from '../state/drum-kit-file';
 import type { DropRoutes } from './file-drop';
 import { showToast } from './components/toast';
 
@@ -14,7 +15,9 @@ export async function routeDroppedText(text: string, name: string, routes: DropR
     await routes.onSong(new TextEncoder().encode(c.json!), name);
   } else if (c.kind === 'preset' || c.kind === 'bank') {
     routes.onPresets(parsePresetPayload(c.json!, routes.bus));
+  } else if (c.kind === 'kits') {
+    routes.onKits(parseKitsPayload(c.json!, routes.bus));
   } else {
-    showToast({ testId: 'file-drop-toast', message: c.reason ?? `"${name}" is not a song, project, preset or MIDI file.` });
+    showToast({ testId: 'file-drop-toast', message: c.reason ?? `"${name}" is not a song, project, preset, drum-kit or MIDI file.` });
   }
 }

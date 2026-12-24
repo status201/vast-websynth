@@ -2,10 +2,11 @@
 //
 // The drop is one more door onto the routes the Paste button and the file input
 // already use — songs through `SongPanel.importBytes`, project and workspace zips
-// through `SongPanel.importFile`, presets and banks through the preset manager's
-// review step — so a dropped file can
+// through `SongPanel.importFile`, presets, banks and drum kits through their
+// manager's review step — so a dropped file can
 // never be read differently from the same file chosen with Import.
 import type { PresetParse } from '../state/preset-validate';
+import type { KitsParse } from '../state/drum-kit-file';
 import type { ParamBus } from '../state/params';
 import { fileKindOf, oversizedFileMessage, type FileKind } from '../state/import-cap';
 import { anyModalOpen } from './modal-stack';
@@ -18,6 +19,7 @@ export interface DropRoutes {
   /** A zip, unread: a project or a workspace (workspace.md REQ-every-file-door-takes-a-workspace); sizes it itself. */
   onZip: (file: File) => Promise<boolean>;
   onPresets: (parse: PresetParse) => void;
+  onKits: (parse: KitsParse) => void;
   /** A Standard MIDI File → the MIDI import review (midi-import.md REQ-a-midi-file-opens-the-review); sizes it itself. */
   onMidi?: (file: File) => Promise<boolean>;
   bus?: ParamBus;
@@ -43,7 +45,7 @@ export async function importDroppedFile(file: File, routes: DropRoutes): Promise
     return;
   }
   if (kind === 'other') {
-    toast(`"${file.name}" is not a song, project, workspace, preset or MIDI file.`);
+    toast(`"${file.name}" is not a song, project, workspace, preset, drum-kit or MIDI file.`);
     return;
   }
   if (kind === 'zip') {
@@ -158,7 +160,7 @@ export function installFileDrop(routes: DropRoutes, target: Window = window): ()
   const overlay = document.createElement('div');
   overlay.className = styles.overlay!;
   overlay.dataset.testid = 'file-drop-overlay';
-  overlay.textContent = 'Drop a song, project, workspace, preset or MIDI file to import it, or a sound on a sampler slot';
+  overlay.textContent = 'Drop a song, project, workspace, preset, drum-kit or MIDI file to import it, or a sound on a sampler slot';
   overlay.hidden = true;
   document.body.appendChild(overlay);
 

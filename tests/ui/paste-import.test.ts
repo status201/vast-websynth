@@ -25,10 +25,11 @@ function paste(text: string): void {
 function mount(overrides: Partial<Parameters<typeof buildPasteImport>[0]> = {}) {
   const onSong = vi.fn(async () => true);
   const onPresets = vi.fn();
+  const onKits = vi.fn();
   const onDone = vi.fn();
-  const frag = buildPasteImport({ onSong, onPresets, onDone, ...overrides });
+  const frag = buildPasteImport({ onSong, onPresets, onKits, onDone, ...overrides });
   document.body.appendChild(frag.el);
-  return { onSong, onPresets, onDone };
+  return { onSong, onPresets, onKits, onDone };
 }
 
 describe('paste import fragment', () => {
@@ -39,6 +40,17 @@ describe('paste import fragment', () => {
     mount();
     expect(status().textContent).toBe('');
     expect(confirm().disabled).toBe(true);
+  });
+
+  it('reviews pasted drum kits (drum-kits.md REQ-every-door-knows-a-kit-file)', async () => {
+    const { onKits, onPresets, onDone } = mount();
+    paste('{"format":"websynth-drum-kits","version":1,"name":"K","kits":{"A":{"drum.choke":1},"B":{}}}');
+    expect(status().textContent).toContain('2 kits');
+    expect(confirm().textContent).toBe('Review 2 kits');
+    confirm().click();
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(onKits).toHaveBeenCalledWith({ ok: true, name: 'K', kits: { A: { 'drum.choke': 1 }, B: {} } });
+    expect(onPresets).not.toHaveBeenCalled();
   });
 
   it('names what it recognized and states the action (REQ-paste-status-updates-live)', () => {
@@ -100,7 +112,7 @@ describe('paste import fragment', () => {
   });
 
   it('opens as a modal with a Cancel that closes it (REQ-one-paste-fragment-two-placements)', () => {
-    openPasteImportModal({ onSong: vi.fn(async () => true), onPresets: vi.fn() });
+    openPasteImportModal({ onSong: vi.fn(async () => true), onPresets: vi.fn(), onKits: vi.fn() });
     const body = document.querySelector('[data-testid="paste-modal"]');
     expect(body).not.toBeNull();
     expect(input()).not.toBeNull();

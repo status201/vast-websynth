@@ -87,6 +87,7 @@ function comparison(ws: WorkspaceFile, here: WorkspaceHere): HTMLTableElement {
   for (const [label, a, b] of [
     ['Songs', theirs.songs, here.songs],
     ['Your own sounds', theirs.sounds, here.sounds],
+    ['Drum kits', theirs.kits, here.kits],
     ['Playlists', theirs.playlists, here.playlists],
     ['Samples', ws.samples, here.samples],
   ] as const) {
@@ -109,7 +110,7 @@ function fileWarning(ws: WorkspaceFile): string {
 /** The dialog. Resolves when it closes without importing; after an import the page reloads. */
 function review(ws: WorkspaceFile, here: WorkspaceHere, reload: () => void): Promise<void> {
   return new Promise((resolve) => {
-    const atRisk = here.songs + here.sounds + here.playlists > 0 || here.unsaved;
+    const atRisk = here.songs + here.sounds + here.kits + here.playlists > 0 || here.unsaved;
     let settings = true;
     let busy = false;
 
@@ -139,7 +140,7 @@ function review(ws: WorkspaceFile, here: WorkspaceHere, reload: () => void): Pro
     if (fromFile) modal.body.append(para(styles.warning!, fromFile));
     if (atRisk) {
       modal.body.append(para(styles.warning!,
-        `This replaces every song, sound, sample and playlist in this browser${here.unsaved ? ', and the open song with its unsaved changes' : ''}. It cannot be undone.`));
+        `This replaces every song, sound, drum kit, sample and playlist in this browser${here.unsaved ? ', and the open song with its unsaved changes' : ''}. It cannot be undone.`));
     }
 
     const status = createStatusLine('workspace-import-status');

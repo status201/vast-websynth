@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import {
+  KIT_CUSTOM,
+  captureKit,
+  applyKitValues,
+  factoryKitValues,
+  isKitParam,
+  matchKit,
+  savedKitValues,
   DRUM_KITS,
   KIT_PARAMS,
   RANDOM_PARAMS,
@@ -122,5 +129,81 @@ describe('drum kits', () => {
     for (let i = 0; i < DRUM_TRACK_COUNT; i++) {
       expect(bus.def(`drum.t${i}.model`)!.default).toBe(i);
     }
+  });
+});
+
+describe('saved kits', () => {
+  const others = ['drum.master', 'drum.on', 'drum.mute', 'filter.cutoff', 'fx.sampler.reverb.mix', 'transport.bpm'];
+
+  it('hold the voices, CHOKE, LEVEL and the drum FX, and nothing of the mix or the song (REQ-a-saved-kit-is-the-whole-drum-sound)', () => {
+    const ids = Object.keys(captureKit(freshBus()));
+    for (let i = 0; i < DRUM_TRACK_COUNT; i++) {
+      for (const p of KIT_PARAMS) expect(ids).toContain(`drum.t${i}.${p}`);
+    }
+    expect(ids).toEqual(expect.arrayContaining(['drum.choke', 'drum.level']));
+    expect(freshBus().ids().filter((id) => id.startsWith('fx.drum.')).every((id) => ids.includes(id))).toBe(true);
+    for (const id of others) expect(isKitParam(id), id).toBe(false);
+    expect(ids.filter((id) => /mute|solo|master/.test(id))).toEqual([]);
+  });
+
+  it('come back whole, and leave the rest of the song alone', () => {
+    const bus = freshBus();
+    bus.set('drum.t0.tune', 5);
+    bus.set('drum.choke', 1);
+    bus.set('drum.level', bus.def('drum.level')!.max);
+    bus.set('fx.drum.reverb.mix', 0.4);
+    const kit = captureKit(bus);
+    applyKit(bus, '808');
+    for (const id of Object.keys(kit)) bus.set(id, bus.def(id)!.min);
+    bus.set('drum.master', 0.3);
+    applyKitValues(bus, savedKitValues(bus, kit));
+    expect(captureKit(bus)).toEqual(kit);
+    expect(bus.get('drum.master')).toBeCloseTo(0.3);
+  });
+
+  it('a param the kit does not name goes to its default, and one out of range is clamped', () => {
+    const bus = freshBus();
+    const def = bus.def('drum.t0.tune')!;
+    const values = savedKitValues(bus, { 'drum.t0.tune': def.max + 100, 'transport.bpm': 200 });
+    expect(values['drum.t0.tune']).toBe(def.max);
+    expect(values['drum.choke']).toBe(bus.def('drum.choke')!.default);
+    expect(values).not.toHaveProperty('transport.bpm');
+  });
+
+  it('a factory kit leaves CHOKE, LEVEL and the drum FX as they are (REQ-apply-kit-overwrites-every-track)', () => {
+    const bus = freshBus();
+    bus.set('drum.choke', 1);
+    bus.set('fx.drum.reverb.mix', 0.4);
+    applyKit(bus, 'Default');
+    expect(bus.get('drum.choke')).toBe(1);
+    expect(bus.get('fx.drum.reverb.mix')).toBeCloseTo(0.4);
+    applyKit(bus, 'constructor'); // no kit, no throw
+    expect(factoryKitValues(bus, 'constructor')).toBeNull();
+  });
+
+  it('are named by the first match, else Custom (REQ-the-picker-names-what-is-set)', () => {
+    const bus = freshBus();
+    const factory = Object.keys(DRUM_KITS).map((name) => ({ name, values: factoryKitValues(bus, name)! }));
+    for (const { name } of factory) {
+      applyKit(bus, name);
+      expect(matchKit(bus, factory)).toBe(name);
+    }
+    applyKit(bus, '808');
+    const mine = { name: 'Mine', values: savedKitValues(bus, captureKit(bus)) };
+    expect(matchKit(bus, [mine, ...factory])).toBe('Mine');
+    bus.set('fx.drum.reverb.mix', 0.7); // no longer mine; the voices still are the 808's
+    expect(matchKit(bus, [mine, ...factory])).toBe('808');
+    bus.set('drum.t0.tone', 0.123);
+    expect(matchKit(bus, [mine, ...factory])).toBe(KIT_CUSTOM);
+  });
+
+  it('a held param is neither captured nor renames the kit (REQ-a-kit-is-captured-at-its-home)', () => {
+    const bus = freshBus();
+    const before = captureKit(bus);
+    const factory = [{ name: 'Default', values: factoryKitValues(bus, 'Default')! }];
+    bus.hold('motion', 'drum.t0.tune', 9);
+    expect(bus.get('drum.t0.tune')).toBe(9);
+    expect(captureKit(bus)).toEqual(before);
+    expect(matchKit(bus, factory)).toBe('Default');
   });
 });

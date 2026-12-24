@@ -22,6 +22,7 @@ import {
 import { confirmDialog, promptName } from '../components/dialog';
 import { alertStorageFailure } from '../storage-failure';
 import type { PresetParse } from '../../state/preset-file';
+import type { KitsParse } from '../../state/drum-kit-file';
 // The Paste dialog loads on its click (runtime-performance.md REQ-boot-cost-matches-the-request).
 import { showToast } from '../components/toast';
 import { installFileDrop } from '../file-drop';
@@ -393,11 +394,12 @@ export function buildSongPanel(bus: ParamBus, engine: StudioApi, session: Preset
   importBtn.addEventListener('click', () => fileInput.click());
 
   // The same two routes the ✨ AI Prompt modal's step 3 uses — songs through the
-  // file path above, presets through the manager's review step (paste-import.md).
+  // file path above, presets and drum kits through their manager's review step (paste-import.md).
   const pasteRoutes = {
     onSong: io.importBytes,
     onZip: io.importFile, // a project or a workspace (workspace.md)
     onPresets: (parse: PresetParse) => bridge.openPresetImport(parse),
+    onKits: (parse: KitsParse) => bridge.openKitImport(parse),
     onMidi: io.importMidi, // midi-import.md REQ-a-midi-file-opens-the-review
     bus, // so a pasted preset is checked against the registry too (REQ-deserialized-state-is-validated-never-cast)
   };

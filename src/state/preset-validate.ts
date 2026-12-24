@@ -3,6 +3,7 @@ import type { Snapshot } from './preset';
 import { isPatchParam } from './preset-session';
 import { isObject } from './validate-utils';
 import { cleanName } from './names';
+import { wrongDoor } from './file-formats';
 import { checkSnapshot, checkSnapshots, fileName, findings, type SnapshotRules } from './snapshot-validate';
 
 /**
@@ -134,13 +135,10 @@ export function validatePresetPayload(
     return { ok: true, kind: 'bank', name, presets, ...(warnings.length ? { warnings } : {}) };
   }
 
-  // The most common wrong-door case gets its own sentence.
-  if (format === 'websynth-song' || format === 'websynth-song-author') {
-    return { ok: false, errors: ['That is a song file — load it from the Song tab’s Import instead.'] };
-  }
+  // One of our other files at this door gets its own sentence.
   return {
     ok: false,
-    errors: [`Not a preset or bank file (expected "format": "${PRESET_FORMAT}" or "${BANK_FORMAT}").`],
+    errors: [wrongDoor(value) ?? `Not a preset or bank file (expected "format": "${PRESET_FORMAT}" or "${BANK_FORMAT}").`],
   };
 }
 

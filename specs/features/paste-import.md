@@ -120,8 +120,10 @@ formats arrive through one textarea, so it simply routes.
   `song`/`author` to `onSong(TextEncoder().encode(json), 'pasted-song.json')` —
   i.e. `SongPanel.importBytes`, unchanged — and `preset`/`bank` to
   `onPresets(parsePresetPayload(json))`, the existing pure parser, which the
-  preset manager opens **straight into its review step**. Paste itself never
-  writes a preset, applies a song, or shows a validation error.
+  preset manager opens **straight into its review step**. `kits` goes to
+  `onKits(parseKitsPayload(json))`, which opens the kit manager's review the same
+  way ([drum-kits](drum-kits.md) REQ-every-door-knows-a-kit-file). Paste itself never
+  writes a preset or kit, applies a song, or shows a validation error.
 - **REQ-a-refused-load-leaves-the-text** — **A refused load leaves the text
   alone.** `onSong` resolves to whether the song applied; on `false` (validation
   failed — the import path has already shown its own error dialog) the modal
@@ -143,8 +145,8 @@ formats arrive through one textarea, so it simply routes.
   - a **`.zip`** → `SongPanel.importFile`, exactly as Import → a project, or the
     [workspace](workspace.md) review;
   - **`.json`/`.txt`** → `classifyPayload`: a song or author song →
-    `importBytes`; a preset or bank → the preset manager's review step
-    (REQ-paste-confirm-routes-by-kind); anything else → a toast carrying the
+    `importBytes`; a preset or bank → the preset manager's review step, drum kits →
+    the kit manager's (REQ-paste-confirm-routes-by-kind); anything else → a toast carrying the
     classifier's reason (REQ-unknown-always-carries-a-reason);
   - a **`.mid`** → the MIDI import review, sized first
     ([midi-import](midi-import.md) REQ-a-midi-file-opens-the-review);
@@ -178,7 +180,7 @@ formats arrive through one textarea, so it simply routes.
   drop. That keeps `paste-payload.ts`, `preset-file.ts` and `preset-validate.ts`
   off the boot path ([runtime-performance](runtime-performance.md)
   REQ-boot-cost-matches-the-request); `preset.ts` reads its one helper from
-  `preset-compare.ts` for the same reason. Warmed on idle.
+  `snapshot.ts` for the same reason. Warmed on idle.
 
 ## Technical design
 
@@ -195,6 +197,7 @@ openPasteImportModal(opts: PasteImportOptions): void
 PasteImportOptions:
   onSong:    (bytes: Uint8Array, name: string) => Promise<boolean>
   onPresets: (parse: PresetParse) => void
+  onKits:    (parse: KitsParse) => void
   onDone?:   () => void          # host closes itself after a successful hand-off
 
 # src/ui/clipboard.ts
@@ -202,6 +205,7 @@ readClipboardText(): Promise<string | null>
 
 # src/ui/ui-bridge.ts
 openPresetImport: (parse: PresetParse) => void    # late-bound in shell/header.ts
+openKitImport: (parse: KitsParse) => void         # late-bound in panels/drum-kit-picker.ts
 
 # src/ui/components/preset-manager-modal.ts
 PresetManagerOptions.initialImport?: PresetParse  # opens on the review step
@@ -210,12 +214,12 @@ PresetManagerOptions.initialImport?: PresetParse  # opens on the review step
 ### Data shapes
 
 ```yaml
-PasteKind: song | author | preset | bank | unknown
+PasteKind: song | author | preset | bank | kits | unknown
 PasteClassification:
   kind: PasteKind
   json?: string      # the extracted body — present whenever kind != unknown
   name?: string      # the payload's own name
-  count?: number     # presets in the payload (1 for a preset file)
+  count?: number     # presets or kits in the payload (1 for a preset file)
   assumed?: true     # REQ-a-missing-format-tag-is-inferred — kind inferred from keys, no format tag
   reason?: string    # REQ-unknown-always-carries-a-reason — only when kind == unknown
 ```

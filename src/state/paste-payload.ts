@@ -1,5 +1,6 @@
 import { AUTHOR_FORMAT } from './song-author-format';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-file';
+import { KITS_FORMAT } from './file-formats';
 import { isObject } from './validate-utils';
 
 /**
@@ -20,7 +21,7 @@ import { isObject } from './validate-utils';
 /** The canonical song format tag (a literal here as in `song-validate.ts`). */
 const SONG_FORMAT = 'websynth-song';
 
-export type PasteKind = 'song' | 'author' | 'preset' | 'bank' | 'unknown';
+export type PasteKind = 'song' | 'author' | 'preset' | 'bank' | 'kits' | 'unknown';
 
 export interface PasteClassification {
   kind: PasteKind;
@@ -28,7 +29,7 @@ export interface PasteClassification {
   json?: string;
   /** The payload's own `name`, when it has one. */
   name?: string;
-  /** Sounds in the payload (1 for a preset file). */
+  /** Sounds or drum kits in the payload (1 for a preset file). */
   count?: number;
   /** REQ-a-missing-format-tag-is-inferred — the kind was inferred from keys because no `format` tag was present. */
   assumed?: true;
@@ -40,7 +41,7 @@ const NO_JSON = 'No JSON found — paste the whole reply, or just the { … } ob
 const MALFORMED = 'That JSON is incomplete or malformed — the reply may have been cut off.';
 const NO_FORMAT =
   'JSON without a "format" field — expected websynth-song, websynth-song-author, ' +
-  'websynth-preset or websynth-preset-bank.';
+  'websynth-preset, websynth-preset-bank or websynth-drum-kits.';
 
 /** Fenced block: ```json … ``` (language tag optional). Non-greedy, first match wins. */
 const FENCE_RE = /```[a-zA-Z]*[ \t]*\r?\n?([\s\S]*?)```/;
@@ -87,6 +88,9 @@ function nameOf(o: Record<string, unknown>): string | undefined {
   return typeof o['name'] === 'string' && o['name'] ? o['name'] : undefined;
 }
 
+/** How many entries a payload's name → thing map holds. */
+const entriesIn = (map: unknown): number => (isObject(map) ? Object.keys(map).length : 0);
+
 /**
  * What did the user paste? Total (never throws) and always explains a refusal
  * (REQ-classification-is-pure-and-total/REQ-unknown-always-carries-a-reason). Routing is by `format` tag, with a key-shape fallback for a
@@ -117,11 +121,10 @@ export function classifyPayload(text: string): PasteClassification {
       return { kind: 'author', json, ...(name ? { name } : {}) };
     case PRESET_FORMAT:
       return { kind: 'preset', json, count: 1, ...(name ? { name } : {}) };
-    case BANK_FORMAT: {
-      const presets = parsed['presets'];
-      const count = isObject(presets) ? Object.keys(presets).length : 0;
-      return { kind: 'bank', json, count, ...(name ? { name } : {}) };
-    }
+    case BANK_FORMAT:
+      return { kind: 'bank', json, count: entriesIn(parsed['presets']), ...(name ? { name } : {}) };
+    case KITS_FORMAT:
+      return { kind: 'kits', json, count: entriesIn(parsed['kits']), ...(name ? { name } : {}) };
   }
 
   // REQ-a-missing-format-tag-is-inferred — no (or an unrecognized) tag: infer from the keys that only one

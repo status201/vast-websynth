@@ -190,7 +190,7 @@ step grids, rulers & overlays:
                                              #   writer and SNAP. `seq-chord` is a
                                              #   Dropdown, which mints no per-row ids.
   drum-step-<track>-<step> · drum-track-<track>
-  drum-kit · drum-model · drum-randomize · drum-reset      # features/drum-kits.md
+  drum-kit · drum-kits-open · drum-model · drum-randomize · drum-reset      # features/drum-kits.md
   sampler-step-<slot>-<step>
   motion-step-<s>                    # the mini XY pads
   ruler-<lane> · ruler-<lane>-<0..15> · ruler-<lane>-bar   # lane = seq|drum|sampler|motion
@@ -388,6 +388,10 @@ presets:                                            # features/presets.md
     preset-import-back
   preset-import-errors · preset-import-copy ·
     preset-import-warnings                          # presets.md REQ-the-preset-wizard-reports-every-problem (v16)
+  kit-manager · kit-mgr-save · kit-mgr-export-kit · kit-mgr-export-all · kit-mgr-import ·
+    kit-mgr-file · kit-mgr-delete · kit-mgr-close · kit-toast    # features/drum-kits.md
+  # the steps shared with the preset manager (library-manager.ts) carry the same ids under
+  # the kit prefix: kit-import-… and kit-delete-… for every preset-import-… / preset-delete-…
                                                     # rows inside carry no ids of
                                                     # their own — query the container
 
