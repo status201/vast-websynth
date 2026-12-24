@@ -199,7 +199,7 @@ click through it area by area.
 - **Playlists**: setlists of your songs and demos, each named and coloured, that change song on the bar line after a set number of passes, with a cut, a tempo sweep or a fade between songs; shuffle, repeat, and a shortcut or widget per playlist
 - **Shortcuts and widgets**: a dock of one-tap shortcuts at the end of the scope row (windows, Record, Play, lane mutes, your songs, sounds and playlists; **+** to add, the pencil to arrange), and a corner button that swaps the scope for **widgets**: Play, Transport, Live FX, the Mod Matrix and your playlists, laid out in its place (wider screens only)
 - **Oscilloscope / spectrum** (mono or stereo, peak-hold): a log-frequency spectrum you can hover for the exact frequency, on a dB scale where a tone reads its true output level and the bars turn orange from −12 dB and red from −10 dB, with **Zones** shading mud, boxy, nasal and harsh
-- **Pitch-bend and mod wheels. Note priority** (monophonic mode only)
+- **Pitch-bend and mod wheels. Note priority** (monophonic mode only) and **Latch** (Hold)
 
 ### Songs, sounds & sharing
 
