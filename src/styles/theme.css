@@ -75,6 +75,7 @@
        colour is close to its --text-dim gives them another
        (ui-themes.md REQ-a-demo-button-reads-apart-from-an-action). */
     --demo-ink: var(--accent-secondary);
+    --demo-glow: var(--accent-secondary-glow);
     --hover-ink: var(--accent-secondary);
 
     /* ===== Accents and LEDs ===== */

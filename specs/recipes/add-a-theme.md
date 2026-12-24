@@ -132,7 +132,8 @@ someone has looked at it.
   - `--play-on-ink`: if you lit the cap, point it at `var(--switch-on-ink)`.
   - `--demo-ink` and `--hover-ink`: a demo button's name, and a dim control under
     the pointer. If your "selected" colour sits close to your dim text, point them
-    at your accent, or at `--text` where the accent is close too (Classic).
+    at your accent, or at `--text` where the accent is close too (Classic), and
+    `--demo-glow` at the same colour's glow.
   - `--brand-name-weight`: with a new `--serif`, check that the logo's tagline
     still ends under the end of `G1-J8` (brand.md
     REQ-the-tagline-spans-the-badge-row). A condensed face sets this to 700, or

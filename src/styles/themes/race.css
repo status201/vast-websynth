@@ -33,6 +33,7 @@
     --text-good: #6fe0a0;
     /* "Selected" is the powder blue the dim legends are printed in. */
     --demo-ink: var(--accent);
+    --demo-glow: var(--accent-glow);
     --hover-ink: var(--accent);
 
     /* ===== Accents and LEDs ===== */
