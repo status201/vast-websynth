@@ -226,7 +226,8 @@ export const MACHINE_TOPICS = {
       'every drum’s settings, CHOKE, LEVEL and the drum effects, and leads the KIT menu in every ' +
       'song. Picking one offers <strong>Undo</strong>, because it also replaces the drum effects. ' +
       'The menu says <em>Custom</em> when what is set is no kit. <strong>Kits…</strong> also ' +
-      'exports kits to a file, imports and deletes them.</p>' +
+      'exports kits to a file, imports and deletes them, and its <strong>AI Prompt…</strong> lets ' +
+      'any AI make one from your description.</p>' +
       // channel-strip.md REQ-a-lane-has-a-level-and-a-master
       '<p><strong>LEVEL</strong> sets how hot the kit feeds its effects (so how hard the ' +
       'compressor works); <strong>MASTER</strong> is the kit’s volume in the mix, after them. ' +

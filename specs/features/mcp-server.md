@@ -3,11 +3,12 @@
 ```yaml
 id: mcp-server
 status: implemented
-version: 10
+version: 11
 owner: tooling
 related:
   - song-authoring-dialect
   - preset-authoring
+  - drum-kit-authoring
   - param-catalogue
   - song-share-link
   - ai-prompt
@@ -26,7 +27,7 @@ source:
   - scripts/mcp/core.mjs              # shared: staleness check + child-process self-build
   - scripts/mcp/http.mjs              # Streamable HTTP transport + bounds (REQ-the-http-transport-is-stateless/REQ-the-public-endpoint-is-bounded-not-authenticated)
   - scripts/mcp/rpc.mjs               # pure JSON-RPC 2.0 / MCP dispatch (both transports)
-  - scripts/mcp/tools.mjs             # makeTools(core) — the song + preset tools
+  - scripts/mcp/tools.mjs             # makeTools(core) — the song, preset and kit tools
   - scripts/mcp/song-core-entry.ts    # the pure song core the lib bundle re-exports
   - scripts/mcp/vite.lib.config.ts    # ES lib build → scripts/mcp/dist/song-core.mjs
   - src/state/limits.ts               # MAX_MCP_* — the bounds, per untrusted-input REQ-the-limits-are-one-module
@@ -85,7 +86,7 @@ question of which tools a stranger may call.
   closes, every request already read is still answered, and the server exits
   only once `stdout` has drained. This is the
   profile `.mcp.json` registers (REQ-mcp-json-registers-the-server) and it keeps
-  **all twelve** tools.
+  **all fifteen** tools.
 
 - **REQ-streamable-http-is-one-message-per-post** — **Streamable HTTP**
   (remote): one JSON-RPC message per `POST`, one JSON response per request, no
@@ -93,7 +94,7 @@ question of which tools a stranger may call.
   `stdout`/`stderr` freely — there is no protocol stream to poison, which is the
   one rule that does *not* carry over from
   REQ-stdio-is-newline-delimited-json-rpc. It serves the read-only
-  **ten**-tool profile (REQ-the-remote-profile-is-read-only) and is bounded by
+  **twelve**-tool profile (REQ-the-remote-profile-is-read-only) and is bounded by
   REQ-the-public-endpoint-is-bounded-not-authenticated.
 
 - **REQ-initialize-echoes-the-protocol-version** — `initialize` echoes the
@@ -126,7 +127,8 @@ question of which tools a stranger may call.
   `buildAuthoringGuide`, `ParamBus`/`registerDefaults`, plus the preset
   half — `validatePresetPayload`, `expandPresetParams`, `defaultPatchParams`,
   `buildPresetGuide`, `buildPresetFile`/`buildBankFile`,
-  `presetFilename`/`bankFilename`. It must never (transitively) import
+  `presetFilename`/`bankFilename`, and the kit half — `buildKitGuide`,
+  `validateKitsPayload`, `buildKitsFile`, `kitsFilename`. It must never (transitively) import
   `src/state/song.ts` — its `import.meta.glob` demo registration doesn't bundle
   for Node. `src/state/preset.ts` is likewise never pulled in (it opens
   `localStorage`); only its `Snapshot` **type** is used, which erases.
@@ -164,8 +166,17 @@ question of which tools a stranger may call.
   All preset tools and `get_song_format` share **one** `ParamBus` +
   `registerDefaults` per process — the registry is read-only here.
 
+- **REQ-three-kit-tools** — (v11) Three **drum-kit** tools, listed last, with the same
+  rules as the preset four ([drum-kit-authoring](drum-kit-authoring.md)
+  REQ-mcp-serves-kit-tools says why there is no fourth):
+  - `get_kit_format` — `buildKitGuide(bus, baseUrl)`.
+  - `validate_kit` — `{ok, name, kits[], errors[], warnings[]}` against the live
+    registry. `kits` are the names the app will give them.
+  - `save_kit` — validate + write `<name>.kits.websynth.json`, returning the absolute
+    path. It takes `dir` like the other two writers.
+
 - **REQ-an-mcp-write-stays-in-the-working-directory** — (v4) **A write stays
-  inside the working directory.** Both `save_song` and `save_preset` sanitize
+  inside the working directory.** `save_song`, `save_preset` and `save_kit` sanitize
   the *filename* (`safeName`) **and** contain the `dir` argument: `resolve(cwd,
   dir)` must remain under `cwd` or the call fails without writing
   (`isAbsolute(relative(cwd, target))` is what catches another Windows drive
@@ -278,12 +289,12 @@ question of which tools a stranger may call.
 - **REQ-the-remote-profile-is-read-only** — (v8) **The remote profile is
   read-only, and named.** `makeTools(core, {allowWrites})` defaults
   `allowWrites` to **`true`**, so the stdio profile and every existing test are
-  untouched. The HTTP entries pass `false`, which omits exactly `save_song` and
-  `save_preset` and leaves these ten, in this order: `get_params`,
+  untouched. The HTTP entries pass `false`, which omits exactly `save_song`,
+  `save_preset` and `save_kit` and leaves these twelve, in this order: `get_params`,
   `get_song_format`, `validate_song`, `expand_song`, `make_share_link`,
   `read_midi` and `draft_midi` (both without their `path` argument —
   REQ-read-midi-reads-a-file-for-an-arranger), `get_preset_format`,
-  `validate_preset`, `expand_preset`.
+  `validate_preset`, `expand_preset`, `get_kit_format`, `validate_kit`.
 
   This is not defensive trimming. The write tools are *meaningless* remotely:
   REQ-an-mcp-write-stays-in-the-working-directory contains a write to the server's working directory, and on a shared
@@ -386,10 +397,10 @@ app.js:                'deployed HTTP entry (prebuilt bundle only)'
 
 ```yaml
 stdio (local):   websynth-mcp.mjs -> loadCore({selfBuild:true})       # REQ-stdio-is-newline-delimited-json-rpc, REQ-local-entries-self-build-the-core
-                 -> makeTools(core, {cwd})                            # 12 tools
+                 -> makeTools(core, {cwd})                            # 15 tools
                  -> createDispatcher -> readline loop
 http  (local):   websynth-mcp-http.mjs -> loadCore({selfBuild:true})  # REQ-streamable-http-is-one-message-per-post
-                 -> makeTools(core, {allowWrites:false})              # 10 tools, REQ-the-remote-profile-is-read-only
+                 -> makeTools(core, {allowWrites:false})              # 12 tools, REQ-the-remote-profile-is-read-only
                  -> createDispatcher -> createRequestListener -> :8787
 http  (public):  app.js -> loadCore({selfBuild:false})                # REQ-local-entries-self-build-the-core, throws if absent
                  -> makeTools(core, {allowWrites:false})
@@ -443,8 +454,14 @@ Scenario: save_preset picks the extension from the payload (v2)
   And its params are expanded to the complete patch
 # pinned by: tests/mcp/tools.test.ts (save_preset)
 
+Scenario: The kit tools check, name and write a drum kit (v11, REQ-three-kit-tools)
+  When tools/call validate_kit receives a kit with an invented parameter id
+  Then isError is absent/false and the payload is {"ok":false,"errors":[…]} naming that id
+  And a valid kit saved with save_kit lands in <name>.kits.websynth.json
+# pinned by: tests/mcp/tools.test.ts
+
 Scenario: A save cannot escape the working directory (v4)
-  Given save_song (or save_preset) called with dir '../..' or an absolute path
+  Given save_song, save_preset or save_kit called with dir '../..' or an absolute path
   Then the call fails and no file or directory is created
   And dir 'sub/dir' still writes normally
 # pinned by: tests/mcp/tools.test.ts
@@ -497,14 +514,14 @@ Scenario: A notification over HTTP is accepted, not answered (v8, REQ-the-http-t
 
 Scenario: The remote profile has no write tools (v8, REQ-the-remote-profile-is-read-only)
   When tools/list runs against the HTTP transport
-  Then it lists exactly the ten read-only tools, in REQ-the-remote-profile-is-read-only's order
-  And save_song and save_preset are absent
+  Then it lists exactly the twelve read-only tools, in REQ-the-remote-profile-is-read-only's order
+  And save_song, save_preset and save_kit are absent
   And tools/call save_song answers -32602 (unknown tool), never a write
 # pinned by: tests/mcp/http.test.ts, tests/mcp/tools.test.ts
 
 Scenario: The local profile is unchanged by the remote one (v8, REQ-the-remote-profile-is-read-only)
   When makeTools is called with no allowWrites option
-  Then it returns all twelve tools in the original order
+  Then it returns all fifteen tools in the original order
 # pinned by: tests/mcp/tools.test.ts, tests/mcp/integration.test.ts
 
 Scenario: An oversized body dies in transit (v8, REQ-the-public-endpoint-is-bounded-not-authenticated)
@@ -580,7 +597,7 @@ Scenario: A rebuild leaves node_modules replaceable (v7, REQ-local-entries-self-
   `req`/`res` would pin the wrong thing): the handshake, `202` on a
   notification, `400`/`-32700`, `415`, `405` + `Allow`, `413` at the byte cap,
   `429` at the rate cap, the key-count ceiling, `Origin` present/absent, and the
-  ten-tool profile.
+  twelve-tool profile.
 - Manual: in Claude Code (this repo's `.mcp.json`) run `get_song_format`, feed
   a broken author file to `validate_song`, then `save_song` and import the
   written file in the app. Same round for `get_preset_format` →
@@ -606,7 +623,7 @@ Scenario: A rebuild leaves node_modules replaceable (v7, REQ-local-entries-self-
 
 - npm-publishable standalone package (`npx websynth-mcp`). (v8) The hosted
   endpoint answers most of what this was for — reach without a clone — so what
-  is left for a package is offline use and the two write tools, which is a much
+  is left for a package is offline use and the write tools, which is a much
   narrower case than it was.
 - A `render_song` tool once an offline render path exists outside the browser.
   Note it would be the first tool that cannot answer in milliseconds, so it is

@@ -41,7 +41,7 @@ source:
   - src/ui/panels/song-io.ts            # importFile itself: sized before it is read
   - src/ui/file-drop.ts                 # the drop door, same cap
   - src/audio/transport/sync/webrtc-sync-transport.ts  # wire type guard
-  - scripts/mcp/tools.mjs               # save_song/save_preset dir containment
+  - scripts/mcp/tools.mjs               # save_song/save_preset/save_kit dir containment
   - scripts/mcp/http.mjs                # public endpoint: body cap, rate limit, Origin (REQ-the-public-endpoint-is-bounded)
 ```
 
@@ -292,7 +292,7 @@ decision and the alternatives. This spec is the contract.
     (Tests & verification).
 
 - **REQ-mcp-writes-stay-in-the-working-directory** — **MCP writes stay inside
-  the working directory.** `save_song` / `save_preset` sanitize the *filename*
+  the working directory.** `save_song`, `save_preset` and `save_kit` sanitize the *filename*
   (`safeName`) **and** contain the `dir` argument: a path resolving outside
   `cwd` is refused. The caller is an agent, and an agent reading a hostile song
   file is a prompt-injection path to an arbitrary file write.

@@ -4,7 +4,7 @@ import { glideTo } from '../frequency-line';
 import type { ParamBus } from '../../state/params';
 
 /** The five selectable tail lengths (seconds), shortest → longest. */
-const IR_DURATIONS = [0.4, 0.8, 1.5, 2.5, 4.0];
+export const IR_DURATIONS = [0.4, 0.8, 1.5, 2.5, 4.0];
 
 /** Index `setSize` starts on — the middle of the bank, and the default `size`. */
 const DEFAULT_IR = 2;

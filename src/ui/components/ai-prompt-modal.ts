@@ -1,4 +1,4 @@
-// The AI Prompt modal's body (ai-prompt.md), one for both kinds: what differs is
+// The AI Prompt modal's body (ai-prompt.md), one for every kind: what differs is
 // the AI_PROMPTS table. Split from `ai-prompt.ts` so the opener stays on the boot
 // path and this — plus the guide and the paste fragment — loads with the first
 // click (runtime-performance.md REQ-boot-cost-matches-the-request).
@@ -54,6 +54,7 @@ export function buildModal(
   kind: AiPromptKind,
 ): HTMLElement {
   const content = AI_PROMPTS[kind];
+  const { noun } = content;
 
   const backdrop = document.createElement('div');
   backdrop.className = `${Modal.backdropClass} hidden`;
@@ -67,23 +68,23 @@ export function buildModal(
   // order) — the same composition the reusable Modal helper uses.
   card.className = `${Modal.cardClass} ${Modal.cardWideClass}`;
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', `Generate a ${kind} with AI`);
+  card.setAttribute('aria-label', `Generate a ${noun} with AI`);
 
   const title = document.createElement('div');
   title.className = Modal.titleClass;
-  title.textContent = `Generate a ${kind} with AI`;
+  title.textContent = `Generate a ${noun} with AI`;
 
   const tag = document.createElement('div');
   tag.className = Modal.tagClass;
   tag.textContent =
-    `Describe your ${kind}, copy the prompt into any AI agent, then paste the ` +
+    `Describe your ${noun}, copy the prompt into any AI agent, then paste the ` +
     'JSON it answers with straight back here.';
 
   // Editable creative brief. Seeded only as a placeholder so an un-typed copy
   // never injects the example text; the prompt updates live as the user types.
   const briefLabel = document.createElement('label');
   briefLabel.className = modalStyles.aiLabel!;
-  briefLabel.textContent = `1 · Describe your ${kind}`;
+  briefLabel.textContent = `1 · Describe your ${noun}`;
   briefLabel.htmlFor = 'ai-prompt-brief';
 
   const brief = document.createElement('textarea');

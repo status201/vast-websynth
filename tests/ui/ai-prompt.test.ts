@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createAiPromptButton, createAiPromptOpener, type AiPromptRoutes } from '../../src/ui/components/ai-prompt';
-import { buildSongPrompt, buildPresetPrompt, buildAuthoringGuide } from '../../src/state/authoring-guide';
+import { buildSongPrompt, buildPresetPrompt, buildKitPrompt, buildAuthoringGuide } from '../../src/state/authoring-guide';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { Song, DEMO_SONGS } from '../../src/state/song';
 import { expandAuthorSong } from '../../src/state/song-author';
@@ -131,6 +131,20 @@ describe('buildPresetPrompt (REQ-the-sound-window-is-the-short-version)', () => 
     for (const blank of [undefined, '', '   ']) {
       expect(buildPresetPrompt(bus(), blank)).toContain('[Describe the sound you want');
     }
+  });
+});
+
+describe('buildKitPrompt (REQ-the-sound-window-is-the-short-version)', () => {
+  it('asks for a drum kit, with the brief in its DRUM KIT REQUEST section', () => {
+    const p = buildKitPrompt(bus(), 'a dusty kit from a small room');
+    expect(p).toMatch(/DRUM KIT REQUEST\na dusty kit from a small room\n\nOUTPUT RULES/);
+    expect(p).toContain('"format": "websynth-drum-kits"');
+    expect(p).toContain('"fx.drum.reverb.mix": number');
+    expect(p).not.toContain('"filter.cutoff"');
+  });
+
+  it('uses a bracketed placeholder when no brief is given', () => {
+    expect(buildKitPrompt(bus(), '  ')).toMatch(/DRUM KIT REQUEST\n\[Describe the drum kit you want/);
   });
 });
 
@@ -269,6 +283,34 @@ describe('AI Prompt sound window', () => {
   });
 });
 
+describe('AI Prompt drum-kit window', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('is the same three steps, and hands a pasted kit to onKits (REQ-one-window-serves-songs-and-sounds)', async () => {
+    const onKits = vi.fn();
+    createAiPromptOpener('kit', bus(), { onSong: vi.fn(async () => true), onPresets: vi.fn(), onKits })();
+    const card = await vi.waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[role="dialog"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(card.getAttribute('aria-label')).toBe('Generate a drum kit with AI');
+    for (const step of ['1 · Describe your drum kit', '2 · Copy this prompt', '3 · Paste the reply here']) {
+      expect(card.textContent).toContain(step);
+    }
+    expect(card.textContent).not.toContain('Example');
+    expect(card.querySelector(`.${modalStyles.aiConnector!}`)).toBeNull();
+
+    const input = card.querySelector<HTMLTextAreaElement>('[data-testid="paste-input"]')!;
+    input.value = '```json\n{"format":"websynth-drum-kits","version":1,"name":"K","kits":{"K":{"drum.choke":1}}}\n```';
+    input.dispatchEvent(new Event('input'));
+    card.querySelector<HTMLButtonElement>('[data-testid="paste-confirm"]')!.click();
+    await vi.waitFor(() => expect(onKits).toHaveBeenCalledWith({ ok: true, name: 'K', kits: { K: { 'drum.choke': 1 } } }));
+  });
+});
+
 // The load-bearing half of REQ-the-modal-offers-the-connector: the prompt text must NOT carry the pitch.
 // buildAuthoringGuide is what the MCP server's get_song_format returns, so a
 // connector line there would advertise the tool to an agent already holding it;
@@ -276,7 +318,7 @@ describe('AI Prompt sound window', () => {
 // capability that reader lacks. Both are easy to "helpfully" add later.
 describe('the connector pitch stays out of the prompt (REQ-the-modal-offers-the-connector)', () => {
   it('is absent from every prompt and from buildAuthoringGuide', () => {
-    for (const text of [buildSongPrompt(bus(), 'a brief'), buildPresetPrompt(bus(), 'a brief'), buildAuthoringGuide(bus())]) {
+    for (const text of [buildSongPrompt(bus(), 'a brief'), buildPresetPrompt(bus(), 'a brief'), buildKitPrompt(bus(), 'a brief'), buildAuthoringGuide(bus())]) {
       expect(text).not.toMatch(/mcp/i);
       expect(text).not.toMatch(/connector/i);
     }

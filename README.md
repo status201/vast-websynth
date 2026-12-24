@@ -209,9 +209,9 @@ click through it area by area.
 - **MIDI import**: Import (or drop) a **.mid** and a review drafts it into banks and chains: pick the parts that share the synth's four tracks and whether channel 10 plays the drums. The current sound stays unless you take the factory sound the part's GM instrument suggests; tempo changes come in as a tempo track on motion track A; rolls become ratchets; what had to be dropped or approximated to fit sixteen banks is listed before anything changes
 - **Presets**: 35 factory sounds across basses, keys, pads, leads and plucks, plus your own. **ember**, **vellum** and **prism** show off the SCREAM filter, **hollow** the SVF, **rasp** the RASP, **acid** and **squelch** the ACID, **vox** the FORMANT, **breath** the COMB, **tank** the DUAL; **tines**, **chime**, **growl**, **clang** and **tear** show off FM, ring mod and sync; **frost**, **aria** and **pipes** the custom waves. A sound keeps its arpeggiator settings too: **cascade** loads with the arp armed. The **Preset** manager saves, exports a sound or a bank of what you have changed, shares a sound as a link or a QR code, deletes, restores factory sounds, and imports with a review step (new / identical / clashing)
 - **Share links**: Export → **Copy Link** puts the whole song in the URL, which never reaches a server; `#songUrl=` loads a hosted file. A sound travels the same way: Presets → **Share link** gives a `#preset=` link and its QR code, which opens on the import review
-- **Generate songs with AI**: **✨ AI Prompt** gives you a ready-to-paste prompt (add your idea in *Describe your song*) for a finished track with sections and an ending. **Paste** takes the reply as-is, chat chatter and code fences included, and shows what it found before applying; dropping a file on the window works too. For a single sound or a set of them, the **Preset** manager has its own **AI Prompt**
+- **Generate songs with AI**: **✨ AI Prompt** gives you a ready-to-paste prompt (add your idea in *Describe your song*) for a finished track with sections and an ending. **Paste** takes the reply as-is, chat chatter and code fences included, and shows what it found before applying; dropping a file on the window works too. For a single sound or a set of them, the **Preset** manager has its own **AI Prompt**, and for drum kits so does **Kits…** in the Drums tab
 - **Formats for tools and agents**: a published [JSON Schema](public/schema/websynth-song.schema.json) for songs, a compact [authoring dialect](public/schema/websynth-song-author.schema.json) an LLM can write in ~40 lines (`"A2"`, `"kick": [0,4,8,12]`, `"AABA"`), and the full parameter list as [`/params.md`](public/params.md) and [`/params.json`](public/params.json). See **Formats & schemas** below
-- **MCP server**: AI tools can fetch the formats, validate, expand, save and share-link songs and presets, and read a MIDI file or draft it into a song, locally or hosted at `https://vast.status201.com/mcp`. See **MCP server** below
+- **MCP server**: AI tools can fetch the formats, validate, expand, save and share-link songs and presets, validate and save drum kits, and read a MIDI file or draft it into a song, locally or hosted at `https://vast.status201.com/mcp`. See **MCP server** below
 
 ### App
 
@@ -377,11 +377,11 @@ Regenerate them with `npm run gen:params` (it also runs in `prebuild`);
 `npm run check:params` fails CI if a parameter was added without it. Details in
 [param-catalogue](specs/features/param-catalogue.md).
 
-## MCP server (songs and sounds from AI agents)
+## MCP server (songs, sounds and drum kits from AI agents)
 
 A zero-dependency MCP server (hand-rolled JSON-RPC — no SDK) that gives
 tool-using AI agents a full authoring loop. It runs two ways: **hosted**, which
-needs nothing installed, or **locally over stdio**, which adds the two tools
+needs nothing installed, or **locally over stdio**, which adds the three tools
 that write files.
 
 ### Hosted — nothing to install
@@ -392,12 +392,12 @@ claude mcp add --transport http websynth https://vast.status201.com/mcp
 
 Or in Claude.ai: **Settings → Connectors → Add custom connector**, same URL. No
 account, no token, no clone — it is authless and read-only, because every tool
-below except the two `save_*` ones is a pure function over a public document
+below except the three `save_*` ones is a pure function over a public document
 format. `make_share_link` is how you get the result back: a URL that opens the
 song in the synth.
 
 **Discovery**: `get_params` returns the whole parameter catalogue as structured
-JSON — ranges an agent can compute against, rather than the prose table the two
+JSON — ranges an agent can compute against, rather than the prose table the
 format guides embed.
 
 **Songs**: `get_song_format` (the live parameter table + the compact authoring
@@ -422,9 +422,15 @@ was loaded before) and `save_preset` (writes a `.preset.websynth.json` or, for
 several sounds, a `.bank.websynth.json`). See
 [`specs/features/preset-authoring.md`](specs/features/preset-authoring.md).
 
+**Drum kits**: `get_kit_format` (what each synthesized drum voice is, how its settings
+behave, and the drum effects), `validate_kit` (the same strict check, and the names the
+app will give the kits) and `save_kit` (writes a `.kits.websynth.json`). Hosted, paste
+the kit file the agent gives you into the app. See
+[`specs/features/drum-kit-authoring.md`](specs/features/drum-kit-authoring.md).
+
 ### Locally over stdio — adds the write tools
 
-`save_song` and `save_preset` exist only here. They write into the server's
+`save_song`, `save_preset` and `save_kit` exist only here. They write into the server's
 working directory, which is your checkout locally and would be a directory no
 caller can reach on a shared host, so the hosted profile omits them
 ([ADR-020](specs/decisions/adr-020-remote-mcp-is-authless-and-read-only.md)).

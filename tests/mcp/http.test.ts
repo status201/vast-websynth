@@ -21,6 +21,7 @@ const LIMITS = { requestBytes: 1024, perMinute: 3, rateKeys: 4, requestMs: 5000 
 const READ_ONLY_TOOLS = [
   'get_params', 'get_song_format', 'validate_song', 'expand_song',
   'make_share_link', 'read_midi', 'draft_midi', 'get_preset_format', 'validate_preset', 'expand_preset',
+  'get_kit_format', 'validate_kit',
 ];
 
 const stubTools = READ_ONLY_TOOLS.map((name) => ({

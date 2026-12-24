@@ -24,7 +24,7 @@ let bus: ParamBus;
 let onSaved: ReturnType<typeof vi.fn<(name: string) => void>>;
 let onKitsChanged: ReturnType<typeof vi.fn<() => void>>;
 const open = (over: Partial<KitManagerOptions> = {}): void =>
-  openKitManagerModal({ bus, started: null, onSaved, onKitsChanged, ...over });
+  openKitManagerModal({ bus, started: null, onSaved, onKitsChanged, openAiPrompt: vi.fn(), ...over });
 
 /** Press Save and confirm `name`. */
 async function save(name: string): Promise<void> {
@@ -112,6 +112,15 @@ describe('kit files', () => {
     expect(DrumKits.list()).toEqual(['Dub', 'Dub 2', 'New']);
     expect(captureKit(bus)).toEqual(heard);
     expect(onKitsChanged).toHaveBeenCalled();
+  });
+
+  it('AI Prompt closes the window before it opens its own (drum-kit-authoring.md REQ-the-kits-window-has-an-ai-prompt)', () => {
+    const closed = (): boolean => byId('kit-manager')?.closest('.hidden') !== null;
+    const closedFirst: boolean[] = [];
+    open({ openAiPrompt: () => closedFirst.push(closed()) });
+    expect(closed()).toBe(false);
+    byId('kit-mgr-ai')!.click();
+    expect(closedFirst).toEqual([true]);
   });
 
   it('a refused file lists its reasons and writes nothing', () => {

@@ -366,7 +366,7 @@ specs/
     untrusted-input.md ·  the trust boundary: payload limits, ranges, consent (cross-cutting)
     song-authoring-dialect.md ·  compact input-only song format for AI agents (expanded on import)
     song-share-link.md ·  #song=/#songUrl= hash links + the export modal's Copy Link
-    mcp-server.md      ·  zero-dep MCP server for song authoring/validation (stdio + public HTTP)
+    mcp-server.md      ·  zero-dep MCP server for song, sound and drum-kit authoring/validation (stdio + public HTTP)
     midi-file-reader.md ·  pure SMF parser + an arranger's analysis (grid, repeats, parts) for read_midi
     midi-import.md     ·  a .mid → a drafted song: the drafter (also MCP draft_midi), the review dialog, the Import/drop door
     project-export.md  ·  song + sampler audio in one .websynth.zip (zero-dep zip codec)
@@ -378,12 +378,13 @@ specs/
     sample-persistence.md ·  sampler clips in IndexedDB, per session, so audio survives a reload
     presets.md         ·  sound snapshots (param-only)
     preset-authoring.md ·  AI preset/bank guide + validator + sparse→full expansion (MCP)
+    drum-kit-authoring.md · AI drum-kit guide + strict check, for the MCP tools and the AI Prompt
     preset-share-link.md ·  #preset= sound links → the import wizard (Import and load) + the manager's Share link
     share-dialog.md    ·  the share window: a link as a QR, as text and as Copy link (lazy, shared QR renderer)
     param-catalogue.md ·  published param list (/params.json, /params.md) + format/version table
     param-holds.md     ·  one owner per automated param: Tape Stop, the XY Pad, motion, then the authored value
     param-reset-baseline.md ·  knob double-tap resets to the loaded preset/song value
-    ai-prompt.md       ·  copyable prompt that has an AI generate a song or a sound
+    ai-prompt.md       ·  copyable prompt that has an AI generate a song, a sound or a drum kit
     paste-import.md    ·  paste song/preset JSON (AI reply) instead of importing a file
     # — audio I/O —
     audio-export.md    ·  WAV/MP3 capture of the master (phases, runs, tail bar)

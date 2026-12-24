@@ -117,12 +117,22 @@ describe('websynth MCP server over stdio', () => {
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   }, 30_000);
 
-  it('tools/list names the song and preset tools', async () => {
+  // Proves the kit half survived the lib build, with no storage code in it (drum-kit-authoring.md).
+  it('checks a drum kit over real stdio', async () => {
+    const kit = { format: 'websynth-drum-kits', version: 1, name: 'K', kits: { '808': { 'drum.t0.tune': -4 } } };
+    const res = await request('tools/call', { name: 'validate_kit', arguments: { kit } });
+    expect(JSON.parse(res.result.content[0].text)).toMatchObject({ ok: true, kits: ['808 2'] });
+    const guide = await request('tools/call', { name: 'get_kit_format', arguments: {} });
+    expect(guide.result.content[0].text).toContain('THE DRUMS');
+  }, 30_000);
+
+  it('tools/list names the song, preset and kit tools', async () => {
     const res = await request('tools/list');
     expect(res.result.tools.map((t: { name: string }) => t.name)).toEqual([
       'get_params',
       'get_song_format', 'validate_song', 'expand_song', 'save_song', 'make_share_link', 'read_midi', 'draft_midi',
       'get_preset_format', 'validate_preset', 'expand_preset', 'save_preset',
+      'get_kit_format', 'validate_kit', 'save_kit',
     ]);
   }, 30_000);
 

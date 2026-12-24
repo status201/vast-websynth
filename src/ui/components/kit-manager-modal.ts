@@ -4,8 +4,8 @@
  * are the preset manager's (`library-manager.ts`).
  */
 import type { ParamBus } from '../../state/params';
-import { captureKit } from '../../state/drum-kits';
-import { DrumKits, ownKitName } from '../../state/drum-kit-store';
+import { captureKit, ownKitName } from '../../state/drum-kits';
+import { DrumKits } from '../../state/drum-kit-store';
 import { buildKitsFile, kitsFilename, parseKitsPayload, type KitsParse } from '../../state/drum-kit-file';
 import type { Snapshot } from '../../state/preset';
 import { downloadJson } from '../../utils/download';
@@ -22,6 +22,8 @@ export interface KitManagerOptions {
   /** The current sound was saved under this name. Told before `onKitsChanged`. */
   onSaved(name: string): void;
   onKitsChanged(): void;
+  /** Open the AI Prompt's kit window (drum-kit-authoring.md REQ-the-kits-window-has-an-ai-prompt). */
+  openAiPrompt(): void;
   /** A kit file already read: the manager opens on its review. */
   initialImport?: KitsParse;
 }
@@ -40,8 +42,9 @@ export function openKitManagerModal(opts: KitManagerOptions): void {
     'Export this kit', 'The drum sound that is set now, as a file to share.', 'kit-mgr-export-kit');
   const exportAllRow = chooserRow('Export my kits', '', 'kit-mgr-export-all');
   const importRow = chooserRow('Import…', 'Add kits from a file. You see what is in it first.', 'kit-mgr-import');
+  const aiRow = chooserRow('AI Prompt…', 'Describe a kit and let any AI make it. You see it before it is added.', 'kit-mgr-ai');
   const deleteRow = chooserRow('Delete…', 'Remove kits you saved.', 'kit-mgr-delete');
-  rows.append(saveRow, exportKitRow, exportAllRow, importRow, deleteRow);
+  rows.append(saveRow, exportKitRow, exportAllRow, importRow, aiRow, deleteRow);
 
   function renderHome(): void {
     const n = DrumKits.list().length;
@@ -115,6 +118,11 @@ export function openKitManagerModal(opts: KitManagerOptions): void {
   onPress(exportKitRow, () => download(suggested(), { [suggested()]: captureKit(opts.bus) }));
   onPress(exportAllRow, () => download('My drum kits', DrumKits.entries(DrumKits.list())));
   onPress(importRow, () => manager.chooseFile());
+  // The reply comes back through `initialImport`, in a fresh manager.
+  onPress(aiRow, () => {
+    manager.modal.close();
+    opts.openAiPrompt();
+  });
   onPress(deleteRow, () => manager.showRemove());
 
   if (opts.initialImport) manager.review(toLibrary(opts.initialImport), 'kit file');

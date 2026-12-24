@@ -11,6 +11,8 @@ import type { ParamBus } from './params';
 import type { Snapshot } from './preset';
 import { DRUM_TRACK_COUNT } from './patterns';
 import { roundNum } from './serialize';
+import { freeName } from './import-plan';
+import { cleanName } from './names';
 
 /** The per-track scalar params a kit addresses (model swaps the voice — REQ-a-kit-may-choose-voice-models). */
 export const KIT_PARAMS = ['tune', 'decay', 'tone', 'drive', 'pan', 'vol', 'model'] as const;
@@ -80,6 +82,20 @@ export const DRUM_KITS: Record<string, KitDef> = {
  * report, never a key of `DRUM_KITS` and never a saved kit's name.
  */
 export const KIT_CUSTOM = 'Custom';
+
+/** Names the picker already uses for something that is not the player's. */
+const TAKEN: ReadonlySet<string> = new Set([...Object.keys(DRUM_KITS), KIT_CUSTOM]);
+
+/**
+ * The name a kit is stored under: cleaned, and numbered when it is a factory kit's
+ * or `Custom` (REQ-a-saved-kit-never-takes-a-factory-name). '' for a blank one. The
+ * number steps past `alsoTaken` too. Here and not in the store, so a kit file is
+ * checked without storage code (drum-kit-authoring.md).
+ */
+export function ownKitName(raw: string, alsoTaken: ReadonlySet<string> = TAKEN): string {
+  const name = cleanName(raw);
+  return TAKEN.has(name) ? freeName(name, new Set([...TAKEN, ...alsoTaken])) : name;
+}
 
 const VOICE_PARAM = new RegExp(`^drum[.]t[0-9]+[.](${KIT_PARAMS.join('|')})$`);
 

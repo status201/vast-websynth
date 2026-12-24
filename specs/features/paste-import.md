@@ -110,7 +110,7 @@ formats arrive through one textarea, so it simply routes.
   `paste-input`, status line `paste-status`, *Paste from clipboard*
   `paste-read-clipboard`, confirm `paste-confirm`). `openPasteImportModal(opts)`
   wraps that same fragment in the shared `Modal` (`paste-modal`, wide card). The
-  ✨ AI Prompt modal, in both its song and sound kinds, embeds the fragment inline
+  ✨ AI Prompt modal, in each of its kinds, embeds the fragment inline
   as its third step. There is exactly one implementation.
 - **REQ-paste-status-updates-live** — **Live feedback.** The status line and the
   confirm button's **label** re-render on every `input`: the label states the

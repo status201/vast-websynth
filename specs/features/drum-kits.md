@@ -14,6 +14,7 @@ related:
   - storage-keys
   - paste-import            # a dropped or pasted kit file
   - param-holds             # why a kit reads the home
+  - drum-kit-authoring      # writing one with an AI
   - untrusted-input
 source:
   - src/state/drum-kits.ts                   # factory tables, isKitParam, apply / capture / match
@@ -119,11 +120,13 @@ keeps it by itself, to use under another song, and travels in a
 - **REQ-a-saved-kit-never-takes-a-factory-name** (v3) — A name is cleaned and
   capped like a preset's (untrusted-input.md REQ-names-are-capped). A factory kit's
   name, or `Custom`, gets the first free number behind it ("808 2"), on Save and on
-  import alike, and the toast says the name that was used. So every row of the picker
-  is one kit, and Default is always the way back.
+  import alike, and the toast says the name that was used. In a file that number also
+  steps past the file's own names, so "808" beside "808 2" loses neither. So every row
+  of the picker is one kit, and Default is always the way back.
 
 - **REQ-one-door-for-kits** (v3) — **Kits…** opens the kit manager: *Save current
-  kit*, *Export this kit*, *Export my kits*, *Import…* and *Delete…*. Export this kit
+  kit*, *Export this kit*, *Export my kits*, *Import…*, *AI Prompt…*
+  ([drum-kit-authoring](drum-kit-authoring.md)) and *Delete…*. Export this kit
   writes the sound that is set now, the same thing Save would store. Deleting asks
   first and never changes what you hear. The manager loads on the click.
 
@@ -165,6 +168,7 @@ keeps it by itself, to use under another song, and travels in a
 KitDef: Partial<Record<KitParam, number[]>>   # per-track arrays
 DRUM_KITS: Record<string, KitDef>        # listed 808, 909, then the rest: number-like keys come first
 KIT_CUSTOM: 'Custom'
+ownKitName(raw, alsoTaken?): string      # REQ-a-saved-kit-never-takes-a-factory-name; '' for a blank
 isKitParam(id): boolean                  # what a saved kit holds
 factoryKitValues(bus, name): Snapshot | null   # the voices, every one of them
 savedKitValues(bus, kit): Snapshot       # every kit param: clamped, defaults filled in
@@ -177,16 +181,16 @@ randomizeKit(bus, rand?): void
 
 # src/state/drum-kit-store.ts — SlotStore('websynth.drumkit.')
 DrumKits: { slotKeys, list(), load(name), save(name, kit): string, remove(name), entries(names) }
-ownKitName(raw): string                  # REQ-a-saved-kit-never-takes-a-factory-name; '' for a blank
 
 # src/state/drum-kit-file.ts — no DOM, no storage
 KITS_FORMAT, buildKitsFile(name, kits), kitsFilename(name), parseKitsPayload(text, bus?): KitsParse
+validateKitsPayload(value, bus?, { semantics? }): KitsParse   # drum-kit-authoring.md
 
 # src/ui/panels/drum-kit-picker.ts
 buildKitPicker(bus, bridge): HTMLElement[]   # label, picker, Random, Kits…; binds bridge.openKitImport
 
 # src/ui/components/kit-manager-modal.ts
-openKitManagerModal(opts: { bus, started: string | null, onSaved(name), onKitsChanged(), initialImport? })
+openKitManagerModal(opts: { bus, started: string | null, onSaved(name), onKitsChanged(), openAiPrompt(), initialImport? })
 ```
 
 ### Data shapes
@@ -331,4 +335,4 @@ Scenario: Each door knows a kit file
 
 ## Open questions / future
 
-- A share link for a kit, and kits in the AI prompt and the MCP tools.
+- A share link for a kit.

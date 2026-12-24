@@ -3,7 +3,7 @@
 // The tools take the song core INJECTED (mcp-server.md REQ-five-song-tools), so this suite
 // runs them against the real src modules directly under Vitest — no lib
 // bundle needed.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { mkdtempSync, rmSync, readFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +16,7 @@ import { core } from './core-fixture';
 import { validateSongFile } from '../../src/state/song-validate';
 import { expandAuthorSong } from '../../src/state/song-author';
 import { validatePresetPayload } from '../../src/state/preset-validate';
+import { parseKitsPayload } from '../../src/state/drum-kit-file';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { MAX_MIDI_FILE_BYTES } from '../../src/state/limits';
 import { notesFile } from '../fixtures/smf';
@@ -49,33 +50,35 @@ const textOf = (r: ToolResult) => r.content[0]!.text;
 const jsonOf = (r: ToolResult) => JSON.parse(textOf(r)) as Record<string, any>;
 
 describe('makeTools', () => {
-  it('exposes the song and preset tools with object schemas', () => {
+  it('exposes the song, preset and kit tools with object schemas', () => {
     const tools = makeTools(core) as Tool[];
     expect(tools.map((t) => t.name)).toEqual([
       'get_params',
       'get_song_format', 'validate_song', 'expand_song', 'save_song', 'make_share_link', 'read_midi', 'draft_midi',
       'get_preset_format', 'validate_preset', 'expand_preset', 'save_preset',
+      'get_kit_format', 'validate_kit', 'save_kit',
     ]);
     for (const t of tools) expect(t.inputSchema).toMatchObject({ type: 'object' });
   });
 
   // mcp-server.md REQ-the-remote-profile-is-read-only. The default must stay `true` or the stdio profile
-  // silently loses two tools — which is why this asserts the default explicitly
+  // silently loses the write tools — which is why this asserts the default explicitly
   // rather than trusting the list above to notice.
   it('defaults allowWrites to true, so the local profile is unchanged', () => {
     expect((makeTools(core) as Tool[]).map((t) => t.name))
       .toEqual((makeTools(core, { allowWrites: true }) as Tool[]).map((t) => t.name));
   });
 
-  it('omits exactly the two write tools when allowWrites is false', () => {
+  it('omits exactly the write tools when allowWrites is false', () => {
     const tools = makeTools(core, { allowWrites: false }) as Tool[];
     expect(tools.map((t) => t.name)).toEqual([
       'get_params',
       'get_song_format', 'validate_song', 'expand_song', 'make_share_link', 'read_midi', 'draft_midi',
       'get_preset_format', 'validate_preset', 'expand_preset',
+      'get_kit_format', 'validate_kit',
     ]);
     // The survivors keep their identity, not just their names: the read-only
-    // profile is the same tools minus two, never a re-declared list.
+    // profile is the same tools minus the writers, never a re-declared list.
     const full = makeTools(core, { allowWrites: true }) as Tool[];
     for (const t of tools) {
       const twin = full.find((f) => f.name === t.name)!;
@@ -409,11 +412,75 @@ describe('save_preset', () => {
   });
 });
 
+/* ---------------- drum kits (drum-kit-authoring.md) ---------------- */
+
+const KIT = {
+  format: 'websynth-drum-kits', version: 1, name: 'Tool Kits',
+  kits: { Dusty: { 'drum.t0.tune': -3, 'fx.drum.reverb.on': 1 }, '808': { 'drum.t0.decay': 0.9 } },
+};
+
+describe('the drum-kit tools (REQ-mcp-serves-kit-tools)', () => {
+  it('get_kit_format returns the guide, citing the published site by default', async () => {
+    vi.stubEnv('WEBSYNTH_BASE_URL', undefined);
+    try {
+      const guide = textOf(await tool('get_kit_format').handler({}));
+      expect(guide).toContain('https://vast.status201.com/schema/websynth-drum-kits.schema.json');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('validate_kit returns the names the kits will have (REQ-a-kit-takes-no-factory-name)', async () => {
+    const t = tool('validate_kit');
+    const out = jsonOf(await t.handler({ kit: KIT }));
+    expect(out).toEqual({ ok: true, name: 'Tool Kits', kits: ['808 2', 'Dusty'], errors: [], warnings: [] });
+    expect(jsonOf(await t.handler({ kit: JSON.stringify(KIT) }))).toEqual(out);
+  });
+
+  it('a wrong kit is a successful call with the reasons', async () => {
+    const t = tool('validate_kit');
+    const res = await t.handler({ kit: { ...KIT, kits: { A: { 'drum.t0.snap': 1, 'drum.t0.decay': 9 } } } });
+    expect(res.isError).toBeFalsy();
+    expect(jsonOf(res).ok).toBe(false);
+    expect(jsonOf(res).errors.join(' ')).toMatch(/drum\.t0\.snap.*drum\.t0\.decay/);
+    expect(jsonOf(await t.handler({ kit: '{ nope' })).errors[0]).toContain('kit is not valid JSON');
+    expect(jsonOf(await t.handler({})).errors[0]).toContain('kit is required');
+    expect(jsonOf(await t.handler({ kit: { format: 'websynth-song' } })).errors[0]).toContain('Song tab');
+  });
+
+  it('save_kit writes <name>.kits.websynth.json, which the app imports, without what is no kit param', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'websynth-mcp-'));
+    try {
+      const kit = { ...KIT, kits: { ...KIT.kits, Muted: { 'drum.t0.mute': 1, 'drum.choke': 1 } } };
+      const out = jsonOf(await tool('save_kit', { cwd: dir }).handler({ kit }));
+      expect(out).toMatchObject({ ok: true, kits: ['808 2', 'Dusty', 'Muted'] });
+      expect(out.warnings.join(' ')).toContain('drum.t0.mute');
+      expect(out.path.endsWith('Tool_Kits.kits.websynth.json')).toBe(true);
+      const bus = new ParamBus();
+      registerDefaults(bus);
+      const read = parseKitsPayload(readFileSync(out.path, 'utf8'), bus);
+      expect(read).toEqual({ ok: true, name: 'Tool Kits', kits: { '808 2': KIT.kits['808'], Dusty: KIT.kits.Dusty, Muted: { 'drum.choke': 1 } } });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('an invalid kit writes nothing', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'websynth-mcp-'));
+    try {
+      expect(jsonOf(await tool('save_kit', { cwd: dir }).handler({ kit: { format: 'nope' } })).ok).toBe(false);
+      expect(readdirSync(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 // mcp-server.md REQ-an-mcp-write-stays-in-the-working-directory / untrusted-input.md REQ-mcp-writes-stay-in-the-working-directory. safeName only sanitizes the
 // FILENAME; `dir` was unconstrained and mkdirSync(…, {recursive:true}) would
 // build the path on the way out. The caller is a model, and a model summarising
 // a hostile song file is a prompt-injection route to an arbitrary file write.
-describe('save_song / save_preset directory containment', () => {
+describe('save_song / save_preset / save_kit directory containment', () => {
   const escapes = ['..', '../..', '../../../evil', 'a/../../../evil'];
 
   it('refuses a dir that resolves outside the working directory', async () => {
@@ -426,6 +493,10 @@ describe('save_song / save_preset directory containment', () => {
         ).rejects.toThrow(/must stay inside/);
         await expect(
           tool('save_preset', { cwd }).handler({ preset: PRESET, dir }),
+          dir,
+        ).rejects.toThrow(/must stay inside/);
+        await expect(
+          tool('save_kit', { cwd }).handler({ kit: KIT, dir }),
           dir,
         ).rejects.toThrow(/must stay inside/);
       } finally {

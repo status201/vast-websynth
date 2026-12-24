@@ -17,8 +17,9 @@ If you support MCP connectors, everything below is also available as TOOLS at:
 
     https://vast.status201.com/mcp     (Streamable HTTP, no authentication)
 
-Ten read-only tools: get_params, get_song_format, validate_song, expand_song,
-make_share_link, read_midi, draft_midi, get_preset_format, validate_preset, expand_preset.
+Twelve read-only tools: get_params, get_song_format, validate_song, expand_song,
+make_share_link, read_midi, draft_midi, get_preset_format, validate_preset, expand_preset,
+get_kit_format, validate_kit.
 read_midi takes a .mid file as base64 and returns its tempo, meter, parts, grid,
 repeated bars and a bar-by-bar step listing, for arranging it as a song.
 draft_midi drafts that song for you (author dialect, no sound yet) to refine. Validating a
@@ -150,7 +151,8 @@ Import (or by pasting it into the app):
 - `websynth-drum-kits` (v1) — one or more drum kits, keyed by kit name (`kits`),
   each a SPARSE map of parameter id -> number like a preset's. A kit holds the
   eight drum voices, the hat choke, the drum level and the `fx.drum.*` effects;
-  any other id is left out on import, with a warning.
+  any other id is left out on import, with a warning. What each drum voice is and how its
+  settings behave: get_kit_format on the MCP server, or the Kits window's AI Prompt.
   Schema: /schema/websynth-drum-kits.schema.json
 
 A sound also travels as a link: `make_share_link` with `preset` returns a
@@ -178,9 +180,9 @@ published as two files you can fetch directly:
 
 Two other doors serve the same table: the app's Song panel -> "✨ AI Prompt"
 (the complete authoring prompt with the PARAMS table inlined; the Presets window
-has the same for a sound), and the MCP
+has the same for a sound, the Kits window for a drum kit), and the MCP
 server above (`get_params` for the JSON catalogue, `get_song_format` /
-`get_preset_format` for the guides).
+`get_preset_format` / `get_kit_format` for the guides).
 
 ## Formats and versions
 
@@ -243,7 +245,7 @@ to the LOWEST canonical version that holds its content, not always 13.
 
 - The repository's `specs/` folder is the architectural source of truth
   (specs/features/song-authoring-dialect.md documents the author dialect).
-- The MCP server for song *and* preset authoring/validation lives in the repo
-  under `scripts/mcp/` (see the README). Run locally over stdio it adds two more
-  tools, save_song and save_preset, which write importable files; the hosted
+- The MCP server for song, preset and drum-kit authoring/validation lives in the repo
+  under `scripts/mcp/` (see the README). Run locally over stdio it adds three more
+  tools, save_song, save_preset and save_kit, which write importable files; the hosted
   endpoint above omits them because it has no directory a caller can reach.

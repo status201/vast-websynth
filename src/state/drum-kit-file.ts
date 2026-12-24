@@ -4,9 +4,9 @@
  * files' own (`snapshot-validate.ts`), and what an import would do is `planImport`.
  */
 import { safeFilename } from '../utils/download';
-import { ownKitName } from './drum-kit-store';
-import { isKitParam } from './drum-kits';
+import { isKitParam, ownKitName } from './drum-kits';
 import { KITS_FORMAT, wrongDoor } from './file-formats';
+import { cleanName } from './names';
 import type { ParamBus } from './params';
 import type { Snapshot } from './preset';
 import { roundParams } from './serialize';
@@ -37,10 +37,9 @@ export function kitsFilename(name: string): string {
 }
 
 /**
- * Read a kit file. The shape decides whether it loads; what only `bus` can tell (an
- * unknown id, a value out of range) warns, since the bus clamps and ignores
- * (preset-authoring.md REQ-semantic-severity-is-the-callers-choice). A param that is
- * no kit param is dropped, so a kit can never bring along a song's tempo.
+ * Read a kit file at the app's door. The shape decides whether it loads; what only
+ * `bus` can tell (an unknown id, a value out of range) warns, since the bus clamps and
+ * ignores (preset-authoring.md REQ-semantic-severity-is-the-callers-choice).
  */
 export function parseKitsPayload(text: string, bus?: ParamBus): KitsParse {
   let value: unknown;
@@ -49,19 +48,37 @@ export function parseKitsPayload(text: string, bus?: ParamBus): KitsParse {
   } catch (e) {
     return { ok: false, errors: ['File is not valid JSON: ' + (e as Error).message] };
   }
+  return validateKitsPayload(value, bus, { semantics: 'warning' });
+}
+
+/**
+ * Check a parsed kit file (drum-kit-authoring.md
+ * REQ-a-kit-is-checked-strictly-for-its-author). A param that is no kit param is
+ * dropped, so a kit can never bring along a song's tempo.
+ */
+export function validateKitsPayload(
+  value: unknown,
+  bus?: ParamBus,
+  opts?: { semantics?: 'error' | 'warning' },
+): KitsParse {
   if (!isObject(value) || value['format'] !== KITS_FORMAT) {
     return { ok: false, errors: [wrongDoor(value) ?? `Not a drum-kit file (expected "format": "${KITS_FORMAT}").`] };
   }
   const raw = value['kits'];
   if (!isObject(raw)) return { ok: false, errors: ['Drum-kit file has no `kits` map.'] };
 
-  const { errors, warnings, sinks } = findings('warning');
+  const { errors, warnings, sinks } = findings(opts?.semantics ?? 'error');
+  // A factory name gets a number, and that must not be a name the file also holds, or
+  // one of the two kits is lost. Looked up once per name: the search walks the file's.
+  const inFile = new Set(Object.keys(raw).map((key) => cleanName(key)));
+  const own = new Map<string, string>();
+  for (const name of inFile) own.set(name, ownKitName(name, inFile));
   const checked = checkSnapshots('kits', raw, bus, sinks, {
     belongs: isKitParam,
     otherwise: 'is not part of a drum kit — it is left out',
     noun: 'kit',
     container: 'file',
-    nameOf: ownKitName,
+    nameOf: (key) => own.get(cleanName(key)) ?? '',
   });
   const kits: Record<string, Snapshot> = {};
   for (const [name, kit] of Object.entries(checked)) {

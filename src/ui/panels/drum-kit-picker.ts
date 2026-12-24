@@ -13,6 +13,7 @@ import { DrumKits } from '../../state/drum-kit-store';
 import type { KitsParse } from '../../state/drum-kit-file';
 import type { KitManagerOptions } from '../components/kit-manager-modal';
 import type { UiBridge } from '../ui-bridge';
+import { aiPromptRoutes, createAiPromptOpener } from '../components/ai-prompt';
 import { createButton } from '../components/button';
 import { Dropdown } from '../components/dropdown';
 import { loadSurface } from '../components/lazy-load-toast';
@@ -117,6 +118,7 @@ export function buildKitPicker(bus: ParamBus, bridge: UiBridge): HTMLElement[] {
     },
   });
 
+  const openAiPrompt = createAiPromptOpener('kit', bus, aiPromptRoutes(bridge));
   const open = (initialImport?: KitsParse): void => void openManager(() => ({
     bus,
     started,
@@ -125,11 +127,12 @@ export function buildKitPicker(bus: ParamBus, bridge: UiBridge): HTMLElement[] {
       shown = name;
     },
     onKitsChanged: reload,
+    openAiPrompt,
     ...(initialImport ? { initialImport } : {}),
   }));
   const manage = createButton({
     label: 'Kits…',
-    title: 'Drum kits — save, export, import, delete',
+    title: 'Drum kits — save, export, import, AI prompt, delete',
     testId: 'drum-kits-open',
     onClick: () => open(),
   });
