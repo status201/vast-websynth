@@ -46,7 +46,8 @@ not a feature — it owns markup and styling only, and has no state.
   `buildHeader`), the About modal (`ui/components/about-modal.ts`, whose
   `buildModal` calls `createBrand()`), and the start modal (`boot/start-gate.ts`
   `showStartModal`). A new surface that shows the name calls this rather than
-  restating it.
+  restating it. The one exception is the [start placeholder](start-placeholder.md),
+  which is on screen before any script runs.
 - **REQ-brand-block-carries-no-framing** — **The block carries no outer
   framing.** `.brand` styles only its own contents (column flow, gap,
   line-height). The header's divider rule — `padding-right` / `border-right` /

@@ -46,6 +46,38 @@
     z-index: 1;
   }
 
+  /* What index.html shows until mountApp empties #app (start-placeholder.md).
+     Held back 400 ms, so a fast start never flashes it. Opacity only: the main
+     thread is busy booting, and the compositor can run this one by itself. */
+  .boot-placeholder {
+    grid-row: 1 / -1;
+    place-self: center;
+    text-align: center;
+    animation: boot-placeholder 200ms 400ms backwards;
+  }
+
+  .boot-name {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 26px;
+    letter-spacing: 0.18em;
+    color: var(--accent-secondary);
+  }
+
+  .boot-status {
+    margin: 10px 0 0;
+    color: var(--text-dim);
+  }
+
+  @keyframes boot-placeholder {
+    from { opacity: 0; }
+  }
+
+  /* No script, nothing to wait for: the <noscript> page stands alone. */
+  @media (scripting: none) {
+    .boot-placeholder { display: none; }
+  }
+
   /* Each top-level section is its own stacking context at z-index 1, so a
      later sibling paints over an earlier one's overflowing dropdown menu
      regardless of the menu's own z-index. Raise whichever section currently

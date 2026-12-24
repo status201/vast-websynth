@@ -7,7 +7,7 @@ All component/panel styling is in `src/ui/styles/*.module.css`. Global CSS is
 only `src/styles/layers.css` (the cascade-layer order), `src/styles/base.css`
 (reset), `src/styles/theme.css` (custom properties — Dark's values),
 `src/styles/themes/<id>.css` (one block per other theme), and
-`src/styles/layout.css` (`.app` grid + responsive).
+`src/styles/layout.css` (`.app` grid + responsive, and the start placeholder).
 
 - **Typography**: `--serif` is display type only (identity, headings, faceplate legends); body copy and anything the user types is `--sans` (the inherited default); changing digits are `--mono`. A new serif fails `tests/ui/typography.test.ts` until declared. → `specs/features/typography.md`.
 - **Colour**: only through a token named by its role (`var(--well)`, `var(--text-dim)`; an alpha is `color-mix(in srgb, var(--accent) 18%, transparent)`) — a palette hex or `rgb()` fails `tests/ui/theme-tokens.test.ts`; black/white shadow and shine are the exception. No token fits? Add one to `theme.css` — a base token (a value of its own) also to every theme file; a derived one (`var()`, `color-mix()`) only there. Eight themes recolour every token, so two places that share a value but not a role get two tokens. → `specs/features/ui-themes.md`; a new theme → `specs/recipes/add-a-theme.md`.

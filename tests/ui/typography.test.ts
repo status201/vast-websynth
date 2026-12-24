@@ -20,6 +20,7 @@ const DISPLAY_TYPE = [
   // — identity & headings —
   'brand.module.css .brandName',
   'brand.module.css .brandTagline',
+  'layout.css .boot-name',
   'modal.module.css .title',
   'modal.module.css .tag',
   'tour.module.css .calloutTitle',

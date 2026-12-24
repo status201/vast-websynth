@@ -127,6 +127,9 @@ installErrorLog();
 
 boot().catch((err) => {
   console.error(err);
+  // Still there unless the UI mounted (start-placeholder.md REQ-a-failed-start-stops-saying-loading).
+  const status = document.querySelector('.boot-status');
+  if (status) status.textContent = 'Could not start. Reload the page to try again.';
   // Deliberately the native alert(): this is the failure path for boot ITSELF,
   // so the app's own dialog component may be exactly what did not come up.
   alert('WebSynth failed to start: ' + (err as Error).message);
