@@ -6,8 +6,8 @@
  *
  * Track order matches DRUM_TRACKS: Kick, Snare, C.Hat, O.Hat, L/M/H Tom, Clap.
  */
-import type { ParamBus } from '../../state/params';
-import { DRUM_TRACK_COUNT } from '../../state/patterns';
+import type { ParamBus } from './params';
+import { DRUM_TRACK_COUNT } from './patterns';
 
 /** The per-track scalar params a kit addresses (model swaps the voice — REQ-a-kit-may-choose-voice-models). */
 export const KIT_PARAMS = ['tune', 'decay', 'tone', 'drive', 'pan', 'vol', 'model'] as const;

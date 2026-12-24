@@ -16,7 +16,7 @@ import { attachGridGestures } from '../components/grid-gestures';
 import { fxGroup, delayFxGroup } from '../components/fx-group';
 import { GrMeter } from '../components/gr-meter';
 import { StepSettingsEditor, paintTriggerCell } from '../components/step-settings';
-import { DRUM_KITS, applyKit, randomizeKit } from '../../audio/drums/drum-kits';
+import { DRUM_KITS, applyKit, randomizeKit } from '../../state/drum-kits';
 import { ParamDropdown } from '../components/param-dropdown';
 import { DRUM_TRACK_LABELS, DRUM_MODEL_LABELS } from '../../state/params';
 import { DRUM_TRACK_COUNT } from '../../state/patterns';

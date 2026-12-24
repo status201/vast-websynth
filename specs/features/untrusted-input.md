@@ -23,6 +23,7 @@ source:
   - src/state/limits.ts                 # the limit constants — single source of truth
   - src/state/names.ts                  # cleanName — the one name sanitiser (REQ-names-are-capped)
   - src/state/preset-validate.ts        # preset/bank names + bank keys (REQ-names-are-capped)
+  - src/state/snapshot-validate.ts      # the param-map checks a preset, a bank and a kit file share
   - src/utils/compression.ts            # inflateRaw(bytes, maxBytes)
   - src/utils/zip.ts                    # entry/total/count caps + declared-size pre-flight
   - src/state/song-link.ts              # https-only songUrl; payload cap

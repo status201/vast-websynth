@@ -63,7 +63,7 @@ clamped hit's choke with it (REQ-a-clamped-hit-carries-its-choke).
   REQ-drum-notes-map-to-rows). Without an entry the import never plays it, and its
   report lists those notes as having no equivalent.
 - A factory drum kit may choose the voice for a track (`DRUM_KITS` in
-  `src/audio/drums/drum-kits.ts`; [drum-kits](../features/drum-kits.md)
+  `src/state/drum-kits.ts`; [drum-kits](../features/drum-kits.md)
   REQ-a-kit-may-choose-voice-models).
 
 The label names the sound (`Conga`, `Shaker`), never a maker's model

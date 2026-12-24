@@ -15,6 +15,7 @@ related:
   - ../decisions/adr-003-no-runtime-dependencies
 source:
   - src/state/preset-validate.ts                       # format + two-layer validator + expansion
+  - src/state/snapshot-validate.ts                     # the param-map checks, shared with drum-kits.md
   - src/state/authoring-guide.ts                       # paramTable + buildPresetGuide
   - src/state/preset-file.ts                           # parsePresetPayload delegates here
   - src/state/preset-session.ts                        # isPatchParam — what counts as a sound

@@ -1,9 +1,9 @@
 import type { ParamBus } from './params';
 import type { Snapshot } from './preset';
 import { isPatchParam } from './preset-session';
-import { MAX_ERRORS, isObject, describeValue, type AddError, checkKeys } from './validate-utils';
-import { MAX_PARAM_KEYS, RESERVED_KEYS } from './limits';
+import { isObject } from './validate-utils';
 import { cleanName } from './names';
+import { checkSnapshot, checkSnapshots, fileName, findings, type SnapshotRules } from './snapshot-validate';
 
 /**
  * The preset/bank **file format** and its validator —
@@ -76,81 +76,13 @@ export interface PresetValidateOptions {
   semantics?: 'error' | 'warning';
 }
 
-/**
- * Where a finding goes. `structural` always refuses the file; `notSound`
- * always only warns; `semantic` is whichever of the two the caller asked for
- * (REQ-semantic-severity-is-the-callers-choice) — which is the only knob, so it is resolved once, by the entry point.
- */
-interface Sinks {
-  structural: AddError;
-  semantic: AddError;
-  notSound: AddError;
-}
-
-/**
- * One `{id: number}` map. Returns the snapshot, or null when the value is not
- * even a map. `bus` turns on the semantic layer.
- */
-function checkSnapshot(
-  path: string,
-  raw: unknown,
-  bus: ParamBus | undefined,
-  sinks: Sinks,
-): Snapshot | null {
-  if (!isObject(raw)) {
-    sinks.structural(`${path} must be a map of parameter id -> number (got ${describeValue(raw)}).`);
-    return null;
-  }
-  // The same two guards the song validator puts on its `params` map
-  // (untrusted-input.md REQ-reserved-keys-are-refused / REQ-payload-values-are-bounded). A preset
-  // reaches `ParamBus.restore` the same way a song's params do, and the bus
-  // KEEPS unregistered ids in its snapshot — so an unbounded junk map would
-  // ride into every later save. This path had neither check, and it is the one
-  // the authless MCP `validate_preset` endpoint runs.
-  if (!checkKeys(path, raw, sinks.structural)) return null;
-  const entries = Object.entries(raw);
-  if (entries.length > MAX_PARAM_KEYS) {
-    sinks.structural(`${path} has ${entries.length} parameters — the limit is ${MAX_PARAM_KEYS}.`);
-    return null;
-  }
-  const snap: Snapshot = {};
-  for (const [id, value] of entries) {
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
-      sinks.structural(`${path}."${id}" must be a finite number (got ${describeValue(value)}).`);
-      continue;
-    }
-    snap[id] = value;
-    if (!bus) continue;
-
-    const def = bus.def(id);
-    if (!def) {
-      sinks.semantic(`${path}."${id}" is not a parameter of this synth.`);
-      continue;
-    }
-    if (value < def.min || value > def.max) {
-      sinks.semantic(`${path}."${id}" must be ${def.min}..${def.max} (got ${value}).`);
-    } else if (def.labels && def.labels.length > 0 && !Number.isInteger(value)) {
-      // A choice parameter's value IS the index into its label list; a fraction
-      // lands between two settings and behaves like neither.
-      const map = def.labels.map((l, i) => `${i}=${l}`).join(' ');
-      sinks.semantic(`${path}."${id}" is a choice parameter — use an integer index (${map}).`);
-    }
-    if (!isPatchParam(id)) {
-      // Legal, but loading ignores it (presets.md REQ-a-preset-is-only-a-sound),
-      // so whoever wrote it is told rather than left wondering.
-      sinks.notSound(`${path}."${id}" is not part of a sound (a song setting, the key or the master compressor) — loading this preset ignores it.`);
-    }
-  }
-  return snap;
-}
-
-/**
- * A file's `name`, shortened rather than refused (untrusted-input.md
- * REQ-names-are-capped); `fallback` when it is missing or blank.
- */
-function fileName(value: unknown, fallback: string): string {
-  return (typeof value === 'string' && cleanName(value)) || fallback;
-}
+/** What belongs in a sound, for the shared checks (snapshot-validate.ts). */
+const SOUND: SnapshotRules = {
+  belongs: isPatchParam,
+  // Legal, but loading ignores it (presets.md REQ-a-preset-is-only-a-sound),
+  // so whoever wrote it is told rather than left wondering.
+  otherwise: 'is not part of a sound (a song setting, the key or the master compressor) — loading this preset ignores it',
+};
 
 /**
  * Validate a parsed preset or bank payload. Errors say what was *expected*
@@ -166,22 +98,14 @@ export function validatePresetPayload(
   if (!isObject(value)) {
     return { ok: false, errors: ['File is not a preset or bank (expected a JSON object).'] };
   }
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const add: AddError = (msg) => { if (errors.length < MAX_ERRORS) errors.push(msg); };
-  const warn: AddError = (msg) => { if (warnings.length < MAX_ERRORS) warnings.push(msg); };
   // The one place severity is decided (REQ-semantic-severity-is-the-callers-choice); below here nothing asks again.
-  const sinks: Sinks = {
-    structural: add,
-    semantic: opts?.semantics === 'warning' ? warn : add,
-    notSound: warn,
-  };
+  const { errors, warnings, sinks } = findings(opts?.semantics ?? 'error');
 
   const format = value['format'];
 
   if (format === PRESET_FORMAT) {
     const name = fileName(value['name'], 'preset');
-    const snap = checkSnapshot('params', value['params'], bus, sinks);
+    const snap = checkSnapshot('params', value['params'], bus, sinks, SOUND);
     if (!snap) {
       // Keep the pre-existing one-liner for the "no params at all" case, but
       // only when nothing more specific was said: a refusal for a reserved key
@@ -200,33 +124,9 @@ export function validatePresetPayload(
     const name = fileName(value['name'], 'bank');
     const raw = value['presets'];
     if (!isObject(raw)) return { ok: false, errors: ['Bank file has no `presets` map.'] };
-    const presets: Record<string, Snapshot> = {};
-    // `presets[n] = …` is a [[Set]] on a key straight out of `JSON.parse`, so a
-    // `__proto__` entry re-points this map's prototype (REQ-reserved-keys-are-refused).
-    if (!checkKeys('presets', raw, (m) => errors.push(m))) {
-      return { ok: false, errors };
-    }
-    for (const [key, snap] of Object.entries(raw)) {
-      const checked = checkSnapshot(`presets["${key}"]`, snap, bus, sinks);
-      if (!checked) {
-        if (errors.length >= MAX_ERRORS) break;
-        continue;
-      }
-      // Each key is a preset name, so it is cleaned like one (REQ-names-are-capped).
-      // Cleaning can trim its way INTO a reserved key (" __proto__ "), which
-      // checkKeys saw only raw — so the refusal is asked again here.
-      const n = cleanName(key);
-      if (!n || RESERVED_KEYS.includes(n)) {
-        add(`presets["${key}"]: not a usable preset name`);
-        continue;
-      }
-      // Two names can become one once shortened: the first keeps it.
-      if (Object.prototype.hasOwnProperty.call(presets, n)) {
-        warn(`presets["${key}"]: shortened to "${n}", which an earlier preset in this bank already uses — skipped`);
-        continue;
-      }
-      presets[n] = checked;
-    }
+    const presets = checkSnapshots('presets', raw, bus, sinks, {
+      ...SOUND, noun: 'preset', container: 'bank', nameOf: cleanName,
+    });
     if (Object.keys(presets).length === 0 && errors.length === 0) {
       return { ok: false, errors: ['Bank file contains no presets.'] };
     }

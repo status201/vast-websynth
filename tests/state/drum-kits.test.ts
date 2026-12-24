@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ParamBus, registerDefaults } from '../../../src/state/params';
+import { ParamBus, registerDefaults } from '../../src/state/params';
 import {
   DRUM_KITS,
   KIT_PARAMS,
@@ -7,9 +7,9 @@ import {
   applyKit,
   randomKitValues,
   randomizeKit,
-} from '../../../src/audio/drums/drum-kits';
-import { DRUM_TRACK_COUNT } from '../../../src/state/patterns';
-import { DRUM_MODEL_LABELS } from '../../../src/state/params';
+} from '../../src/state/drum-kits';
+import { DRUM_TRACK_COUNT } from '../../src/state/patterns';
+import { DRUM_MODEL_LABELS } from '../../src/state/params';
 
 function freshBus(): ParamBus {
   const bus = new ParamBus();

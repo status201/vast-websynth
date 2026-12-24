@@ -11,7 +11,7 @@ related:
   - presets
   - song-mode
 source:
-  - src/audio/drums/drum-kits.ts
+  - src/state/drum-kits.ts
   - src/ui/panels/drum-panel.ts
 ```
 
@@ -70,7 +70,7 @@ sub-ranges; reset writes each param back to its registered default.
 ### Contract / public interface
 
 ```yaml
-# src/audio/drums/drum-kits.ts
+# src/state/drum-kits.ts
 KitDef: Record<paramSuffix, number>     # suffix e.g. 'tune' | 'tone' | ...; per-track arrays
 DRUM_KITS: Record<string, KitDef>        # Object.keys order = dropdown order; 'Default' first
 applyKit(bus: ParamBus, name: string): void
@@ -117,24 +117,24 @@ Scenario: Selecting a kit changes the tracks
   Given the KIT dropdown
   When a non-default kit is selected
   Then every drum.t{i}.* param is set to the kit's value or its default
-# pinned by: tests/audio/drums/drum-kits.test.ts, e2e/drum-kit.spec.ts
+# pinned by: tests/state/drum-kits.test.ts, e2e/drum-kit.spec.ts
 
 Scenario: Randomize stays in musical range
   Given a seeded RNG
   When randomKitValues runs
   Then each returned value is within its param's musical sub-range and clamps in the bus
-# pinned by: tests/audio/drums/drum-kits.test.ts
+# pinned by: tests/state/drum-kits.test.ts
 
 Scenario: The Default kit is a no-op
   Given freshly registered defaults
   When applyKit(bus, 'Default') runs
   Then the snapshot equals the registered defaults for all drum.t{i}.* params
-# pinned by: tests/audio/drums/drum-kits.test.ts
+# pinned by: tests/state/drum-kits.test.ts
 ```
 
 ## Tests & verification
 
-- Unit: `tests/audio/drums/drum-kits.test.ts` — `npm test`
+- Unit: `tests/state/drum-kits.test.ts` — `npm test`
 - E2E: `e2e/drum-kit.spec.ts` — `npm run e2e`
 - Typecheck: `npm run typecheck`
 - Dev-bridge: `window.__synth.bus.get('drum.t0.tune')` (DEV only)
