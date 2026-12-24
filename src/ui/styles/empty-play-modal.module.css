@@ -75,14 +75,15 @@
     margin-left: auto;
   }
 
-  /* The affirmative action, lit softly in the selected colour. */
+  /* The affirmative action, lit softly in the demo buttons' colour
+     (ui-themes.md REQ-a-demo-button-reads-apart-from-an-action). */
   .demoBtn {
-    color: var(--accent-secondary);
-    border-color: var(--accent-secondary-glow);
-    text-shadow: 0 0 6px var(--accent-secondary-glow);
+    color: var(--demo-ink);
+    border-color: var(--demo-glow);
+    text-shadow: 0 0 6px var(--demo-glow);
   }
 
   .demoBtn:hover {
-    border-color: var(--accent-secondary);
+    border-color: var(--demo-ink);
   }
 }

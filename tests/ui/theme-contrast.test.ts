@@ -5,6 +5,7 @@
 // files' own flat colour tokens: each text token against each surface text sits
 // on, a selected control's two legends on its bed, and type on its own fills.
 import { describe, it, expect } from 'vitest';
+import { declsOf } from '../css-source';
 import { resolvedToken as resolved, rootTokens, themeTokens } from '../theme-css';
 import { THEMES } from '../../src/state/theme';
 
@@ -196,6 +197,13 @@ describe('theme contrast', () => {
     }
     expect(bad).toEqual([]);
     expect(IDS.flatMap((id) => below(id, ['--demo-ink', '--hover-ink'], 3, ['--well-top', '--well-bottom']))).toEqual([]);
+  });
+
+  it('prints every demo button in --demo-ink, the empty dialog\'s too (regression, REQ-a-demo-button-reads-apart-from-an-action)', () => {
+    expect(declsOf('song-panel.module.css', '.demo')).toMatch(/(^|[\s;])color: var\(--demo-ink\)/);
+    const dialog = declsOf('empty-play-modal.module.css', '.demoBtn');
+    expect(dialog).toMatch(/(^|[\s;])color: var\(--demo-ink\)/);
+    expect(dialog).not.toContain('--accent-secondary');
   });
 
   it('prints the Play legend legibly on its on bed, in every theme (regression, REQ-an-on-switch-reads-as-on)', () => {

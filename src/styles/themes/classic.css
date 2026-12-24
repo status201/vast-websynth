@@ -33,6 +33,7 @@
     --text-good: #9fd4a6;
     /* Teal and powder both sit close to the dim legends. */
     --demo-ink: var(--text);
+    --demo-glow: color-mix(in srgb, var(--text) 45%, transparent);
 
     /* ===== Accents and LEDs: teal on, powder selected, one brick ===== */
     --accent: #a3c6c1;
