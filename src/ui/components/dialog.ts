@@ -182,10 +182,10 @@ export function promptDialog(opts: PromptOptions): Promise<string | null> {
 }
 
 /**
- * Ask for a song or preset name: a `promptDialog` capped at `MAX_NAME_CHARS`,
+ * Ask for a song, preset or drum-kit name: a `promptDialog` capped at `MAX_NAME_CHARS`,
  * resolving the **cleaned** name, or `null` on cancel or a blank answer
  * (dialog.md REQ-a-prompt-may-cap-its-length, untrusted-input.md
- * REQ-names-are-capped). The one door both Save buttons use, so the slot key,
+ * REQ-names-are-capped). The one door every Save uses, so the slot key,
  * the label and the toast are always the same string.
  */
 export async function promptName(opts: Omit<PromptOptions, 'maxLength'>): Promise<string | null> {

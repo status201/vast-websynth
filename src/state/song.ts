@@ -20,7 +20,7 @@ import { upgradeSwingMotion } from './swing-motion';
 import { upgradeLimiterCeiling } from './limiter-ceiling';
 import { cleanName } from './names';
 import { demoMetaOf, type DemoMeta } from './demo-meta';
-import { triggerDownload, safeFilename } from '../utils/download';
+import { downloadJson, safeFilename } from '../utils/download';
 // Re-exported so the long-standing `import { SONG_VERSION } from './song'` keeps
 // working; the constant itself lives in a pure module the MCP bundle can read.
 export { SONG_VERSION } from './song-version';
@@ -368,8 +368,8 @@ export const Song = {
    * dropped into `src/state/demos/` keeps readable git diffs.
    * `apply()`/`restore` re-expand the defaults on load — sound is unchanged.
    */
-  toJSON(file: SongFile, pretty = false): string {
-    return JSON.stringify(compactSongForExport(file), null, pretty ? 2 : undefined);
+  toJSON(file: SongFile): string {
+    return JSON.stringify(compactSongForExport(file));
   },
 
   /**
@@ -412,8 +412,7 @@ export const Song = {
   },
 
   download(file: SongFile): void {
-    const blob = new Blob([Song.toJSON(file, true) + '\n'], { type: 'application/json' });
-    triggerDownload(blob, `${safeFilename(file.name, 'song')}.websynth.json`);
+    downloadJson(`${safeFilename(file.name, 'song')}.websynth.json`, compactSongForExport(file));
   },
 
   // ---- localStorage slots ----

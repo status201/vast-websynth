@@ -3,7 +3,7 @@ import { gotoAndStart } from './helpers';
 
 /**
  * specs/features/runtime-performance.md REQ-a-hidden-panel-is-built-after-boot: the
- * Sampler and Motion panels come after boot. Everything else in this suite meets them
+ * Drums, Sampler and Motion panels come after boot. Everything else in this suite meets them
  * already built; these hold the code back to meet them late.
  */
 test('a tab opened before its panel has loaded fills in when it does', async ({ page }) => {
@@ -20,6 +20,22 @@ test('a tab opened before its panel has loaded fills in when it does', async ({ 
   await expect(page.getByTestId('sampler-step-0-0')).toBeVisible();
   // The badges were on first (info-badges.md REQ-a-late-panel-gets-its-badges).
   await expect(page.getByTestId('info-badge-transport.ruler.sampler')).toBeVisible();
+});
+
+test('a drum-kit file that beats the Drums panel still opens its review', async ({ page }) => {
+  let release = (): void => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/panels/drum-panel.ts*', async (route) => { await held; await route.continue(); });
+  await gotoAndStart(page);
+  await page.getByTestId('tab-song').click();
+  await page.getByTestId('song-paste').click();
+  await page.getByTestId('paste-input').fill(
+    '{"format":"websynth-drum-kits","version":1,"name":"K","kits":{"Dub":{"drum.choke":1}}}');
+  await page.getByTestId('paste-confirm').click();
+  await expect(page.getByTestId('kit-manager')).toHaveCount(0);
+
+  release();
+  await expect(page.getByTestId('kit-import-row-Dub')).toContainText('new');
 });
 
 test('a panel whose code will not load says so, and Retry builds it', async ({ page }) => {

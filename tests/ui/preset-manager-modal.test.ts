@@ -6,7 +6,7 @@ import { parsePresetPayload } from '../../src/state/preset-file';
 import { installLocalStorageMock } from '../storage-mock';
 import { Presets } from '../../src/state/preset';
 import { MAX_SONG_JSON_BYTES } from '../../src/state/limits';
-import styles from '../../src/ui/styles/preset-manager.module.css';
+import styles from '../../src/ui/styles/library-manager.module.css';
 import { readPresetLink, decodePresetLink } from '../../src/state/preset-link';
 import { defaultPatchParams } from '../../src/state/preset-validate';
 

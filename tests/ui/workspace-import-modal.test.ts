@@ -15,7 +15,7 @@ vi.mock('../../src/ui/components/workspace-export', () => ({ exportWorkspace: mo
 
 const { openWorkspaceFile } = await import('../../src/ui/components/workspace-import-modal');
 
-const EMPTY: WorkspaceHere = { songs: 0, sounds: 0, playlists: 0, samples: 0, unsaved: false };
+const EMPTY: WorkspaceHere = { songs: 0, sounds: 0, kits: 0, playlists: 0, samples: 0, unsaved: false };
 const ws = (over: Partial<WorkspaceFile> = {}): WorkspaceFile => ({
   savedAt: new Date(2026, 11, 22, 10, 0), appVersion: '2.26.1',
   store: new Map([['websynth.song.A', '{}'], ['websynth.song.B', '{}']]),
@@ -46,7 +46,7 @@ describe('the workspace review', () => {
     const rows = [...byId('workspace-import-table')!.querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent));
     expect(rows).toEqual([
       ['', 'In this file', 'In this browser'],
-      ['Songs', '2', '0'], ['Your own sounds', '0', '0'], ['Playlists', '0', '0'], ['Samples', '3', '0'],
+      ['Songs', '2', '0'], ['Your own sounds', '0', '0'], ['Drum kits', '0', '0'], ['Playlists', '0', '0'], ['Samples', '3', '0'],
     ]);
     expect(button('workspace-replace').textContent).toBe('Open workspace');
     expect(byId('workspace-export-first')).toBeNull();
@@ -54,7 +54,7 @@ describe('the workspace review', () => {
     expect(document.activeElement).toBe(button('workspace-replace'));
   });
 
-  it.each([[{ songs: 1 }], [{ sounds: 1 }], [{ playlists: 1 }], [{ unsaved: true }]])('warns over %o, and Enter does not replace', async (some) => {
+  it.each([[{ songs: 1 }], [{ sounds: 1 }], [{ kits: 1 }], [{ playlists: 1 }], [{ unsaved: true }]])('warns over %o, and Enter does not replace', async (some) => {
     await show({ ...EMPTY, ...some });
     expect(button('workspace-replace').textContent).toBe('Replace');
     expect(byId('workspace-export-first')).not.toBeNull();

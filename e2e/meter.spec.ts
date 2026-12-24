@@ -21,6 +21,12 @@ async function pickMeter(page: import('@playwright/test').Page, label: string): 
 const liveCells = (page: import('@playwright/test').Page, prefix: string): Promise<number> =>
   page.locator(`[data-testid^="${prefix}"]:visible`).count();
 
+/** Open the Drums tab and wait for its grid, which is built after boot. */
+async function openDrums(page: import('@playwright/test').Page): Promise<void> {
+  await page.getByTestId('tab-drums').click();
+  await expect(page.getByTestId('drum-step-0-0')).toBeVisible();
+}
+
 test.describe('meter', () => {
   test('the picker sets the pair, and every machine follows the bar', async ({ page }) => {
     await gotoAndStart(page);
@@ -34,7 +40,7 @@ test.describe('meter', () => {
 
     // 7/8 is 14 sixteenths: the grid draws 14 columns, the ruler 14 ticks, and
     // the two cannot disagree because both resolve through `laneGrid`.
-    await page.getByTestId('tab-drums').click();
+    await openDrums(page);
     expect(await liveCells(page, 'drum-step-0-')).toBe(14);
     // Counted inside the ruler container: the `ruler-drum-bar` readout beside
     // it shares the id prefix and is not a tick.
@@ -70,7 +76,7 @@ test.describe('meter', () => {
 
   test('a lane can be set against the bar on purpose (REQ-each-machine-has-a-loop-length)', async ({ page }) => {
     await gotoAndStart(page);
-    await page.getByTestId('tab-drums').click();
+    await openDrums(page);
     await busSet(page, 'drum.len', 12);
     expect(await liveCells(page, 'drum-step-0-')).toBe(12);
     // The toggle lights, so a lane set against the bar is visible without

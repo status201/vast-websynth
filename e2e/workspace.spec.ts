@@ -31,7 +31,7 @@ const snapshot = (page: Page): Promise<string> => page.evaluate(async () => {
   return JSON.stringify([strings, clips]);
 });
 
-/** A saved song with a sample, an own sound, a playlist, a theme, and an open song edited since. */
+/** A saved song with a sample, an own sound, a drum kit, a playlist, a theme, and an open song edited since. */
 async function fill(page: Page): Promise<void> {
   await page.getByTestId('tab-sampler').click();
   await page.getByTestId('sampler-file-0').setInputFiles({
@@ -46,6 +46,8 @@ async function fill(page: Page): Promise<void> {
   await page.evaluate((playlists) => {
     localStorage.setItem('websynth.preset.index', JSON.stringify([...JSON.parse(localStorage.getItem('websynth.preset.index') ?? '[]'), 'Mine']));
     localStorage.setItem('websynth.preset.Mine', '{"filter.cutoff":61}');
+    localStorage.setItem('websynth.drumkit.index', '["Dub"]');
+    localStorage.setItem('websynth.drumkit.Dub', '{"drum.choke":1}');
     localStorage.setItem('websynth.playlists', playlists);
     localStorage.setItem('websynth.ui.theme', 'race');
   }, PLAYLISTS);
@@ -59,7 +61,7 @@ async function exportFromAbout(page: Page): Promise<string> {
   await page.getByTestId('workspace-export').click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^vast-workspace_\d{8}-\d{6}\.websynth\.zip$/);
-  await expect(page.getByTestId('workspace-status')).toContainText('Exported 1 song, 1 sound and 2 samples');
+  await expect(page.getByTestId('workspace-status')).toContainText('Exported 1 song, 1 sound, 1 drum kit and 2 samples');
   return (await file.path())!;
 }
 
@@ -99,6 +101,7 @@ test.describe('workspace', () => {
 
     expect(await stored(other, SONG_KEY)).toBe(song);
     expect(await stored(other, 'websynth.preset.Mine')).toBe('{"filter.cutoff":61}');
+    expect(await stored(other, 'websynth.drumkit.Dub')).toBe('{"drum.choke":1}');
     expect(await stored(other, 'websynth.playlists')).toBe(PLAYLISTS);
     await expect(other.locator('html')).toHaveAttribute('data-theme', 'race');
     expect(await busGet(other, 'transport.bpm')).toBe(177); // the open song, its last edit included

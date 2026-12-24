@@ -21,7 +21,7 @@ import { confirmDialog, alertDialog } from '../components/dialog';
 import { alertStorageFailure } from '../storage-failure';
 import { failureAlert, thrownAlert } from './song-io-alerts';
 import { buildFailureReport } from '../failure-report';
-import { describePresetPayload } from '../../state/preset-file';
+import { describeFileText } from '../../state/file-formats';
 import { fileKindOf, oversizedFileMessage } from '../../state/import-cap';
 import { loadSurface } from '../components/lazy-load-toast';
 import { showToast } from '../components/toast';
@@ -192,14 +192,14 @@ export function buildSongIo(deps: SongIoDeps): SongIo {
   const importBytes: SongIo['importBytes'] = async (bytes, name) => {
     const res = await parseSongOrProject(bytes, name);
     if (!res.ok) {
-      // Preset and bank files share the `.websynth.json` tail with songs, so
+      // Preset, bank and drum-kit files share the `.websynth.json` tail with songs, so
       // users land here by mistake. Point at the right door instead of reporting
       // a schema failure they can do nothing with (presets.md REQ-a-malformed-preset-is-refused-with-a-reason).
-      const wrongDoor = describePresetPayload(new TextDecoder().decode(bytes));
-      if (wrongDoor) {
+      const other = describeFileText(new TextDecoder().decode(bytes));
+      if (other && other.what !== 'song') {
         await alertDialog({
-          title: `That is a ${wrongDoor} file`,
-          message: `"${name}" holds sounds, not a song.\n\nOpen it from the header's Preset button → Import.`,
+          title: `That is a ${other.what} file`,
+          message: `"${name}" holds sounds, not a song.\n\nOpen it from ${other.door}.`,
         });
         return false;
       }

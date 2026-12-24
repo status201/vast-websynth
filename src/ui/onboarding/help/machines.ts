@@ -220,6 +220,13 @@ export const MACHINE_TOPICS = {
       'by clicking its name, even while the drum lane is muted or another lane is soloed. Runs ' +
       'while the transport plays.</p>' +
       GRID_GESTURES +
+      // drum-kits.md
+      '<p><strong>KIT</strong> sets the sound of all eight drums at once; <strong>Random</strong> ' +
+      'rolls a new one. Keep a drum sound you made with <strong>Kits…</strong>: a saved kit holds ' +
+      'every drum’s settings, CHOKE, LEVEL and the drum effects, and leads the KIT menu in every ' +
+      'song. Picking one offers <strong>Undo</strong>, because it also replaces the drum effects. ' +
+      'The menu says <em>Custom</em> when what is set is no kit. <strong>Kits…</strong> also ' +
+      'exports kits to a file, imports and deletes them.</p>' +
       // channel-strip.md REQ-a-lane-has-a-level-and-a-master
       '<p><strong>LEVEL</strong> sets how hot the kit feeds its effects (so how hard the ' +
       'compressor works); <strong>MASTER</strong> is the kit’s volume in the mix, after them. ' +

@@ -188,7 +188,7 @@ click through it area by area.
 - **Pattern banks**: 4 per machine (A–D), growing to 16 (A–P), each copyable and chainable
 - **Song chains**: an arrangement per machine (`A A B A C A A D`), with **rest** bars, drag-to-reorder and, on the sequencer lane, a **transpose** per bar (`A+5`), so one bank becomes a progression
 - **Motion sequencer**: per-bank automation, an XY lane driving the XY Pad's two parameters plus four single-parameter lanes (A–D), so one bank moves up to **six** parameters. Each lane **slides** or **steps**, shows the value you are setting, folds away when empty and has its own **mute**, which another lane can automate. Your hand on a knob or the XY Pad wins until you let go, and everything it moves returns to where you left it on Stop
-- **Drum kits**: each of the 8 tracks picks its voice (the eight classics plus **Conga, Bongo, Cowbell, Clave and Shaker**) from **kit presets**, **randomize** or per track; an optional **hat choke** lets a closed hat cut an open one
+- **Drum kits**: each of the 8 tracks picks its voice (the eight classics plus **Conga, Bongo, Cowbell, Clave and Shaker**) from **kit presets**, **randomize** or per track; an optional **hat choke** lets a closed hat cut an open one. **Save your own kits**, drum effects included, to use them in any song, and export or import them as a file
 
 ### Performance
 
@@ -205,7 +205,7 @@ click through it area by area.
 
 - **Songs**: save and load whole songs (every setting, bank and chain) as compact `.json` files or browser slots. A shelf of demos, with a **demo library** of each one's tempo, length and notes; drop a song or project file into `src/state/demos/` to add one
 - **Project export**: **Song (.json)** or **Project (.zip)**, which carries every loaded sample (WAV or MP3) so a sampled song travels as one file. Import takes either
-- **Workspace export**: Help & About → **Export workspace** (or Export → **Workspace (.zip)**) puts every song, sound, sample, playlist and setting of this browser in one file, as a backup or to move to another device. Import shows what is in it beside what you have before it replaces anything, and can leave this device's settings alone
+- **Workspace export**: Help & About → **Export workspace** (or Export → **Workspace (.zip)**) puts every song, sound, drum kit, sample, playlist and setting of this browser in one file, as a backup or to move to another device. Import shows what is in it beside what you have before it replaces anything, and can leave this device's settings alone
 - **MIDI import**: Import (or drop) a **.mid** and a review drafts it into banks and chains: pick the parts that share the synth's four tracks and whether channel 10 plays the drums. The current sound stays unless you take the factory sound the part's GM instrument suggests; tempo changes come in as a tempo track on motion track A; rolls become ratchets; what had to be dropped or approximated to fit sixteen banks is listed before anything changes
 - **Presets**: 35 factory sounds across basses, keys, pads, leads and plucks, plus your own. **ember**, **vellum** and **prism** show off the SCREAM filter, **hollow** the SVF, **rasp** the RASP, **acid** and **squelch** the ACID, **vox** the FORMANT, **breath** the COMB, **tank** the DUAL; **tines**, **chime**, **growl**, **clang** and **tear** show off FM, ring mod and sync; **frost**, **aria** and **pipes** the custom waves. A sound keeps its arpeggiator settings too: **cascade** loads with the arp armed. The **Preset** manager saves, exports a sound or a bank of what you have changed, shares a sound as a link or a QR code, deletes, restores factory sounds, and imports with a review step (new / identical / clashing)
 - **Share links**: Export → **Copy Link** puts the whole song in the URL, which never reaches a server; `#songUrl=` loads a hosted file. A sound travels the same way: Presets → **Share link** gives a `#preset=` link and its QR code, which opens on the import review
@@ -345,6 +345,7 @@ from the running site (`/schema/…`) as well as from this repo.
 | `websynth-song-author` | 1 | [song-author](public/schema/websynth-song-author.schema.json) | [song-authoring-dialect](specs/features/song-authoring-dialect.md) | The compact dialect an AI writes — input only |
 | `websynth-preset` | 1 | [preset](public/schema/websynth-preset.schema.json) | [preset-authoring](specs/features/preset-authoring.md) | One sound |
 | `websynth-preset-bank` | 1 | [bank](public/schema/websynth-preset-bank.schema.json) | [presets](specs/features/presets.md) | Many sounds in one file |
+| `websynth-drum-kits` | 1 | [drum-kits](public/schema/websynth-drum-kits.schema.json) | [drum-kits](specs/features/drum-kits.md) | One or more drum kits, drum effects included |
 
 A **project** (`.websynth.zip`) is a `websynth-song` with its samples beside it. A
 **workspace** (`vast-workspace_….websynth.zip`) is a raw copy of what the browser stores,
@@ -527,7 +528,11 @@ src/
     meter.ts         the bar, the grid and each lane's window (see specs ADR-019)
     preset.ts        the factory names, localStorage persistence and the door to the bank
     factory-presets.ts  the factory sounds, loaded right after boot (not in the entry chunk)
-    preset-file.ts   preset/bank file build, parse + import planning (pure)
+    preset-file.ts   preset/bank file build + parse (pure)
+    drum-kits.ts     the factory kits, and what a kit holds; drum-kit-store.ts keeps the saved
+                     ones, drum-kit-file.ts reads and writes the kit file
+    import-plan.ts, snapshot-validate.ts  what an import would do, and the checks on a file of
+                     param values, shared by presets and kits
     song.ts          full-song build/apply + localStorage slots + the demo list
     song-validate.ts, song-version.ts, serialize.ts
                      checking, versioning and compacting a song file

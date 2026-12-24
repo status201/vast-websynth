@@ -4,7 +4,7 @@
  * A "preset" here is just a named table of scalar param values applied through
  * the `ParamBus`: no new audio code, no new persistence, and every param it
  * touches is already captured by presets and songs. That is deliberately the
- * same shape `audio/drums/drum-kits.ts` uses — the pattern earns its keep twice.
+ * same shape `drum-kits.ts` uses — the pattern earns its keep twice.
  *
  * The four **De-…** entries are the reason the band centres are where they are
  * (`eq.ts` REQ-eight-fixed-eq-bands): each one cuts the band sitting inside the matching zone the

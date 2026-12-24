@@ -1,8 +1,7 @@
 import { savedParams, type ParamBus } from './params';
 import { roundParams } from './serialize';
-import { sameSnapshot } from './preset-compare';
+import { readSnapshot, sameSnapshot } from './snapshot';
 import { SlotStore, type SlotKeys } from './slot-store';
-import { RESERVED_KEYS } from './limits';
 import { cleanName } from './names';
 import { isPatchParam, patchSnapshot } from './preset-session';
 import { BASIC_PRESET } from './preset-basic';
@@ -71,21 +70,11 @@ let pending: Promise<FactoryBank> | null = null;
  * the current definition, and it lacks some of the current keys. A Save captures
  * every sound param, so a user's own copy is never such a subset; a slot that differs
  * on any value is kept, since an edit and a retuned factory value look alike.
+ * An entry that is no longer a sound param (the `master.volume` seeds carried before
+ * it left the sound) is ignored: `apply` would drop it anyway.
  */
-function isOlderSeed(raw: string, current: Snapshot): boolean {
-  let stored: unknown;
-  try { stored = JSON.parse(raw); } catch { return false; }
-  return isOlderSeedValue(stored, current);
-}
-
-/**
- * {@link isOlderSeed} on an already-parsed slot. An entry that is no longer a sound
- * param (the `master.volume` seeds carried before it left the sound) is ignored:
- * `apply` would drop it anyway.
- */
-function isOlderSeedValue(stored: unknown, current: Snapshot): boolean {
-  if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return false;
-  const entries = Object.entries(stored as Record<string, unknown>).filter(([k]) => isPatchParam(k));
+function isOlderSeed(stored: Snapshot, current: Snapshot): boolean {
+  const entries = Object.entries(stored).filter(([k]) => isPatchParam(k));
   if (entries.length >= Object.keys(current).length) return false;
   return entries.every(([k, v]) => Object.prototype.hasOwnProperty.call(current, k) && current[k] === v);
 }
@@ -100,18 +89,9 @@ const factorySound = (name: string): Snapshot | undefined =>
 
 /** A stored slot as a sound, whatever it holds: `null` when it is not one. */
 function readStored(name: string, raw: string): Snapshot | null {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    const current = factorySound(name);
-    if (current && isOlderSeedValue(parsed, current)) return current;
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-    const snap: Snapshot = {};
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      if (RESERVED_KEYS.includes(k)) continue;
-      if (typeof v === 'number' && Number.isFinite(v)) snap[k] = v;
-    }
-    return snap;
-  } catch { return null; }
+  const snap = readSnapshot(raw);
+  const current = factorySound(name);
+  return snap && current && isOlderSeed(snap, current) ? current : snap;
 }
 
 /**
@@ -195,7 +175,11 @@ export const Presets = {
     }
     for (const [name, snap] of Object.entries(bank)) {
       const raw = store.readRaw(name);
-      if (raw && !isOlderSeed(raw, snap)) continue;
+      if (raw) {
+        // A slot that cannot be read is not a seed: it stays as it is.
+        const stored = readSnapshot(raw);
+        if (!stored || !isOlderSeed(stored, snap)) continue;
+      }
       try {
         store.writeRaw(name, JSON.stringify(snap));
       } catch {

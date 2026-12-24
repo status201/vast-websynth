@@ -55,6 +55,24 @@ describe('a panel built after boot', () => {
     expect(built[0]!.gate.shown).toBe(true);
   });
 
+  it('is built for a gesture that needs it, still hidden; a failed load reports and Retry re-runs the gesture', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { host, load, loads, built } = setup();
+    const retry = vi.fn();
+    const failed = host.build(retry);
+    loads[0]!.reject();
+    expect(await failed).toBeNull();
+    [...toast()!.querySelectorAll('button')].find((b) => b.textContent === 'Retry')!.click();
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    const panel = host.build(retry);
+    loads[1]!.resolve();
+    expect(await panel).toBe(built[0]);
+    expect(built[0]!.gate.shown).toBe(false);
+    expect(await host.build(retry)).toBe(built[0]);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it('knows its tab was left again while it was loading', async () => {
     const { host, loads, built } = setup();
     host.gate.set(true);

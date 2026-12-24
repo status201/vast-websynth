@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Save your own drum kits.** The new **Kits…** button in the Drums tab saves the drum
+  sound you made: every drum's settings, CHOKE, LEVEL and the drum effects. Your kits
+  lead the **KIT** menu in every song, and picking one offers **Undo**, since it also
+  replaces the song's drum effects. Export one kit or all of them to a file, and import
+  a kit file there, by dropping it on the window or by pasting it. Kits travel in a
+  workspace too, and the kit file has a published JSON Schema (#175).
 - **Drag along the ruler to move the playhead.** On the strip above every step grid the
   outline follows your finger or mouse and a label names the beat and step; the playhead
   jumps there once, when you let go. A click still works as before (#179).
@@ -28,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   while another is down are added. **Shift+H** switches it on and off, and it is never
   saved with a sound or song (#196).
 - **Export and import your whole workspace.** Every song with its samples, your
-  own sounds, playlists and settings go into one zip, as a backup or to move to
+  own sounds, drum kits, playlists and settings go into one zip, as a backup or to move to
   another browser or device. **Export workspace** and **Import workspace…** are in
   Help & About, and Export in the Song tab offers it too. Importing, or dropping
   the file on the window, first shows what the file holds beside what you have

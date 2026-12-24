@@ -3,6 +3,7 @@ import { createButton, setButtonLabel } from './button';
 import { readClipboardText } from '../clipboard';
 import { classifyPayload, type PasteClassification } from '../../state/paste-payload';
 import { parsePresetPayload, type PresetParse } from '../../state/preset-file';
+import { parseKitsPayload, type KitsParse } from '../../state/drum-kit-file';
 import type { ParamBus } from '../../state/params';
 import switchStyles from '../styles/switch.module.css';
 import styles from '../styles/modal.module.css';
@@ -16,7 +17,7 @@ import { plural } from '../../utils/format';
  * This module classifies and **routes**; it never validates or applies anything
  * itself (REQ-paste-confirm-routes-by-kind). A song goes through `SongPanel.importBytes` — the same path the
  * file input uses, so error dialogs, the undo toast and the Play cue come free —
- * and a preset/bank goes into the preset manager's existing review step.
+ * and a preset, a bank or drum kits go into their manager's review step.
  *
  * `buildPasteImport` is a *fragment* rather than only a modal because it has two
  * homes: inline as step 3 of the ✨ AI Prompt modal (where the JSON actually
@@ -29,6 +30,8 @@ export interface PasteImportOptions {
   onSong: (bytes: Uint8Array, name: string) => Promise<boolean>;
   /** Hand a parsed preset/bank payload to the import wizard. */
   onPresets: (parse: PresetParse) => void;
+  /** Hand parsed drum kits to theirs. */
+  onKits: (parse: KitsParse) => void;
   /**
    * The live registry, so a pasted preset gets the same warnings a chosen file
    * does (preset-authoring.md REQ-semantic-severity-is-the-callers-choice). Omitted → structural checks only.
@@ -59,6 +62,7 @@ function describe(c: PasteClassification): string {
     case 'author': return `Song${named} — author dialect${assumed}`;
     case 'preset': return `Preset${named}`;
     case 'bank': return `Bank${named} — ${plural(c.count ?? 0, 'sound')}`;
+    case 'kits': return `Drum kits${named} — ${plural(c.count ?? 0, 'kit')}`;
     default: return c.reason ?? 'That is not websynth JSON.';
   }
 }
@@ -66,7 +70,7 @@ function describe(c: PasteClassification): string {
 function confirmLabel(c: PasteClassification): string {
   if (c.kind === 'song' || c.kind === 'author') return 'Load song';
   const n = c.count ?? 0;
-  return `Review ${plural(n, 'preset')}`;
+  return `Review ${plural(n, c.kind === 'kits' ? 'kit' : 'preset')}`;
 }
 
 export function buildPasteImport(opts: PasteImportOptions): PasteImport {
@@ -74,7 +78,7 @@ export function buildPasteImport(opts: PasteImportOptions): PasteImport {
 
   const label = document.createElement('label');
   label.className = styles.aiLabel!;
-  label.textContent = opts.label ?? 'Paste song or preset JSON';
+  label.textContent = opts.label ?? 'Paste song, preset or drum-kit JSON';
   label.htmlFor = 'paste-import-input';
 
   const ta = document.createElement('textarea');
@@ -149,6 +153,8 @@ export function buildPasteImport(opts: PasteImportOptions): PasteImport {
         // REQ-a-refused-load-leaves-the-text — the import path has already shown its own error dialog; keep
         // the text so the user can fix a line instead of pasting again.
         if (!ok) return;
+      } else if (c.kind === 'kits') {
+        opts.onKits(parseKitsPayload(c.json, opts.bus));
       } else {
         opts.onPresets(parsePresetPayload(c.json, opts.bus));
       }
@@ -169,7 +175,7 @@ export function buildPasteImport(opts: PasteImportOptions): PasteImport {
 /** The fragment behind the Song row's Paste button (REQ-one-paste-fragment-two-placements). */
 export function openPasteImportModal(opts: PasteImportOptions): void {
   const modal = new Modal({
-    title: 'Paste song or preset JSON',
+    title: 'Paste song, preset or drum-kit JSON',
     cardClass: Modal.cardWideClass,
   });
   modal.body.dataset.testid = 'paste-modal';

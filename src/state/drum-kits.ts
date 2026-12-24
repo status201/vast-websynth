@@ -1,13 +1,16 @@
 /**
- * Factory drum kits + randomize. A "kit" is just a named table of per-track
- * scalar param values applied through the ParamBus — no new audio code, no new
- * persistence: it reuses `bus.set`, and every param it touches is already
- * captured by presets/songs. See `specs/features/drum-kits.md`.
+ * Drum kits: the factory tables, what a saved kit holds, and randomize. A "kit" is
+ * just a named table of scalar param values applied through the ParamBus — no new
+ * audio code: it reuses `bus.set`, and every param it touches is already captured
+ * by songs. The saved kits' store is `drum-kit-store.ts`. See
+ * `specs/features/drum-kits.md`.
  *
  * Track order matches DRUM_TRACKS: Kick, Snare, C.Hat, O.Hat, L/M/H Tom, Clap.
  */
-import type { ParamBus } from '../../state/params';
-import { DRUM_TRACK_COUNT } from '../../state/patterns';
+import type { ParamBus } from './params';
+import type { Snapshot } from './preset';
+import { DRUM_TRACK_COUNT } from './patterns';
+import { roundNum } from './serialize';
 
 /** The per-track scalar params a kit addresses (model swaps the voice — REQ-a-kit-may-choose-voice-models). */
 export const KIT_PARAMS = ['tune', 'decay', 'tone', 'drive', 'pan', 'vol', 'model'] as const;
@@ -72,18 +75,89 @@ export const DRUM_KITS: Record<string, KitDef> = {
   },
 };
 
-/** Apply a named kit: every per-track param gets the kit value or its default. */
-export function applyKit(bus: ParamBus, name: string): void {
-  const kit = DRUM_KITS[name];
-  if (!kit) return;
+/**
+ * What the picker says when no kit matches (REQ-the-picker-names-what-is-set). A
+ * report, never a key of `DRUM_KITS` and never a saved kit's name.
+ */
+export const KIT_CUSTOM = 'Custom';
+
+const VOICE_PARAM = new RegExp(`^drum[.]t[0-9]+[.](${KIT_PARAMS.join('|')})$`);
+
+/**
+ * Whether a saved kit holds this param (REQ-a-saved-kit-is-the-whole-drum-sound):
+ * the voices, the hat choke, the LEVEL that drives the drum compressor, and the drum
+ * FX. Mutes, MASTER and on/off are the mix and the song.
+ */
+export const isKitParam = (id: string): boolean =>
+  VOICE_PARAM.test(id) || id === 'drum.choke' || id === 'drum.level' || id.startsWith('fx.drum.');
+
+/** The params a saved kit holds that this build knows. */
+const kitParams = (bus: ParamBus): string[] => bus.ids().filter(isKitParam);
+
+/**
+ * A factory kit in full: every voice param, the kit's value or the param's default
+ * (REQ-apply-kit-overwrites-every-track). Null for a name that is no factory kit.
+ */
+export function factoryKitValues(bus: ParamBus, name: string): Snapshot | null {
+  if (!Object.hasOwn(DRUM_KITS, name)) return null;
+  const kit = DRUM_KITS[name]!;
+  const out: Snapshot = {};
   for (let i = 0; i < DRUM_TRACK_COUNT; i++) {
     for (const p of KIT_PARAMS) {
       const id = `drum.t${i}.${p}`;
-      const arr = kit[p];
-      const v = arr && arr[i] !== undefined ? arr[i]! : (bus.def(id)?.default ?? 0);
-      bus.set(id, v);
+      out[id] = kit[p]?.[i] ?? bus.def(id)?.default ?? 0;
     }
   }
+  return out;
+}
+
+/**
+ * A saved kit in full: every kit param, clamped as the bus would, at its default
+ * where the kit names none (it was saved before that param existed, ADR-006).
+ */
+export function savedKitValues(bus: ParamBus, kit: Snapshot): Snapshot {
+  const out: Snapshot = {};
+  for (const id of kitParams(bus)) {
+    const def = bus.def(id)!;
+    out[id] = Math.min(def.max, Math.max(def.min, kit[id] ?? def.default));
+  }
+  return out;
+}
+
+/** The kit that is set now, at its authored values (REQ-a-kit-is-captured-at-its-home). */
+export function captureKit(bus: ParamBus): Snapshot {
+  const out: Snapshot = {};
+  for (const id of kitParams(bus)) out[id] = bus.home(id);
+  return out;
+}
+
+/** Write a kit's values, of either sort. An edit, like turning the knobs. */
+export function applyKitValues(bus: ParamBus, values: Snapshot): void {
+  for (const [id, v] of Object.entries(values)) bus.set(id, v);
+}
+
+/** Apply a named factory kit: every per-track param gets the kit value or its default. */
+export function applyKit(bus: ParamBus, name: string): void {
+  const values = factoryKitValues(bus, name);
+  if (values) applyKitValues(bus, values);
+}
+
+export interface NamedKit {
+  name: string;
+  /** From `factoryKitValues` or `savedKitValues`. */
+  values: Snapshot;
+}
+
+/**
+ * The first of `kits` that is what is set now, or `KIT_CUSTOM`. Compared at the
+ * precision a save rounds to, and at the authored value, so a motion lane does not
+ * rename the kit (REQ-a-kit-is-captured-at-its-home).
+ */
+export function matchKit(bus: ParamBus, kits: Iterable<NamedKit>): string {
+  for (const { name, values } of kits) {
+    if (Object.entries(values).every(([id, v]) => roundNum(bus.home(id)) === roundNum(v))) return name;
+  }
+  return KIT_CUSTOM;
 }
 
 /** Musical sub-ranges for randomize — narrower than each param's full range. */
@@ -110,5 +184,5 @@ export function randomKitValues(rand: () => number = Math.random): Record<string
 
 /** Apply a randomized kit to the bus (clamped per-param by `bus.set`). */
 export function randomizeKit(bus: ParamBus, rand: () => number = Math.random): void {
-  for (const [id, v] of Object.entries(randomKitValues(rand))) bus.set(id, v);
+  applyKitValues(bus, randomKitValues(rand));
 }

@@ -209,7 +209,7 @@ export function buildDebugSection(engine: StudioApi): {
     danger: true,
     confirm: {
       title: 'Clear the autosaved session',
-      message: 'Forget the working session restored at boot. Saved songs and presets are untouched; the app reloads.',
+      message: 'Forget the working session restored at boot. Saved songs, presets and drum kits are untouched; the app reloads.',
       confirmLabel: 'Clear session',
     },
     onClick: () => {

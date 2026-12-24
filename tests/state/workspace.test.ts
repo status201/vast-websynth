@@ -189,7 +189,7 @@ describe('songs this version cannot read', () => {
 
 describe('keys and counts', () => {
   it('tells work from settings (storage-keys.md REQ-a-key-is-work-or-a-setting)', () => {
-    for (const k of ['websynth.preset.x', 'websynth.preset.index', 'websynth.song.x', 'websynth.playlists', 'websynth.session', 'websynth.session.t']) {
+    for (const k of ['websynth.preset.x', 'websynth.preset.index', 'websynth.song.x', 'websynth.drumkit.x', 'websynth.drumkit.index', 'websynth.playlists', 'websynth.session', 'websynth.session.t']) {
       expect(isWorkKey(k), k).toBe(true);
     }
     for (const k of ['websynth.ui.theme', 'websynth.perf', 'websynth.midi.sounds', 'websynth.onboarding.done']) {
@@ -201,8 +201,9 @@ describe('keys and counts', () => {
     expect(countWork(new Map([
       ['websynth.song.index', '["A"]'], ['websynth.song.A', '{}'],
       ['websynth.preset.index', '["Mine"]'], ['websynth.preset.Mine', '{"filter.cutoff":60}'],
+      ['websynth.drumkit.index', '["Dub"]'], ['websynth.drumkit.Dub', '{"drum.choke":1}'],
       ['websynth.playlists', '[{"id":"a","name":"Set","entries":[]}]'],
-    ]))).toEqual({ songs: 1, sounds: 1, playlists: 1 });
+    ]))).toEqual({ songs: 1, sounds: 1, kits: 1, playlists: 1 });
   });
 
   it('names the file by local time', () => {

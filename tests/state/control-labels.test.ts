@@ -3,7 +3,7 @@ import { ParamBus, registerDefaults } from '../../src/state/params';
 import { FILTER_CATEGORIES, FILTER_FACES } from '../../src/ui/filter-model-faces';
 import { OSC_WAVE_FAMILIES } from '../../src/ui/osc-wave-families';
 import { CHORUS_MODES } from '../../src/state/chorus';
-import { DRUM_KITS } from '../../src/audio/drums/drum-kits';
+import { DRUM_KITS } from '../../src/state/drum-kits';
 import { EQ_PRESETS } from '../../src/state/eq-presets';
 
 /**

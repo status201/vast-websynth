@@ -1,4 +1,5 @@
 import type { PresetParse } from '../state/preset-file';
+import type { KitsParse } from '../state/drum-kit-file';
 import type { SongFile } from '../state/song';
 import type { SongRef } from '../state/playlists';
 
@@ -45,6 +46,10 @@ export class UiBridge {
    * (where the dropdown that must refresh lives) while the paste door is in the
    * Song panel, so the two meet here rather than importing each other. */
   openPresetImport = (_parse: PresetParse, _link?: PresetLinkImport): void => {};
+  /** Open the drum-kit manager on the review of a kit file dropped or pasted
+   * (drum-kits.md REQ-every-door-knows-a-kit-file). Assigned by the Drums tab's kit
+   * picker, whose list must refresh. */
+  openKitImport = (_parse: KitsParse): void => {};
   /** Undo the active machine tab's last grid edit (Ctrl/Cmd+Z routing —
    * pattern-undo.md REQ-ctrl-z-undoes-the-active-machine). Returns whether an undo actually ran, so the
    * shortcut only preventDefaults when it did. Assigned in buildPatternRow;

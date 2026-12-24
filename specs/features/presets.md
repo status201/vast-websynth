@@ -21,7 +21,9 @@ source:
   - src/state/preset.ts
   - src/state/preset-basic.ts
   - src/state/factory-presets.ts
-  - src/state/preset-file.ts             # pure file build/parse/merge
+  - src/state/preset-file.ts             # pure file build/parse
+  - src/state/import-plan.ts             # planImport, shared with drum-kits.md
+  - src/state/snapshot.ts                # sameSnapshot + the defensive slot read, shared with drum-kits.md
   - src/state/preset-validate.ts         # the file format + its validator (preset-authoring.md)
   - src/state/serialize.ts               # roundParams (export precision)
   - src/state/preset-session.ts          # isPatchParam/patchSnapshot + the song-sound slot
@@ -30,6 +32,7 @@ source:
   - src/ui/shell/preset-pick.ts
   - src/ui/panels/song-session.ts        # SongSession.apply pins the song's sound
   - src/ui/components/preset-manager-modal.ts # save / export / import
+  - src/ui/components/library-manager.ts   # the review, problem and delete steps, shared with drum-kits.md
 ```
 
 Save/recall of a **sound** (the scalar param snapshot only) — distinct from a
@@ -356,8 +359,13 @@ preset-file.ts:  # PURE: no localStorage, no DOM, no ParamBus
   # the format tags + file/parse types are defined in preset-validate.ts and
   # re-exported here, so this stays the one door — see preset-authoring.md REQ-preset-file-format
   presetFilename(name) / bankFilename(name)   # sanitized, like Song.download
-  planImport(incoming, existing, policy, unreadable?): ImportPlan   # REQ-preset-import-is-a-two-step-wizard, pure
-  sameSnapshot(a, b): boolean                 # rounded-value equality (REQ-modified-is-computed-not-tracked)
+  # re-exported from the modules shared with drum-kits.md:
+  planImport(incoming, existing, policy, unreadable?): ImportPlan   # import-plan.ts, REQ-preset-import-is-a-two-step-wizard, pure
+  sameSnapshot(a, b): boolean                 # snapshot.ts, rounded-value equality (REQ-modified-is-computed-not-tracked)
+
+library-manager.ts:  # the steps both managers share
+  openLibraryManager(opts): LibraryManager    # opts: the home rows, store, parser, delete wording, testid prefix
+  saveNamed(opts): Promise<string | null>     # ask for a name, write, report; null = nothing was stored
 
 preset-session.ts:  # PURE: no localStorage, no DOM
   isPatchParam(id): boolean                   # what a sound is (REQ-a-preset-is-only-a-sound)

@@ -119,8 +119,8 @@ export const SONG_TOPICS = {
       'or <strong>Saved</strong> — loads it, and adds it to your <strong>Slot</strong> list so ' +
       'you can reach it again. A project zip also brings its sampler audio back into the slots.</p>' +
       '<p>It is the counterpart to <strong>Export</strong>: Export writes the file, Import reads ' +
-      'it back in. You can also just <strong>drag</strong> a song, project zip, workspace or ' +
-      'preset file onto the window.</p>' +
+      'it back in. You can also just <strong>drag</strong> a song, project zip, workspace, ' +
+      'preset or drum-kit file onto the window.</p>' +
       '<p>A <strong>workspace</strong> file holds everything from a browser, so it does not add to ' +
       'yours: it <strong>replaces</strong> it. You first see what the file holds beside what you ' +
       'have here, and nothing changes until you confirm.</p>' +
@@ -139,7 +139,7 @@ export const SONG_TOPICS = {
       'with every loaded sampler clip so it re-imports in one step. Good for sharing a song or ' +
       'backing it up outside the browser; bring either back with <strong>Import</strong>.</p>' +
       '<p><strong>Workspace (.zip)</strong> is everything in this browser in one file: all your ' +
-      'songs with their samples, your sounds, playlists and settings. Use it as a backup, or to ' +
+      'songs with their samples, your sounds, drum kits, playlists and settings. Use it as a backup, or to ' +
       'move to another browser or device. It is in <strong>Help &amp; About</strong> too.</p>' +
       '<p>Two things it is <em>not</em>: unlike <strong>Save</strong> it does not add the song to ' +
       'your <strong>Slot</strong> list, and unlike <strong>Export Song</strong> (below) it does ' +

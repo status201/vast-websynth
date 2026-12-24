@@ -13,7 +13,7 @@ source:
   - src/state/params.ts            # every discrete param's labels
   - src/ui/filter-model-faces.ts   # FILTER_CATEGORIES
   - src/state/chorus.ts            # CHORUS_MODES
-  - src/audio/drums/drum-kits.ts   # DRUM_KITS
+  - src/state/drum-kits.ts         # DRUM_KITS
   - src/state/eq-presets.ts        # EQ_PRESETS
 ```
 

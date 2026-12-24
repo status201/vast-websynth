@@ -205,6 +205,7 @@ function buildPresetGroup(
     openAiPrompt: createAiPromptOpener('sound', bus, {
       onSong: (bytes, name) => bridge.importSongBytes(bytes, name),
       onPresets: (parse) => bridge.openPresetImport(parse),
+      onKits: (parse) => bridge.openKitImport(parse),
     }),
   };
 

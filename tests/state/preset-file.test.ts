@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildPresetFile, buildBankFile, parsePresetPayload, describePresetPayload,
+  buildPresetFile, buildBankFile, parsePresetPayload,
   planImport, presetFilename, bankFilename, sameSnapshot,
 } from '../../src/state/preset-file';
+import { describeFileText } from '../../src/state/file-formats';
+import { buildKitsFile } from '../../src/state/drum-kit-file';
+import { AUTHOR_FORMAT } from '../../src/state/song-author-format';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 
 /**
@@ -122,11 +125,20 @@ describe('parsePresetPayload (REQ-a-malformed-preset-is-refused-with-a-reason)',
     }
   });
 
-  it('describePresetPayload sniffs the family for the song importer', () => {
-    expect(describePresetPayload(JSON.stringify(buildPresetFile('x', A)))).toBe('preset');
-    expect(describePresetPayload(JSON.stringify(buildBankFile('x', { a: A })))).toBe('bank');
-    expect(describePresetPayload('{"format":"websynth-song"}')).toBeNull();
-    expect(describePresetPayload('<html>')).toBeNull();
+  it('each of our files is known at another file’s door', () => {
+    expect(describeFileText(JSON.stringify(buildPresetFile('x', A)))?.what).toBe('preset');
+    expect(describeFileText(JSON.stringify(buildBankFile('x', { a: A })))?.what).toBe('bank');
+    expect(describeFileText(JSON.stringify(buildKitsFile('x', {})))?.what).toBe('drum-kit');
+    expect(describeFileText('{"format":"websynth-song"}')?.what).toBe('song');
+    expect(describeFileText(`{"format":"${AUTHOR_FORMAT}"}`)?.what).toBe('song');
+    expect(describeFileText('<html>')).toBeNull();
+    expect(describeFileText('{"format":"constructor"}')).toBeNull();
+  });
+
+  it('a drum-kit file is refused with the way to the Drums tab (drum-kits.md REQ-every-door-knows-a-kit-file)', () => {
+    const res = parsePresetPayload(JSON.stringify(buildKitsFile('x', {})));
+    expect(res.ok).toBe(false);
+    expect(!res.ok && res.errors[0]).toContain('Drums tab');
   });
 });
 

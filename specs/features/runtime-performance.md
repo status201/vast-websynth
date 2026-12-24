@@ -115,8 +115,8 @@ so a reviewer has something concrete to hold a new feature against.
   chunk may therefore import anything the start holds, at no cost to either.
   `check:bundle` fails when the page loads more scripts than the entry and this chunk.
 
-- **REQ-a-hidden-panel-is-built-after-boot** — **The Sampler and Motion panels are
-  built after the page is up**, since neither tab can be in front at boot
+- **REQ-a-hidden-panel-is-built-after-boot** — **The Drums, Sampler and Motion panels
+  are built after the page is up**, since none of these tabs can be in front at boot
   (`deferPanel`, `ui/panels/deferred-panel.ts`):
   - It is built **once, in idle time right after boot**, one panel per idle turn. Not
     on the first tap: building a panel takes long enough to hold up a frame, and by
@@ -124,7 +124,9 @@ so a reviewer has something concrete to hold a new feature against.
   - Nothing may depend on a hidden panel existing. A panel reads the present state when
     it is built, and what one does while hidden is done for it until then: its lane's
     edit bank keeps following the song
-    ([banks](banks.md) REQ-follow-tracks-the-play-bank), and Delete falls through.
+    ([banks](banks.md) REQ-follow-tracks-the-play-bank), and Delete falls through. What
+    reaches a panel from outside builds it first (`DeferredPanel.build`): a drum-kit file
+    dropped early ([drum-kits](drum-kits.md) REQ-every-door-knows-a-kit-file).
   - A failed idle load is silent; the showing that needs the panel reports it, with
     Retry ([lazy-load-failure](lazy-load-failure.md)).
 

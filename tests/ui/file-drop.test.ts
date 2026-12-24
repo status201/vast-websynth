@@ -4,17 +4,20 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { importDroppedFile, installFileDrop, type DropRoutes } from '../../src/ui/file-drop';
 import { MAX_SONG_JSON_BYTES } from '../../src/state/limits';
 
-function routes(): DropRoutes & { songs: string[]; zips: File[]; presets: unknown[] } {
+function routes(): DropRoutes & { songs: string[]; zips: File[]; presets: unknown[]; kits: unknown[] } {
   const songs: string[] = [];
   const zips: File[] = [];
   const presets: unknown[] = [];
+  const kits: unknown[] = [];
   return {
     songs,
     zips,
     presets,
+    kits,
     onZip: vi.fn(async (f: File) => { zips.push(f); return true; }),
     onSong: vi.fn(async (_b: Uint8Array, name: string) => { songs.push(name); return true; }),
     onPresets: vi.fn((p: unknown) => { presets.push(p); }),
+    onKits: vi.fn((p: unknown) => { kits.push(p); }),
   };
 }
 
@@ -32,6 +35,16 @@ describe('importDroppedFile', () => {
       format: 'websynth-preset-bank', version: 1, name: 'B', presets: { a: { 'filter.cutoff': 60 } },
     }), r);
     expect(r.presets).toHaveLength(1);
+  });
+
+  it('routes a drum-kit file to the kit review (drum-kits.md REQ-every-door-knows-a-kit-file)', async () => {
+    const r = routes();
+    await importDroppedFile(json({
+      format: 'websynth-drum-kits', version: 1, name: 'K', kits: { Dub: { 'drum.choke': 1 } },
+    }), r);
+    expect(r.kits).toEqual([{ ok: true, name: 'K', kits: { Dub: { 'drum.choke': 1 } } }]);
+    expect(r.presets).toEqual([]);
+    expect(r.songs).toEqual([]);
   });
 
   it('hands a zip on unread: a project or a workspace, its door decides and sizes it', async () => {

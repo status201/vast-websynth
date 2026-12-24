@@ -4,18 +4,13 @@ import type { ParamBus } from './params';
 import { PRESET_FORMAT, BANK_FORMAT, PRESET_VERSION, BANK_VERSION, validatePresetPayload } from './preset-validate';
 import type { PresetFile, PresetBankFile, PresetParse } from './preset-validate';
 import { safeFilename } from '../utils/download';
-import { cleanName } from './names';
-import { MAX_NAME_CHARS } from './limits';
-import { sameSnapshot } from './preset-compare';
 
 /**
  * Preset / bank **files** — presets.md REQ-two-preset-file-shapes through
  * presets.md REQ-a-malformed-preset-is-refused-with-a-reason.
  *
- * Deliberately pure: no `localStorage`, no DOM, no `ParamBus`. The whole import
- * decision is `planImport(incoming, existing, policy)`, a function of its
- * arguments alone, so the wizard's counts are unit-testable without a Storage
- * mock and the modal is left with nothing but rendering.
+ * Deliberately pure: no `localStorage`, no DOM, no `ParamBus`. What an import would
+ * do is `planImport` (`import-plan.ts`, shared with the drum kits).
  *
  * The *format* itself (tags, file shapes, validation) lives one module down in
  * `preset-validate.ts`, which the authoring tools also need with a `ParamBus` in
@@ -28,30 +23,12 @@ import { sameSnapshot } from './preset-compare';
  */
 
 export { PRESET_FORMAT, BANK_FORMAT, validatePresetPayload } from './preset-validate';
-export { sameSnapshot } from './preset-compare';
+export { sameSnapshot } from './snapshot';
+export { planImport } from './import-plan';
+export type { ImportPlan, ImportPolicy, ImportStatus, ImportWrite } from './import-plan';
 export type {
   PresetFile, PresetBankFile, PresetParse, PresetValidateOptions,
 } from './preset-validate';
-
-export type ImportPolicy = 'rename' | 'overwrite' | 'skip';
-export type ImportStatus = 'new' | 'identical' | 'conflict';
-
-export interface ImportWrite {
-  /** Name in the file. */
-  source: string;
-  /** Name it will be stored under (differs from `source` only when renamed). */
-  target: string;
-  status: ImportStatus;
-}
-
-export interface ImportPlan {
-  /** Every incoming preset, in file order — the review list (REQ-preset-import-is-a-two-step-wizard). */
-  rows: ImportWrite[];
-  /** The subset confirm will actually write. */
-  writes: ImportWrite[];
-  counts: { new: number; identical: number; conflict: number; writes: number };
-}
-
 
 export function buildPresetFile(name: string, snap: Snapshot): PresetFile {
   return { format: PRESET_FORMAT, version: PRESET_VERSION, name, params: roundParams(snap) };
@@ -92,80 +69,4 @@ export function parsePresetPayload(text: string, bus?: ParamBus): PresetParse {
     return { ok: false, errors: ['File is not valid JSON: ' + (e as Error).message] };
   }
   return validatePresetPayload(parsed, bus, { semantics: 'warning' });
-}
-
-/** Is this payload a preset/bank file? Used by the *song* importer to hand the
- *  user a pointer instead of a generic parse failure (REQ-a-malformed-preset-is-refused-with-a-reason). */
-export function describePresetPayload(text: string): 'preset' | 'bank' | null {
-  try {
-    const f = (JSON.parse(text) as { format?: unknown })?.format;
-    if (f === PRESET_FORMAT) return 'preset';
-    if (f === BANK_FORMAT) return 'bank';
-  } catch { /* not JSON — not our problem */ }
-  return null;
-}
-
-/**
- * First free `name 2`, `name 3`, … avoiding stored, incoming and already-planned
- * names. The base gives up room for the suffix so the candidate stays inside
- * the name cap (untrusted-input.md REQ-names-are-capped) — otherwise the store
- * would shorten `<50 chars> 2` straight back onto the preset it was renaming
- * away from, and the rename policy would overwrite what it exists to keep.
- */
-function freeName(base: string, taken: Set<string>): string {
-  for (let i = 2; ; i++) {
-    const suffix = ` ${i}`;
-    const candidate = cleanName(base, MAX_NAME_CHARS - suffix.length) + suffix;
-    if (!taken.has(candidate)) return candidate;
-  }
-}
-
-/**
- * Decide what an import would do, without doing any of it (REQ-preset-import-is-a-two-step-wizard). `existing`
- * is the current store contents; a name absent from it is `new`, a name present
- * with the same rounded values is `identical` (a no-op under every policy —
- * re-importing your own export must not spawn "lead 2"), anything else is a
- * `conflict` resolved by `policy`. `unreadable` names exist but have no sound
- * to compare (a factory name before its bank loads, a corrupt slot): they are
- * always a `conflict`, never `new`, so an import cannot silently write over them.
- */
-export function planImport(
-  incoming: Record<string, Snapshot>,
-  existing: Record<string, Snapshot>,
-  policy: ImportPolicy,
-  unreadable: readonly string[] = [],
-): ImportPlan {
-  // The incoming names too, or a rename could land on a name a later row brings.
-  const taken = new Set([...Object.keys(existing), ...unreadable, ...Object.keys(incoming)]);
-  const blind = new Set(unreadable);
-  const rows: ImportWrite[] = [];
-
-  for (const [source, snap] of Object.entries(incoming)) {
-    const current = Object.hasOwn(existing, source) ? existing[source] : undefined;
-    if (current === undefined && !blind.has(source)) {
-      rows.push({ source, target: source, status: 'new' });
-      continue;
-    }
-    if (current !== undefined && sameSnapshot(current, snap)) {
-      rows.push({ source, target: source, status: 'identical' });
-      continue;
-    }
-    const target = policy === 'rename' ? freeName(source, taken) : source;
-    if (policy === 'rename') taken.add(target);
-    rows.push({ source, target, status: 'conflict' });
-  }
-
-  const writes = rows.filter((r) =>
-    r.status === 'new' || (r.status === 'conflict' && policy !== 'skip'));
-
-  return {
-    rows,
-    writes,
-    counts: {
-      new: rows.filter((r) => r.status === 'new').length,
-      identical: rows.filter((r) => r.status === 'identical').length,
-      conflict: rows.filter((r) => r.status === 'conflict').length,
-      writes: writes.length,
-    },
-  };
 }

@@ -340,7 +340,7 @@ specs/
     scale-quantization.md ·  key/scale (+ one extra note) as a live pitch filter over every note source
     chord-tools.md     ·  diatonic chord writer (4 tracks) + live chord memory, ≤4-note voicings
     drum-machine.md    ·  8-track synth drums
-    drum-kits.md       ·  factory kit presets + randomize + per-track reset
+    drum-kits.md       ·  factory kits, the player's saved kits and kit files, randomize, per-track reset
     sampler.md         ·  8-slot one-shot sampler
     sampler-step-locks.md ·  per-step sampler pitch + slice (equal slices of the slot's window)
     sampler-slot-drop.md ·  drop an audio file on a slot row to load it (the Load path, Undo on replace)

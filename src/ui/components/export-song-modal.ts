@@ -49,7 +49,7 @@ export function openExportSongModal(opts: ExportSongModalOptions): void {
   const jsonRow = chooserRow('Song (.json)', 'Patterns, params and arrangement — audio not included.', 'export-kind-json');
   const projectRow = chooserRow('Project (.zip)', 'The song plus every loaded sampler clip, importable in one step.', 'export-kind-project');
   rows.appendChild(jsonRow);
-  const workspaceRow = chooserRow('Workspace (.zip)', 'Everything in this browser: all songs with their samples, sounds, playlists and settings.', 'export-kind-workspace');
+  const workspaceRow = chooserRow('Workspace (.zip)', 'Everything in this browser: all songs with their samples, sounds, drum kits, playlists and settings.', 'export-kind-workspace');
   rows.appendChild(projectRow);
   rows.appendChild(workspaceRow);
   modal.body.appendChild(rows);

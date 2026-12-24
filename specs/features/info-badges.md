@@ -345,7 +345,7 @@ where a badge may show, and which controls carry one.
   the grid.
 
 - **REQ-a-late-panel-gets-its-badges** — **A badge whose control is not in the page
-  yet is added when it arrives.** The Sampler and Motion panels are built after boot
+  yet is added when it arrives.** The Drums, Sampler and Motion panels are built after boot
   ([runtime-performance](runtime-performance.md)
   REQ-a-hidden-panel-is-built-after-boot), so the badges can be on first. Whenever a
   watched container resizes, which a panel appearing in it causes, the topics and

@@ -14,7 +14,7 @@ related:
   - workspace             # copies every key below to a file, and back
 source:
   - src/state/prefs.ts            # the device-scoped preferences' one try/catch
-  - src/state/slot-store.ts       # the named-slot stores (presets, songs)
+  - src/state/slot-store.ts       # the named-slot stores (presets, songs, drum kits)
   - src/state/idb-clip-kv.ts      # the IndexedDB clip store
 ```
 
@@ -37,7 +37,7 @@ against every existing one, and Restore to Factory Settings
 - **REQ-a-key-is-work-or-a-setting** — A workspace import can leave this browser's
   settings alone ([workspace](workspace.md) REQ-settings-are-optional-on-import), so
   every `localStorage` key is one or the other. Work is what `isWorkKey`
-  (`state/workspace.ts`) names: presets, songs, playlists and sessions. Every other key
+  (`state/workspace.ts`) names: presets, songs, drum kits, playlists and sessions. Every other key
   is a setting with no further action. A change that adds a key holding something the
   player *made* adds it there.
 
@@ -51,6 +51,8 @@ localStorage:
   websynth.preset.index : preset name index — factory ∪ user (ensureFactoryPresets seeds it)
   websynth.song.*     : saved song slots          # state/song.ts
   websynth.song.index : slot name index
+  websynth.drumkit.*  : the player's saved drum kits  # state/drum-kit-store.ts (features/drum-kits.md)
+  websynth.drumkit.index : saved kit name index
   websynth.playlists  : the playlists, JSON; absent = none  # state/playlists.ts (features/playlist.md)
   websynth.session.<tab> : debounced autosave of the live session, one per tab (silent boot restore)  # state/session-autosave.ts
   websynth.session    : the pre-v8 single key — still READ once so an existing session survives, never written

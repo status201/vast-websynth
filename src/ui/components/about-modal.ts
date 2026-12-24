@@ -134,7 +134,7 @@ function buildFactoryResetButton(): HTMLButtonElement {
     onClick: async () => {
       const ok = await confirmDialog({
         title: 'Restore to Factory Settings',
-        message: 'Are you sure? This erases all presets, songs, and settings saved on this device, then reloads the app. Export workspace, above this button, keeps a copy. '
+        message: 'Are you sure? This erases all presets, songs, drum kits and settings saved on this device, then reloads the app. Export workspace, above this button, keeps a copy. '
           // What happens to a saved offline copy (factory-reset.md REQ-reset-redownloads-the-offline-copy/REQ-reset-never-strands-an-offline-device).
           // onLine is only a hint; the reset itself probes the server before deleting.
           + (navigator.onLine === false

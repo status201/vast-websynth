@@ -23,7 +23,8 @@ source:
   - src/ui/shell/header.ts                 # trigger: the preset manager
   - src/ui/panels/song-panel.ts            # trigger: the audio-export dialog
   - src/ui/panels/sample-studio-door.ts    # trigger: the sound recorder
-  - src/ui/panels/deferred-panel.ts        # trigger: opening the Sampler or Motion tab before its panel is built
+  - src/ui/panels/deferred-panel.ts        # trigger: opening the Drums, Sampler or Motion tab before its panel is built
+  - src/ui/panels/drum-kit-picker.ts       # trigger: the drum-kit manager
   - src/ui/components/sync-section.ts      # trigger: WiFi pairing
   - src/ui/components/ai-prompt.ts         # trigger: the authoring guide
   - src/ui/components/lazy-load-toast.ts   # loadSurface: import-or-report, for the triggers below

@@ -93,7 +93,7 @@ describe('workspaceSource', () => {
 describe('workspaceHere', () => {
   it('counts the work, and the samples of songs and the sampler', async () => {
     unsaved = true;
-    expect(await workspaceHere(fakeKv(HERE()).kv)).toEqual({ songs: 1, sounds: 1, playlists: 0, samples: 2, unsaved: true });
+    expect(await workspaceHere(fakeKv(HERE()).kv)).toEqual({ songs: 1, sounds: 1, kits: 0, playlists: 0, samples: 2, unsaved: true });
   });
   it('still counts without a clip store', async () => {
     expect((await workspaceHere(fakeKv([], 'open').kv)).samples).toBe(1);

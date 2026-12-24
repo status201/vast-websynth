@@ -32,6 +32,7 @@ function routes(): DropRoutes & { songs: string[] } {
     onSong: vi.fn(async (_b: Uint8Array, name: string) => { songs.push(name); return true; }),
     onZip: vi.fn(async () => true),
     onPresets: vi.fn(),
+    onKits: vi.fn(),
   };
 }
 

@@ -12,6 +12,11 @@ export function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Save `payload` as a readable JSON file: two-space indents and a final newline. */
+export function downloadJson(filename: string, payload: unknown): void {
+  triggerDownload(new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' }), filename);
+}
+
 /** `name` with every run of characters outside `[a-z0-9_-]` collapsed to `_`;
  *  `fallback` when nothing is left. */
 export function safeFilename(name: string, fallback: string): string {

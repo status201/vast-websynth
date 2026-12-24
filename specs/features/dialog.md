@@ -97,8 +97,8 @@ backdrop-click-to-close) rather than reinventing it.
   `maxLength?: number` sets the input's `maxLength`, so typing and pasting stop
   at the cap, and also truncates an over-long `defaultValue` (a programmatic
   value is not held to `maxLength` by the browser). Without it the prompt is
-  unchanged. `promptName` is the name-shaped composition both Save buttons use
-  (preset and song): a `promptDialog` capped at `MAX_NAME_CHARS` that resolves
+  unchanged. `promptName` is the name-shaped composition every Save uses
+  (preset, song and drum kit): a `promptDialog` capped at `MAX_NAME_CHARS` that resolves
   the **cleaned** name — or `null` on cancel or a blank answer — so a slot key,
   the label and the toast are always one string
   ([untrusted-input](untrusted-input.md) REQ-names-are-capped).
@@ -208,7 +208,8 @@ src/ui/panels/song-panel.ts:
   Song New        -> confirmDialog({ danger:true })
   Import errors   -> alertDialog + copyable (the full list, not the shown 8)
   import/demo/clip failures -> alertDialog + copyable   # failure-report.md REQ-every-failure-surface-emits-one
-src/ui/components/preset-manager-modal.ts: Save current sound -> promptName
+src/ui/components/library-manager.ts: saveNamed (a sound, a drum kit) -> promptName; Delete / Revert -> confirmDialog({ danger:true })
+src/ui/components/kit-manager-modal.ts: Save over another kit -> confirmDialog({ danger:true })
 src/ui/panels/sampler-slot-files.ts: decode error -> alertDialog + copyable
 src/main.ts:              boot-failure alert() stays NATIVE (app graph never
                           initialised — must not depend on healthy app DOM/CSS)

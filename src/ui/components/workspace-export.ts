@@ -30,8 +30,9 @@ export async function exportWorkspace(
     const { blob, samples, complete } = await buildWorkspace(
       src, (done, total) => onProgress(total > 0 ? done / total : 1), at);
     triggerDownload(blob, workspaceFilename(at));
-    const { songs, sounds } = countWork(src.store);
-    const saved = `Exported ${plural(songs, 'song')}, ${plural(sounds, 'sound')} and ${plural(samples, 'sample')} (${formatBytes(blob.size)}).`;
+    const { songs, sounds, kits } = countWork(src.store);
+    // Kits are named only when there are any: most players have none.
+    const saved = `Exported ${plural(songs, 'song')}, ${plural(sounds, 'sound')}${kits > 0 ? `, ${plural(kits, 'drum kit')}` : ''} and ${plural(samples, 'sample')} (${formatBytes(blob.size)}).`;
     return complete
       ? { ok: true, message: saved }
       : { ok: false, message: `${saved} Some samples of your saved songs could not be read and are not in the file.` };

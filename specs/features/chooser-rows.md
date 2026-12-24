@@ -78,12 +78,14 @@ doing exactly what it did.
 
 ```yaml
 src/ui/components/export-song-modal.ts:   chooserRows, chooserRow (kind rows, .on), optionRow (Clips), chooserNote
-src/ui/components/preset-manager-modal.ts: chooserRows, chooserRow (home doors), optionRow (Bank, policy), chooserNote
+src/ui/components/preset-manager-modal.ts: chooserRows, chooserRow (home doors), optionRow (Bank), chooserNote
+src/ui/components/kit-manager-modal.ts:   chooserRows, chooserRow (home doors)
+src/ui/components/library-manager.ts:     optionRow (policy), chooserNote
 src/ui/components/export-audio-modal.ts:  optionRow (Runs, Format), chooserNote
 ```
 
-The removed `export-song-modal.module.css` held only chooser classes. The
-Preset manager's own module keeps only its review and delete steps.
+The managers' own stylesheet (`library-manager.module.css`) holds only their review and
+delete steps.
 
 ## Gesture inventory
 

@@ -30,7 +30,6 @@ const BELOW: Record<string, readonly string[]> = {
 
 /** The modules of `audio/` the UI may import at runtime: none holds the live graph. */
 const UI_LEAVES: Record<string, string> = {
-  'audio/drums/drum-kits': 'kit tables, written to the bus',
   'audio/metronome': "the studio's own click, on ctx.destination",
   'audio/pwm': 'a constant the LFO panel labels its range with',
   'audio/recorder/audio-buffer': 'a take as an AudioBuffer, for a preview or a slot',

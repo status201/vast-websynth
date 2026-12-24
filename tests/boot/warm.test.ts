@@ -21,6 +21,7 @@ const LOADED_ANYWAY: Record<string, string> = {
   'state/factory-presets': 'seeded after every boot',
   'state/demo-blurbs': 'the Song panel fetches it on idle',
   'ui/panels/motion-panel': 'built in idle time',
+  'ui/panels/drum-panel': 'built in idle time',
   'ui/panels/sampler-panel': 'built in idle time',
   'ui/components/dock': 'part of the bottom row',
   'state/sample-autosave': 'every start opens the clip store',

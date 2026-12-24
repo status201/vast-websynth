@@ -56,6 +56,7 @@ export function warmDeferredChunks(): void {
       // The MIDI import review, its parser and drafter (midi-import.md REQ-the-importer-loads-on-demand).
       () => import('../ui/components/midi-import-modal'),
       () => import('../ui/components/perf-settings-modal'),
+      () => import('../ui/components/kit-manager-modal'),
       // The flanger's DSP, imported on its first switch-on (flanger.md REQ-the-flanger-loads-on-first-use).
       () => import('../audio/effects/flanger-live'),
       // The delay's types, imported on the first non-digital choice (delay-types.md REQ-the-other-types-load-on-first-use).

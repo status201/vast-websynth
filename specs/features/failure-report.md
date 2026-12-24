@@ -145,11 +145,11 @@ via alertDialog copyable (dialog REQ-an-alert-may-offer-copyable-text):
   src/boot/shared-links.ts:
     'Could not load the shared song' -> the exception message
 via copyText/flashCopied on an inline control:            # v2
-  src/ui/components/preset-manager-modal.ts:
-    preset-import-copy    -> every message the preset validator produced,
-                             for both the file picker and the paste door
+  src/ui/components/library-manager.ts:
+    preset-import-copy, kit-import-copy -> every message the validator produced,
+                             for the file picker, the drop and the paste door
 not an emitter:
-  song-io 'That is a <preset|bank> file'     # a signpost, not a diagnosis
+  song-io 'That is a <preset|bank|drum-kit> file'     # a signpost, not a diagnosis
 ```
 
 ## Scenarios (BDD)

@@ -30,7 +30,7 @@ source:
 
 ## Background / Why
 
-Everything a player makes lives in one browser: songs, sounds, playlists, the open
+Everything a player makes lives in one browser: songs, sounds, drum kits, playlists, the open
 session and settings in `localStorage`, sampler clips in IndexedDB. A song or a bank
 could be carried out one file at a time, but not the whole. A workspace file carries
 all of it to another browser or device, and doubles as a backup.
@@ -56,21 +56,21 @@ all of it to another browser or device, and doubles as a backup.
 - **REQ-an-export-has-no-options** — Export always takes everything. A backup with a
   part left out is discovered on the day it is needed.
 - **REQ-an-export-says-what-it-holds** — The result names what went in: songs, the
-  player's own sounds, samples and the size. When the clip store could not be read the
+  player's own sounds, their drum kits when there are any, samples and the size. When the clip store could not be read the
   export still completes and says that samples of saved songs are missing.
 - **REQ-an-import-replaces-after-a-review** — Import replaces what this browser holds;
   it does not merge ([ADR-039](../decisions/adr-039-a-workspace-is-a-raw-snapshot-that-replaces.md)).
   Choosing a file opens a review and changes nothing: when and by which version it was
-  saved, and songs, own sounds, playlists and samples *in the file* beside *in this
+  saved, and songs, own sounds, drum kits, playlists and samples *in the file* beside *in this
   browser*. An own sound is one `Presets.isOwnSound` accepts, so the seeded factory
-  sounds count on neither side. When this browser holds songs, own sounds or
-  playlists, or an open song with unsaved changes, the review warns, the button is a
+  sounds count on neither side. When this browser holds songs, own sounds, drum kits
+  or playlists, or an open song with unsaved changes, the review warns, the button is a
   red **Replace**, and **Export this one first** is offered. Otherwise it is a plain **Open workspace**.
   The backup is a button and never automatic, because a reload cuts off a large
   download. After the swap the app reloads, for the reason in
   [factory-reset](factory-reset.md) REQ-reset-reload-is-mandatory.
 - **REQ-settings-are-optional-on-import** — One choice, **From the file** (default) or
-  **Keep mine**. Work is the presets, songs, playlists and session; every other key is
+  **Keep mine**. Work is the presets, songs, drum kits, playlists and session; every other key is
   a setting (`isWorkKey`). *Keep mine* leaves this browser's settings and ignores the
   file's, for a phone that should not take a desktop's layout and performance mode.
 - **REQ-an-import-lands-whole-or-not-at-all** — Every clip is read and checked before
@@ -115,13 +115,13 @@ all of it to another browser or device, and doubles as a backup.
 
 ```yaml
 # src/state/workspace.ts — no DOM, no stores
-isWorkKey(key): boolean                      # asks the stores (Song.slotKeys, Presets.slotKeys), never a prefix of its own
+isWorkKey(key): boolean                      # asks the stores (Song, Presets, DrumKits), never a prefix of its own
 buildWorkspace(src: WorkspaceSource, onProgress?): Promise<WorkspaceBuild>   # { blob, samples, complete }
 openWorkspace(file: Blob): Promise<WorkspaceFile | null>   # null: a zip, or a file, that is no workspace
   # throws WorkspaceError (a player-facing reason) or ZipError
 isWorkspace(file: Blob): Promise<boolean>    # by its manifest alone, one that would be refused included; never throws
 WorkspaceFile: { savedAt, appVersion, store, samples, unreadableSongs, openSongUnreadable, readClips() }
-countWork(store): { songs, sounds, playlists }
+countWork(store): { songs, sounds, kits, playlists }
 workspaceFilename(at: Date): string
 
 # src/state/workspace-store.ts
@@ -166,7 +166,7 @@ There are no checksums, because each zip entry has a CRC-32.
 
 ```gherkin
 Scenario: A workspace moves to a fresh browser
-  Given a browser with a saved song and its sample, an own sound, a playlist, a theme and an edited open song
+  Given a browser with a saved song and its sample, an own sound, a drum kit, a playlist, a theme and an edited open song
   When its workspace is exported and imported in a fresh browser
   Then all of them are there after the reload, and the review showed no warning
 # pinned by: e2e/workspace.spec.ts

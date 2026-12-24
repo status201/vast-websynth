@@ -15,6 +15,7 @@ import {
   MAX_VERSION_CHARS, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_ENTRIES, MAX_WORKSPACE_ENTRY_BYTES,
 } from './limits';
 import { SAMPLER_SLOT_COUNT } from './patterns';
+import { DrumKits } from './drum-kit-store';
 import { parsePlaylists, PLAYLISTS_KEY } from './playlists';
 import { Presets } from './preset';
 import type { StoredClip } from './sample-autosave';
@@ -54,12 +55,15 @@ const ownsClips = (key: string): boolean => key === SESSION_KEY || isSongKey(key
  * (storage-keys.md REQ-a-key-is-work-or-a-setting).
  */
 export const isWorkKey = (key: string): boolean =>
-  Presets.slotKeys.owns(key) || Song.slotKeys.owns(key) || key === PLAYLISTS_KEY || isSessionKey(key);
+  Presets.slotKeys.owns(key) || Song.slotKeys.owns(key) || DrumKits.slotKeys.owns(key)
+  || key === PLAYLISTS_KEY || isSessionKey(key);
 
 export interface WorkCounts {
   songs: number;
   /** Sounds the player made or changed; the seeded factory sounds do not count. */
   sounds: number;
+  /** Saved drum kits. */
+  kits: number;
   playlists: number;
 }
 
@@ -67,12 +71,14 @@ export interface WorkCounts {
 export function countWork(store: StoredStrings): WorkCounts {
   let songs = 0;
   let sounds = 0;
+  let kits = 0;
   for (const [key, value] of store) {
     if (isSongKey(key)) songs++;
+    if (DrumKits.slotKeys.nameOf(key) !== null) kits++;
     const sound = Presets.slotKeys.nameOf(key);
     if (sound !== null && Presets.isOwnSound(sound, value)) sounds++;
   }
-  return { songs, sounds, playlists: parsePlaylists(store.get(PLAYLISTS_KEY) ?? null).length };
+  return { songs, sounds, kits, playlists: parsePlaylists(store.get(PLAYLISTS_KEY) ?? null).length };
 }
 
 // ---- export ----

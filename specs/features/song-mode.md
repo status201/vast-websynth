@@ -284,7 +284,7 @@ Song:   # src/state/song.ts (a plain object of functions, not a class)
   apply(file, bus, patterns, arr, xyStore?, sampler?): void  # xyStore?.set(file.xy ?? XY_DEFAULT_ASSIGN);
                                                     # `sampler` is the SamplerSlots the stale-audio eviction
                                                     # in REQ-stale-sampler-audio-is-evicted needs — omit it and no eviction happens
-  toJSON(file, pretty?): string                    # canonical compact: round 4 sig-figs + default-sparse cells
+  toJSON(file): string                             # canonical compact: round 4 sig-figs + default-sparse cells
   fromJSON(text): Promise<SongFile | null>         # canonical-only validation, then file|null (async: song-file.md REQ-the-validator-loads-on-first-read)
   parse(text): Promise<SongValidation>             # rich: { ok, file } | { ok:false, errors }
   download(file): void                             # files arrive as bytes: SongPanel.importFile sizes, then parses
