@@ -446,6 +446,7 @@ specs/
     envelope-help-graph.md · the live ADSR graph under the AMP / FILTER ENV badges (A/D/R times, S a level)
     tempo-lock.md      ·  lock a rate/time knob to the grid, inside the knob's own footprint
     performance-mode.md ·  device-scoped audio-quality setting (buffer/voices/scope)
+    start-placeholder.md ·  "VAST G1-J8, Loading…" in index.html while the start is still working
     runtime-performance.md ·  app-wide cost contract (boot budget, gesture-scoped listeners, automation≠edit)
     shared-helpers.md  ·  the reused code: src/utils/ + its import rule, smoothing vocabulary, shell regions, step-panel scaffold
     ios-audio.md       ·  iOS silent-switch unlock (media-backed context) + interruption re-arm

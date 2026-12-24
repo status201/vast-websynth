@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the prompt into any AI, paste the reply, and review it before it is added. The MCP
   server has three new tools for it: `get_kit_format`, `validate_kit` and, when it runs
   locally, `save_kit`.
+- **The page says it is loading.** On a slow phone the page stayed blank for seconds
+  while the synth was built; it now shows the name and "Loading…" until then, and says so
+  when the start fails. The start itself takes as long as it did (#303).
 - **Drag along the ruler to move the playhead.** On the strip above every step grid the
   outline follows your finger or mouse and a label names the beat and step; the playhead
   jumps there once, when you let go. A click still works as before (#179).

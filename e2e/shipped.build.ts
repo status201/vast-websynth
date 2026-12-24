@@ -98,6 +98,33 @@ test('boots and sounds under the shipped policy, lazy chunks included', async ({
   expect(await violations(page), 'Content Security Policy violations').toEqual([]);
 });
 
+// start-placeholder.md. Holding the boot chunk back stands in for a slow device.
+test('says it is loading until the instrument is there', async ({ page }) => {
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/assets/boot-*.js', async (route) => { await held; await route.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  const placeholder = page.locator('.boot-placeholder');
+  await expect(placeholder).toContainText('VAST G1-J8');
+  await expect(placeholder).toContainText('Loading…');
+  await expect(placeholder).toHaveCSS('opacity', '1');
+  release();
+  await start(page);
+  await expect(placeholder).toHaveCount(0);
+  expect(await violations(page)).toEqual([]);
+});
+
+test('stops saying so when the start fails', async ({ page }) => {
+  // Not a blocked route: Chromium's worklet fetches never reach Playwright.
+  await page.addInitScript(() => {
+    AudioWorklet.prototype.addModule = () => Promise.reject(new Error('no worklet today'));
+  });
+  const failure = page.waitForEvent('dialog');
+  await page.goto('/', { waitUntil: 'commit' });
+  await (await failure).dismiss();
+  await expect(page.locator('.boot-status')).toHaveText('Could not start. Reload the page to try again.');
+});
+
 // pwa-install.md REQ-service-worker-is-registered: what a visit fetched is cached, so a
 // second visit is enough to come back without a network. The outage is a server of the
 // test's own that goes away: Playwright's `setOffline` leaves Firefox online, and this
