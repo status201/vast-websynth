@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.27.1] - 2026-12-25
+
 ### Fixed
 
 - **The reverb's SIZE no longer jumps from nearly dry to a wash.** It had only five tail
@@ -4362,7 +4364,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   in-app sample recorder/editor. See the git history prior to this changelog
   for the detailed evolution.
 
-[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.27.0...HEAD
+[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.27.1...HEAD
+[2.27.1]: https://github.com/status201/vast-websynth/compare/v2.27.0...v2.27.1
 [2.27.0]: https://github.com/status201/vast-websynth/compare/v2.26.1...v2.27.0
 [2.26.1]: https://github.com/status201/vast-websynth/compare/v2.26.0...v2.26.1
 [2.26.0]: https://github.com/status201/vast-websynth/compare/v2.25.0...v2.26.0
