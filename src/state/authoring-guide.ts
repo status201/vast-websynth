@@ -732,8 +732,9 @@ ${eqNote('kit')}
 - "fx.drum.delay.type" picks the delay's character: ${DELAY_TYPE_NOTE} "char" (0-1) is that type's character knob.
   "sync" above 0 locks it to the song's tempo (note values in PARAMS) and "time" is then ignored. A kit is used
   at many tempos, so prefer "sync".
-- "fx.drum.reverb.size" moves in five steps: 0 is a 0.4 s tail, 0.25 is 0.8 s (a room), 0.5 is 1.5 s,
-  0.75 is 2.5 s (a hall), 1 is 4 s. "damp" darkens it.
+- "fx.drum.reverb.size" sets the tail: 0 is a 0.4 s tail, 0.25 is 0.8 s (a room), 0.5 is 1.5 s,
+  0.75 is 2.5 s (a hall), 1 is 4 s, with small steps between. Over 0.4 the tails of a busy beat run
+  together. "damp" darkens it.
 - "fx.drum.phaser.*" sweeps the whole kit: a slow "rate" (0.1-0.3) and a low "mix" for movement in the hats.
 - Starting points. Deep machine kit: kick tune -5, decay 0.9, clean; short snare; choke on. Hard techno: kick
   decay 0.35, drive 0.15, vol 0.45, compressor on. Dusty: tone 0.5-0.75

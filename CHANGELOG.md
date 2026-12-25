@@ -16,6 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The reverb's SIZE no longer jumps from nearly dry to a wash.** It had only five tail
+  lengths, so one percent on the knob could double the reverb: drums at 37% were nearly
+  dry and at 38% a wash. There are now 17, on the synth, drum and sampler reverbs, and 0,
+  25, 50, 75 and 100% sound as they did. A song you saved with a size in between plays a
+  slightly shorter or longer tail than before. No demo or factory preset got more reverb
+  (#306).
+- **Reverbs start at 30% SIZE**, a tail of about one second, instead of 60%, which was too
+  much for most sounds. A sound link shared earlier with its reverb left at 60% opens at
+  30% too (#306).
+
 ## [2.27.0] - 2026-12-24
 
 ### Added

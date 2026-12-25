@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
 import { Presets, upgradePresetVolume } from '../../src/state/preset';
+import { RETUNED } from '../../src/state/factory-presets';
 import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
 import { installLocalStorageMock } from '../storage-mock';
 import { FIRST_CUSTOM_WAVE } from '../../src/state/osc-waves';
@@ -334,6 +335,25 @@ describe('Presets', () => {
       await Presets.ensureFactoryPresets();
       expect(Presets.load('pad')).toEqual(pad);
       expect(Presets.modified()).not.toContain('pad');
+    });
+
+    // Regression (#306): v2.27's seeds hold every current key and the reverb size of
+    // their day, so each read as the player's own edit and kept the longer tail.
+    it('refreshes a seed from before a retune, and keeps an edit of one', async () => {
+      const bank = Presets.factory();
+      for (const [name, former] of Object.entries(RETUNED)) {
+        const seed = { ...bank[name]!, ...former };
+        expect(seed, name).not.toEqual(bank[name]); // the entry is a real retune
+        localStorage.setItem(PREFIX + name, JSON.stringify(seed));
+      }
+      const edited = { ...bank['aria']!, ...RETUNED['aria']!, 'filter.cutoff': 42 };
+      localStorage.setItem(PREFIX + 'aria', JSON.stringify(edited));
+
+      expect(Presets.load('piano')).toEqual(bank['piano']); // before the rewrite too
+      await Presets.ensureFactoryPresets();
+      expect(JSON.parse(localStorage.getItem(PREFIX + 'piano')!)).toEqual(bank['piano']);
+      expect(Presets.load('aria')).toEqual(edited);
+      expect(Presets.modified()).toEqual(['aria']);
     });
 
     it('is idempotent — a second call adds nothing new', async () => {

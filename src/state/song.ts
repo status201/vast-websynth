@@ -554,7 +554,7 @@ function baseParams(): Record<string, number> {
     'fx.dist.on': 0, 'fx.dist.drive': 0.3, 'fx.dist.tone': 3000, 'fx.dist.mix': 1,
     'fx.wah.on': 0, 'fx.phaser.on': 0,
     'fx.delay.on': 0, 'fx.delay.time': 0.35, 'fx.delay.feedback': 0.4, 'fx.delay.mix': 0.3,
-    'fx.reverb.on': 0, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.25,
+    'fx.reverb.on': 0, 'fx.reverb.size': 0.3, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.25,
     'fx.djfilter': 0,
     'master.volume': 0.8, 'master.pitchBend': 0, 'master.modWheel': 0,
     'transport.bpm': 120,

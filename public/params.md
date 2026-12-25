@@ -127,7 +127,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.delay.type": number  // range 0..5, default 0, step 1, values 0=DIGITAL 1=PING PONG 2=TAPE 3=BBD 4=SPACE ECHO 5=REVERSE
 - "fx.delay.char": number  // range 0..1, default 0.5
 - "fx.reverb.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
-- "fx.reverb.size": number  // range 0..1, default 0.6
+- "fx.reverb.size": number  // range 0..1, default 0.3
 - "fx.reverb.damp": number  // range 0..1, default 0.4
 - "fx.reverb.mix": number  // range 0..1, default 0.25
 - "fx.duck.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
@@ -188,7 +188,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.drum.delay.type": number  // range 0..5, default 0, step 1, values 0=DIGITAL 1=PING PONG 2=TAPE 3=BBD 4=SPACE ECHO 5=REVERSE
 - "fx.drum.delay.char": number  // range 0..1, default 0.5
 - "fx.drum.reverb.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
-- "fx.drum.reverb.size": number  // range 0..1, default 0.6
+- "fx.drum.reverb.size": number  // range 0..1, default 0.3
 - "fx.drum.reverb.damp": number  // range 0..1, default 0.4
 - "fx.drum.reverb.mix": number  // range 0..1, default 0.25
 - "fx.drum.comp.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
@@ -240,7 +240,7 @@ Schemas: [`llms.txt`](llms.txt).
 - "fx.sampler.delay.type": number  // range 0..5, default 0, step 1, values 0=DIGITAL 1=PING PONG 2=TAPE 3=BBD 4=SPACE ECHO 5=REVERSE
 - "fx.sampler.delay.char": number  // range 0..1, default 0.5
 - "fx.sampler.reverb.on": number  // range 0..1, default 0, step 1, values 0=off 1=on
-- "fx.sampler.reverb.size": number  // range 0..1, default 0.6
+- "fx.sampler.reverb.size": number  // range 0..1, default 0.3
 - "fx.sampler.reverb.damp": number  // range 0..1, default 0.4
 - "fx.sampler.reverb.mix": number  // range 0..1, default 0.25
 - "fx.sampler.duck.on": number  // range 0..1, default 0, step 1, values 0=off 1=on

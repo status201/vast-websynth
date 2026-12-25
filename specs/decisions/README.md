@@ -56,6 +56,7 @@ the old one rather than rewriting it. An ADR's `status` is its own lifecycle —
 | [038](adr-038-the-meters-read-the-output.md) | The meters read the output level, not the pre-volume mix | accepted |
 | [039](adr-039-a-workspace-is-a-raw-snapshot-that-replaces.md) | A workspace is a raw snapshot of the stores, and importing one replaces | accepted |
 | [040](adr-040-one-owner-per-automated-param.md) | One owner per automated param, and one value to return to | accepted |
+| [041](adr-041-a-reverb-size-keeps-its-number-not-its-tail.md) | A stored reverb size keeps its number, not its tail | accepted |
 
 New ADRs copy [`_adr-template.md`](_adr-template.md) to `adr-NNN-<slug>.md`, numbered
 contiguously. Keep this index and the folder map in [`../README.md`](../README.md) in

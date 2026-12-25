@@ -63,7 +63,7 @@ registry, read by an MCP client and by anyone who copies the AI Prompt.
     noise voices' filters too.
 
   Then the drum effects in chain order, each gated by its `.on` flag, and CHOKE. The
-  reverb's SIZE is given as its five tail lengths, held to the effect's by a test.
+  reverb's SIZE is given as its five anchor tails, held to the effect's by a test.
 
 - **REQ-a-kit-is-checked-strictly-for-its-author** — `validateKitsPayload(value, bus,
   { semantics })` is the one check of a kit file. With `'error'`, the default, an

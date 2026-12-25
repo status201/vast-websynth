@@ -1582,7 +1582,7 @@
       "id": "fx.reverb.size",
       "min": 0,
       "max": 1,
-      "default": 0.6,
+      "default": 0.3,
       "patch": true
     },
     {
@@ -1928,7 +1928,7 @@
       "id": "fx.drum.reverb.size",
       "min": 0,
       "max": 1,
-      "default": 0.6,
+      "default": 0.3,
       "patch": false
     },
     {
@@ -2447,7 +2447,7 @@
       "id": "fx.sampler.reverb.size",
       "min": 0,
       "max": 1,
-      "default": 0.6,
+      "default": 0.3,
       "patch": false
     },
     {

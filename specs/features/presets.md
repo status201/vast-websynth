@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 24
+version: 25
 owner: core
 related:
   - architecture
@@ -99,16 +99,18 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
     bypassed effect's settings are inert. The pinning test has the same scope.
 - **REQ-an-older-factory-seed-is-refreshed** — `ensureFactoryPresets()`
   re-seeds a stored factory slot when **every sound entry it holds equals the
-  current factory definition** but it lacks some of the current keys. Such a slot
-  is an older seed, not an edit. An entry that is no longer a sound param
+  current factory definition, or the value that entry shipped with before** a
+  retune listed in `RETUNED` (`factory-presets.ts`), and it is not already the
+  current definition. Such a slot is an older seed, not an edit. An entry that is no longer a sound param
   (`isPatchParam` false, like the `master.volume` older seeds carry) is ignored,
   since `apply` would drop it anyway. A Save captures every sound param (hundreds of them),
   so a user's own copy is never a subset of a ~50-key factory bank. A stale seed
   sounds wrong (a newer factory value is not the default the loader fills in),
   shows as modified and exports stale. So once the bank is in, `load()` serves
   the current definition over an older seed even before (or without) the rewrite.
-  - A slot that differs on any value is kept: an edit and a factory value
-    retuned between releases look alike, and the user's sound wins.
+  - A slot that differs on any other value is kept: an edit and a factory value
+    retuned between releases look alike, and the user's sound wins. So a release
+    that retunes a value adds the old one to `RETUNED`, or returning players keep it.
   - A seed the storage refuses is skipped, never thrown out of the boot
     ([storage-failures](storage-failures.md) REQ-seeding-never-fails-the-boot).
 - **REQ-list-merges-factory-and-user-names** — `list()` merges factory names
@@ -547,6 +549,14 @@ Scenario: A seed from before the volume moved is refreshed (regression, REQ-an-o
   Given a stored "pad" that is the previous release's seed: master.volume 0.75, no mixer.level
   When the app boots
   Then "pad" holds the current factory sound, with its mixer.level, and is not counted as modified
+# pinned by: tests/state/preset.test.ts
+
+Scenario: A seed from before a retune is refreshed (regression, REQ-an-older-factory-seed-is-refreshed)
+  Given a stored "piano" that is v2.27's seed: every current key, reverb size 0.35
+  And a stored "aria" that is v2.27's seed with another cutoff
+  When the app boots
+  Then "piano" holds the current factory sound and is not counted as modified
+  And "aria" keeps the user's cutoff and the size it had
 # pinned by: tests/state/preset.test.ts
 
 Scenario: An older preset keeps its level (REQ-an-older-preset-keeps-its-level)

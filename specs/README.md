@@ -529,6 +529,7 @@ specs/
     adr-038-the-meters-read-the-output.md  ·  VU and Spectrum add the master gain in dB to what they tap, so 0 dB is the output's clip point
     adr-039-a-workspace-is-a-raw-snapshot-that-replaces.md  ·  a workspace copies the stores as they are, and importing one replaces instead of merging
     adr-040-one-owner-per-automated-param.md  ·  the bus keeps one return value per automated param and one order of who is heard
+    adr-041-a-reverb-size-keeps-its-number-not-its-tail.md  ·  17 tail lengths instead of 5 shift saved songs a little, with no upgrade rung; the default is 0.94 s
 ```
 
 > Coverage note: the feature set above documents the current system. New features

@@ -367,7 +367,7 @@ describe('ParamBus', () => {
     const bus = new ParamBus();
     registerDefaults(bus);
     expect(bus.get('fx.drum.reverb.on')).toBe(0); // legacy songs load with drums dry
-    expect(bus.get('fx.drum.reverb.size')).toBe(0.6);
+    expect(bus.get('fx.drum.reverb.size')).toBe(0.3); // 0.94 s (ADR-041)
     expect(bus.get('fx.drum.reverb.damp')).toBe(0.4);
     expect(bus.get('fx.drum.reverb.mix')).toBe(0.25);
     bus.set('fx.drum.reverb.on', 1);

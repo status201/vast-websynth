@@ -169,7 +169,7 @@ differ only by live-applied scope fps + fftSize).
     devices; the trade-off is coarser quantisation of live BPM/swing edits and
     Tape Stop ramps.
   - `reverbIrMaxS` caps the reverb IR bank by **capping durations, not
-    shrinking the bank**: weak renders `[0.4, 0.8, 1.5, 1.5, 1.5]` s so
+    shrinking the bank**: on weak every size past 50% renders 1.5 s, so
     `setSize`'s 0..1→index mapping and every preset value stay valid —
     big-room presets simply sound tighter on weak.
   - `fxOversample: false` builds the synth/sampler Dirt WaveShapers at
@@ -342,7 +342,7 @@ Scenario: Debug panel reports the detected tier and raw signals
 
 Scenario: Weak caps the reverb IR bank without changing its shape (v3)
   Given a Reverb built with maxIrS 1.5
-  Then it renders 5 IRs of [0.4, 0.8, 1.5, 1.5, 1.5] s
+  Then sizes 0, 25, 50, 75 and 100% render [0.4, 0.8, 1.5, 1.5, 1.5] s
   And setSize's index mapping is unchanged (presets keep their meaning)
 # pinned by: tests/audio/effects/fx-cost.test.ts
 

@@ -43,7 +43,10 @@ sound or the stored presets without the player confirming
   what Export preset writes, [presets](presets.md) REQ-one-door-for-saving) after
   dropping every param at its default. Loading a preset resets every omitted sound
   param to its default (presets.md REQ-loading-a-preset-starts-from-the-default-sound),
-  so nothing is lost, and the link is 3–8× shorter: 150–750 characters across the
+  so nothing is lost while the defaults stay put (one that moves, moves in every link
+  already shared: the reverb's size did,
+  [ADR-041](../decisions/adr-041-a-reverb-size-keeps-its-number-not-its-tail.md)), and
+  the link is 3–8× shorter: 150–750 characters across the
   factory bank instead of about 1,250, which keeps the QR code small enough to
   scan ([share-dialog](share-dialog.md)). The payload codec is song links' own
   (deflate-raw + base64url, or the `j:` fallback), shared through

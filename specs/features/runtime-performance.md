@@ -166,8 +166,8 @@ so a reviewer has something concrete to hold a new feature against.
   **Sharing is half the rule; the other half is *when***. Where such artefacts
   form a **bank** — a set indexed by a discrete control — the entry is built **on
   first use of that index**, never the bank on first use of any index. `reverb.ts`'s
-  `irFor` is the reference: five IR durations exist, and only the size actually
-  selected is ever generated.
+  `irFor` is the reference: 17 IR durations exist, and only a size that lands is
+  ever generated.
 
   A bank built eagerly charges every patch for the whole index space, scaled by
   a control's *resolution* rather than by what the player touched (the PWM duty
@@ -492,8 +492,8 @@ Scenario: lazy code shares modules with the start (REQ-the-start-is-one-chunk)
 Scenario: the reverb IR bank is shared and lazily built
   Given three FX chains each own a Reverb
   When the engine is constructed
-  Then only the default IR duration has been generated, once, for all three
-  When a reverb size is selected for the first time
+  Then no IR has been generated
+  When a reverb that is on lands on a size for the first time
   Then that IR is generated once and reused by every reverb thereafter
 # pinned by: tests/audio/effects/reverb.test.ts
 
