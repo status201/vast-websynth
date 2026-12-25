@@ -346,11 +346,12 @@
   "Rickroll.websynth.zip": {
     "name": "Rickroll",
     "bpm": 114,
-    "bars": 113,
+    "bars": 145,
     "uses": [
       "seq",
       "drums",
-      "sampler"
+      "sampler",
+      "motion"
     ]
   },
   "Run_Away.websynth.json": {
