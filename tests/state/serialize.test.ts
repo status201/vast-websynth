@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { roundNum, roundParams, compactSongForExport } from '../../src/state/serialize';
+import { roundNum, roundParams, compactParams, compactSongForExport } from '../../src/state/serialize';
 import { Song } from '../../src/state/song';
 import { fixtureSong, FIXTURE } from '../fixtures/song-fixture';
 import type { SongFile } from '../../src/state/song';
@@ -11,6 +11,7 @@ import {
 } from '../../src/state/patterns';
 import type { SeqStep, TriggerCell } from '../../src/state/patterns';
 import { fakeArrangement } from '../fixtures/fake-arrangement';
+import { SHAPE_POINTS, drawPointId, isDrawPoint } from '../../src/state/osc-waves';
 
 /** Minimal Arrangement stand-in (mirrors tests/state/song.test.ts). */
 /** Build a structurally-minimal SongFile for unit-level compaction checks. */
@@ -71,6 +72,40 @@ describe('roundParams', () => {
       'fx.drum.comp.attack': 0.00003025,
       'keyboard.transpose': -1,
     });
+  });
+});
+
+describe('compactParams (custom-waves.md REQ-an-empty-drawing-is-not-saved)', () => {
+  const full = (): Record<string, number> => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    return bus.snapshot();
+  };
+  const points = (p: Record<string, number>, osc: string): string[] =>
+    Object.keys(p).filter((id) => isDrawPoint(id) && id.startsWith(osc));
+
+  it('omits only the points, and only values that are the param default', () => {
+    const snap = full();
+    const out = compactParams(snap);
+    const gone = Object.keys(snap).filter((id) => !(id in out));
+    expect(gone).toHaveLength(2 * SHAPE_POINTS);
+    expect(gone.every(isDrawPoint)).toBe(true);
+    // What makes the omission safe: a load puts back exactly the 0 left out.
+    expect(gone.every((id) => snap[id] === 0)).toBe(true);
+    expect(out).toMatchObject({ 'osc1.morph': 1, 'osc1.drawEdge': 1, 'osc2.morph': 1, 'osc2.drawEdge': 1 });
+  });
+
+  it('keeps a whole drawing for one point, though another wave plays, and judges each oscillator alone', () => {
+    const out = compactParams({ ...full(), 'osc1.wave': 2, [drawPointId('osc1', 7)]: -0.25 });
+    expect(points(out, 'osc1')).toHaveLength(SHAPE_POINTS);
+    expect(out[drawPointId('osc1', 7)]).toBe(-0.25);
+    expect(points(out, 'osc2')).toEqual([]);
+  });
+
+  it('is idempotent, and is what a song export writes', () => {
+    const once = compactParams({ ...full(), [drawPointId('osc2', 0)]: 0.123456 });
+    expect(compactParams(once)).toEqual(once);
+    expect(compactSongForExport(songWith({ params: full() })).params).toEqual(compactParams(full()));
   });
 });
 

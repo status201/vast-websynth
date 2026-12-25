@@ -3,7 +3,7 @@
 ```yaml
 id: presets
 status: implemented
-version: 25
+version: 26
 owner: core
 related:
   - architecture
@@ -25,7 +25,7 @@ source:
   - src/state/import-plan.ts             # planImport, shared with drum-kits.md
   - src/state/snapshot.ts                # sameSnapshot + the defensive slot read, shared with drum-kits.md
   - src/state/preset-validate.ts         # the file format + its validator (preset-authoring.md)
-  - src/state/serialize.ts               # roundParams (export precision)
+  - src/state/serialize.ts               # compactParams (export precision)
   - src/state/preset-session.ts          # isPatchParam/patchSnapshot + the song-sound slot
   - src/audio/engine.ts                  # main.ts seeds on boot
   - src/ui/shell/header.ts               # preset-select dropdown + the manager button
@@ -103,7 +103,7 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
   retune listed in `RETUNED` (`factory-presets.ts`), and it is not already the
   current definition. Such a slot is an older seed, not an edit. An entry that is no longer a sound param
   (`isPatchParam` false, like the `master.volume` older seeds carry) is ignored,
-  since `apply` would drop it anyway. A Save captures every sound param (hundreds of them),
+  since `apply` would drop it anyway. A Save writes every sound param but an empty drawing (hundreds of them),
   so a user's own copy is never a subset of a ~50-key factory bank. A stale seed
   sounds wrong (a newer factory value is not the default the loader fills in),
   shows as modified and exports stale. So once the bank is in, `load()` serves
@@ -187,11 +187,12 @@ can do with a sound ([ADR-014](../decisions/adr-014-dont-make-me-think.md) law 1
 - **REQ-the-active-preset-name-is-session-state** — The active preset name is
   tracked by the session (shared with songs).
 - **REQ-preset-save-rounds-to-four-figures** — `save()` rounds the snapshot to 4
-  significant figures (`roundParams`, shared with song export per
+  significant figures (`compactParams`, shared with song export per
   [ADR-011](../decisions/adr-011-export-precision-and-default-sparse-serialization.md))
   before writing — clean JSON, no audible change. `capture()` stays
   full-precision (live state is untouched; rounding is a serialization-boundary
-  concern).
+  concern). It also leaves out an empty drawing ([custom-waves](custom-waves.md)
+  REQ-an-empty-drawing-is-not-saved).
 
 ### Files
 

@@ -3,7 +3,7 @@
 ```yaml
 id: custom-waves
 status: implemented
-version: 1
+version: 2
 owner: core
 related:
   - oscillators                # the wave selector and the native path this extends
@@ -21,6 +21,7 @@ source:
   - public/worklets/sync-osc.js          # table playback
   - src/audio/engine-params.ts           # the osc1/osc2 wave subscriptions
   - src/state/params.ts                  # registration
+  - src/state/serialize.ts               # an empty drawing is not written
   - src/ui/osc-wave-families.ts          # the family table (UI-only)
   - src/ui/components/family-picker.ts   # the title dropdown + switch FILTER shares
   - src/ui/components/wave-icons.ts      # one glyph per shape
@@ -111,6 +112,12 @@ and few others: no struck bell, no fixed formant, no digital grit. The Web Audio
   another entry. `ParamDef.autoMax` holds what they span: the four basic waves on
   `osc{1,2}.wave`, the sources up to `key` on `mod.<n>.src`, the destinations up to `fm`
   on `mod.<n>.dst`. The entries past it are picked by hand.
+- **REQ-an-empty-drawing-is-not-saved** — An oscillator whose 32 points are all 0 has
+  no drawing, and no song or preset writes them (`compactParams`,
+  [ADR-011](../decisions/adr-011-export-precision-and-default-sparse-serialization.md)).
+  One non-zero point keeps all 32. The selected wave does not matter: a drawing stays in
+  the file while another wave plays. Every load starts from the defaults, so a file
+  without points loads an empty drawing, never the last sound's.
 - **REQ-the-prose-table-folds-a-drawing** — The authoring guide and `params.md`
   list a drawing's 32 points on one line; `params.json` lists each.
 
@@ -126,7 +133,7 @@ osc{1,2}.draw.0..31: { range: -1..1, default: 0 }
 ```
 
 They are scalar params, so presets, songs, share links and autosave carry a drawn
-shape with no format change.
+shape with no format change. An empty one is left out (REQ-an-empty-drawing-is-not-saved).
 
 ### Contract / public interface
 
@@ -276,6 +283,25 @@ Scenario: A glyph shows its shape (REQ-the-osc-title-is-the-family-dropdown)
 Scenario: A motion lane cannot redraw a wave (REQ-draw-points-are-not-targets, edge)
   Then no lane may target a draw point
 # pinned by: tests/state/wave-shapes.test.ts
+
+Scenario: An empty drawing is left out of the file (REQ-an-empty-drawing-is-not-saved)
+  Given osc1 has a drawing, osc2's points are all 0, and both oscillators play saw
+  When the song or the preset is saved
+  Then it holds all 32 points of osc1 and none of osc2
+  And morph and drawEdge are written for both
+# pinned by: tests/state/serialize.test.ts, tests/state/preset-file.test.ts
+
+Scenario: A file without points clears the last drawing (REQ-an-empty-drawing-is-not-saved, edge)
+  Given a session with a drawing
+  When a song or a preset saved without points is loaded
+  Then every point is 0
+# pinned by: tests/state/song.test.ts, tests/state/preset.test.ts
+
+Scenario: A preset saved with 64 zeros is the same sound (REQ-an-empty-drawing-is-not-saved, backward compat)
+  Given a stored preset that writes its empty drawings
+  When the same sound is imported from a file that omits them
+  Then the import review calls it identical
+# pinned by: tests/state/preset-file.test.ts
 
 Scenario: A drawing is one line of the prose reference (REQ-the-prose-table-folds-a-drawing)
   Then paramTable lists each oscillator's 32 points as one row

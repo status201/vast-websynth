@@ -1,5 +1,5 @@
 import { savedParams, type ParamBus } from './params';
-import { roundParams } from './serialize';
+import { compactParams } from './serialize';
 import { readSnapshot, sameSnapshot } from './snapshot';
 import { SlotStore, type SlotKeys } from './slot-store';
 import { cleanName } from './names';
@@ -70,7 +70,7 @@ let pending: Promise<FactoryBank> | null = null;
  * Whether a stored factory slot is an earlier release's seed rather than an edit
  * (presets.md REQ-an-older-factory-seed-is-refreshed): every entry it holds equals
  * the current definition, or what that entry was before a retune (`former`), and it is
- * not the current definition already. A Save captures every sound param, so a user's
+ * not the current definition already. A Save writes nearly every sound param, so a user's
  * own copy holds keys the definition lacks; a slot that differs on any other value is
  * kept, since it may be an edit.
  * An entry that is no longer a sound param (the `master.volume` seeds carried before
@@ -236,7 +236,7 @@ export const Presets = {
     const name = cleanName(rawName);
     // Round at the serialization boundary (same helper as song export) — clean
     // JSON, no audible change. capture() keeps live state full-precision.
-    store.save(name, JSON.stringify(roundParams(snap)));
+    store.save(name, JSON.stringify(compactParams(snap)));
   },
 
   /**

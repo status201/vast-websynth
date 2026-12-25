@@ -7,6 +7,7 @@ import { describeFileText } from '../../src/state/file-formats';
 import { buildKitsFile } from '../../src/state/drum-kit-file';
 import { AUTHOR_FORMAT } from '../../src/state/song-author-format';
 import { ParamBus, registerDefaults } from '../../src/state/params';
+import { SHAPE_POINTS, drawPointId } from '../../src/state/osc-waves';
 
 /**
  * presets.md REQ-two-preset-file-shapes through
@@ -19,6 +20,14 @@ const A = { 'filter.cutoff': 80, 'osc1.level': 0.5 };
 const B = { 'filter.cutoff': 40, 'osc1.level': 0.5 };
 
 describe('sameSnapshot (REQ-modified-is-computed-not-tracked)', () => {
+  it('an empty drawing written or omitted is the same sound (custom-waves.md REQ-an-empty-drawing-is-not-saved)', () => {
+    const zeros = Object.fromEntries(Array.from({ length: SHAPE_POINTS }, (_, i) => [drawPointId('osc1', i), 0]));
+    expect(sameSnapshot({ ...A, ...zeros }, A)).toBe(true);
+    expect(sameSnapshot({ ...A, ...zeros, [drawPointId('osc1', 3)]: 0.5 }, A)).toBe(false);
+    expect(buildPresetFile('P', { ...A, ...zeros }).params).toEqual(A);
+    expect(buildBankFile('B', { P: { ...A, ...zeros } }).presets).toEqual({ P: A });
+  });
+
   it('compares at the 4-sig-fig boundary save() writes at', () => {
     expect(sameSnapshot({ a: 0.123456789 }, { a: 0.1235 })).toBe(true);
     expect(sameSnapshot({ a: 0.1 }, { a: 0.2 })).toBe(false);

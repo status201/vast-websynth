@@ -1,4 +1,4 @@
-import { roundParams } from './serialize';
+import { compactParams } from './serialize';
 import { RESERVED_KEYS } from './limits';
 import type { Snapshot } from './preset';
 
@@ -10,11 +10,11 @@ import type { Snapshot } from './preset';
  * re-exports `sameSnapshot`.
  */
 
-/** Rounded-value equality — the same 4-sig-fig boundary `save()` writes at, so
+/** Equality of what `save()` would write (4 sig-figs, no empty drawing), so
  *  a stored preset and its re-imported file compare equal (presets.md REQ-modified-is-computed-not-tracked). */
 export function sameSnapshot(a: Snapshot, b: Snapshot): boolean {
-  const ra = roundParams(a);
-  const rb = roundParams(b);
+  const ra = compactParams(a);
+  const rb = compactParams(b);
   const ka = Object.keys(ra);
   if (ka.length !== Object.keys(rb).length) return false;
   return ka.every((k) => ra[k] === rb[k]);

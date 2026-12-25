@@ -70,7 +70,8 @@ One command does two jobs:
 - **Canonicalizes the file**: numbers rounded to 4 sig-figs, default step-cells
   collapsed to `{ "on": false }` (see
   [ADR-011](../decisions/adr-011-export-precision-and-default-sparse-serialization.md)),
-  pretty-printed (2-space indent, LF, trailing newline) so git diffs stay readable.
+  an empty wave drawing left out, pretty-printed (2-space indent, LF, trailing
+  newline) so git diffs stay readable.
   The app's Export Song download is already in exactly this form, so a fresh export
   drops in with zero churn. A full-precision file still loads fine; the gate just
   keeps the repo tidy.

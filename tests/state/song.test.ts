@@ -9,6 +9,7 @@ import { fixtureSong, FIXTURE } from '../fixtures/song-fixture';
 import type { SongFile } from '../../src/state/song';
 import { compactSongForExport } from '../../src/state/serialize';
 import { ParamBus, registerDefaults } from '../../src/state/params';
+import { isDrawPoint } from '../../src/state/osc-waves';
 import { PatternStore, MIN_BANK_COUNT, MAX_BANK_COUNT } from '../../src/state/patterns';
 import { XyPadStore, XY_DEFAULT_ASSIGN } from '../../src/state/xy-pad';
 import { fakeArrangement, fakeArr } from '../fixtures/fake-arrangement';
@@ -97,6 +98,16 @@ describe('Song', () => {
       registerDefaults(bus);
       Song.apply(res.file, bus, new PatternStore(), fakeArrangement() as never);
       expect(bus.get('transport.bpm')).toBe(124);
+    });
+
+    it('a song saved without a drawing clears the one before it (custom-waves.md REQ-an-empty-drawing-is-not-saved)', async () => {
+      const bus = new ParamBus();
+      registerDefaults(bus);
+      const file = (await Song.fromJSON(Song.toJSON({ ...demo(), params: bus.snapshot() })))!;
+      expect(Object.keys(file.params).filter(isDrawPoint)).toEqual([]);
+      bus.set('osc2.draw.9', -0.5);
+      Song.apply(file, bus, new PatternStore(), fakeArrangement() as never);
+      expect(bus.ids().filter((id) => isDrawPoint(id) && bus.get(id) !== 0)).toEqual([]);
     });
 
     it('parse() reports author-dialect errors in authoring terms', async () => {

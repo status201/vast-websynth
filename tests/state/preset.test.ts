@@ -3,7 +3,7 @@ import { Presets, upgradePresetVolume } from '../../src/state/preset';
 import { RETUNED } from '../../src/state/factory-presets';
 import { ParamBus, registerDefaults, FILTER_MODEL_LABELS } from '../../src/state/params';
 import { installLocalStorageMock } from '../storage-mock';
-import { FIRST_CUSTOM_WAVE } from '../../src/state/osc-waves';
+import { FIRST_CUSTOM_WAVE, drawPointId, isDrawPoint } from '../../src/state/osc-waves';
 import { MOD_ROWS, MOD_SRC, MOD_DST } from '../../src/state/mod-routing';
 
 // The factory sounds load lazily (presets.md REQ-the-factory-bank-loads-after-boot).
@@ -20,6 +20,30 @@ const FACTORY_NAMES = [
 describe('Presets', () => {
   beforeEach(() => {
     installLocalStorageMock();
+  });
+
+  describe('an empty drawing (custom-waves.md REQ-an-empty-drawing-is-not-saved)', () => {
+    it('is not saved, and loading that preset clears the drawing before it', () => {
+      const bus = new ParamBus();
+      registerDefaults(bus);
+      Presets.save('plain', Presets.capture(bus));
+      expect(Object.keys(Presets.load('plain')!).filter(isDrawPoint)).toEqual([]);
+      bus.set(drawPointId('osc1', 4), 0.8);
+      Presets.apply(bus, Presets.load('plain')!);
+      expect(bus.ids().filter((id) => isDrawPoint(id) && bus.get(id) !== 0)).toEqual([]);
+    });
+
+    it('leaves an edited factory sound the user\'s own', () => {
+      for (const name of FACTORY_NAMES) {
+        const bus = new ParamBus();
+        registerDefaults(bus);
+        Presets.apply(bus, Presets.factory()[name]!);
+        bus.set('filter.cutoff', bus.get('filter.cutoff') > 80 ? 61 : 97);
+        Presets.save(name, Presets.capture(bus));
+        expect(Presets.load(name)!['filter.cutoff'], name).toBe(bus.get('filter.cutoff'));
+        expect(Presets.modified(), name).toContain(name);
+      }
+    });
   });
 
   describe('factory()', () => {

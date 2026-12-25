@@ -7,14 +7,16 @@
  * benefit; DSP cost is independent of a float's mantissa). See
  * `specs/decisions/adr-011-export-precision-and-default-sparse-serialization.md`.
  *
- * Two transforms, applied by `compactSongForExport` (and `roundParams` alone for
- * presets):
+ * The transforms, applied by `compactSongForExport` (1 and 3 alone, as
+ * `compactParams`, for presets):
  *   1. Round every number to {@link EXPORT_SIG_FIGS} significant figures —
  *      inaudible (the UI shows ~2), but kills needless digits. Sig-figs, not
  *      fixed decimals, so tiny exp-taper values survive (attack 0.00003025, not 0).
  *   2. Drop step-cell fields equal to their *restore* default, so a dead drum cell
  *      collapses to `{ on: false }`. The asymmetry below is dictated by how
  *      `PatternStore.restore` re-expands each machine.
+ *   3. Leave out an oscillator's drawing when every point is 0
+ *      (custom-waves.md REQ-an-empty-drawing-is-not-saved).
  *
  * The output is the *canonical compact* form: `fromJSON(toJSON(x))` deep-equals
  * `compactSongForExport(x)` (not raw `x`); full fidelity is restored by
@@ -26,6 +28,7 @@ import type { SeqStep, TriggerCell, SamplerStep, MotionStep, MotionTrackStep } f
 import {
   TRIGGER_CELL_DEFAULTS, SAMPLER_STEP_DEFAULTS, SEQ_EXTRA_DEFAULTS, motionTrackDepth, motionTrackIsEmpty,
 } from './patterns';
+import { DRAW_OSCS, SHAPE_POINTS, drawPointId } from './osc-waves';
 
 /** Significant figures kept for every exported number. */
 export const EXPORT_SIG_FIGS = 4;
@@ -35,10 +38,25 @@ export function roundNum(n: number): number {
   return Number.isFinite(n) ? Number(n.toPrecision(EXPORT_SIG_FIGS)) : n;
 }
 
-/** Round every value of a param snapshot (shared by song + preset export). */
+/** Round every value of a param snapshot, keeping every key. */
 export function roundParams(params: Record<string, number>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(params)) out[k] = roundNum(v);
+  return out;
+}
+
+/**
+ * A song's or preset's params as they are written: rounded, without the 32 points
+ * of an oscillator nobody drew on. Any point off 0 keeps that whole drawing,
+ * whichever wave is selected (custom-waves.md REQ-an-empty-drawing-is-not-saved).
+ */
+export function compactParams(params: Record<string, number>): Record<string, number> {
+  const out = roundParams(params);
+  for (const osc of DRAW_OSCS) {
+    const ids = Array.from({ length: SHAPE_POINTS }, (_, i) => drawPointId(osc, i));
+    if (ids.some((id) => (out[id] ?? 0) !== 0)) continue;
+    for (const id of ids) delete out[id];
+  }
   return out;
 }
 
@@ -138,7 +156,7 @@ export function compactSongForExport(file: SongFile): Record<string, unknown> {
     format: file.format,
     version: file.version,
     name: file.name,
-    params: roundParams(file.params),
+    params: compactParams(file.params),
     seqBanks: file.seqBanks.map((bank) => bank.map(compactSeqStep)),
     drumBanks: file.drumBanks.map((bank) => bank.map((row) => row.map(compactTriggerCell))),
     seqChain: cloneChain(file.seqChain),

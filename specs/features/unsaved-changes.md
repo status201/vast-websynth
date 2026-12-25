@@ -69,7 +69,9 @@ asks only when something would be lost (the user's decision on the issue).
   the baseline moves, so a reload restores both the session and whether it was
   saved. A fresh boot with no session starts saved. A restored payload without
   `base` (written before this field existed) restores as unsaved: when it is not
-  known, asking once is the safe error.
+  known, asking once is the safe error. So does a `base` from a release that wrote the
+  same song differently (a param added since, or one no longer written): the hashes
+  differ until the next load, save or export.
 
 - **REQ-a-load-over-unsaved-work-asks-first** — **Before a whole-song load
   replaces an unsaved session, the user is asked** with a danger

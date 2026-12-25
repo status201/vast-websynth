@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Reverbs start at 30% SIZE**, a tail of about one second, instead of 60%, which was too
   much for most sounds. A sound link shared earlier with its reverb left at 60% opens at
   30% too (#306).
+- **Songs and presets are smaller when you have not drawn a wave.** They used to write the
+  64 points of two empty drawings as zeros. A drawing you made is still saved, also while
+  the oscillator plays another wave.
 
 ## [2.27.0] - 2026-12-24
 

@@ -47,7 +47,7 @@ does not reset the store first, so a seq step must always keep `on`/`note`/
 `download()` file is pretty-printed (2-space + trailing newline), byte-identical
 to `npm run clean:demos` output so exports drop into `src/state/demos/` with
 readable diffs; localStorage/project-zip/share-link stay compact whitespace. Preset
-`save` reuses `roundParams` (presets have no cells).
+`save` reuses `compactParams` (presets have no cells).
 
 ## Alternatives considered
 
@@ -61,6 +61,10 @@ readable diffs; localStorage/project-zip/share-link stay compact whitespace. Pre
 - **Omit params equal to their default too** — rejected (for now): the params block
   is a small fraction of file size, and dropping defaults makes a *future* default
   change silently shift old songs. Cells are ~95% of the bloat; stop there.
+  One exception: an oscillator's 32 draw points when **all** are 0
+  ([custom-waves](../features/custom-waves.md) REQ-an-empty-drawing-is-not-saved).
+  That is "nothing drawn", not a tuned value, so its default has no reason to move,
+  and it was 64 lines of every file.
 - **Round inside `capture()` / `snapshot()`** — rejected: it would mutate restored
   live state on save and muddy the honest `SeqStep[][]`/`Snapshot` types; the
   serialization boundary is the single correct place.

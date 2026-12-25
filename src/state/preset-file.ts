@@ -1,4 +1,4 @@
-import { roundParams } from './serialize';
+import { compactParams } from './serialize';
 import type { Snapshot } from './preset';
 import type { ParamBus } from './params';
 import { PRESET_FORMAT, BANK_FORMAT, PRESET_VERSION, BANK_VERSION, validatePresetPayload } from './preset-validate';
@@ -31,12 +31,12 @@ export type {
 } from './preset-validate';
 
 export function buildPresetFile(name: string, snap: Snapshot): PresetFile {
-  return { format: PRESET_FORMAT, version: PRESET_VERSION, name, params: roundParams(snap) };
+  return { format: PRESET_FORMAT, version: PRESET_VERSION, name, params: compactParams(snap) };
 }
 
 export function buildBankFile(name: string, entries: Record<string, Snapshot>): PresetBankFile {
   const presets: Record<string, Snapshot> = {};
-  for (const [n, snap] of Object.entries(entries)) presets[n] = roundParams(snap);
+  for (const [n, snap] of Object.entries(entries)) presets[n] = compactParams(snap);
   return { format: BANK_FORMAT, version: BANK_VERSION, name, presets };
 }
 

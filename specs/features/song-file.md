@@ -3,7 +3,7 @@
 ```yaml
 id: song-file
 status: implemented
-version: 5
+version: 6
 owner: core
 related:
   - song-mode              # captures and applies it
@@ -319,7 +319,8 @@ sparse cells (drop fields equal to the cell's restore default):
            # asymmetry: restore spreads SEQ_EXTRA_DEFAULTS (prob/ratchet/tie/micro/bend/bendShape) only,
            # and apply() does not reset the store first, so velocity/gate must be present
 params:  every param except UNSAVED_PARAMS kept (rounded) — not default-omitted (forward-compat:
-         a future default change must not silently move old songs). capture() stores
+         a future default change must not silently move old songs). One exception: an
+         empty drawing (custom-waves.md REQ-an-empty-drawing-is-not-saved). capture() stores
          savedParams(snapshot), so a live-only param such as master.expression or
          master.pitchBend never reaches a file (midi-input.md REQ-cc11-is-expression,
          REQ-the-pitch-wheel-is-never-saved)

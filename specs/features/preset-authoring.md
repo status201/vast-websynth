@@ -93,7 +93,9 @@ passes it.
   `expandPresetParams(bus, params)` layers the authored values over it. Song-level
   ids are **not** filled in — expanding must never invent a tempo —
   but one the author wrote explicitly is preserved
-  (REQ-semantic-validation-needs-the-bus already warned about it).
+  (REQ-semantic-validation-needs-the-bus already warned about it). The file built from
+  it leaves out an empty drawing, as every export does ([custom-waves](custom-waves.md)
+  REQ-an-empty-drawing-is-not-saved).
 - **REQ-preset-guide-is-generated** — **The guide** — `buildPresetGuide(bus,
   origin?)` in the pure `authoring-guide.ts`: OUTPUT RULES (one JSON object; a
   preset is a sound; `params` is sparse and gets completed on import), a
