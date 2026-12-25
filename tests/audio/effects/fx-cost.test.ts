@@ -30,20 +30,23 @@ describe('Reverb IR duration cap', () => {
     );
     // On, so sizes build (effects.md REQ-a-reverb-prepares-its-ir-on-first-use).
     reverb.setBypass(false);
-    for (let i = 0; i < 5; i++) reverb.setSize(i / 4);
+    for (let i = 0; i < 5; i++) {
+      reverb.setSize(i / 4);
+      vi.advanceTimersByTime(300); // a size is built when its swap lands
+    }
     return (ctx.createBuffer as unknown as Spy).mock.calls
       // Length is a whole number of frames, so recover the duration to the ms.
       .map((c) => Math.round(((c[1] as number) / (c[2] as number)) * 1000) / 1000)
       .sort((a, b) => a - b);
   }
 
-  it('defaults to the full bank [0.4, 0.8, 1.5, 2.5, 4.0]', () => {
+  it('defaults to the full anchors [0.4, 0.8, 1.5, 2.5, 4.0]', () => {
     expect(irSeconds()).toEqual([0.4, 0.8, 1.5, 2.5, 4.0]);
   });
 
   it('caps durations, not the bank size, so setSize index mapping is unchanged', () => {
-    // Three sizes collapse onto the 1.5 s cap, so only three IRs are ever built —
-    // but `size` still spans five bank positions, which is what REQ-the-wah-lfo-sweeps-in-cents promises.
+    // Three anchors collapse onto the 1.5 s cap, so only three IRs are ever built,
+    // but `size` still spans the whole bank (performance-mode.md REQ-weak-tier-reduces-fx-cost).
     expect(irSeconds(1.5)).toEqual([0.4, 0.8, 1.5]);
   });
 });

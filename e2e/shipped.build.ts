@@ -141,11 +141,18 @@ test('starts and sounds with the server gone, after a second visit', async ({ pa
     await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
     await page.reload(); // through the worker this time, so it caches what boot needs
     await start(page);
-    // The idle warm is done once its chunks are in the cache.
-    await expect.poll(() => page.evaluate(async () => {
-      const cache = await caches.open((await caches.keys()).find((k) => k.startsWith('websynth-'))!);
-      return (await cache.keys()).filter((r) => r.url.endsWith('.js')).length;
-    }), { message: 'the deferred chunks are cached' }).toBeGreaterThan(40);
+    // The idle warm is done once the dialog opened below is in the cache and nothing was
+    // added since the last look. A count alone cut the server off halfway down the list.
+    let before = -1;
+    await expect.poll(async () => {
+      const urls = await page.evaluate(async () => {
+        const cache = await caches.open((await caches.keys()).find((k) => k.startsWith('websynth-'))!);
+        return (await cache.keys()).map((r) => r.url).filter((u) => u.endsWith('.js'));
+      });
+      const settled = urls.length === before && urls.some((u) => u.includes('/preset-manager-modal-'));
+      before = urls.length;
+      return settled;
+    }, { message: 'the deferred chunks are cached', intervals: [500] }).toBe(true);
   } finally {
     (server.httpServer as Server).closeAllConnections();
     await server.close();

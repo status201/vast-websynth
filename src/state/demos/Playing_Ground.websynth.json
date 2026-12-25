@@ -257,7 +257,7 @@
     "fx.sampler.delay.type": 0,
     "fx.sampler.delay.char": 0.5,
     "fx.sampler.reverb.on": 0,
-    "fx.sampler.reverb.size": 0.6,
+    "fx.sampler.reverb.size": 0.3,
     "fx.sampler.reverb.damp": 0.4,
     "fx.sampler.reverb.mix": 0.25,
     "fx.sampler.duck.on": 0,

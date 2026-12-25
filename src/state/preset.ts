@@ -61,22 +61,31 @@ export const FACTORY_NAMES: readonly string[] = [
 
 /** The factory sounds once loaded; `null` until `Presets.ready()` resolves. */
 let FACTORY: FactoryBank | null = null;
+/** The values it shipped with before a retune, loaded with it. */
+let RETUNED: FactoryBank = {};
 let pending: Promise<FactoryBank> | null = null;
 
 
 /**
  * Whether a stored factory slot is an earlier release's seed rather than an edit
  * (presets.md REQ-an-older-factory-seed-is-refreshed): every entry it holds equals
- * the current definition, and it lacks some of the current keys. A Save captures
- * every sound param, so a user's own copy is never such a subset; a slot that differs
- * on any value is kept, since an edit and a retuned factory value look alike.
+ * the current definition, or what that entry was before a retune (`former`), and it is
+ * not the current definition already. A Save captures every sound param, so a user's
+ * own copy holds keys the definition lacks; a slot that differs on any other value is
+ * kept, since it may be an edit.
  * An entry that is no longer a sound param (the `master.volume` seeds carried before
  * it left the sound) is ignored: `apply` would drop it anyway.
  */
-function isOlderSeed(stored: Snapshot, current: Snapshot): boolean {
+function isOlderSeed(stored: Snapshot, current: Snapshot, former: Snapshot = {}): boolean {
   const entries = Object.entries(stored).filter(([k]) => isPatchParam(k));
-  if (entries.length >= Object.keys(current).length) return false;
-  return entries.every(([k, v]) => Object.prototype.hasOwnProperty.call(current, k) && current[k] === v);
+  let older = entries.length < Object.keys(current).length;
+  for (const [k, v] of entries) {
+    if (!Object.hasOwn(current, k)) return false;
+    if (current[k] === v) continue;
+    if (former[k] !== v) return false;
+    older = true;
+  }
+  return older;
 }
 
 /** The volume a preset's own `master.volume` was relative to: the knob's default. */
@@ -91,7 +100,7 @@ const factorySound = (name: string): Snapshot | undefined =>
 function readStored(name: string, raw: string): Snapshot | null {
   const snap = readSnapshot(raw);
   const current = factorySound(name);
-  return snap && current && isOlderSeed(snap, current) ? current : snap;
+  return snap && current && isOlderSeed(snap, current, RETUNED[name]) ? current : snap;
 }
 
 /**
@@ -139,7 +148,10 @@ export const Presets = {
    */
   ready(): Promise<FactoryBank> {
     pending ??= import('./factory-presets').then(
-      (m) => (FACTORY = m.FACTORY),
+      (m) => {
+        RETUNED = m.RETUNED;
+        return (FACTORY = m.FACTORY);
+      },
       (e: unknown) => { pending = null; throw e; },
     );
     return pending;
@@ -178,7 +190,7 @@ export const Presets = {
       if (raw) {
         // A slot that cannot be read is not a seed: it stays as it is.
         const stored = readSnapshot(raw);
-        if (!stored || !isOlderSeed(stored, snap)) continue;
+        if (!stored || !isOlderSeed(stored, snap, RETUNED[name])) continue;
       }
       try {
         store.writeRaw(name, JSON.stringify(snap));

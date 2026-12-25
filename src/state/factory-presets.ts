@@ -16,6 +16,24 @@ const drawing = (osc: DrawOsc, half: readonly number[]): Snapshot => Object.from
   ...[...half, ...half.map((v) => -v).reverse()].map((v, i) => [drawPointId(osc, i), v / 1000]),
 ]);
 
+/**
+ * What a retuned value was when it last shipped, per sound. A returning player's
+ * stored seed holds these, and is told from an edit by them (presets.md
+ * REQ-an-older-factory-seed-is-refreshed). Here: the reverb sizes before ADR-041.
+ */
+export const RETUNED: FactoryBank = {
+  piano: { 'fx.reverb.size': 0.35 },
+  b3: { 'fx.reverb.size': 0.3 },
+  bells: { 'fx.reverb.size': 0.8 },
+  breath: { 'fx.reverb.size': 0.6 },
+  prism: { 'fx.reverb.size': 0.6 },
+  chime: { 'fx.reverb.size': 0.8 },
+  clang: { 'fx.reverb.size': 0.6 },
+  summer: { 'fx.reverb.size': 0.8 },
+  frost: { 'fx.reverb.size': 0.8 },
+  aria: { 'fx.reverb.size': 0.85 },
+};
+
 // Every factory preset sets the FULL sound — all osc/sub/unison/drift/mixer/
 // glide/filter/env/LFO params plus every synth-FX `.on` flag, most of them through
 // PLAIN_VOICE — so switching between presets never leaks a param from the previous
@@ -158,7 +176,7 @@ export const FACTORY: FactoryBank = {
     'filter.cutoff': 100, 'filter.resonance': 0.15, 'filter.drive': 1.0, 'filter.envAmount': 24,
     'env.amp.attack': 0.001, 'env.amp.decay': 3.0, 'env.amp.sustain': 0, 'env.amp.release': 0.3,
     'env.fil.decay': 0.9, 'env.fil.sustain': 0.1, 'env.fil.release': 0.4,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.35, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.25, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
     'mixer.level': 4.5,
   },
   rhodes: {
@@ -190,7 +208,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.decay': 0.2, 'env.fil.sustain': 1.0, 'env.fil.release': 0.1,
     'lfo.rate': 6.8, 'lfo.amount': 0.02, 'lfo.dest': 2,
     'fx.wah.on': 1, 'fx.wah.rate': 6.8, 'fx.wah.depth': 0.01, 'fx.wah.q': 4, 'fx.wah.sync': 0,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.3, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.25, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.12,
     'mixer.level': -11.5,
   },
   bells: {
@@ -201,7 +219,7 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.001, 'env.amp.decay': 2.8, 'env.amp.sustain': 0, 'env.amp.release': 1.5,
     'env.fil.decay': 1.5, 'env.fil.sustain': 0, 'env.fil.release': 1.0,
     'fx.delay.on': 1, 'fx.delay.time': 0.42, 'fx.delay.feedback': 0.45, 'fx.delay.mix': 0.28, 'fx.delay.sync': 0,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.25, 'fx.reverb.mix': 0.4,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.75, 'fx.reverb.damp': 0.25, 'fx.reverb.mix': 0.4,
     'mixer.level': 7.5,
   },
   // Ensemble/poly — string machine, synth brass.
@@ -357,7 +375,7 @@ export const FACTORY: FactoryBank = {
     'filter.model': 6, 'filter.shape': 0.45, 'filter.keytrack': 1,
     'env.amp.attack': 0.08, 'env.amp.decay': 0.3, 'env.amp.sustain': 0.85, 'env.amp.release': 0.5,
     'env.fil.attack': 0.01, 'env.fil.decay': 0.4, 'env.fil.sustain': 0.5, 'env.fil.release': 0.5,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.25,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.5, 'fx.reverb.mix': 0.25,
     'mixer.level': -9.5,
   },
 
@@ -393,7 +411,7 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.002, 'env.amp.decay': 0.5, 'env.amp.sustain': 0.15, 'env.amp.release': 0.4,
     'env.fil.decay': 0.28, 'env.fil.sustain': 0, 'env.fil.release': 0.3,
     'fx.delay.on': 1, 'fx.delay.time': 0.28, 'fx.delay.feedback': 0.32, 'fx.delay.mix': 0.28, 'fx.delay.sync': 0,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.3,
     'mixer.level': 12,
   },
   // Cross-modulation and sync showcases (presets.md REQ-factory-presets-span-the-instrument-families, v14).
@@ -434,7 +452,7 @@ export const FACTORY: FactoryBank = {
     'filter.cutoff': 125, 'filter.resonance': 0.1, 'filter.drive': 1.0, 'filter.envAmount': 0,
     'env.amp.attack': 0.001, 'env.amp.decay': 4.0, 'env.amp.sustain': 0, 'env.amp.release': 2.5,
     'env.fil.decay': 1.2, 'env.fil.sustain': 0, 'env.fil.release': 1.2,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.3, 'fx.reverb.mix': 0.35,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.75, 'fx.reverb.damp': 0.3, 'fx.reverb.mix': 0.35,
     'mixer.level': 3.5,
   },
   // An FM bass with a fast index decay and a mono glide.
@@ -467,7 +485,7 @@ export const FACTORY: FactoryBank = {
     'filter.cutoff': 110, 'filter.resonance': 0.3, 'filter.drive': 1.0, 'filter.envAmount': 10,
     'env.amp.attack': 0.001, 'env.amp.decay': 1.4, 'env.amp.sustain': 0.15, 'env.amp.release': 0.6,
     'env.fil.decay': 0.6, 'env.fil.sustain': 0.2, 'env.fil.release': 0.5,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.6, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.25,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.5, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.25,
     'mixer.level': 4,
   },
   // The hard-sync lead: the filter envelope sweeps `sync`, and a touch of FM
@@ -508,7 +526,7 @@ export const FACTORY: FactoryBank = {
     'lfo.rate': 5.5, 'lfo.dest': 2,
     'fx.delay.on': 1, 'fx.delay.type': 4, 'fx.delay.char': 1, 'fx.delay.time': 0.08,
     'fx.delay.feedback': 0.1, 'fx.delay.mix': 0.25, 'fx.delay.sync': 0,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.55, 'fx.reverb.mix': 0.32,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.75, 'fx.reverb.damp': 0.55, 'fx.reverb.mix': 0.32,
     'voicing.mode': 0,
     'mixer.level': 11,
   },
@@ -543,7 +561,7 @@ export const FACTORY: FactoryBank = {
     'env.amp.attack': 0.001, 'env.amp.decay': 2.4, 'env.amp.sustain': 0, 'env.amp.release': 1.4,
     'env.fil.decay': 0.9, 'env.fil.sustain': 0, 'env.fil.release': 0.9,
     'fx.delay.on': 1, 'fx.delay.time': 0.375, 'fx.delay.sync': 11, 'fx.delay.feedback': 0.3, 'fx.delay.mix': 0.18,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.8, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.32,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.75, 'fx.reverb.damp': 0.35, 'fx.reverb.mix': 0.32,
     'mixer.level': 5.5,
   },
   // A choir pad: two vowel shapes opening from a hum, breathing on LFO 2.
@@ -560,7 +578,7 @@ export const FACTORY: FactoryBank = {
     'env.fil.attack': 1.2, 'env.fil.decay': 1.5, 'env.fil.sustain': 0.7, 'env.fil.release': 1.2,
     'lfo.rate': 5, 'lfo.amount': 0.06, 'lfo.dest': 2,
     'lfo2.rate': 0.2, 'lfo2.amount': 0,
-    'fx.reverb.on': 1, 'fx.reverb.size': 0.85, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.38,
+    'fx.reverb.on': 1, 'fx.reverb.size': 0.75, 'fx.reverb.damp': 0.4, 'fx.reverb.mix': 0.38,
     'mixer.level': 5,
   },
   // A church organ: a drawn drawbar cycle and a drawn reed, with no envelope to speak

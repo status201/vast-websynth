@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Reverb } from '../../../src/audio/effects/reverb';
+import { IR_ANCHORS, IR_SECONDS, Reverb, irSeconds } from '../../../src/audio/effects/reverb';
 import { makeMockAudioContext, type MockAudioContext } from '../mock-audio-context';
 
 /**
@@ -19,7 +19,10 @@ import { makeMockAudioContext, type MockAudioContext } from '../mock-audio-conte
  *  (effects.md REQ-a-reverb-prepares-its-ir-on-first-use). */
 const mk = (ctx: MockAudioContext, maxIrS?: number, off = false): Reverb => {
   const r = new Reverb(ctx as unknown as AudioContext, maxIrS === undefined ? undefined : { maxIrS });
-  if (!off) r.setBypass(false);
+  if (!off) {
+    r.setBypass(false);
+    vi.advanceTimersByTime(1); // the IR is built once the turn is over
+  }
   return r;
 };
 const heldIr = (r: Reverb): AudioBuffer | null =>
@@ -37,15 +40,17 @@ const generated = (ctx: MockAudioContext): number => ctx.createBuffer.mock.calls
 
 /**
  * `setSize` ducks the effect's output, swaps the IR on a 40 ms timer and ramps
- * back (effects.md REQ-a-reverb-size-change-ducks), so the buffer only lands after that window. Every
- * assertion on `convolver.buffer` goes through this. Note the IR *generation* is
- * still synchronous inside `setSize`, so the `generated()` counts below need no
- * timer at all — which is the point: the duck defers the swap, not the work.
+ * back (effects.md REQ-a-reverb-size-change-ducks), and the IR is built when it
+ * lands. The next swap waits out the rest of the 250 ms spacing
+ * (REQ-a-reverb-swaps-at-most-four-times-a-second), so this waits for both.
  */
 const setSize = (r: Reverb, v: number): void => {
   r.setSize(v);
-  vi.advanceTimersByTime(50);
+  vi.advanceTimersByTime(300);
 };
+const outGain = (r: Reverb) =>
+  (r as unknown as { wrap: { processedOut: GainNode } }).wrap.processedOut.gain
+    .setTargetAtTime as unknown as ReturnType<typeof vi.fn>;
 
 /**
  * Fake timers for the whole file, and pending ones dropped after each test. An
@@ -86,8 +91,31 @@ describe('Reverb IR bank', () => {
     // Nothing has rung, so there is nothing to duck either.
     expect(out.gain.setTargetAtTime as unknown as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
     r.setBypass(false);
+    vi.advanceTimersByTime(1);
     expect(generated(ctx)).toBe(1);
     expect(heldIr(r)!.length).toBe(Math.floor(ctx.sampleRate * 0.4));
+  });
+
+  // The bus writes `.on` before `.size`, so the first switch-on used to build the
+  // default tail, then the preset's own, and duck to swap them.
+  it('a load that switches it on builds only the size it ends on (regression)', () => {
+    const ctx = freshCtx();
+    const r = mk(ctx, undefined, true);
+    r.setBypass(false);
+    r.setSize(1);
+    vi.advanceTimersByTime(600);
+    expect(generated(ctx)).toBe(1);
+    expect(heldIr(r)!.length).toBe(Math.floor(ctx.sampleRate * 4));
+    expect(outGain(r)).not.toHaveBeenCalled(); // nothing rang, so no duck
+
+    const other = mk(ctx, undefined, true);
+    other.setBypass(false);
+    other.setBypass(true); // the same load turned it off again
+    vi.advanceTimersByTime(600);
+    expect(heldIr(other)).toBeNull();
+    other.setBypass(false); // and it still works when next switched on
+    vi.advanceTimersByTime(1);
+    expect(heldIr(other)).not.toBeNull();
   });
 
   it('shares one bank across every Reverb on the same context', () => {
@@ -109,26 +137,108 @@ describe('Reverb IR bank', () => {
     const b = mk(ctx);
     const before = generated(ctx);
 
-    a.setSize(0); // shortest tail — not built yet
+    setSize(a, 0); // shortest tail — not built yet
     expect(generated(ctx)).toBe(before + 1);
 
-    a.setSize(1); // another new one
+    setSize(a, 1); // another new one
     expect(generated(ctx)).toBe(before + 2);
 
-    a.setSize(0); // back to a built one — no work
-    b.setSize(0); // a *different* reverb, same size — no work
-    b.setSize(1);
+    setSize(a, 0); // back to a built one — no work
+    setSize(b, 0); // a *different* reverb, same size — no work
+    setSize(b, 1);
     expect(generated(ctx)).toBe(before + 2);
   });
 
-  it('a full sweep builds each size exactly once, however often it is dragged', () => {
+  it('a full sweep builds no size more than once, however often it is dragged', () => {
     const ctx = freshCtx();
     const r = mk(ctx);
-    // 5 bank entries, one already built by the constructor.
     for (let pass = 0; pass < 3; pass++) {
-      for (let i = 0; i <= 40; i++) r.setSize(i / 40);
+      for (let i = 0; i <= 40; i++) setSize(r, i / 40);
     }
-    expect(generated(ctx)).toBe(5);
+    expect(generated(ctx)).toBe(IR_SECONDS.length);
+  });
+
+  // effects.md REQ-the-reverb-size-moves-in-small-steps. Reported from the field:
+  // drum reverb at 37% was nearly dry and at 38% a wash, 0.8 s against 1.5 s.
+  it('one percent of SIZE never doubles the tail (regression)', () => {
+    const ctx = freshCtx();
+    const r = mk(ctx);
+    setSize(r, 0.37);
+    const at37 = heldIr(r)!.length;
+    setSize(r, 0.38);
+    expect(heldIr(r)!.length / at37).toBeLessThan(1.2);
+    expect(at37 / ctx.sampleRate).toBeCloseTo(1.1, 1);
+
+    for (let i = 1; i < IR_SECONDS.length; i++) {
+      const ratio = IR_SECONDS[i]! / IR_SECONDS[i - 1]!;
+      expect(ratio).toBeGreaterThan(1);
+      expect(ratio).toBeLessThan(1.2);
+    }
+    // A size saved on an anchor plays what it always did (ADR-041).
+    expect([0, 0.25, 0.5, 0.75, 1].map(irSeconds)).toEqual(IR_ANCHORS);
+  });
+
+  // effects.md REQ-a-reverb-swaps-at-most-four-times-a-second.
+  it('a drag in one turn builds only the size it stops on', () => {
+    const ctx = freshCtx();
+    const r = mk(ctx);
+    const before = generated(ctx);
+    for (let i = 0; i <= 100; i++) r.setSize(i / 100);
+    vi.advanceTimersByTime(2000);
+    expect(generated(ctx)).toBe(before + 1);
+    expect(heldIr(r)!.length).toBe(Math.floor(ctx.sampleRate * 4));
+  });
+
+  it('a steady sweep keeps swapping and keeps coming back up', () => {
+    const ctx = freshCtx();
+    const r = mk(ctx);
+    outGain(r).mockClear();
+    // A motion lane: a new size every 16 ms for two seconds.
+    let last = 0;
+    for (let t = 0; t < 2000; t += 16) {
+      last = 0.5 - 0.5 * Math.cos(t / 300);
+      r.setSize(last);
+      vi.advanceTimersByTime(16);
+    }
+    const levels = outGain(r).mock.calls.map((c) => c[0] as number);
+    const ups = levels.filter((v) => v === 1).length;
+    expect(ups).toBeGreaterThanOrEqual(6);
+    expect(ups).toBeLessThanOrEqual(9);
+    vi.advanceTimersByTime(600);
+    expect(outGain(r).mock.calls.at(-1)![0]).toBe(1); // never left muted
+    expect(heldIr(r)!.length).toBe(Math.floor(ctx.sampleRate * irSeconds(last)));
+  });
+
+  it('a size back where it was before the swap lands leaves the convolver alone', () => {
+    const ctx = freshCtx();
+    const r = mk(ctx);
+    const held = heldIr(r);
+    const before = generated(ctx);
+    outGain(r).mockClear();
+    r.setSize(1);
+    r.setSize(0.5);
+    vi.advanceTimersByTime(600);
+    expect(heldIr(r)).toBe(held);
+    expect(generated(ctx)).toBe(before);
+    expect(outGain(r)).not.toHaveBeenCalled(); // not even a duck
+  });
+
+  // Together they outlast the clock's look-ahead for a long tail in Firefox.
+  it('builds the IR before the duck and assigns it after, in separate tasks', () => {
+    const ctx = freshCtx();
+    const r = mk(ctx);
+    const held = heldIr(r);
+    const before = generated(ctx);
+    outGain(r).mockClear();
+    r.setSize(1);
+    expect(generated(ctx)).toBe(before); // not in the turn that wrote it
+    vi.advanceTimersByTime(1);
+    expect(generated(ctx)).toBe(before + 1);
+    expect(heldIr(r)).toBe(held); // built, still sounding the old one
+    expect(outGain(r).mock.calls.at(-1)![0]).toBe(0);
+    vi.advanceTimersByTime(100);
+    expect(heldIr(r)).not.toBe(held);
+    expect(outGain(r).mock.calls.at(-1)![0]).toBe(1);
   });
 
   it('maps size 0..1 across the bank and clamps outside it', () => {
@@ -194,17 +304,17 @@ describe('Reverb IR bank', () => {
     setSize(r, 0);
     const small = buf();
 
-    // Now the load: default (0.6 -> the middle IR), then the song's 0.105 ->
-    // the small one again. The net effect must be "unchanged", not "default".
-    r.setSize(0.6);
-    r.setSize(0.105);
-    vi.advanceTimersByTime(200);
+    // Now the load: the default, then the song's own small size again. The net
+    // effect must be "unchanged", not "default".
+    r.setSize(0.3);
+    r.setSize(0);
+    vi.advanceTimersByTime(300);
     expect(buf()).toBe(small);
 
     // And the same pair the other way round still moves it.
-    r.setSize(0.105);
+    r.setSize(0);
     r.setSize(1);
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(300);
     expect(buf().length).toBeGreaterThan(small.length);
   });
 
@@ -223,7 +333,7 @@ describe('Reverb IR bank', () => {
   it('generates stereo IRs that decay', () => {
     const ctx = freshCtx();
     const r = mk(ctx);
-    r.setSize(1);
+    setSize(r, 1);
     const ir = (r as unknown as { convolver: ConvolverNode }).convolver.buffer!;
     expect(ir.numberOfChannels).toBe(2);
 

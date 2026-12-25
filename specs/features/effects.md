@@ -3,7 +3,7 @@
 ```yaml
 id: effects
 status: implemented
-version: 22
+version: 23
 owner: core
 related:
   - architecture
@@ -140,12 +140,22 @@ colours each bus independently.
 - **REQ-fx-on-below-half-is-bypassed** — `<fx>.on` < 0.5 means bypassed.
 - **REQ-the-reverb-ir-bank-is-lazy-and-shared** — (v4) An impulse response is a
   pure function of `(sampleRate, duration)`, and a `ConvolverNode` only reads it.
-  So the five bank entries live in one process-wide cache keyed by that pair,
-  shared by all three `Reverb`s. Each is generated on **first selection** of its
-  size; only the default (index 2, 1.5 s) is built at construction. The perf-tier
+  So the bank entries (REQ-the-reverb-size-moves-in-small-steps) live in one
+  process-wide cache keyed by that pair, shared by all three `Reverb`s. Each is
+  generated when its size first **lands** in a convolver, never while a drag passes
+  over it. The perf-tier
   `maxIrS` cap ([performance-mode](performance-mode.md) REQ-weak-tier-reduces-fx-cost)
   applies *before* the key, so capped sizes collapse onto fewer IRs while the bank
-  keeps five positions.
+  keeps all its positions.
+- **REQ-the-reverb-size-moves-in-small-steps** — `<prefix>.size` picks one of 17 tail
+  lengths, `IR_SECONDS`. Five are anchors, `IR_ANCHORS`: 0.4, 0.8, 1.5, 2.5 and 4 s at
+  0, 25, 50, 75 and 100%. Three more sit between each pair, spaced by equal ratios, so
+  **no step is longer than the last by more than a fifth**. The dry gap between two
+  hits is where a tail is heard, and one step from 0.8 to 1.5 s raised the reverb 13 dB
+  half a second after a hit: the knob went from nearly dry to a wash in one percent.
+  `irSeconds(size)` is the one mapping from size to length. The default size is 0.3
+  (0.94 s), a room rather than a hall
+  ([ADR-041](../decisions/adr-041-a-reverb-size-keeps-its-number-not-its-tail.md)).
 - **REQ-drive-curves-are-bucketed-and-memoized** — (v4) DRIVE is a knob, and a
   `WaveShaper` curve is a table with a transcendental per tap. So the amount is
   quantized to `DRIVE_CURVE_STEPS` (64) buckets and cached by `memoizeDriveCurve`
@@ -174,17 +184,32 @@ colours each bus independently.
 - **REQ-a-reverb-size-change-ducks** (v8) — `setSize` assigns `convolver.buffer`,
   which severs the ringing tail. So the swap uses the mute-then-edit idiom
   (`ModMatrix.patch`): ramp `wrap.processedOut` to 0 over `RAMP_MEDIUM`, swap on
-  a `MUTE_SETTLE_MS` (40 ms, ~4 time constants) generation-guarded timer, ramp back. **The identity guard compares
-  against the pending target, never against `convolver.buffer`.** A song load
-  writes the size twice in one turn (default, then the song's), and a guard on
-  the live buffer drops the second write. Any deferred edit owes this rule: guard
-  on the intent, not the state the edit has not reached yet.
+  a `MUTE_SETTLE_MS` (40 ms, ~4 time constants) timer, ramp back. **The swap reads the
+  size once the turn that wrote it is over, never the write that started it.** A song
+  load writes the size twice in one turn (default, then the song's), and the second
+  write must win. Any deferred edit owes this rule: act on the latest intent, not on
+  the state or the write the edit began with. A size that is back where it was by then
+  leaves the convolver, and its tail, alone, with no duck.
+  **The IR is built before the duck, and assigned after it.** Each is tens of
+  milliseconds of main thread for a long tail, and in one task the two together
+  outlast the clock's look-ahead ([transport](transport.md)), so a drum hit lands late.
+  Building first also keeps the build out of the silence.
+- **REQ-a-reverb-swaps-at-most-four-times-a-second** — After a swap the next one waits
+  until `SWAP_SPACING_MS` (250 ms) after the last began. A size written meanwhile is
+  kept and lands then. Building and assigning an IR is main-thread work, tens of
+  milliseconds for the long ones, so a drag or a [motion](motion-sequencer.md) lane over
+  17 sizes must not pay for each. Nor may the wait restart on every write: a steady
+  sweep would then hold the reverb muted for as long as it lasted. The first change
+  after a rest starts at once, so a single move or a song load is not delayed.
 - **REQ-a-reverb-prepares-its-ir-on-first-use** — A Reverb holds no IR until it
   is first switched on: the constructor assigns no `convolver.buffer`, and a
   `setSize` before then only records the size (no IR built, no duck: nothing has
-  rung). The first `setBypass(false)` builds the chosen size and assigns it. A
+  rung). The first `setBypass(false)` builds the chosen size and assigns it, once the
+  turn that wrote it is over: a preset or song load writes `.on` before `.size`, and
+  built at once it would be the size from before the load, then swapped. It needs no
+  duck. A
   buffer assignment prepares the convolution kernel synchronously on the main
-  thread, tens of milliseconds for the default IR, and done at construction it
+  thread, tens of milliseconds for a long IR, and done at construction it
   cost every boot that for each of the three chains, reverbs on or not
   ([runtime-performance](runtime-performance.md) REQ-boot-cost-matches-the-request).
   A reverb that is on at boot pays the same as before, at its enable.
@@ -337,11 +362,38 @@ Scenario: A reverb that is never switched on builds no IR (REQ-a-reverb-prepares
   Then it builds and holds the size that was written, and only that one
 # pinned by: tests/audio/effects/reverb.test.ts
 
+Scenario: A preset that switches the reverb on builds only its own size (REQ-a-reverb-prepares-its-ir-on-first-use, regression)
+  Given a reverb that was never switched on
+  When a preset load writes on, and then its size, in one turn
+  Then one IR is built, for the preset's size, and the reverb is not ducked
+   And a load that ends with the reverb off again builds none
+# pinned by: tests/audio/effects/reverb.test.ts
+
 Scenario: Two size writes in one turn land on the second (REQ-a-reverb-size-change-ducks, regression)
   Given the reverb holds the small IR and a song load is applying
   When setSize is called with the default and then with the song's value, in one turn
   Then the IR that lands after the mute window is the song's, not the default
    And the reverse pair still moves it, so the guard has not simply gone away
+# pinned by: tests/audio/effects/reverb.test.ts
+
+Scenario: One percent of SIZE never doubles the tail (REQ-the-reverb-size-moves-in-small-steps, regression)
+  Given a drum reverb at size 37%
+  When the size is set to 38%
+  Then the tail stays about 1.1 s, where it went from 0.8 to 1.5 s
+   And across the whole knob no step is more than a fifth longer than the one before
+   And 0, 25, 50, 75 and 100% give 0.4, 0.8, 1.5, 2.5 and 4 s
+# pinned by: tests/audio/effects/reverb.test.ts
+
+Scenario: A drag builds only the sizes it lands on (REQ-a-reverb-swaps-at-most-four-times-a-second, perf)
+  Given a reverb that is on
+  When the size knob is swept end to end in one turn
+  Then one IR is built, for the size the knob stopped at
+# pinned by: tests/audio/effects/reverb.test.ts
+
+Scenario: A steady sweep is heard moving (REQ-a-reverb-swaps-at-most-four-times-a-second, edge)
+  Given a motion lane writing the size every 16 ms for two seconds
+  Then the reverb swaps about four times a second, and its output comes back up after each
+   And after the lane stops, the last size written is the one it holds
 # pinned by: tests/audio/effects/reverb.test.ts
 
 Scenario: Re-enabling an effect never replays what was frozen in it (REQ-a-bypassed-effect-drains-before-disconnect)
@@ -420,15 +472,16 @@ Scenario: A stored song keeps the top of each phaser stage's sweep (REQ-the-phas
    And depth 0 leaves every stage unswept
 # pinned by: tests/audio/effects/phaser.test.ts
 
-Scenario: Boot builds one IR, not fifteen (REQ-the-reverb-ir-bank-is-lazy-and-shared, perf)
+Scenario: Three reverbs at one size share one IR (REQ-the-reverb-ir-bank-is-lazy-and-shared, perf)
   Given the three FX chains each construct a Reverb on one context
+  When all three are switched on at the same size
   Then exactly one impulse response has been generated
   And all three convolvers hold the same buffer object
 # pinned by: tests/audio/effects/reverb.test.ts
 
 Scenario: A size is generated once, however long the knob is dragged (REQ-the-reverb-ir-bank-is-lazy-and-shared)
   Given a reverb whose size knob is swept end to end three times
-  Then each of the five bank entries was generated exactly once
+  Then no bank entry was generated more than once
   And a second reverb selecting the same size generates nothing
 # pinned by: tests/audio/effects/reverb.test.ts
 

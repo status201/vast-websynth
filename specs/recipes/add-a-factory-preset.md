@@ -81,7 +81,8 @@ A preset never sets `master.volume`: that is the player's
   (REQ-loading-a-preset-starts-from-the-default-sound), but a bank file should say what it means.
 - Changing an existing bank is safe for returning users: a stored copy that is
   only an older seed is refreshed on boot (REQ-an-older-factory-seed-is-refreshed).
-  A retuned *value* is not, because it looks like an edit.
+  A retuned *value* looks like an edit, so add the old value to `RETUNED` in
+  `src/state/factory-presets.ts`.
 - Stick to registered param ids — unknown ids are stored but do nothing.
 - **A sound's name may name what it imitates** (`rhodes`, `solina`, `b3`): the
   no-brands rule covers what the panels label, not what a patch is called

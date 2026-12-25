@@ -26,7 +26,7 @@ import { PRESET_FORMAT, BANK_FORMAT } from '../../src/state/preset-validate';
 import { buildKitsFile, parseKitsPayload, validateKitsPayload } from '../../src/state/drum-kit-file';
 import { DRUM_KITS, KIT_PARAMS, isKitParam } from '../../src/state/drum-kits';
 import { toneCutoff } from '../../src/audio/param-utils';
-import { IR_DURATIONS } from '../../src/audio/effects/reverb';
+import { IR_ANCHORS, irSeconds } from '../../src/audio/effects/reverb';
 import { KITS_FORMAT } from '../../src/state/file-formats';
 import { isPatchParam } from '../../src/state/preset-session';
 import { EQ_BANDS } from '../../src/state/eq';
@@ -327,7 +327,8 @@ describe('the drum-kit guide (drum-kit-authoring.md)', () => {
   it('gives the reverb tails the effect plays (REQ-the-kit-guide-says-what-the-channel-does)', () => {
     const text = /"fx\.drum\.reverb\.size"[\s\S]*?"damp"/.exec(guide)![0];
     const sizes = [...text.matchAll(/([\d.]+) is (?:a )?([\d.]+) s/g)].map(([, size, s]) => [Number(size), Number(s)]);
-    expect(sizes).toEqual(IR_DURATIONS.map((s, i) => [i / (IR_DURATIONS.length - 1), s]));
+    expect(sizes).toHaveLength(IR_ANCHORS.length);
+    for (const [size, s] of sizes) expect(irSeconds(size!)).toBe(s);
   });
 
   it('cites the schema and the names that are taken', () => {

@@ -1086,7 +1086,8 @@ function duckParams(prefix: string): ParamDef[] {
 function reverbParams(prefix: string): ParamDef[] {
   return [
     fxOnParam(prefix),
-    { id: `${prefix}.size`, min: 0, max: 1, default: 0.6, format: fmtPct },
+    // 0.94 s: a room (ADR-041).
+    { id: `${prefix}.size`, min: 0, max: 1, default: 0.3, format: fmtPct },
     { id: `${prefix}.damp`, min: 0, max: 1, default: 0.4, format: fmtPct },
     { id: `${prefix}.mix`, min: 0, max: 1, default: 0.25, format: fmtPct },
   ];

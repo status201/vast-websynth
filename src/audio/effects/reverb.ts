@@ -3,14 +3,36 @@ import { rampTo, RAMP_MEDIUM, MUTE_SETTLE_MS, afterFadeMs } from '../param-utils
 import { glideTo } from '../frequency-line';
 import type { ParamBus } from '../../state/params';
 
-/** The five selectable tail lengths (seconds), shortest → longest. */
-export const IR_DURATIONS = [0.4, 0.8, 1.5, 2.5, 4.0];
+/** The tail lengths (seconds) at sizes 0, 25, 50, 75 and 100%. */
+export const IR_ANCHORS = [0.4, 0.8, 1.5, 2.5, 4.0];
 
-/** Index `setSize` starts on — the middle of the bank, and the default `size`. */
-const DEFAULT_IR = 2;
+/** Equal-ratio steps from one anchor to the next. */
+const STEPS_PER_ANCHOR = 4;
+
+/**
+ * Every selectable tail length, shortest → longest: no step is more than a fifth
+ * longer than the one before (effects.md REQ-the-reverb-size-moves-in-small-steps).
+ */
+export const IR_SECONDS: readonly number[] = Array.from(
+  { length: (IR_ANCHORS.length - 1) * STEPS_PER_ANCHOR + 1 },
+  (_, i) => {
+    const from = IR_ANCHORS[Math.floor(i / STEPS_PER_ANCHOR)]!;
+    const to = IR_ANCHORS[Math.ceil(i / STEPS_PER_ANCHOR)]!;
+    return from * (to / from) ** ((i % STEPS_PER_ANCHOR) / STEPS_PER_ANCHOR);
+  },
+);
+
+/** The tail length a 0..1 `size` plays, before a perf tier's cap. */
+export function irSeconds(size: number): number {
+  const last = IR_SECONDS.length - 1;
+  return IR_SECONDS[Math.max(0, Math.min(last, Math.round(size * last)))]!;
+}
 
 /** How long the effect's own output is ducked around an IR swap (effects.md REQ-a-reverb-size-change-ducks). */
 const IR_SWAP_MUTE_MS = MUTE_SETTLE_MS;
+
+/** The least time from one swap's start to the next (REQ-a-reverb-swaps-at-most-four-times-a-second). */
+const SWAP_SPACING_MS = 250;
 
 /**
  * Process-wide IR cache (runtime-performance.md REQ-boot-cost-matches-the-request/REQ-immutable-artefacts-are-shared). An IR is a pure
@@ -18,7 +40,7 @@ const IR_SWAP_MUTE_MS = MUTE_SETTLE_MS;
  * buffer, so the three chains that each own a Reverb — synth, drum, sampler —
  * share one bank instead of generating identical noise three times over.
  *
- * Generation is also **lazy**: only the size actually selected is built. Before
+ * Generation is also **lazy**: only a size that lands in a convolver is built. Before
  * this, each Reverb rendered all five up front in the Engine constructor —
  * 9.2 s of stereo noise per instance, 2.65 M samples and ~10.6 MB across the
  * three, synchronously, on the boot path, for sizes most sessions never touch.
@@ -47,17 +69,14 @@ export class Reverb extends WrappedEffect {
   private readonly damp: BiquadFilterNode;
   /** Longest tail this instance may use; weak perf tiers shorten it. */
   private readonly maxIrS: number;
-  /** Guards the ducked swap's timer so two size changes settle on the last. */
-  private sizeGen = 0;
-  /**
-   * The IR the convolver should end up holding — assigned up front, not when the
-   * deferred swap lands, so it is what `setSize` compares against. `convolver.buffer`
-   * cannot serve: it lags by the mute window (see setSize). Null until the
-   * reverb is first switched on (REQ-a-reverb-prepares-its-ir-on-first-use).
-   */
-  private targetIr: AudioBuffer | null = null;
-  /** The size index last asked for, kept while there is no IR to apply it to. */
-  private targetIdx = DEFAULT_IR;
+  /** The tail the convolver holds, in seconds. Null until the reverb is first
+   *  switched on (REQ-a-reverb-prepares-its-ir-on-first-use). */
+  private heldS: number | null = null;
+  /** The tail last asked for. A swap reads it after the writing turn, so the latest wins. */
+  private targetS: number;
+  /** A swap is under way, or the spacing after one is running; its end reads `targetS`. */
+  private swapping = false;
+  private bypassed = true;
 
   constructor(ctx: AudioContext, opts?: { maxIrS?: number }) {
     super(ctx, 0.25);
@@ -66,10 +85,11 @@ export class Reverb extends WrappedEffect {
     this.damp = butterworth(ctx, 'lowpass', 8000);
 
     // Weak perf tiers cap the IR *durations*, never the bank size, so
-    // setSize's 0..1 → index mapping and preset values keep their meaning
+    // irSeconds' 0..1 → length mapping and preset values keep their meaning
     // (performance-mode.md REQ-weak-tier-reduces-fx-cost). The cap is part of the cache key, so tiers
     // with different caps never share a buffer.
     this.maxIrS = opts?.maxIrS ?? 4;
+    this.targetS = this.tailFor(0.5); // until `bind` writes the param's own size
     // No IR yet (effects.md REQ-a-reverb-prepares-its-ir-on-first-use): assigning
     // `convolver.buffer` prepares the convolution kernel synchronously, 12-34 ms
     // a time, and three chains each did it at boot for reverbs that may never
@@ -78,21 +98,25 @@ export class Reverb extends WrappedEffect {
     this.wrap.processedIn.connect(this.convolver).connect(this.damp).connect(this.wrap.processedOut);
   }
 
-  /** The (shared, memoized) IR for bank index `idx`, honouring this tier's cap. */
-  private irAt(idx: number): AudioBuffer {
-    return irFor(this.ctx, Math.min(IR_DURATIONS[idx]!, this.maxIrS));
+  /** The tail `size` plays on this tier. */
+  private tailFor(size: number): number {
+    return Math.min(irSeconds(size), this.maxIrS);
   }
 
   setMix(m: number): void { this.wrap.setMix(m); }
 
-  /** The first switch-on builds and assigns the IR the size asks for. Before
-   *  the wrapper reconnects, so the convolver is ready when signal arrives. */
+  /** The first switch-on builds and assigns the IR the size asks for, once the
+   *  writing turn is over: a load writes `.on` before `.size`. Nothing has rung
+   *  yet, so it needs no duck. */
   override setBypass(b: boolean): void {
-    if (!b && this.targetIr === null) {
-      this.targetIr = this.irAt(this.targetIdx);
-      this.convolver.buffer = this.targetIr;
-    }
+    this.bypassed = b;
     super.setBypass(b);
+    if (b || this.heldS !== null) return;
+    window.setTimeout(() => {
+      if (this.bypassed || this.heldS !== null) return;
+      this.convolver.buffer = irFor(this.ctx, this.targetS);
+      this.heldS = this.targetS;
+    }, 0);
   }
 
   /**
@@ -105,40 +129,48 @@ export class Reverb extends WrappedEffect {
   /**
    * Assigning `convolver.buffer` resets the node, severing whatever tail it was
    * ringing — audible when a song load changes the size under a tail still
-   * sounding, and it fires twice per load (effects.md REQ-a-reverb-size-change-ducks). So the swap goes
+   * sounding (effects.md REQ-a-reverb-size-change-ducks). So the swap goes
    * through the mute-then-edit idiom `ModMatrix.patch` uses: duck this effect's
-   * own output, swap once it is inaudible, ramp back. The identity guard keeps a
-   * no-change write completely free, so a sweep only pays at bank boundaries.
+   * own output, swap once it is inaudible, ramp back. A write that lands on the
+   * step already held is completely free.
    */
   setSize(v: number): void {
-    const last = IR_DURATIONS.length - 1;
-    const idx = Math.max(0, Math.min(last, Math.round(v * last)));
-    this.targetIdx = idx;
+    this.targetS = this.tailFor(v);
     // Never switched on: nothing has rung and there is no IR to swap, so the
     // size is only recorded (REQ-a-reverb-prepares-its-ir-on-first-use).
-    if (this.targetIr === null) return;
-    const buf = this.irAt(idx);
-    // Against the PENDING target, never against `convolver.buffer` — which is
-    // stale for the whole mute window and made the guard lie. A song load writes
-    // this param twice in one turn (song-mode.md REQ-applying-a-song-is-click-free): default, then the
-    // song's. Reading the live buffer, the second write saw the value the first
-    // had not applied yet, concluded "already there", returned without
-    // superseding the pending swap — and the default landed 40 ms later. A demo
-    // asking for 11% played at the 60% default, but only when the previous song
-    // happened to leave the small IR in place, which is what made it intermittent.
-    if (this.targetIr === buf) return;
-    this.targetIr = buf;
-
-    rampTo(this.wrap.processedOut.gain, 0, this.ctx, RAMP_MEDIUM);
-    // `gen` guards the timer: two size changes inside the window settle on the
-    // last, rather than racing to restore a gain the other is still lowering.
-    const gen = ++this.sizeGen;
-    window.setTimeout(() => {
-      if (gen !== this.sizeGen) return;
-      this.convolver.buffer = buf;
-      rampTo(this.wrap.processedOut.gain, 1, this.ctx, RAMP_MEDIUM);
-    }, afterFadeMs(this.ctx, IR_SWAP_MUTE_MS));
+    if (this.heldS === null) return;
+    this.swapIfMoved();
   }
+
+  /**
+   * Start a swap, unless one is under way: that one looks again when its spacing
+   * ends (REQ-a-reverb-swaps-at-most-four-times-a-second). The size is read once
+   * the writing turn is over, so of a song load's two writes (default, then the
+   * song's) the second wins, and nothing is built for the first.
+   *
+   * Build, then duck, then assign: the build and the assignment each block the main
+   * thread, so they are kept in tasks of their own, a mute window apart.
+   */
+  private swapIfMoved(): void {
+    if (this.swapping || this.targetS === this.heldS) return;
+    this.swapping = true;
+    window.setTimeout(() => {
+      const next = this.targetS;
+      if (next === this.heldS) { this.swapping = false; return; }
+      const ir = irFor(this.ctx, next);
+      rampTo(this.wrap.processedOut.gain, 0, this.ctx, RAMP_MEDIUM);
+      window.setTimeout(() => {
+        this.convolver.buffer = ir;
+        this.heldS = next;
+        rampTo(this.wrap.processedOut.gain, 1, this.ctx, RAMP_MEDIUM);
+        window.setTimeout(() => {
+          this.swapping = false;
+          this.swapIfMoved();
+        }, SWAP_SPACING_MS - IR_SWAP_MUTE_MS);
+      }, afterFadeMs(this.ctx, IR_SWAP_MUTE_MS));
+    }, 0);
+  }
+
   setDamp(d: number): void {
     // 0 = bright (12 kHz), 1 = dark (1 kHz)
     const hz = 12000 - d * 11000;
@@ -160,8 +192,8 @@ function generateIR(ctx: AudioContext, durationSec: number, channels = 2): Audio
   for (let ch = 0; ch < channels; ch++) {
     const data = buf.getChannelData(ch);
     for (let i = 0; i < len; i++) {
-      const t = i / len;
-      const env = Math.pow(1 - t, 2.5);
+      const u = 1 - i / len;
+      const env = u * u * Math.sqrt(u); // u^2.5, without the cost of Math.pow
       // Mild stereo de-correlation
       const phase = ch === 1 ? 1 : 0;
       data[i] = (Math.random() * 2 - 1) * env * (0.9 + 0.1 * Math.sin(i * 0.001 + phase));
