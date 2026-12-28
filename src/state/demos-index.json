@@ -148,6 +148,16 @@
       "motion"
     ]
   },
+  "Express_Yourself.websynth.json": {
+    "name": "Express Yourself",
+    "bpm": 102,
+    "bars": 80,
+    "uses": [
+      "seq",
+      "drums",
+      "motion"
+    ]
+  },
   "First_Light.websynth.json": {
     "name": "First Light",
     "bpm": 112,
