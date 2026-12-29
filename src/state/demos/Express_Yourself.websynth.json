@@ -80,16 +80,16 @@
     "fx.dist.level": -4.8,
     "fx.dist.type": 1,
     "fx.wah.on": 0,
-    "fx.wah.rate": 2,
-    "fx.wah.depth": 0.095,
-    "fx.wah.q": 4,
-    "fx.wah.sync": 0,
+    "fx.wah.rate": 0.806,
+    "fx.wah.depth": 0.18,
+    "fx.wah.q": 5.95,
+    "fx.wah.sync": 4,
     "fx.phaser.on": 0,
-    "fx.phaser.rate": 0.5,
-    "fx.phaser.depth": 0.5,
-    "fx.phaser.feedback": 0.4,
-    "fx.phaser.mix": 0.5,
-    "fx.phaser.sync": 0,
+    "fx.phaser.rate": 0.566,
+    "fx.phaser.depth": 0.605,
+    "fx.phaser.feedback": 0.301,
+    "fx.phaser.mix": 0.295,
+    "fx.phaser.sync": 5,
     "fx.flanger.on": 0,
     "fx.flanger.rate": 0.2,
     "fx.flanger.depth": 0.7,
@@ -103,15 +103,15 @@
     "fx.chorus.mix": 0.5,
     "fx.delay.on": 0,
     "fx.delay.time": 0.35,
-    "fx.delay.feedback": 0.4,
-    "fx.delay.mix": 0.3,
-    "fx.delay.sync": 0,
-    "fx.delay.type": 0,
-    "fx.delay.char": 0.5,
-    "fx.reverb.on": 0,
-    "fx.reverb.size": 0.3,
-    "fx.reverb.damp": 0.4,
-    "fx.reverb.mix": 0.25,
+    "fx.delay.feedback": 0.096,
+    "fx.delay.mix": 0.15,
+    "fx.delay.sync": 11,
+    "fx.delay.type": 1,
+    "fx.delay.char": 1,
+    "fx.reverb.on": 1,
+    "fx.reverb.size": 0.215,
+    "fx.reverb.damp": 0.695,
+    "fx.reverb.mix": 0.14,
     "fx.duck.on": 0,
     "fx.duck.amount": 0.7,
     "fx.duck.attack": 0.005,
@@ -130,7 +130,7 @@
     "fx.drum.eq.b7": 0,
     "fx.drum.eq.lp": 20000,
     "fx.drum.eq.width": 1,
-    "fx.drum.phaser.on": 1,
+    "fx.drum.phaser.on": 0,
     "fx.drum.phaser.rate": 0.5,
     "fx.drum.phaser.depth": 0.7,
     "fx.drum.phaser.feedback": 0.4,
@@ -138,17 +138,17 @@
     "fx.drum.phaser.sync": 0,
     "fx.drum.delay.on": 0,
     "fx.drum.delay.time": 0.35,
-    "fx.drum.delay.feedback": 0.4,
-    "fx.drum.delay.mix": 0.3,
-    "fx.drum.delay.sync": 0,
-    "fx.drum.delay.type": 0,
-    "fx.drum.delay.char": 0.5,
+    "fx.drum.delay.feedback": 0.03425,
+    "fx.drum.delay.mix": 0.04,
+    "fx.drum.delay.sync": 8,
+    "fx.drum.delay.type": 2,
+    "fx.drum.delay.char": 1,
     "fx.drum.reverb.on": 1,
-    "fx.drum.reverb.size": 0.18,
-    "fx.drum.reverb.damp": 0.6,
-    "fx.drum.reverb.mix": 0.145,
+    "fx.drum.reverb.size": 0.175,
+    "fx.drum.reverb.damp": 0.785,
+    "fx.drum.reverb.mix": 0.125,
     "fx.drum.comp.on": 1,
-    "fx.drum.comp.threshold": -16,
+    "fx.drum.comp.threshold": -18.6,
     "fx.drum.comp.ratio": 4,
     "fx.drum.comp.attack": 0.0002,
     "fx.drum.comp.release": 0.12,
@@ -217,7 +217,7 @@
     "fx.master.limit.ceiling": -1,
     "master.volume": 0.955,
     "master.modWheel": 0,
-    "keyboard.transpose": -1,
+    "keyboard.transpose": -2,
     "transport.bpm": 102,
     "transport.swing": 0.12,
     "transport.beats": 4,
@@ -275,35 +275,35 @@
     "drum.len": 0,
     "drum.rate": 2,
     "drum.t0.vol": 0.85,
-    "drum.t0.tune": 2,
-    "drum.t0.decay": 0.3036,
+    "drum.t0.tune": -6,
+    "drum.t0.decay": 0.3554,
     "drum.t0.tone": 0.7,
     "drum.t0.drive": 0.015,
     "drum.t0.pan": 0,
     "drum.t0.mute": 0,
     "drum.t0.model": 0,
-    "drum.t1.vol": 0.85,
-    "drum.t1.tune": 7,
-    "drum.t1.decay": 0.1674,
-    "drum.t1.tone": 0.68,
-    "drum.t1.drive": 0.05167,
+    "drum.t1.vol": 0.155,
+    "drum.t1.tune": -4,
+    "drum.t1.decay": 0.123,
+    "drum.t1.tone": 0.725,
+    "drum.t1.drive": 0.1717,
     "drum.t1.pan": 0,
     "drum.t1.mute": 0,
     "drum.t1.model": 1,
-    "drum.t2.vol": 0.665,
+    "drum.t2.vol": 0.845,
     "drum.t2.tune": 0,
     "drum.t2.decay": 0.05,
-    "drum.t2.tone": 1,
+    "drum.t2.tone": 0.7,
     "drum.t2.drive": 0,
     "drum.t2.pan": 0.2,
     "drum.t2.mute": 0,
     "drum.t2.model": 2,
-    "drum.t3.vol": 0.855,
+    "drum.t3.vol": 0.88,
     "drum.t3.tune": 0,
-    "drum.t3.decay": 0.3036,
-    "drum.t3.tone": 1,
+    "drum.t3.decay": 0.5996,
+    "drum.t3.tone": 0.8,
     "drum.t3.drive": 0,
-    "drum.t3.pan": 0.2,
+    "drum.t3.pan": -0.2,
     "drum.t3.mute": 0,
     "drum.t3.model": 3,
     "drum.t4.vol": 0.85,
@@ -317,7 +317,7 @@
     "drum.t5.vol": 0.85,
     "drum.t5.tune": 0,
     "drum.t5.decay": 0.3,
-    "drum.t5.tone": 1,
+    "drum.t5.tone": 0.495,
     "drum.t5.drive": 0,
     "drum.t5.pan": 0,
     "drum.t5.mute": 0,
@@ -325,12 +325,12 @@
     "drum.t6.vol": 0.85,
     "drum.t6.tune": 0,
     "drum.t6.decay": 0.3,
-    "drum.t6.tone": 1,
+    "drum.t6.tone": 0.595,
     "drum.t6.drive": 0,
     "drum.t6.pan": 0.3,
     "drum.t6.mute": 0,
     "drum.t6.model": 6,
-    "drum.t7.vol": 0.45,
+    "drum.t7.vol": 0.645,
     "drum.t7.tune": 0,
     "drum.t7.decay": 0.3,
     "drum.t7.tone": 1,
@@ -2031,24 +2031,27 @@
         "on": true,
         "note": 39,
         "velocity": 1,
-        "gate": 1
+        "gate": 1,
+        "tie": true
       },
       {
         "on": true,
         "note": 39,
         "velocity": 0.85,
         "gate": 0.8,
-        "tie": true
+        "tie": true,
+        "bend": 3,
+        "bendShape": "fall"
       },
       {
-        "on": true,
+        "on": false,
         "note": 39,
         "velocity": 0.6,
         "gate": 0.8,
         "tie": true
       },
       {
-        "on": true,
+        "on": false,
         "note": 39,
         "velocity": 0.35,
         "gate": 0.8,
@@ -3529,8 +3532,7 @@
         },
         {
           "on": true,
-          "velocity": 0.65,
-          "gate": 0.7
+          "velocity": 0.65
         },
         {
           "on": false
@@ -3947,10 +3949,12 @@
           "on": false
         },
         {
-          "on": false
+          "on": true,
+          "tie": true
         },
         {
-          "on": false
+          "on": true,
+          "velocity": 0.4973
         }
       ],
       [
@@ -9709,7 +9713,106 @@
     ],
     [
       null,
-      null,
+      [
+        {
+          "on": false,
+          "note": 60,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 61,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 62,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 63,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 64,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 65,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 66,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 67,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 60,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 61,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 62,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 63,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 64,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": false,
+          "note": 51,
+          "velocity": 0.8,
+          "gate": 0.5
+        },
+        {
+          "on": true,
+          "note": 51,
+          "velocity": 0.8,
+          "gate": 1,
+          "tie": true
+        },
+        {
+          "on": false,
+          "note": 51,
+          "velocity": 0.6023,
+          "gate": 1,
+          "tie": true
+        }
+      ],
       null,
       null
     ]
