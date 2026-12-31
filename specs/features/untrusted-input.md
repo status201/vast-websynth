@@ -152,7 +152,9 @@ decision and the alternatives. This spec is the contract.
     name at `MAX_SAMPLE_NAME_CHARS` (120 — a file name runs longer than a title),
     so a song's `sampleNames` or a picked file can never put an unbounded string
     in the strip, the dropdowns or the chips. Clips are never keyed by name, so a
-    shortened name breaks no match.
+    shortened name breaks no match;
+  - user scale names: `PatternStore.setScaleName` and `restore` clean every name at
+    `MAX_SCALE_NAME_CHARS` (24 — it shares a dropdown row with its prefix).
   Presets already stored under a longer name are not renamed (a storage-key
   migration); the selector's width cap holds them.
   `midi-file.ts`'s track-name cleaner is the same function with

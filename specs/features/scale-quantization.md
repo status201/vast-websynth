@@ -3,7 +3,7 @@
 ```yaml
 id: scale-quantization
 status: implemented
-version: 4
+version: 5
 owner: core
 related:
   - architecture
@@ -11,6 +11,7 @@ related:
   - arpeggiator
   - voicing
   - chord-tools
+  - user-scales
   - input-control
   - runtime-performance
 source:
@@ -47,8 +48,8 @@ which belongs to the melody, not the harmony. It plays as written but is not a s
 - **REQ-the-key-is-two-inert-params** — `scale.root` (0..11), `scale.type` (index into
   `SCALE_LABELS`) and `scale.extra` are ordinary discrete params. `scale.type` 0 is
   `chromatic`, a true no-op, and `scale.extra` 0 is `none` (ADR-006). They ride in
-  `file.params`: no `SONG_VERSION` bump, and no `serialize.ts`, schema or `llms.txt`
-  change.
+  `file.params`. The last four scales are the player's own
+  ([user-scales](user-scales.md)); one without notes is chromatic.
 - **REQ-nearest-tone-ties-break-downward** — An out-of-scale note snaps to the nearest
   scale tone. When two are equidistant the **lower** wins: the hardware convention,
   pinned by a test. In any 7-note scale every out-of-scale note is equidistant, so
@@ -163,9 +164,11 @@ which belongs to the melody, not the harmony. It plays as written but is not a s
 src/utils/music.ts:            # pure — imports only the MIDI bounds from state/limits.ts
   NOTE_LABELS: string[12]                          # 'C' .. 'B'
   noteName(midi): string                           # 60 → 'C4' (C-1 = 0); the one note namer
-  SCALE_LABELS: string[]                           # APPEND-ONLY; index 0 === 'chromatic'
+  SCALE_LABELS: string[]                           # APPEND-ONLY; index 0 === 'chromatic'. An added
+                                                   # entry owes older motion an answer (ADR-042)
+  # `scale` below is a ScaleRef: an index, or a user scale's steps (user-scales.md)
   EXTRA_LABELS: string[]                           # APPEND-ONLY; index 0 === 'none'
-  buildQuantizeTable(root, scale, extra = 0): Uint8Array|null # 128 entries; null when chromatic
+  buildQuantizeTable(root, scale, extra = 0): Uint8Array|null # 128 entries; null when chromatic or without notes
   scaleTones(root, scale): number[]                # pitch classes from the root — never the extra
   extraTone(root, scale, extra): number|null       # null when none, chromatic, or already in the scale
   diatonicChord(anchor, root, scale, degrees, base=0): number[]  # see chord-tools.md
@@ -173,13 +176,14 @@ src/utils/music.ts:            # pure — imports only the MIDI bounds from stat
 src/audio/transport/scale-quantizer.ts:
   ScaleQuantizer:
     setRoot(r) / setScale(i) / setExtra(i)   # rebuild the table (invalidation point)
+    setUserScale(bank, mask)                 # rebuilds only when that bank is playing
     get(note): number          # the hot path — one index, or an early return
     active: boolean            # false while chromatic; UI reads it to gate chord tools
 
 src/ui/key-roles.ts:           # UI-only, pure; the one owner of the role vocabulary
   KeyRole: 'root' | 'chord' | 'scale' | 'extra' | 'out'
   KeyState: { root, tones, chord, extra, active }   # pitch classes; extra is number|null
-  KEY_PARAMS: readonly ParamId[]             # scale.root, scale.type, scale.extra, chord.voicing
+  KEY_PARAMS: readonly ParamId[]             # SCALE_PARAMS (user-scales.md) + chord.voicing
   readKeyState(bus): KeyState
   keyRole(pc, state): KeyRole                # root > chord > scale > extra > out
   onKeyChange(bus, fn): void                 # subscribes KEY_PARAMS; fires immediately
@@ -195,7 +199,7 @@ map lights everything), and `active` tells the keyboard to show nothing then.
 
 ```yaml
 scale.root: { discrete, labels: NOTE_LABELS,  range: 0..11, default: 0 }   # C
-scale.type: { discrete, labels: SCALE_LABELS, range: 0..N,  default: 0 }   # chromatic = no-op
+scale.type: { discrete, labels: SCALE_LABELS, range: 0..14, default: 0 }   # chromatic = no-op; 11..14 = user scales
 scale.extra: { discrete, labels: EXTRA_LABELS, range: 0..M, default: 0 }   # none = no-op
 EXTRA_LABELS: ['none', 'blue b5', 'blue b3', 'b7', 'maj 7', 'bebop']
 ```
@@ -218,6 +222,7 @@ engine (subscribeParams → bindVoiceParams, engine-params.ts):
   scale.root -> quantizer.setRoot(round(x))
   scale.type -> quantizer.setScale(round(x))
   scale.extra -> quantizer.setExtra(round(x))
+  scale.user.a..d -> quantizer.setUserScale(bank, x)
 construction: ScaleQuantizer is built BEFORE the transport modules, alongside Arrangement,
   so seq + arp take it by reference
 trigger sites:
@@ -237,7 +242,7 @@ knows no theory. That is also why `key-roles.ts` sits in `ui/`, not in the pure
 
 ### Persistence
 
-The three key params persist as ordinary params. Not persisted: the quantize table
+The key params persist as ordinary params. Not persisted: the quantize table
 and `Engine.heldIn`.
 
 ## Scenarios (BDD)

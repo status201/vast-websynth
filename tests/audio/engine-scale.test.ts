@@ -282,4 +282,28 @@ describe('Engine.handleNote with a key held by two sources', () => {
     e.noteOff(61, 'pointer:2');
     expect(notes(e.releaseNote)).toEqual([61]); // nothing stranded
   });
+
+  // user-scales.md REQ-an-edited-scale-is-heard-at-once
+  it('releases the note it started, though the user scale was edited under it', () => {
+    const scale = new ScaleQuantizer();
+    scale.setScale(SCALE_LABELS.indexOf('UA'));
+    scale.setUserScale(0, 0b10001001); // C D# G
+    const e = engineLike(scale);
+    e.noteOn(62);                      // D: a tie between C# side C and D# goes to D#
+    const started = notes(e.playNote)[0]!;
+    scale.setUserScale(0, 0b10000001); // D# taken out
+    e.noteOff(62);
+    expect(notes(e.releaseNote)).toEqual([started]);
+    e.noteOn(62);
+    expect(notes(e.playNote)[1]).toBe(60);
+  });
+
+  it('plays as written on an empty user scale, and ignores an edit to one that is not playing', () => {
+    const scale = new ScaleQuantizer();
+    scale.setScale(SCALE_LABELS.indexOf('UA'));
+    scale.setUserScale(1, 0b10001001);
+    const e = engineLike(scale);
+    e.noteOn(61);
+    expect(notes(e.playNote)).toEqual([61]);
+  });
 });

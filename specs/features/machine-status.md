@@ -158,9 +158,9 @@ machine-status:  # src/ui/machine-status.ts (pure core + bus adapter)
   ARP_TAB: 'arp'
   readArpStatus(bus): MachineState              # 'on' | 'off' only, never 'muted'
   subscribeArpStatus(bus, fn): () => void       # returns a disposer
-  # the key/scale tab has the same shape again, over one param (REQ-the-arpeggiator-tab-has-a-lamp)
+  # the key/scale tab has the same shape again, over the key's params (REQ-the-arpeggiator-tab-has-a-lamp)
   KEY_TAB: 'key'
-  readKeyStatus(bus): MachineState              # 'on' when scale.type is not chromatic
+  readKeyStatus(bus): MachineState              # 'on' when a scale with notes is chosen (readScale)
   subscribeKeyStatus(bus, fn): () => void       # returns a disposer
 
 TabContainer:  # src/ui/components/tabs.ts

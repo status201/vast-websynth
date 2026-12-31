@@ -13,6 +13,7 @@ import { isDrawPoint } from '../../src/state/osc-waves';
 import { PatternStore, MIN_BANK_COUNT, MAX_BANK_COUNT } from '../../src/state/patterns';
 import { XyPadStore, XY_DEFAULT_ASSIGN } from '../../src/state/xy-pad';
 import { fakeArrangement, fakeArr } from '../fixtures/fake-arrangement';
+import { MAX_SCALE_NAME_CHARS } from '../../src/state/limits';
 import { SONG_VERSION, KNOWN_SONG_VERSIONS } from '../../src/state/song-version';
 import {
   barTicks, DEFAULT_BAR_TICKS, DEFAULT_BEATS, DEFAULT_BEAT_UNIT, DEFAULT_LANE_RATE, LEN_FOLLOW,
@@ -833,6 +834,60 @@ describe('Song — meter back-compat (meter.md REQ-meter-needs-no-song-file-bump
   });
 });
 
+describe('user scale names (user-scales.md REQ-scale-names-belong-to-the-song)', () => {
+  const session = () => {
+    const bus = new ParamBus();
+    registerDefaults(bus);
+    return { bus, patterns: new PatternStore() };
+  };
+  const capture = (s: ReturnType<typeof session>): SongFile =>
+    Song.capture(s.bus, s.patterns, fakeArr(), 'x', new XyPadStore());
+
+  it('travel with the song, and a song without them clears them', async () => {
+    const from = session();
+    from.bus.set('scale.type', 11);
+    from.bus.set('scale.user.a', 397);
+    from.patterns.setScaleName(0, 'Hirajoshi');
+    const text = Song.toJSON(capture(from));
+    const file = await Song.fromJSON(text);
+    expect(file!.scaleNames).toEqual(['Hirajoshi', null, null, null]);
+    // Only the bank with notes is written (REQ-an-empty-user-scale-is-not-saved).
+    expect(Object.keys(file!.params).filter((id) => id.startsWith('scale.user'))).toEqual(['scale.user.a']);
+
+    const to = session();
+    let told = 0;
+    to.patterns.onScaleNameChange(() => { told++; });
+    Song.apply(file!, to.bus, to.patterns, fakeArr());
+    expect(to.patterns.scaleNames[0]).toBe('Hirajoshi');
+    expect([to.bus.get('scale.type'), to.bus.get('scale.user.a')]).toEqual([11, 397]);
+    expect(told).toBeGreaterThan(0);
+
+    Song.apply(demo(), to.bus, to.patterns, fakeArr());
+    expect([...to.patterns.scaleNames]).toEqual([null, null, null, null]);
+    expect(to.bus.get('scale.user.a')).toBe(0);
+  });
+
+  it('are left out when none is set, and kept for a bank that has no notes yet', () => {
+    const s = session();
+    expect(capture(s)).not.toHaveProperty('scaleNames');
+    s.patterns.setScaleName(2, 'Later');
+    expect(JSON.parse(Song.toJSON(capture(s))).scaleNames).toEqual([null, null, 'Later', null]);
+  });
+
+  it('are cleaned and capped, from a file and from the field alike', () => {
+    const { bus, patterns } = session();
+    const long = 'x'.repeat(200);
+    Song.apply({ ...demo(), scaleNames: [long, 'a\u0000b\u0007c', '   ', null] }, bus, patterns, fakeArr());
+    expect([...patterns.scaleNames[0]!]).toHaveLength(MAX_SCALE_NAME_CHARS);
+    expect(patterns.scaleNames[1]).not.toMatch(/[\u0000-\u001f]/);
+    expect(patterns.scaleNames[2]).toBeNull();
+    patterns.setScaleName(3, long);
+    expect([...patterns.scaleNames[3]!]).toHaveLength(MAX_SCALE_NAME_CHARS);
+    patterns.setScaleName(4, 'no such bank');
+    expect(patterns.scaleNames).toHaveLength(4);
+  });
+});
+
 describe('SongFile v8/v9 — MIN..MAX_BANK_COUNT banks per machine (song-file.md REQ-song-file-v8-widens-the-bank-count, REQ-song-file-v9-raises-the-bank-ceiling)', () => {
   const applyTo = (file: SongFile) => {
     const bus = new ParamBus();
@@ -848,8 +903,8 @@ describe('SongFile v8/v9 — MIN..MAX_BANK_COUNT banks per machine (song-file.md
     registerDefaults(bus);
     const file = Song.capture(bus, new PatternStore(), fakeArr(), 'x', new XyPadStore());
     expect(file.version).toBe(SONG_VERSION);
-    // v13 made the limiter true-peak (song-file.md REQ-song-file-v13-lowers-the-limiter-ceiling).
-    expect(SONG_VERSION).toBe(13);
+    // v14 added the user scales (song-file.md REQ-song-file-v14-adds-user-scales).
+    expect(SONG_VERSION).toBe(14);
     // v9's ceiling: sixteen banks, A..P (banks.md REQ-a-machine-owns-its-bank-count).
     expect(MAX_BANK_COUNT).toBe(16);
   });

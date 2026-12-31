@@ -1,8 +1,8 @@
 {
   "format": "websynth-params",
   "version": 1,
-  "songVersion": 13,
-  "count": 534,
+  "songVersion": 14,
+  "count": 538,
   "params": [
     {
       "id": "voicing.mode",
@@ -3114,7 +3114,7 @@
     {
       "id": "scale.type",
       "min": 0,
-      "max": 10,
+      "max": 14,
       "default": 0,
       "patch": false,
       "step": 1,
@@ -3130,8 +3130,44 @@
         "harm minor",
         "pent maj",
         "pent min",
-        "blues"
+        "blues",
+        "UA",
+        "UB",
+        "UC",
+        "UD"
       ]
+    },
+    {
+      "id": "scale.user.a",
+      "min": 0,
+      "max": 4095,
+      "default": 0,
+      "patch": false,
+      "step": 1
+    },
+    {
+      "id": "scale.user.b",
+      "min": 0,
+      "max": 4095,
+      "default": 0,
+      "patch": false,
+      "step": 1
+    },
+    {
+      "id": "scale.user.c",
+      "min": 0,
+      "max": 4095,
+      "default": 0,
+      "patch": false,
+      "step": 1
+    },
+    {
+      "id": "scale.user.d",
+      "min": 0,
+      "max": 4095,
+      "default": 0,
+      "patch": false,
+      "step": 1
     },
     {
       "id": "scale.extra",

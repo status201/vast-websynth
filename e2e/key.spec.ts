@@ -108,6 +108,45 @@ test.describe('key & chord tools', () => {
     await expect(page.getByTestId('keyboard').locator('[data-role]')).toHaveCount(0);
   });
 
+  // user-scales.md — built, named and played from the KEY tab, and still there after a reload.
+  test('a user scale is edited, named, shown on the keyboard and survives a reload', async ({ page }) => {
+    await gotoAndStart(page);
+    await page.getByTestId('tab-key').click();
+    await expect(page.getByTestId('scale-editor')).toBeHidden();
+    await choose(page, 'key-scale', 'UA');
+    await expect(page.getByTestId('scale-editor')).toBeVisible();
+    await expect(page.getByTestId('key-hint')).toContainText('UA is empty');
+    await expect(page.getByTestId('tab-key')).toHaveAttribute('aria-label', 'Key — off');
+
+    for (const step of [3, 7]) await page.getByTestId(`scale-editor-${step}`).click();
+    await expect(page.getByTestId('tab-key')).toHaveAttribute('aria-label', 'Key — on');
+    const inScale = page.getByTestId('keyboard').locator('[data-role="scale"]');
+    await expect(inScale).toHaveCount(6); // D# and G, in three octaves
+
+    // Every letter here is a note key too: typing a name must play nothing.
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__played = 0;
+      const { bus } = w.__synth;
+      const noteOn = bus.noteOn.bind(bus);
+      bus.noteOn = (...a: unknown[]) => { w.__played++; return noteOn(...a); };
+    });
+    const name = page.getByTestId('scale-editor-name');
+    await name.click();
+    await name.pressSequentially('my scale');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as any).__played)).toBe(0);
+    await expect(page.getByTestId('key-hint')).toContainText('UA my scale');
+
+    await page.waitForTimeout(1500); // the session autosave's debounce
+    await page.reload();
+    await page.getByTestId('tab-key').click();
+    await expect(page.getByTestId('key-scale')).toContainText('UA my scale');
+    await expect(name).toHaveValue('my scale');
+    await expect(page.getByTestId('scale-editor-3')).toHaveAttribute('aria-pressed', 'true');
+    await expect(inScale).toHaveCount(6);
+  });
+
   test('both info badges resolve their anchors and open (onboarding REQ-about-is-the-single-door-for-help)', async ({ page }) => {
     // The unit test pins the copy; only this pins that the anchors actually resolve —
     // a typo'd testid in ANCHORS silently drops the badge and nothing else notices.

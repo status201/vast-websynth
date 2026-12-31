@@ -132,6 +132,17 @@
         }
       }
     },
+    "scaleNames": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Display name per user scale UA..UD (padded to 4 with null; longer than 24 characters is shortened). Their notes are the scale.user.a..d params, one number each: the sum of 2^n for every note n semitones above the root.",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
     "sampleNames": {
       "type": "array",
       "maxItems": 8,

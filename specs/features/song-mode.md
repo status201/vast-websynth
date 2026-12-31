@@ -326,12 +326,13 @@ apply (migration point):
   2b. sampler?.setBuffer(i, null) for every slot this file RENAMES   # REQ-stale-sampler-audio-is-evicted.
      # Before patterns.restore, so the store's sample-meta emit repaints each
      # slot against settled buffers. A file omitting sampleNames renames nothing.
-  3. patterns.restore({ seqBanks, drumBanks, samplerBanks, sampleNames,
+  3. patterns.restore({ seqBanks, drumBanks, samplerBanks, sampleNames, scaleNames,
         motionBanks/motionAssigns/motionTracks ?? emptyPatternSnapshot().<section> },
         { seq, drum, sampler, motion })   # v8 per-machine bank counts, computed ONCE here as
                                           # max(arrayLength, highestChainRef+1, MIN_BANK_COUNT)
      # absent MOTION section -> blanked, never inherited; sampler banks/names inherit
-     # (buffers live in SamplerMachine; full sampler clear is New Song's job)
+     # (buffers live in SamplerMachine; full sampler clear is New Song's job).
+     # Absent scaleNames -> cleared (user-scales.md REQ-scale-names-belong-to-the-song)
      # seqBanks is rebuilt to [bank][track][step] first: track 1 from seqBanks,
      # 2-4 from seqTracks when present (absent pre-v6 -> a one-track song)
   # ORDER IS LOAD-BEARING since v8: the chain setters clamp each step against the

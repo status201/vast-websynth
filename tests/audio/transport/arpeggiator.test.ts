@@ -514,6 +514,22 @@ describe('an arp note is released once (regression)', () => {
   });
 });
 
+// user-scales.md REQ-an-edited-scale-is-heard-at-once
+describe('Arpeggiator — a user scale edited while it plays', () => {
+  it('takes the next note from the edited scale, and releases the one it started', () => {
+    const { clock, bus, arp, playNote, releaseNote, scale } = setup(inKey('UA'));
+    scale.setUserScale(0, 0b10001001); // C D# G
+    arp.setEnabled(true);
+    bus.noteOn(63, 0.8);
+    clock.fireTick(0);
+    expect(played(playNote)).toEqual([63]);
+    scale.setUserScale(0, 0b10010001); // D# becomes E
+    clock.fireTick(0.125);
+    expect(played(playNote)).toEqual([63, 64]);
+    expect(played(releaseNote)[0]).toBe(63);
+  });
+});
+
 // arpeggiator.md REQ-held-notes-keep-press-order (regression): a key two sources
 // hold left the pool at the first release.
 describe('Arpeggiator — a key held by two sources', () => {

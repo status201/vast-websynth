@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildKeyPanel } from '../../src/ui/panels/key-panel';
 import { ParamBus, registerDefaults } from '../../src/state/params';
+import { PatternStore } from '../../src/state/patterns';
+import { readKeyStatus, subscribeKeyStatus } from '../../src/ui/machine-status';
 import { SCALE_LABELS, CHORD_LABELS, EXTRA_LABELS } from '../../src/utils/music';
 import { openDd } from './open-dropdown';
 
@@ -21,8 +23,9 @@ const TRIAD = CHORD_LABELS.indexOf('triad');
 function build() {
   const bus = new ParamBus();
   registerDefaults(bus);
-  const el = buildKeyPanel(bus);
-  return { bus, el };
+  const patterns = new PatternStore();
+  const el = buildKeyPanel(bus, patterns);
+  return { bus, patterns, el };
 }
 
 const byId = (el: HTMLElement, id: string) =>
@@ -117,6 +120,68 @@ describe('KEY panel', () => {
     const { bus, el } = build();
     bus.restore({ 'scale.type': MINOR, 'scale.root': 9 });
     expect(byId(el, 'key-hint').textContent).toContain('minor');
+  });
+
+  // user-scales.md
+  describe('a user scale', () => {
+    const UA = SCALE_LABELS.indexOf('UA');
+    const hint = (el: HTMLElement): string => byId(el, 'key-hint').textContent!;
+    const scaleOptions = (el: HTMLElement): HTMLButtonElement[] =>
+      [...openDd(byId(el, 'key-scale')).querySelectorAll<HTMLButtonElement>('.dropdown-option')];
+
+    it('is inert while empty, and says so (REQ-an-empty-user-scale-is-chromatic)', () => {
+      const { bus, el } = build();
+      let told = 0;
+      subscribeKeyStatus(bus, () => { told++; });
+      bus.set('scale.type', UA);
+      expect(hint(el)).toContain('UA is empty, so notes play as written');
+      expect(el.querySelectorAll('[data-role="out"]')).toHaveLength(0);
+      expect(readKeyStatus(bus)).toBe('off');
+      expect(chordOption(el, 'triad').disabled).toBe(true);
+      const before = told;
+      bus.set('scale.user.a', 0b10001001); // C D# G
+      expect(readKeyStatus(bus)).toBe('on');
+      expect(told).toBeGreaterThan(before);
+      expect(chordOption(el, 'triad').disabled).toBe(false);
+      expect(byId(el, 'key-map-3').dataset.role).toBe('scale');
+      expect(byId(el, 'key-map-1').dataset.role).toBe('out');
+    });
+
+    it('shows its name in the list and the hint (REQ-a-user-scale-can-be-named)', () => {
+      const { bus, patterns, el } = build();
+      bus.set('scale.type', UA);
+      bus.set('scale.user.a', 0b10001001);
+      patterns.setScaleName(0, 'Hirajoshi');
+      expect(scaleOptions(el).map((o) => o.textContent).slice(-4)).toEqual(['UA Hirajoshi', 'UB', 'UC', 'UD']);
+      expect(byId(el, 'key-scale').querySelector('button')!.textContent).toContain('UA Hirajoshi');
+      expect(hint(el)).toContain('C UA Hirajoshi');
+      expect(bus.get('scale.type')).toBe(UA); // relabelling selects nothing
+    });
+
+    it('keeps two banks with one name apart (edge)', () => {
+      const { bus, patterns, el } = build();
+      patterns.setScaleName(0, 'major');
+      patterns.setScaleName(2, 'major');
+      scaleOptions(el).find((o) => o.textContent === 'UC major')!.click();
+      expect(bus.get('scale.type')).toBe(UA + 2);
+    });
+
+    it('shows a name as text, never as markup (REQ-scale-names-belong-to-the-song)', () => {
+      const { bus, patterns, el } = build();
+      bus.set('scale.type', UA);
+      patterns.setScaleName(0, '<img src=x>');
+      scaleOptions(el);
+      expect(el.querySelector('img')).toBeNull();
+      expect(hint(el)).toContain('<img src=x>');
+    });
+
+    it('explains that bebop needs a built-in scale (REQ-bebop-needs-a-built-in-scale)', () => {
+      const { bus, el } = build();
+      bus.set('scale.type', UA);
+      bus.set('scale.user.a', 2741);
+      bus.set('scale.extra', EXTRA_LABELS.indexOf('bebop'));
+      expect(hint(el)).toContain('needs a built-in scale');
+    });
   });
 
   // scale-quantization.md REQ-an-extra-note-is-admitted-not-a-degree (v4).

@@ -165,8 +165,8 @@ scoped to its own visible grid and pinned to one bank.
   through `ScaleQuantizer.get` ([scale-quantization](scale-quantization.md)
   REQ-exactly-three-quantize-trigger-sites/REQ-transpose-first-then-quantize). The
   order is the point: transposing first lands a `+5` bar back in the key. The
-  *quantized* note is what `lastPlayedNote` stores. While `scale.type` is
-  `chromatic` the call returns early.
+  *quantized* note is what `lastPlayedNote` stores. While the key is chromatic the
+  call returns early.
 - **REQ-a-stop-releases-every-tracks-note** — A tied step schedules **no** release,
   since the next tick does that, and after a stop that tick never comes.
   `StepSequencer` subscribes `clock.onStop` and releases each track **still holding a

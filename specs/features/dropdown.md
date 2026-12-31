@@ -333,6 +333,9 @@ keeps it in sync with a discrete numeric `ParamBus` param (index ↔ label). It
 adds `setDisabledLabels(labels)`, a pass-through to `setDisabledOptions`, and
 (v10) `setDimmed(on)`, a pass-through to the same method on `Dropdown`. The
 wrapper stays a thin index↔label binder and the consumer owns the rule.
+`setLabels(labels, opts?)` renames the options in place, same count and order, for
+a list whose labels the player writes ([user-scales](user-scales.md)
+REQ-a-user-scale-can-be-named); the param is not written.
 (v14) An optional fourth argument, `testId`, sets the root's `data-testid`:
 `Dropdown` mints none of its own, so the LFO destination, the drum MODEL and the
 delay TYPE ([delay-types](delay-types.md) REQ-delay-type-testids) name theirs

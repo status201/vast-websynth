@@ -12,6 +12,7 @@ import {
 import type { SeqStep, TriggerCell } from '../../src/state/patterns';
 import { fakeArrangement } from '../fixtures/fake-arrangement';
 import { SHAPE_POINTS, drawPointId, isDrawPoint } from '../../src/state/osc-waves';
+import { USER_SCALE_IDS, isUserScaleId } from '../../src/state/user-scale';
 
 /** Minimal Arrangement stand-in (mirrors tests/state/song.test.ts). */
 /** Build a structurally-minimal SongFile for unit-level compaction checks. */
@@ -88,8 +89,9 @@ describe('compactParams (custom-waves.md REQ-an-empty-drawing-is-not-saved)', ()
     const snap = full();
     const out = compactParams(snap);
     const gone = Object.keys(snap).filter((id) => !(id in out));
-    expect(gone).toHaveLength(2 * SHAPE_POINTS);
-    expect(gone.every(isDrawPoint)).toBe(true);
+    // The empty user scales go with them (user-scales.md REQ-an-empty-user-scale-is-not-saved).
+    expect(gone).toHaveLength(2 * SHAPE_POINTS + USER_SCALE_IDS.length);
+    expect(gone.every((id) => isDrawPoint(id) || isUserScaleId(id))).toBe(true);
     // What makes the omission safe: a load puts back exactly the 0 left out.
     expect(gone.every((id) => snap[id] === 0)).toBe(true);
     expect(out).toMatchObject({ 'osc1.morph': 1, 'osc1.drawEdge': 1, 'osc2.morph': 1, 'osc2.drawEdge': 1 });
@@ -100,6 +102,13 @@ describe('compactParams (custom-waves.md REQ-an-empty-drawing-is-not-saved)', ()
     expect(points(out, 'osc1')).toHaveLength(SHAPE_POINTS);
     expect(out[drawPointId('osc1', 7)]).toBe(-0.25);
     expect(points(out, 'osc2')).toEqual([]);
+  });
+
+  it('keeps a user scale that has notes, exactly, and drops the empty ones (user-scales.md REQ-an-empty-user-scale-is-not-saved)', () => {
+    // 4094 has four figures: the export's rounding must not move a note.
+    const out = compactParams({ ...full(), 'scale.user.b': 4094 });
+    expect(out['scale.user.b']).toBe(4094);
+    expect(Object.keys(out).filter(isUserScaleId)).toEqual(['scale.user.b']);
   });
 
   it('is idempotent, and is what a song export writes', () => {

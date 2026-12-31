@@ -174,6 +174,9 @@ a graph of the curve that will play, and a fold.
   track with no param —
   ```
 
+  On `scale.type` the real value carries a user scale's name
+  ([user-scales](user-scales.md) REQ-a-user-scale-can-be-named).
+
   The pad runs on Pointer Events, so touch takes the same path (ADR-014 law 6); hover
   is additive. A gesture always wins over hover.
 

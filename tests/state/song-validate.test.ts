@@ -264,6 +264,14 @@ describe('validateSongFile — rejects', () => {
     f.sampleNames = [null, null, null];
     expectReject(f, 'sampleNames');
   });
+
+  it('scaleNames of the wrong length, or holding something that is not text', () => {
+    const f = clone(captureValid());
+    f.scaleNames = [null, null];
+    expectReject(f, 'scaleNames');
+    f.scaleNames = [null, 3, null, null] as unknown as (string | null)[];
+    expectReject(f, 'scaleNames[1]');
+  });
 });
 
 describe('Song.parse / fromJSON', () => {

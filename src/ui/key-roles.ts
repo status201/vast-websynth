@@ -1,5 +1,6 @@
 import type { ParamBus, ParamId } from '../state/params';
-import { chordDegrees, diatonicChord, extraTone, scaleTones } from '../utils/music';
+import { SCALE_PARAMS, onParams, readScale } from '../state/user-scale';
+import { chordDegrees, diatonicChord, extraTone, isScaleActive, scaleTones } from '../utils/music';
 
 /**
  * The current key, as pitch classes — the one vocabulary two surfaces share.
@@ -34,20 +35,19 @@ export interface KeyState {
   active: boolean;
 }
 
-/** The four params a key is made of. `voicing.mode` is NOT one: it gates the live
- *  chord path, not the picture, and only the KEY tab's hint has anything to say
- *  about it. */
-export const KEY_PARAMS: readonly ParamId[] = ['scale.root', 'scale.type', 'scale.extra', 'chord.voicing'];
+/** The params a key is made of, the user scales' notes included. `voicing.mode` is NOT
+ *  one: it gates the live chord path, not the picture, and only the KEY tab's hint has
+ *  anything to say about it. */
+export const KEY_PARAMS: readonly ParamId[] = [...SCALE_PARAMS, 'chord.voicing'];
 
 /** Every pitch class — what `chromatic` admits, and so the map's default state. */
 const ALL_PITCH_CLASSES: ReadonlySet<number> = new Set(Array.from({ length: 12 }, (_, i) => i));
 
 /** Read the current key off the bus. Cheap enough to call per change; nothing caches. */
 export function readKeyState(bus: ParamBus): KeyState {
-  const root = Math.round(bus.get('scale.root'));
-  const scale = Math.round(bus.get('scale.type'));
+  const { root, scale, extra } = readScale(bus);
   const voicing = Math.round(bus.get('chord.voicing'));
-  const active = scale > 0;
+  const active = isScaleActive(scale);
 
   // Chromatically every note is admitted, and saying so is what makes choosing a
   // scale visibly *remove* notes on the map (scale-quantization.md REQ-the-key-is-drawn-not-just-named).
@@ -60,9 +60,7 @@ export function readKeyState(bus: ParamBus): KeyState {
     for (const n of diatonicChord(60, root, scale, chordDegrees(voicing))) chord.add(n % 12);
   }
 
-  const extra = extraTone(root, scale, Math.round(bus.get('scale.extra')));
-
-  return { root, tones, chord, extra, active };
+  return { root, tones, chord, extra: extraTone(root, scale, extra), active };
 }
 
 /** The role a pitch class plays, in falling precedence — so the root still reads as
@@ -77,11 +75,7 @@ export function keyRole(pc: number, s: KeyState): KeyRole {
 
 /** Subscribe a repaint to every param a key is made of, and paint once now — so a
  *  caller needs no separate initial pass, and preset/song `restore()` is covered by
- *  the same code path. The gate is there because `ParamBus.subscribe` fires on
- *  subscribe: without it, wiring up would paint once per param instead of once. */
+ *  the same code path. */
 export function onKeyChange(bus: ParamBus, fn: () => void): void {
-  let wired = false;
-  for (const id of KEY_PARAMS) bus.subscribe(id, () => { if (wired) fn(); });
-  wired = true;
-  fn();
+  onParams(bus, KEY_PARAMS, fn);
 }

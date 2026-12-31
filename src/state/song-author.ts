@@ -1,7 +1,7 @@
 /**
  * The compact *authoring dialect* — an input-only song format
  * (`format: "websynth-song-author"`) that `Song.parse` expands into a
- * canonical `SongFile` — stamped with the lowest version (v3..v9) that can hold
+ * canonical `SongFile` — stamped with the lowest version (v3 up) that can hold
  * what was authored (REQ-the-emitted-version-is-the-lowest-that-fits) — before
  * `validateSongFile` runs. It exists so AI
  * agents (and terse humans) can author a working song in ~40 lines instead
@@ -9,8 +9,8 @@
  * serializes this dialect — see specs/features/song-authoring-dialect.md and
  * ADR-013 (input-only).
  *
- * Pure and dependency-free. Deliberately imports only `patterns.ts` +
- * `song-validate.ts` (and *type-only* `song.ts`), so the MCP server's Node
+ * Pure: imports only modules that are pure themselves (and *type-only* `song.ts`), so
+ * the MCP server's Node
  * bundle can include it without dragging in `song.ts`'s import.meta.glob
  * demo registration.
  */
@@ -48,6 +48,9 @@ import { AUTHOR_FORMAT, AUTHOR_VERSION } from './song-author-format';
 import { LEVEL_KEYS, upgradeChannelStrips } from './channel-strip';
 import { BIPOLAR_SWING_VERSION, drivesSwing } from './swing-motion';
 import { TRUE_PEAK_VERSION } from './limiter-ceiling';
+import { USER_SCALES_VERSION, drivesScale } from './scale-motion';
+import { USER_SCALE_IDS, userBankOf } from './user-scale';
+import { USER_SCALE_COUNT } from '../utils/music';
 // The routing test lives on the boot path; this module is the lazy expander
 // (song-authoring-dialect.md REQ-the-expander-loads-with-the-first-author-file).
 export { AUTHOR_FORMAT, AUTHOR_VERSION, isAuthorSong } from './song-author-format';
@@ -70,6 +73,7 @@ const ALLOWED_KEYS = new Set([
   'seqChain', 'drumChain', 'samplerChain', 'motionChain', 'motionTracks',
   'seqTranspose', // v7 — the explicit form of seqChain's "A+5" suffix (REQ-motion-baselines-are-unchanged)
   'sampleNames', 'xy',
+  'scaleNames', // v14 — the user scales' names
   '$schema', // tolerated so schema-aware editors/agents can self-reference
 ]);
 
@@ -805,20 +809,21 @@ function expandParams(v: unknown, add: AddError): Record<string, number> {
   return out;
 }
 
-function expandSampleNames(v: unknown, add: AddError): (string | null)[] {
-  const out: (string | null)[] = Array(SAMPLER_SLOT_COUNT).fill(null);
+/** `sampleNames` or `scaleNames`, padded to `count`; `room` says what holds that many. */
+function expandNames(
+  key: string, v: unknown, count: number, room: string, add: AddError,
+): (string | null)[] {
+  const out: (string | null)[] = Array(count).fill(null);
   if (v === undefined) return out;
   if (!Array.isArray(v)) {
-    add(`sampleNames must be an array of up to ${SAMPLER_SLOT_COUNT} entries (got ${describe(v)})`);
+    add(`${key} must be an array of up to ${count} entries (got ${describe(v)})`);
     return out;
   }
-  if (v.length > SAMPLER_SLOT_COUNT) {
-    add(`sampleNames has ${v.length} entries — the sampler has ${SAMPLER_SLOT_COUNT} slots`);
-  }
-  for (let i = 0; i < Math.min(v.length, SAMPLER_SLOT_COUNT); i++) {
+  if (v.length > count) add(`${key} has ${v.length} entries — ${room}`);
+  for (let i = 0; i < Math.min(v.length, count); i++) {
     const n: unknown = v[i];
     if (n !== null && typeof n !== 'string') {
-      add(`sampleNames[${i}] must be a string or null (got ${describe(n)})`);
+      add(`${key}[${i}] must be a string or null (got ${describe(n)})`);
       continue;
     }
     out[i] = n as string | null;
@@ -869,7 +874,10 @@ export function expandAuthorSong(value: unknown): SongValidation {
   const hasSampler = o.sampler !== undefined || o.samplerChain !== undefined || o.sampleNames !== undefined;
   const samplerBanks = hasSampler ? expandHitBanks('sampler', o.sampler, SAMPLER_SLOT_COUNT, SAMPLER_STEP_DEFAULTS, add) : undefined;
   const samplerChain = hasSampler ? expandChain('samplerChain', o.samplerChain, add) : undefined;
-  const sampleNames = hasSampler ? expandSampleNames(o.sampleNames, add) : undefined;
+  const sampleNames = hasSampler
+    ? expandNames('sampleNames', o.sampleNames, SAMPLER_SLOT_COUNT, `the sampler has ${SAMPLER_SLOT_COUNT} slots`, add)
+    : undefined;
+  const scaleNames = expandNames('scaleNames', o.scaleNames, USER_SCALE_COUNT, `there are ${USER_SCALE_COUNT} user scales`, add);
 
   // Motion fields likewise appear only when the author supplied motion content.
   const hasMotion = o.motion !== undefined || o.motionChain !== undefined
@@ -994,16 +1002,24 @@ export function expandAuthorSong(value: unknown): SongValidation {
   // Only when it says something, matching capture()/compactSongForExport — an
   // all-zero array would push every song to v7 for no behaviour (REQ-motion-baselines-are-unchanged).
   if (seqTranspose.some((t) => t !== 0)) file.seqTranspose = seqTranspose;
+  if (scaleNames.some((n) => n)) file.scaleNames = scaleNames;
 
-  // The top rungs (song-authoring-dialect.md REQ-the-emitted-version-is-the-lowest-that-fits).
+  // The top rungs (song-authoring-dialect.md REQ-the-emitted-version-is-the-lowest-that-fits,
+  // REQ-a-top-rung-speaks-every-current-meaning).
+  // v14: a user scale is one an older build cannot hold, and an author reads scale
+  // motion across the whole list, so either is stamped where it is not rescaled on load.
   // v13: an author's limiter ceiling is in dBTP, so naming one is stamped where an
   // authored 0 is not moved to -1 on load. v12: an author reads swing on the
   // bipolar range, so a negative swing or any swing motion is stamped where it is
-  // not rescaled on load. Either stamp speaks the current meaning of both. A file
+  // not rescaled on load. Any stamp speaks the current meaning of all. A file
   // still below v11 is moved onto the channel strip first, as its load would have
-  // done, so neither stamp skips that upgrade.
+  // done, so no stamp skips that upgrade.
   const names = (id: string): boolean => Object.prototype.hasOwnProperty.call(params, id);
-  const stamp = names('fx.master.limit.ceiling')
+  const usesUserScale = userBankOf(Math.round(params['scale.type'] ?? 0)) >= 0
+    || USER_SCALE_IDS.some((id) => (params[id] ?? 0) !== 0) || file.scaleNames !== undefined;
+  const stamp = usesUserScale || drivesScale(file)
+    ? USER_SCALES_VERSION
+    : names('fx.master.limit.ceiling')
     ? TRUE_PEAK_VERSION
     : (params['transport.swing'] ?? 0) < 0 || drivesSwing(file)
       ? BIPOLAR_SWING_VERSION

@@ -16,6 +16,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Four scales of your own.** The Scale list in the **Key** tab now ends with **UA** to
+  **UD**. Choose one and switch on the notes you want, from 2 to 11, or start from a scale
+  in the list, and give it a name, such as *UA Hirajoshi*. A user scale does what the
+  others do: it shows on both keyboards, and the sequencer, the arpeggiator, the chord
+  tools and **Snap** follow it. All four are saved with the song, and a Motion lane on the
+  scale can switch between them (#310).
+
+### Changed
+
+- **Song format v14**, for the user scales and their names. Every older song still loads,
+  and one whose Motion switches scales picks the same scales as before. A song saved now
+  does not open in an older version of the app.
+
 ## [2.27.1] - 2026-12-25
 
 ### Fixed

@@ -1,6 +1,10 @@
 import type { ParamBus } from '../../state/params';
+import type { PatternStore } from '../../state/patterns';
 import { NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, CHORD_LABELS } from '../../state/params';
+import { isEmptyUserScale, readScale, scaleLabel, userBankOf } from '../../state/user-scale';
+import { FIRST_USER_SCALE } from '../../utils/music';
 import { ParamDropdown } from '../components/param-dropdown';
+import { buildScaleEditor } from '../components/scale-editor';
 import { controlGroup } from './arp-panel';
 import { type KeyState, keyRole, onKeyChange, readKeyState } from '../key-roles';
 import panelStyles from '../styles/panel.module.css';
@@ -23,9 +27,10 @@ const WHITE_TOTAL = WHITE_PER_OCTAVE * OCTAVES;
  * because that grid is exactly eight panels in eight columns and a ninth would wrap
  * (panel-tabs.md).
  *
- * Spec: `specs/features/scale-quantization.md`, `specs/features/chord-tools.md`.
+ * Spec: `specs/features/scale-quantization.md`, `specs/features/chord-tools.md`,
+ * `specs/features/user-scales.md`.
  */
-export function buildKeyPanel(bus: ParamBus): HTMLElement {
+export function buildKeyPanel(bus: ParamBus, patterns: PatternStore): HTMLElement {
   const root = document.createElement('div');
   root.className = `${panelStyles.patternPanel!} key-panel`;
 
@@ -56,6 +61,11 @@ export function buildKeyPanel(bus: ParamBus): HTMLElement {
   const scale = new ParamDropdown(bus, 'scale.type', SCALE_LABELS);
   scale.el.dataset.testid = 'key-scale';
   controls.appendChild(controlGroup('Scale', scale.el));
+  /** The list with the user scales' names in it, set apart by a rule. */
+  const nameScales = (): void => scale.setLabels(
+    SCALE_LABELS.map((_, i) => scaleLabel(i, patterns.scaleNames)), { dividerAfter: FIRST_USER_SCALE },
+  );
+  nameScales();
 
   // One note the key lets through as written without making it a degree — a blue note
   // or a bebop passing tone (REQ-an-extra-note-is-admitted-not-a-degree). Between Scale and Chord memory
@@ -67,6 +77,9 @@ export function buildKeyPanel(bus: ParamBus): HTMLElement {
   const chord = new ParamDropdown(bus, 'chord.voicing', CHORD_LABELS);
   chord.el.dataset.testid = 'key-chord';
   controls.appendChild(controlGroup('Chord memory', chord.el));
+
+  // Only while a user scale is chosen (user-scales.md REQ-the-scale-editor-edits-the-chosen-bank).
+  body.appendChild(buildScaleEditor(bus, patterns));
 
   // One line that says what the current combination will actually do, rather than
   // three controls the user has to simulate in their head (ADR-014).
@@ -88,14 +101,18 @@ export function buildKeyPanel(bus: ParamBus): HTMLElement {
     // Chord memory has two ways of being inert, and a silent control is exactly what
     // the hint exists to prevent — name whichever one applies
     // (chord-tools.md REQ-mono-gates-the-live-chord-path/REQ-chord-tools-require-a-scale).
-    const keyName = `${NOTE_LABELS[state.root]} ${SCALE_LABELS[Math.round(bus.get('scale.type'))]}`;
+    const type = Math.round(bus.get('scale.type'));
+    const keyName = `${NOTE_LABELS[state.root]} ${scaleLabel(type, patterns.scaleNames)}`;
     const extraIdx = Math.round(bus.get('scale.extra'));
     const extraName = EXTRA_LABELS[extraIdx] ?? '';
-    if (!active) {
+    if (isEmptyUserScale(readScale(bus))) {
+      hint.textContent = `${scaleLabel(type, patterns.scaleNames)} is empty, so notes play as written. `
+        + 'Add notes to it, or start from another scale.';
+    } else if (!active) {
       hint.textContent = 'Chromatic — notes play exactly as written. '
         + 'Choose a scale to quantize every note and unlock the extra note and the chord tools.';
     } else if (voicing === 0) {
-      hint.textContent = `Every note snaps into ${keyName}${extraClause(state.extra, extraIdx, extraName, keyName)}. `
+      hint.textContent = `Every note snaps into ${keyName}${extraClause(state.extra, extraIdx, extraName, keyName, userBankOf(type) >= 0)}. `
         + 'Stored notes are never rewritten.';
     } else if (mono) {
       hint.textContent = `Chord memory is off while VOICE is mono — `
@@ -116,6 +133,7 @@ export function buildKeyPanel(bus: ParamBus): HTMLElement {
   // Not one of KEY_PARAMS: mono changes nothing about the picture, only what the hint
   // has to say about why chord memory is silent.
   bus.subscribe('voicing.mode', refresh);
+  patterns.onScaleNameChange(() => { nameScales(); refresh(); });
 
   root.appendChild(body);
   return root;
@@ -126,9 +144,12 @@ export function buildKeyPanel(bus: ParamBus): HTMLElement {
  * — when it adds nothing — why, so a selected option that silently does nothing never
  * reads as broken (scale-quantization.md REQ-an-extra-note-is-admitted-not-a-degree).
  */
-function extraClause(pc: number | null, idx: number, name: string, keyName: string): string {
+function extraClause(
+  pc: number | null, idx: number, name: string, keyName: string, userScale: boolean,
+): string {
   if (idx === 0) return '';
   if (pc !== null) return `, except ${NOTE_LABELS[pc]} (${name}), which plays as written`;
+  if (name === 'bebop' && userScale) return ' — bebop adds nothing here: it needs a built-in scale';
   if (name === 'bebop') return ` — bebop adds nothing here: only a seven-note scale has a bebop tone`;
   return ` — ${name} adds nothing: that note is already in ${keyName}`;
 }

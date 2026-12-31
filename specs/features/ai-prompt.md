@@ -138,7 +138,9 @@ wording, not three windows.
   transposed progression diatonic; an outside note the song means (a blue note) is
   what `scale.extra` admits; chromatic (0) is the default and the right choice
   for chromatic material; and chord memory is staging for the player's keyboard
-  and the arp, never for the sequencer, and needs poly.
+  and the arp, never for the sequencer, and needs poly. For a scale the list lacks it
+  teaches the four [user scales](user-scales.md): one number of notes each,
+  `scaleNames`, and how a motion lane picks a scale.
 
 - **REQ-the-guide-teaches-the-mix** — Every guide carries one **mix** note
   ([channel-strip](channel-strip.md), [master-limiter](master-limiter.md)),
@@ -339,11 +341,12 @@ Scenario: SONG CRAFT asks for a finished track (v9, REQ-the-guide-sets-the-ambit
   And its worked chains are each 64 bars long
 # pinned by: tests/ui/ai-prompt.test.ts (SONG CRAFT asks for a finished track)
 
-Scenario: The KEY block names the four key params and what they act on (v9, REQ-the-guide-teaches-the-key)
+Scenario: The KEY block names the key params and what they act on (v9, REQ-the-guide-teaches-the-key)
   When buildSongPrompt(bus) is generated
   Then a KEY block names "scale.root", "scale.type", "scale.extra" and "chord.voicing"
   And it says the key snaps the author's own notes, after a chain transpose
   And it says chord memory never touches the sequencer
+  And its user scale example is a valid song whose notes are the ones it names
 # pinned by: tests/ui/ai-prompt.test.ts (the KEY block)
 
 Scenario: A creative brief is injected into SONG REQUEST

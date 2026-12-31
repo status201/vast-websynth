@@ -7,6 +7,7 @@
 import { clampInt } from '../utils/math';
 import { MAX_CHAIN_TRANSPOSE } from './limits';
 import { GRID_CELLS } from './meter';
+import { USER_SCALE_COUNT } from '../utils/music';
 
 /** Per-step settings shared by all three machines (seq / drum / sampler). */
 export interface StepSettings {
@@ -404,6 +405,7 @@ export function emptyPatternSnapshot(count: number = MIN_BANK_COUNT): {
   drumBanks: DrumCell[][][];
   samplerBanks: SamplerStep[][][];
   sampleNames: (string | null)[];
+  scaleNames: (string | null)[];
   motionBanks: MotionStep[][];
   motionAssigns: (MotionAssign | null)[];
   motionTracks: MotionTrack[][];
@@ -412,6 +414,7 @@ export function emptyPatternSnapshot(count: number = MIN_BANK_COUNT): {
   return {
     ...emptyPatternBanks(n),
     sampleNames: Array(SAMPLER_SLOT_COUNT).fill(null),
+    scaleNames: Array(USER_SCALE_COUNT).fill(null),
     motionAssigns: Array(n).fill(null),
   };
 }

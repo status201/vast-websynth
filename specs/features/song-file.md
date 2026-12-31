@@ -3,7 +3,7 @@
 ```yaml
 id: song-file
 status: implemented
-version: 6
+version: 7
 owner: core
 related:
   - song-mode              # captures and applies it
@@ -38,7 +38,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
 ## Requirements
 
 - **REQ-song-file-is-a-versioned-union** — `SongFile` is a **versioned union**
-  (`version: 1 | … | 13`), and this spec owns the ladder:
+  (`version: 1 | … | 14`), and this spec owns the ladder:
 
   | v | adds (all optional, so every older file still loads) |
   | --- | --- |
@@ -54,6 +54,7 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
 | 11 | no field: each lane's volume moves after its effects, and an older file is upgraded on load (REQ-song-file-v11-moves-the-lane-faders) |
 | 12 | no field: `transport.swing` widens to `-1..1`, and older swing motion is rescaled on load (REQ-song-file-v12-makes-swing-bipolar) |
 | 13 | no field: the master limiter holds true peak, and an older file's 0 dB ceiling moves to −1 dBTP on load (REQ-song-file-v13-lowers-the-limiter-ceiling) |
+| 14 | `scaleNames`, and the scale list grows by the four user scales: older motion on `scale.type` is rescaled on load (REQ-song-file-v14-adds-user-scales) |
 
   `capture()` writes the exported **`SONG_VERSION`**, not a literal; the published
   schema and `llms.txt` are pinned to it by `tests/state/authoring-docs.test.ts`.
@@ -188,6 +189,13 @@ a version bump is [evolve-the-song-format](../recipes/evolve-the-song-format.md)
   choice ([ADR-036](../decisions/adr-036-the-master-limiter-holds-true-peak.md)).
   An older build refuses a v13 file as newer instead of reading its ceiling as a
   sample peak.
+- **REQ-song-file-v14-adds-user-scales** — v14 adds the optional `scaleNames`, written
+  only when a [user scale](user-scales.md) has a name, and lets `scale.type` index the
+  four user scales. A v13 or older file's motion on `scale.type` is rewritten on load by
+  `upgradeScaleMotion` ([user-scales](user-scales.md)
+  REQ-older-scale-motion-keeps-its-scale,
+  [ADR-042](../decisions/adr-042-a-longer-scale-list-rescales-its-motion.md)). An older
+  build refuses a v14 file as newer instead of playing a user scale as `blues`.
 
 ## Technical design
 
@@ -198,7 +206,7 @@ Nested beyond ~3 levels, so as flat YAML:
 ```yaml
 SongFile:
   format: 'websynth-song'            # required discriminator
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+  version: 1 | … | 14
   name: string
   params: Record<string, number>     # = ParamBus.snapshot()
   seqBanks:  SeqStep[][]             # 4..16 banks × 16 steps — since v6 this is TRACK 1 only
@@ -230,6 +238,8 @@ SongFile:
                                       # A sidecar array rather than a field on ChainData, so ChainData
                                       # keeps its shape and every v1-v6 file round-trips byte-identically.
                                       # Omitted when every offset is 0 — see arrangement.md REQ-a-seq-slot-carries-a-transpose.
+  # ---- v14 addition (optional, so v1-v13 files still parse) ----
+  scaleNames?: (string | null)[4]     # user scales A..D; omitted when none is named — see user-scales.md
 
 ChainData:
   enabled: boolean
@@ -258,6 +268,7 @@ strict (reject + name the path):
   samplerBanks?: SamplerStep[4..16][8][16]           # if present
   motionTracks?: (MotionTrack|null)[4..16][2..4]     # if present; inner length is the lane depth
   sampleNames?:  (string|null)[8]                   # if present
+  scaleNames?:   (string|null)[4]                   # if present; cleaned and capped when applied
   chainData:   { enabled: boolean, steps: int[1..MAX_CHAIN_STEPS],
                  each 0..MAX_BANK_COUNT-1 or REST }   # the CEILING, not the sibling
                  # array's length — a chain may name a bank the file omits, and

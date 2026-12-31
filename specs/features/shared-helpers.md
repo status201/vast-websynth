@@ -82,7 +82,8 @@ utils/offline-copy.ts: OfflineCopy state machine + the page/worker cache contrac
                      # features/play-offline.md — platform code like wake-lock.ts, no UI
 utils/music.ts:      scale tables · buildQuantizeTable · diatonicChord · degreeLabel
                      # features/scale-quantization.md, features/chord-tools.md.
-                     # SCALE_LABELS is APPEND-ONLY — a song stores the index.
+                     # SCALE_LABELS is APPEND-ONLY — a song stores the index — and an
+                     # entry added to it moves scale motion (ADR-042).
 utils/tempo.ts:      DIVISIONS · sweetSpots(bpm) · syncedValue(...) · nearestDivision(...)
                      # BPM <-> note-division math. Two consumers, which is why it
                      # is here: the UI's sweet-spot badges (features/tempo-sync-help.md)

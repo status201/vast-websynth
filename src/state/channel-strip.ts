@@ -39,7 +39,7 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const MASTER_KEYS = ['seq.master', 'drum.master', 'sampler.master'] as const;
 
 /** Every param id the file's motion writes: its tracks, its XY axes, its banks' overrides.
- *  Shared with the v12 swing upgrade (`swing-motion.ts`). */
+ *  Shared with the v12 and v14 upgrades (`swing-motion.ts`, `scale-motion.ts`). */
 export function motionTargets(file: SongFile): Set<string> {
   const out = new Set<string>();
   if (file.xy) { out.add(file.xy.x); out.add(file.xy.y); }
