@@ -23,13 +23,15 @@ import type { ParamBus } from './params';
 import {
   DRUM_MODEL_LABELS, DRUM_TRACK_LABELS, NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, FILTER_MODEL_LABELS,
 } from './params';
+import { FIRST_USER_SCALE, USER_SCALE_COUNT, scaleTones } from '../utils/music';
+import { maskOfSteps } from './user-scale';
 import { DRUM_KITS, KIT_CUSTOM, isKitParam } from './drum-kits';
 import { KITS_FORMAT } from './file-formats';
 import { DRAW_WAVE, FIRST_CUSTOM_WAVE, SHAPE_POINTS, isDrawPoint } from './osc-waves';
 import { isPatchParam } from './preset-session';
 import { PRESET_FORMAT, BANK_FORMAT } from './preset-validate';
 import { SONG_VERSION } from './song-version';
-import { MAX_CHAIN_TRANSPOSE, MAX_NAME_CHARS, STEP_PITCH_MAX, SLICE_MAX } from './limits';
+import { MAX_CHAIN_TRANSPOSE, MAX_NAME_CHARS, MAX_SCALE_NAME_CHARS, STEP_PITCH_MAX, SLICE_MAX } from './limits';
 import { EQ_BANDS, EQ_GAIN_MAX, EQ_HP_REF, EQ_LP_REF } from './eq';
 import { LEVEL_DB_MIN, LEVEL_DB_MAX } from './channel-strip';
 import {
@@ -186,6 +188,7 @@ export function buildAuthoringGuide(bus: ParamBus, origin?: string): string {
   // indices from the label tables, so it cannot name the wrong scale if one is appended.
   const extras = EXTRA_LABELS.map((l, i) => `${i} = ${l}`).slice(1).join(', ');
   const eDorianBlue = `{ "scale.root": ${NOTE_LABELS.indexOf('E')}, "scale.type": ${SCALE_LABELS.indexOf('dorian')}, "scale.extra": ${EXTRA_LABELS.indexOf('blue b5')} }`;
+  const hirajoshi = `{ "scale.root": ${NOTE_LABELS.indexOf('A')}, "scale.type": ${FIRST_USER_SCALE}, "scale.user.a": ${maskOfSteps([0, 2, 3, 7, 8])} }`;
   const lastBank = BANK_LABELS[MAX_BANK_COUNT - 1];
 
   return `OUTPUT RULES
@@ -253,6 +256,7 @@ COMPACT AUTHOR FORMAT (recommended output)
   "drumChain": Chain,
   "samplerChain": Chain,
   "sampleNames": ["kick.wav", …],      // OPTIONAL — display names per sampler slot (max ${SAMPLER_SLOT_COUNT}; audio is NEVER embedded)
+  "scaleNames": ["Hirajoshi", …],      // OPTIONAL — names for the user scales UA..UD (max ${USER_SCALE_COUNT}, null = unnamed; see KEY)
   "xy": { "x": "<param id>", "y": "<param id>" },   // OPTIONAL — XY-pad axis assignment
   "motion": [ MotionBank, … up to ${MAX_BANK_COUNT} ],  // OPTIONAL — motion sequencer (XY param automation over the bar)
   "motionChain": Chain,                // OPTIONAL — motion bank order per bar
@@ -325,7 +329,7 @@ Chain — the song structure, one bank per bar, looped:
 - an array of bank indices where -1 is a silent bar: [0, 0, 1, 0], or
 - the full { "enabled": bool, "steps": [indices] } object. The string/array shorthands imply enabled: true.
 
-KEY — four params in "params", all off by default. Set them when they describe the song.
+KEY — a few params in "params", all off by default. Set them when they describe the song.
 - "scale.root" (0-11 = C..B) and "scale.type" (0 = chromatic, the default: no snapping; the scales are in
   PARAMS) snap every note the instrument plays — sequencer, arpeggiator and keyboard — to the nearest
   note of that key (a tie goes down). It is a live filter: the stored notes never change.
@@ -338,6 +342,12 @@ KEY — four params in "params", all off by default. Set them when they describe
     ${extras}
   (bebop is the passing tone that fits the scale). A line in E dorian with a blue Bb is
     ${eDorianBlue}.
+- When the list lacks the scale, make your own: "scale.user.a" .. "scale.user.d" are four user scales, chosen
+  with "scale.type" ${FIRST_USER_SCALE}..${SCALE_LABELS.length - 1} (UA..UD). Each is one number: add 2^n for every note n semitones above the root,
+  the root itself (1) included. Major is ${maskOfSteps(scaleTones(0, SCALE_LABELS.indexOf('major')))}. 2 to 11 notes; an empty one (0, the default) plays as chromatic.
+  "scaleNames" gives them a name to show. Hirajoshi, 0 2 3 7 8, on A:
+    "params": ${hirajoshi}, "scaleNames": ["Hirajoshi"]
+- Motion can switch scales: a lane on "scale.type" with "motion.t<i>.slide": 0 picks index i at v = i / ${SCALE_LABELS.length - 1}.
 - "chord.voicing" (chord memory) turns each key a PLAYER holds into a diatonic chord, and the arpeggiator
   picks it up. It never touches the sequencer, and it needs a scale and "voicing.mode": 1. Like
   "arp.on" it is stage setup: say in your reply what you armed.
@@ -455,7 +465,7 @@ or when editing a file the synth exported. Every grid must be written out to ful
 TOP-LEVEL SHAPE
 {
   "format": "websynth-song",          // literal, required
-  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (12 has a 0 limiter ceiling moved to -1 dBTP on load; 11 also has its transport.swing motion rescaled on load; 10 also has its lane volumes moved on load; 9 also lacks the sampler step locks; 8 also caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
+  "version": ${SONG_VERSION},                        // ${SONG_VERSION} (13 lacks the user scales, and has its scale.type motion rescaled on load; 12 also has a 0 limiter ceiling moved to -1 dBTP on load; 11 also has its transport.swing motion rescaled on load; 10 also has its lane volumes moved on load; 9 also lacks the sampler step locks; 8 also caps each machine at 8 banks; 7 also lacks the extra banks — it is always ${MIN_BANK_COUNT}; 6 also lacks the seq-chain transpose; 5 also lacks seq tracks 2-4; 4 also lacks the extra motion tracks; 3 also lacks the motion fields; 2 also lacks the XY Pad assignment; 1 also lacks the sampler fields)
   "name": "string",                   // up to ${MAX_NAME_CHARS} characters; a longer one is shortened on load
   "params": { "<id>": number, ... },
   "seqBanks":  SeqStep[${MIN_BANK_COUNT}..${MAX_BANK_COUNT}][${SEQ_LENGTH}],       // ${MIN_BANK_COUNT}-${MAX_BANK_COUNT} banks, ${SEQ_LENGTH} steps each
@@ -504,7 +514,12 @@ TOP-LEVEL SHAPE
   // rewrites the stored bank. Only the seq lane has it — the drum, sampler and
   // motion chains have no equivalent. In the compact author format above this is
   // the "A+5" suffix on a chain letter.
-  "seqTranspose": number[]
+  "seqTranspose": number[],
+
+  // ---- v14 user scale names, OPTIONAL ----
+  // One name per user scale, UA..UD, each at most ${MAX_SCALE_NAME_CHARS} characters; null = unnamed. Display
+  // only: the notes are the "scale.user.a" .. "scale.user.d" params. Omit it when none is named.
+  "scaleNames": (string | null)[${USER_SCALE_COUNT}]
 }
 
 SeqStep  = { "on": boolean, "note": number /* MIDI 0-127 */, "velocity": number /* 0..1 */, "gate": number /* 0..1 of a step */,

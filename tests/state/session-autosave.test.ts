@@ -219,6 +219,7 @@ describe('SessionAutosave', () => {
     h.capture.mockClear();
   };
   for (const [what, edit] of [
+    ['a user scale name', (h) => h.patterns.setScaleName(0, 'Hirajoshi')],
     ['a motion extra track param', (h) => h.patterns.setMotionTrackParam(0, 'filter.cutoff')],
     ['a motion extra track step', (h) => h.patterns.setMotionTrackStep(0, 3, { on: true })],
     ['a bank added', (h) => { h.patterns.addBank('seq'); }],

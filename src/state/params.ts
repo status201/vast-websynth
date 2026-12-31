@@ -11,6 +11,7 @@ import { masterLevel } from './master-level';
 import { LEVEL_DB_MIN, LEVEL_DB_MAX } from './channel-strip';
 import { SYNC_LABELS } from '../utils/tempo';
 import { NOTE_LABELS, SCALE_LABELS, EXTRA_LABELS, CHORD_LABELS } from '../utils/music';
+import { USER_SCALE_IDS, USER_SCALE_MASK_MAX } from './user-scale';
 import { MOD_ROWS, MOD_SOURCE_LABELS, MOD_DEST_LABELS, MOD_SRC, MOD_DST, MACRO_PARAMS } from './mod-routing';
 // One table for MODE's labels and values (chorus.md REQ-the-chorus-mode-overrides-rate-and-depth).
 import { CHORUS_MODE_LABELS } from './chorus';
@@ -799,6 +800,8 @@ export function registerDefaults(bus: ParamBus): void {
     // no-ops, so every preset and song predating these keys sounds identical (ADR-006).
     { id: 'scale.root', min: 0, max: 11, default: 0, step: 1, taper: 'discrete', labels: NOTE_LABELS },
     { id: 'scale.type', min: 0, max: SCALE_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: SCALE_LABELS },
+    // The player's four scales, one mask each; 0 is empty and plays as chromatic (user-scales.md).
+    ...USER_SCALE_IDS.map((id): ParamDef => ({ id, min: 0, max: USER_SCALE_MASK_MAX, default: 0, step: 1 })),
     // 0 'none' admits nothing extra — the same no-op contract (scale-quantization.md
     // REQ-an-extra-note-is-admitted-not-a-degree).
     { id: 'scale.extra', min: 0, max: EXTRA_LABELS.length - 1, default: 0, step: 1, taper: 'discrete', labels: EXTRA_LABELS },

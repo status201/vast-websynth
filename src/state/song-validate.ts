@@ -22,6 +22,7 @@
 import type { SongFile } from './song';
 import type { SeqStep, SamplerStep, BendShape } from './patterns';
 import { KNOWN_SONG_VERSIONS } from './song-version';
+import { USER_SCALE_COUNT } from '../utils/music';
 import {
   MIN_BANK_COUNT, MAX_BANK_COUNT, REST, SEQ_LENGTH, SEQ_TRACK_COUNT, DRUM_TRACK_COUNT,
   SAMPLER_SLOT_COUNT, MOTION_TRACK_COUNT, BEND_SHAPES,
@@ -274,11 +275,12 @@ function checkChain(path: string, v: unknown, optional: boolean, add: AddError):
   });
 }
 
-function checkSampleNames(v: unknown, add: AddError): void {
-  if (!Array.isArray(v)) { add(`sampleNames must be an array of ${SAMPLER_SLOT_COUNT} entries (got ${describe(v)})`); return; }
-  if (v.length !== SAMPLER_SLOT_COUNT) add(`sampleNames must have ${SAMPLER_SLOT_COUNT} entries (got ${v.length})`);
+/** `sampleNames` and `scaleNames`: exactly `count` entries, each text or null. */
+function checkNames(key: string, v: unknown, count: number, add: AddError): void {
+  if (!Array.isArray(v)) { add(`${key} must be an array of ${count} entries (got ${describe(v)})`); return; }
+  if (v.length !== count) add(`${key} must have ${count} entries (got ${v.length})`);
   v.forEach((n: unknown, i) => {
-    if (n !== null && typeof n !== 'string') add(`sampleNames[${i}] must be a string or null (got ${describe(n)})`);
+    if (n !== null && typeof n !== 'string') add(`${key}[${i}] must be a string or null (got ${describe(n)})`);
   });
 }
 
@@ -436,7 +438,9 @@ export function validateSongFile(value: unknown): SongValidation {
   // v2 (optional) — only validated when present, so v1 files still pass.
   if (o.samplerBanks !== undefined) check3D('samplerBanks', o.samplerBanks, SAMPLER_SLOT_COUNT, SEQ_LENGTH, validateSamplerStep, add);
   if (o.samplerChain !== undefined) checkChain('samplerChain', o.samplerChain, true, add);
-  if (o.sampleNames !== undefined) checkSampleNames(o.sampleNames, add);
+  if (o.sampleNames !== undefined) checkNames('sampleNames', o.sampleNames, SAMPLER_SLOT_COUNT, add);
+  // v14 (optional) — the user scales' names.
+  if (o.scaleNames !== undefined) checkNames('scaleNames', o.scaleNames, USER_SCALE_COUNT, add);
 
   // v3 (optional) — XY Pad axis assignment; only validated when present.
   if (o.xy !== undefined) checkXy(o.xy, add);

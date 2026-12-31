@@ -126,6 +126,10 @@ export const MAX_VERSION_CHARS = 32;
  */
 export const MAX_SAMPLE_NAME_CHARS = 120;
 
+/** A user scale's name, in code points (user-scales.md REQ-scale-names-belong-to-the-song):
+ *  it shares a dropdown row with its prefix. */
+export const MAX_SCALE_NAME_CHARS = 24;
+
 /**
  * The public MCP endpoint (untrusted-input.md REQ-the-public-endpoint-is-bounded, ADR-020). Everything above
  * is sized *generously* — refusing a real song is the worse failure. These four

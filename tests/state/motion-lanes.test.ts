@@ -35,6 +35,9 @@ describe('motion lanes', () => {
         expect(motionTargetAllowed(l, motionLaneMuteId(other)), `${l} → ${other}`).toBe(other !== l);
       }
       expect(motionTargetAllowed(l, 'filter.cutoff')).toBe(true);
+      // A user scale is selected, never swept (user-scales.md REQ-motion-selects-a-user-scale-not-its-notes).
+      expect(motionTargetAllowed(l, 'scale.type')).toBe(true);
+      expect(motionTargetAllowed(l, 'scale.user.a')).toBe(false);
       expect(motionTargetAllowed(l, 'motion.t0.slide')).toBe(true);
     }
   });

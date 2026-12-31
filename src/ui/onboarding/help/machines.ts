@@ -108,6 +108,11 @@ export const MACHINE_TOPICS = {
       'you play, without coming back to this tab.</p>' +
       '<ul><li><strong>Scale</strong> — <em>chromatic</em> means "leave everything alone", so ' +
       'nothing changes until you choose a real scale.</li>' +
+      '<li><strong>UA to UD</strong> — four scales of your own, at the end of the list. Choose one ' +
+      'and an editor appears: switch on the notes you want, counted in semitones above the root, ' +
+      'or <strong>Start from</strong> a scale in the list. Give it a <strong>name</strong> if you ' +
+      'like. They are saved with the song, and a Motion lane on the scale can switch between them. ' +
+      'An empty one leaves your notes alone.</li>' +
       '<li><strong>Extra note</strong> — one note outside the scale that is still allowed: a ' +
       '<em>blue note</em> (the flat 5th or flat 3rd), a 7th, or the <em>bebop</em> passing tone ' +
       'that suits the scale. It plays as written, but it is a passing note, not part of the ' +

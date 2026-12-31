@@ -19,12 +19,29 @@ export function noteName(midi: number): string {
  * **APPEND-ONLY.** A song stores the *index*, so inserting or reordering silently
  * re-keys every song that predates the change. Index 0 must stay `chromatic`: it is
  * the no-op default that keeps pre-feature presets and songs byte-identical
- * (ADR-006, scale-quantization.md REQ-the-key-is-two-inert-params).
+ * (ADR-006, scale-quantization.md REQ-the-key-is-two-inert-params). Appending is not
+ * free either: motion stores a position along this list, so a longer one needs an
+ * `autoMax` or a format rung (ADR-042).
+ *
+ * The last four are the player's own (user-scales.md): listed here, but their notes are
+ * in the song, so they have no row in the tables below.
  */
 export const SCALE_LABELS = [
   'chromatic', 'major', 'minor', 'dorian', 'mixolydian', 'phrygian',
   'lydian', 'harm minor', 'pent maj', 'pent min', 'blues',
+  'UA', 'UB', 'UC', 'UD',
 ];
+
+/** `SCALE_LABELS`' first user scale, and how many there are. */
+export const FIRST_USER_SCALE = 11;
+export const USER_SCALE_COUNT = 4;
+
+/**
+ * A scale as the functions below take it: a `SCALE_LABELS` index, or a user scale's own
+ * semitone steps, ascending from the root (`scaleRef`, state/user-scale.ts). A user
+ * scale's bare index has no steps and reads as inactive.
+ */
+export type ScaleRef = number | readonly number[];
 
 /**
  * Semitone offsets from the root, parallel to `SCALE_LABELS`. `chromatic` is left
@@ -80,36 +97,41 @@ const BEBOP_TONE: readonly (number | null)[] = [
   null, // blues
 ];
 
-/** True when the index names a real scale (i.e. anything but `chromatic`). */
-export function isScaleActive(scale: number): boolean {
-  return scale > 0 && scale < SCALE_STEPS.length;
+/** The scale's semitone steps, built-in or the player's. */
+function stepsOf(scale: ScaleRef): readonly number[] {
+  return typeof scale === 'number' ? SCALE_STEPS[scale] ?? [] : scale;
+}
+
+/** True when it is a real scale (i.e. anything but `chromatic`, or a scale without notes). */
+export function isScaleActive(scale: ScaleRef): boolean {
+  return stepsOf(scale).length > 0;
 }
 
 /** How many tones the scale has — the modulus for degree arithmetic. */
-export function scaleSize(scale: number): number {
-  return SCALE_STEPS[scale]?.length ?? 0;
+export function scaleSize(scale: ScaleRef): number {
+  return stepsOf(scale).length;
 }
 
 /**
  * The scale's pitch classes (0..11), ascending from `root`.
  * Returns `[]` for chromatic — callers gate on `isScaleActive` first.
  */
-export function scaleTones(root: number, scale: number): number[] {
-  const steps = SCALE_STEPS[scale];
-  if (!steps) return [];
+export function scaleTones(root: number, scale: ScaleRef): number[] {
   const r = ((root % 12) + 12) % 12;
-  return steps.map((s) => (r + s) % 12);
+  return stepsOf(scale).map((s) => (r + s) % 12);
 }
 
 /**
  * The extra note's pitch class, or `null` when there is none to add: `none`, an
- * inactive scale, a scale with no bebop tone, or a note the scale already holds.
+ * inactive scale, a scale with no bebop tone (every user scale: user-scales.md
+ * REQ-bebop-needs-a-built-in-scale), or a note the scale already holds.
  * Never part of `scaleTones` — it is admitted, not a degree
  * (scale-quantization.md REQ-an-extra-note-is-admitted-not-a-degree).
  */
-export function extraTone(root: number, scale: number, extra: number): number | null {
+export function extraTone(root: number, scale: ScaleRef, extra: number): number | null {
   if (!isScaleActive(scale)) return null;
-  const offset = extra === EXTRA_BEBOP ? BEBOP_TONE[scale] : EXTRA_OFFSETS[extra];
+  const bebop = typeof scale === 'number' ? BEBOP_TONE[scale] : null;
+  const offset = extra === EXTRA_BEBOP ? bebop : EXTRA_OFFSETS[extra];
   if (offset === null || offset === undefined) return null;
   const r = ((root % 12) + 12) % 12;
   const pc = (r + offset) % 12;
@@ -142,7 +164,7 @@ export function extraTone(root: number, scale: number, extra: number): number | 
  * `extra` admits one more pitch class (`extraTone`) — it plays as written, and its
  * neighbours may snap onto it like onto any scale tone.
  */
-export function buildQuantizeTable(root: number, scale: number, extra = 0): Uint8Array | null {
+export function buildQuantizeTable(root: number, scale: ScaleRef, extra = 0): Uint8Array | null {
   if (!isScaleActive(scale)) return null;
   const tones = scaleTones(root, scale);
   const inScale = new Array<boolean>(12).fill(false);
@@ -201,10 +223,10 @@ export function chordDegrees(voicing: number): readonly number[] {
  * Degrees beyond the scale size wrap and carry an octave, which is what lets
  * `diatonicChord` stack `[0, 2, 4, 6]` without special-casing the wrap.
  */
-function degreeToNote(anchor: number, root: number, scale: number, degree: number): number {
-  const steps = SCALE_STEPS[scale];
-  const size = steps?.length ?? 0;
-  if (!steps || size === 0) return anchor;
+function degreeToNote(anchor: number, root: number, scale: ScaleRef, degree: number): number {
+  const steps = stepsOf(scale);
+  const size = steps.length;
+  if (size === 0) return anchor;
   const octave = Math.floor(degree / size);
   const within = ((degree % size) + size) % size;
   const r = ((root % 12) + 12) % 12;
@@ -217,12 +239,10 @@ function degreeToNote(anchor: number, root: number, scale: number, degree: numbe
  * Which scale degree `note` is, or `-1` when its pitch class is not in the scale.
  * Chord memory needs this to build a chord *rooted on the key the player pressed*.
  */
-export function degreeOf(note: number, root: number, scale: number): number {
-  const steps = SCALE_STEPS[scale];
-  if (!steps) return -1;
+export function degreeOf(note: number, root: number, scale: ScaleRef): number {
   const r = ((root % 12) + 12) % 12;
   const rel = ((note - r) % 12 + 12) % 12;
-  return steps.indexOf(rel);
+  return stepsOf(scale).indexOf(rel);
 }
 
 /**
@@ -238,7 +258,7 @@ export function degreeOf(note: number, root: number, scale: number): number {
  * two tracks fight over one voice).
  */
 export function diatonicChord(
-  anchor: number, root: number, scale: number, degrees: readonly number[], base = 0,
+  anchor: number, root: number, scale: ScaleRef, degrees: readonly number[], base = 0,
 ): number[] {
   if (!isScaleActive(scale) || degrees.length === 0) return [];
   const out: number[] = [];
@@ -269,7 +289,8 @@ export function invertChord(notes: readonly number[], inversion: number): number
 /** The inversion picker's labels, indexed by inversion (REQ-the-writer-can-invert). */
 export const INVERSION_LABELS = ['Root', '1st', '2nd', '3rd'];
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+/** To XI: the most degrees a user scale has, so no two share a numeral. */
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
 
 /**
  * A degree's label for the writer's menu — e.g. `ii — Dm`, `V — G`, `vii° — B°`.
@@ -279,7 +300,7 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
  * so a scale appended to `SCALE_LABELS` labels itself correctly with no new data
  * (chord-tools.md REQ-degree-labels-show-real-quality).
  */
-export function degreeLabel(root: number, scale: number, degree: number): string {
+export function degreeLabel(root: number, scale: ScaleRef, degree: number): string {
   const notes = diatonicChord(60, root, scale, [degree, degree + 2, degree + 4]);
   const tonic = notes[0];
   if (tonic === undefined) return '';
@@ -289,7 +310,7 @@ export function degreeLabel(root: number, scale: number, degree: number): string
   const minor = third === 3;
   const dim = fifth === 6;
   const aug = fifth === 8;
-  const numeral = ROMAN[degree % 7] ?? '';
+  const numeral = ROMAN[degree] ?? '';
   const roman = minor || dim ? numeral.toLowerCase() : numeral;
   const mark = dim ? '°' : aug ? '+' : '';
   const quality = dim ? '°' : aug ? '+' : minor ? 'm' : '';

@@ -178,6 +178,7 @@ export class SessionAutosave {
     deps.patterns.onMotionBankChange(touch);
     deps.patterns.onEditBankChange(touch);
     deps.patterns.onSampleMetaChange(touch);
+    deps.patterns.onScaleNameChange(touch);
     // These three change the session without firing any listener above — a
     // motion extra track, a new (empty) bank, a copy into a bank not being
     // edited (session-autosave REQ-autosave-triggers-on-any-change).

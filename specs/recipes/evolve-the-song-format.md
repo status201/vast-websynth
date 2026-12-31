@@ -43,12 +43,14 @@ The contract: **additive, optional, defaulted** — never required, never repurp
 > one-line change. "Additive" still holds, read as: **a v(N) reader accepts every
 > v(<N) file**. A widened range satisfies that; a narrowed one never could.
 >
-> **The exception: an exact move.** v11 and v12 are the bumps that changed what
+> **The exception: an exact move.** v11, v12 and v14 are the bumps that changed what
 > stored values mean. In v11 a param moved in the graph: each lane's `*.master` now sits
 > after its effects ([channel-strip](../features/channel-strip.md),
 > [ADR-033](../decisions/adr-033-a-lane-fader-sits-after-its-effects.md)). In v12 a
 > range widened under values stored normalized: motion on `transport.swing`
-> ([ADR-035](../decisions/adr-035-swing-is-bipolar.md)). Each is
+> ([ADR-035](../decisions/adr-035-swing-is-bipolar.md)). In v14 a list grew under
+> motion that stores a position along it
+> ([ADR-042](../decisions/adr-042-a-longer-scale-list-rescales-its-motion.md)). Each is
 > allowed only because an older file can be rewritten so it sounds **exactly** as
 > before (`upgradeChannelStrips` moves the old value into the new LEVEL;
 > `upgradeSwingMotion` rescales the motion value). A widened range alone needs no

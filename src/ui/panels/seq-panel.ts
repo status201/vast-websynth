@@ -5,6 +5,7 @@ import { createLaneFold } from '../components/lane-fold';
 import editStyles from '../styles/step-settings.module.css';
 import type { ParamBus } from '../../state/params';
 import { TIE_MODE_LABELS } from '../../state/params';
+import { SCALE_PARAMS, onParams, readScale, scaleIsOn } from '../../state/user-scale';
 import { Segmented } from '../components/segmented';
 import type { StudioApi } from '../studio-api';
 import type { PatternUndo } from '../../state/pattern-undo';
@@ -96,12 +97,10 @@ export function buildSeqPanel(
     onClick: () => {
       // Built here from the bus rather than read off the Engine: snapping is a state
       // edit, and the UI does not reach into the audio layer (ADR-009). The table is
-      // a pure function of the same three params the Engine subscribes to, so what SNAP
+      // a pure function of the same params the Engine subscribes to, so what SNAP
       // writes is exactly what the live filter would have played.
-      const table = buildQuantizeTable(
-        Math.round(bus.get('scale.root')), Math.round(bus.get('scale.type')),
-        Math.round(bus.get('scale.extra')),
-      );
+      const { root: keyRoot, scale, extra } = readScale(bus);
+      const table = buildQuantizeTable(keyRoot, scale, extra);
       if (!table) {
         showToast({ message: 'Choose a scale in the Key tab first', testId: 'seq-snap-toast' });
         return;
@@ -115,12 +114,11 @@ export function buildSeqPanel(
   });
   header.appendChild(snapBtn);
   const refreshSnap = (): void => {
-    const active = Math.round(bus.get('scale.type')) > 0;
-    snapBtn.title = active
+    snapBtn.title = scaleIsOn(bus)
       ? 'Rewrite every stored note in this bank into the scale (one undo)'
       : 'Choose a scale in the Key tab to snap this bank';
   };
-  bus.subscribe('scale.type', refreshSnap);
+  onParams(bus, SCALE_PARAMS, refreshSnap);
   header.appendChild(clearMenuFor(engine, 'seq', undo, () => [{
     label: `track ${SEQ_TRACK_LABELS[cursor.selRow] ?? cursor.selRow + 1}`,
     hasContent: engine.patterns.seq[cursor.selRow]?.some((s) => s.on) ?? false,
@@ -427,8 +425,7 @@ export function buildSeqPanel(
 
   /** Degree labels for the current key, or a single placeholder when chromatic. */
   function chordOptions(): string[] {
-    const scale = Math.round(bus.get('scale.type'));
-    const root = Math.round(bus.get('scale.root'));
+    const { root, scale } = readScale(bus);
     const n = scaleSize(scale);
     if (n === 0) return ['—'];
     return Array.from({ length: n }, (_, d) => degreeLabel(root, scale, d));
@@ -437,7 +434,7 @@ export function buildSeqPanel(
   function refreshChord(): void {
     const opts = chordOptions();
     chordDd.setOptions(opts);
-    const active = Math.round(bus.get('scale.type')) > 0;
+    const active = scaleIsOn(bus);
     // No scale means no degrees to stack, so every option is spoken for. A disabled
     // control that says why beats one that quietly does nothing (chord-tools.md REQ-chord-tools-require-a-scale).
     chordDd.setDisabledOptions(active ? [] : opts);
@@ -445,12 +442,10 @@ export function buildSeqPanel(
       ? 'Write this degree as a chord across the four tracks, at the selected step'
       : 'Choose a scale in the Key tab to write chords';
   }
-  bus.subscribe('scale.root', refreshChord);
-  bus.subscribe('scale.type', refreshChord);
+  onParams(bus, SCALE_PARAMS, refreshChord);
 
   chordDd.onChange((label) => {
-    const scale = Math.round(bus.get('scale.type'));
-    const root = Math.round(bus.get('scale.root'));
+    const { root, scale } = readScale(bus);
     if (scale === 0) return;
     const degree = chordOptions().indexOf(label);
     if (degree < 0) return;

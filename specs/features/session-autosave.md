@@ -46,7 +46,7 @@ happy path.
 ## Requirements
 
 - **REQ-the-working-session-is-captured-whole** — The working session (a full
-  `Song.capture`: params + all banks + chains + sampleNames + xy + motion) is
+  `Song.capture`: params + all banks + chains + sampleNames + scaleNames + xy + motion) is
   autosaved to `localStorage['websynth.session.<tab>']`
   (REQ-each-tab-autosaves-to-its-own-key), debounced ~1.5 s after the last
   change. Capture runs **only** inside the debounced callback, never

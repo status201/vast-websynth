@@ -3,11 +3,12 @@
 ```yaml
 id: chord-tools
 status: implemented
-version: 3
+version: 4
 owner: core
 related:
   - architecture
   - scale-quantization
+  - user-scales
   - sequencer
   - arpeggiator
   - voicing
@@ -52,7 +53,8 @@ cheapest implementation and the most musical one.
   d+6]` in scale-degree space, wrapped by octave. There is **no chord-quality
   table**. For scales with fewer than seven tones (pentatonic, blues) the same
   rule applies — it means "stack every other scale tone", which is the honest
-  generalization, not a special case.
+  generalization, not a special case. In a [user scale](user-scales.md) of two or
+  three tones a triad therefore contains octaves.
 
 - **REQ-the-chord-writer-patches-not-replaces** (the writer patches, it does not
   replace) — writing a chord at step `i` sets `on` and `note` on tracks 1..n and
@@ -106,7 +108,9 @@ cheapest implementation and the most musical one.
   not invent a second warning.
 
 - **REQ-chord-tools-require-a-scale** (both tools require a scale) — while
-  `scale.type` is `chromatic` there are no degrees to stack, so the CHORD ▾
+  `scale.type` is `chromatic`, or a user scale without notes
+  ([user-scales](user-scales.md) REQ-an-empty-user-scale-is-chromatic), there are
+  no degrees to stack, so the CHORD ▾
   control is **disabled with the reason shown** and chord memory is inert. A
   disabled control that says why beats one that silently behaves differently in
   two modes ([ADR-014](../decisions/adr-014-dont-make-me-think.md)). Precedent:
@@ -118,7 +122,8 @@ cheapest implementation and the most musical one.
   iv v VI VII` in minor) plus the concrete root name. The case and the `°` are
   **derived** from the returned intervals — a 3-semitone third is minor, a
   6-semitone fifth diminished — not stored per scale, so a scale added to
-  `SCALE_LABELS` labels itself correctly with no new data.
+  `SCALE_LABELS` labels itself correctly with no new data. The numerals run to
+  `XI`, the most degrees a user scale has, so no two degrees share a label.
 
 - **REQ-a-chord-lands-in-the-edited-register** (the chord lands in the register
   you are editing) — the chord's root is the chosen degree in the octave

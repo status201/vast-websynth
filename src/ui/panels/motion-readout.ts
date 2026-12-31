@@ -1,4 +1,6 @@
 import type { ParamBus } from '../../state/params';
+import type { PatternStore } from '../../state/patterns';
+import { scaleLabel } from '../../state/user-scale';
 import { fromNorm } from '../../utils/taper';
 import type { MotionGesture } from '../components/motion-step-pad';
 import { hideValueBubble, showValueBubble } from '../components/value-bubble';
@@ -13,7 +15,7 @@ export const stepLabel = (s: number): string => String(s + 1).padStart(2, '0');
 /** The lanes' value readouts, one set per panel: a gesture on any lane quiets hover on all. */
 export type MotionReadouts = ReturnType<typeof createMotionReadouts>;
 
-export function createMotionReadouts(bus: ParamBus) {
+export function createMotionReadouts(bus: ParamBus, patterns: PatternStore) {
   // ---- Per-lane value readout (REQ-a-motion-steps-value-is-readable-without-hovering) ----
   // The pads are ~40px wide and there are 48 of them, so a step's value cannot
   // live on the cell. Each lane gets one readout in its own header instead —
@@ -32,10 +34,13 @@ export function createMotionReadouts(bus: ParamBus) {
   };
 
   /** A normalized 0..1 as the parameter actually reads, or '' when the lane
-   *  drives nothing (an unassigned track, or an id the bus does not know). */
+   *  drives nothing (an unassigned track, or an id the bus does not know). A user
+   *  scale's name is the song's, not the param's (user-scales.md REQ-a-user-scale-can-be-named). */
   const paramText = (id: string | undefined, n: number): string => {
     const def = id ? bus.def(id) : undefined;
-    return def ? formatParam(def, fromNorm(def, n)) : '';
+    if (!def) return '';
+    const v = fromNorm(def, n);
+    return id === 'scale.type' ? scaleLabel(Math.round(v), patterns.scaleNames) : formatParam(def, v);
   };
 
   /**

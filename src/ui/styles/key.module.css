@@ -46,6 +46,71 @@
     text-align: left;
   }
 
+  /* ---- the user scale editor (user-scales.md) ----
+     A line of its own after the dropdowns, wrapping group by group. */
+  .editor {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 18px;
+    min-width: 0;
+  }
+
+  /* No global `.hidden` rule exists; see `.legendItem` below. */
+  .editor:global(.hidden) {
+    display: none;
+  }
+
+  /* Twelve in one row while they fit at a finger's width, else six and six. */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(12, auto);
+    justify-content: start;
+    gap: 4px;
+  }
+
+  @container viewport (max-width: 560px) {
+    .steps {
+      grid-template-columns: repeat(6, auto);
+    }
+  }
+
+  .step {
+    justify-content: center;
+    min-width: 34px;
+    padding: 6px 4px;
+  }
+
+  /* These have no LED, and Dark gives an on switch no bed of its own: without the
+     edge the notes of the scale would differ by a shade of ink. */
+  .step:global(.on) {
+    border-color: var(--accent);
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+
+  /* The root is always on, not unavailable: only its cursor says it is fixed. */
+  .step:global(.on):disabled {
+    opacity: 1;
+  }
+
+  .name {
+    width: 160px;
+    min-height: 32px;
+    padding: 6px 8px;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    background: var(--well);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+  }
+
+  .name:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
   .map {
     position: relative;
     display: flex;

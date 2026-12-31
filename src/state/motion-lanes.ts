@@ -1,5 +1,6 @@
 import { MOTION_TRACK_COUNT } from './patterns';
 import { isDrawPoint } from './osc-waves';
+import { isUserScaleId } from './user-scale';
 
 /**
  * Motion lane identity (motion-lane-mute.md): lane 0 is the XY
@@ -47,8 +48,11 @@ export function motionLaneMuteId(lane: number): string {
  * the next frame repeats — an oscillation at frame rate. Every other lane's
  * mute stays a target; that is REQ-a-lane-can-mute-another-lane. A drawn wave's
  * points are refused too: data, whose every write rebuilds the wave
- * (custom-waves.md REQ-draw-points-are-not-targets).
+ * (custom-waves.md REQ-draw-points-are-not-targets). So are a user scale's notes: a
+ * lane selects a scale, it does not sweep through masks (user-scales.md
+ * REQ-motion-selects-a-user-scale-not-its-notes).
  */
 export function motionTargetAllowed(lane: number, id: string): boolean {
-  return id !== 'motion.on' && id !== 'motion.mute' && id !== MUTE_IDS[lane] && !isDrawPoint(id);
+  return id !== 'motion.on' && id !== 'motion.mute' && id !== MUTE_IDS[lane]
+    && !isDrawPoint(id) && !isUserScaleId(id);
 }

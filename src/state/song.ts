@@ -18,6 +18,7 @@ import { SONG_VERSION } from './song-version';
 import { upgradeChannelStrips } from './channel-strip';
 import { upgradeSwingMotion } from './swing-motion';
 import { upgradeLimiterCeiling } from './limiter-ceiling';
+import { upgradeScaleMotion } from './scale-motion';
 import { cleanName } from './names';
 import { demoMetaOf, type DemoMeta } from './demo-meta';
 import { downloadJson, safeFilename } from '../utils/download';
@@ -72,7 +73,7 @@ export interface SongFile {
   format: 'websynth-song';
   /** Hand-maintained alongside `SONG_VERSION` — TS cannot derive `1|…|N` from a
    *  number without recursive-type machinery this codebase doesn't use. */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
   name: string;
   params: Record<string, number>;
   /** v1-v5: one track per bank. Since v6 this is still **track 1** only —
@@ -108,6 +109,8 @@ export interface SongFile {
    * byte-identically. Omitted when every offset is 0.
    */
   seqTranspose?: number[];
+  /** v14 — the user scales' names, UA..UD; omitted when none has one (user-scales.md). */
+  scaleNames?: (string | null)[];
 }
 
 /**
@@ -198,7 +201,7 @@ function parseJsonText(text: string): { ok: true; value: unknown } | { ok: false
  * it left.
  */
 function upgradeSong(file: SongFile): SongFile {
-  return upgradeLimiterCeiling(upgradeSwingMotion(upgradeChannelStrips(file)));
+  return upgradeScaleMotion(upgradeLimiterCeiling(upgradeSwingMotion(upgradeChannelStrips(file))));
 }
 
 /**
@@ -280,6 +283,7 @@ export const Song = {
       ...(arr.seq.transpose.some((t) => t !== 0)
         ? { seqTranspose: [...arr.seq.transpose] }
         : {}),
+      ...(patterns.scaleNames.some((n) => n) ? { scaleNames: [...patterns.scaleNames] } : {}),
     };
   },
 
@@ -337,6 +341,9 @@ export const Song = {
       drumBanks: file.drumBanks,
       samplerBanks: file.samplerBanks,
       sampleNames: file.sampleNames,
+      // Cleared, never inherited: the scales they name are this file's
+      // (user-scales.md REQ-scale-names-belong-to-the-song).
+      scaleNames: file.scaleNames ?? blank.scaleNames,
       motionBanks: file.motionBanks ?? blank.motionBanks,
       motionAssigns: file.motionAssigns ?? blank.motionAssigns,
       motionTracks: file.motionTracks ?? blank.motionTracks,

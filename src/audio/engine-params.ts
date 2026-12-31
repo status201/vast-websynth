@@ -26,6 +26,7 @@ import { levelGain } from '../state/channel-strip';
 import { DRUM_TRACK_COUNT, SEQ_TRACK_COUNT, MOTION_TRACK_COUNT, SAMPLER_SLOT_COUNT, sliceCountAt } from '../state/patterns';
 import { MOTION_LANE_COUNT, motionLaneMuteId } from '../state/motion-lanes';
 import { DRAW_OSCS, SHAPE_POINTS, drawPointId } from '../state/osc-waves';
+import { USER_SCALE_IDS } from '../state/user-scale';
 
 export interface VoiceParamTargets {
   voices: readonly Voice[];
@@ -49,6 +50,7 @@ export function bindVoiceParams(bus: ParamBus, t: VoiceParamTargets): void {
   bus.subscribe('scale.root', (v) => scale.setRoot(Math.round(v)));
   bus.subscribe('scale.type', (v) => scale.setScale(Math.round(v)));
   bus.subscribe('scale.extra', (v) => scale.setExtra(Math.round(v)));
+  USER_SCALE_IDS.forEach((id, bank) => bus.subscribe(id, (v) => scale.setUserScale(bank, v)));
   bus.subscribe('chord.voicing', (v) => scale.setChord(Math.round(v)));
   // Mono suppresses chord expansion — chord-tools.md REQ-mono-gates-the-live-chord-path.
   bus.subscribe('voicing.mode', (v) => scale.setPoly(v >= 0.5));

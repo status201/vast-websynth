@@ -45,11 +45,13 @@ Two JSON formats are accepted on import:
   structure is a chain string like "AABA". Input-only: the app expands it to
   the canonical format on import.
   Schema: /schema/websynth-song-author.schema.json
-- `websynth-song` (v13) — the canonical full format the app exports. Requires
+- `websynth-song` (v14) — the canonical full format the app exports. Requires
   literal grids: seqBanks[4..16][16], drumBanks[4..16][8][16], optional
   samplerBanks[4..16][8][16], motionBanks[4..16][16] (XY param automation) and
   motionTracks[4..16][2..4][16] (single-parameter lanes — PREFER THESE, see below).
-  Older versions still load. v13 makes the master limiter true-peak, with
+  Older versions still load. v14 adds four user scales (UA-UD: the scale.user.*
+  params, and scaleNames); an older file's motion on scale.type is rescaled on
+  load so it picks the same scales. v13 makes the master limiter true-peak, with
   fx.master.limit.ceiling in dBTP and a -1 default; an older file's stored 0
   ceiling moves to -1 on load. v12 makes transport.swing bipolar (-1..1,
   negative brings the off-beat 16ths early); an older file's swing motion is
@@ -110,7 +112,9 @@ fills and a second section rather than copies of one bar. The format guide
 KEY. `scale.root` / `scale.type` (0 = chromatic, the default) snap every note
 played — the song's own included, after a chain transpose — into a key, so set
 the key the notes are in; `scale.extra` admits one outside note (a blue note)
-as written, and `chord.voicing` is chord memory for a player's keyboard, never
+as written. For a scale the list lacks, `scale.user.a`..`.d` hold four of your
+own (UA-UD, `scale.type` 11..14): add 2^n for each note n semitones above the
+root, so major is 2741, and name them in `scaleNames`. `chord.voicing` is chord memory for a player's keyboard, never
 the sequencer. The format guide spells out the values.
 
 METER (time signature and polyrhythm). A bar is a number of sixteenth-note
@@ -188,17 +192,17 @@ server above (`get_params` for the JSON catalogue, `get_song_format` /
 
 | Format | Version | Schema | Written by |
 | --- | --- | --- | --- |
-| `websynth-song` | 13 | /schema/websynth-song.schema.json | the app (export) |
+| `websynth-song` | 14 | /schema/websynth-song.schema.json | the app (export) |
 | `websynth-song-author` | 1 | /schema/websynth-song-author.schema.json | agents (input only) |
 | `websynth-preset` | 1 | /schema/websynth-preset.schema.json | the app + agents |
 | `websynth-preset-bank` | 1 | /schema/websynth-preset-bank.schema.json | the app + agents |
 | `websynth-drum-kits` | 1 | /schema/websynth-drum-kits.schema.json | the app + agents |
 
-Song versioning is ADDITIVE except for three steps: every bump adds optional
-fields or widens a range, and v11, v12 and v13 are the ones that moved stored
-values on load (a lossless gain move, a lossless rescale, and a deliberate
-ceiling change).
-All versions 1..13 still load. Each version added:
+Song versioning is ADDITIVE except for four steps: every bump adds optional
+fields or widens a range, and v11, v12, v13 and v14 are the ones that moved
+stored values on load (a lossless gain move, a lossless rescale, a deliberate
+ceiling change, and another lossless rescale).
+All versions 1..14 still load. Each version added:
 
 - v2 — the sampler fields
 - v3 — the XY Pad axis assignment
@@ -232,14 +236,21 @@ All versions 1..13 still load. Each version added:
         This one move is not exact: a song that reaches its ceiling is limited
         about 1 dB harder. The authoring dialect writes v13 when its params
         name fx.master.limit.ceiling, so an authored 0 stays 0.
+- v14 — four user scales: the params `scale.user.a`..`scale.user.d` hold their
+        notes, `scaleNames` (four entries, text or null) their names, and
+        `scale.type` gains 11..14 to choose them. The longer list moves every
+        0..1 motion position on it, so a v13-or-older file's motion on
+        scale.type is rescaled on load, v -> v x 10/14, and picks the scales it
+        did. The authoring dialect writes v14 when a user scale is chosen,
+        filled or named, or when any motion drives scale.type.
 
 So a v1 file lacks all of the above; a v7 file lacks only the extra banks
 and motion lanes; a v8 file holds at most 8 banks per machine; a v9 file has
 no sampler step locks; a v10 file's lane volumes sit before the effects; a v11
 file's swing motion is on the 0..1 range; a v12 file's limiter ceiling is a
-0 dBFS sample peak.
+0 dBFS sample peak; a v13 file has no user scales.
 Versions beyond those a build knows are rejected. The authoring dialect expands
-to the LOWEST canonical version that holds its content, not always 13.
+to the LOWEST canonical version that holds its content, not always 14.
 
 ## For developers
 

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { installLocalStorageMock } from '../storage-mock';
 import { Song, type SongFile } from '../../src/state/song';
 import { upgradeLimiterCeiling, TRUE_PEAK_VERSION } from '../../src/state/limiter-ceiling';
-import { SONG_VERSION } from '../../src/state/song-version';
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { PatternStore, MOTION_STEP_DEFAULTS, SEQ_LENGTH, type MotionTrack } from '../../src/state/patterns';
 import { AUTHOR_FORMAT } from '../../src/state/song-author';
@@ -68,12 +67,12 @@ describe('upgradeLimiterCeiling (master-limiter.md REQ-an-older-song-moves-to-mi
 describe('every door moves the ceiling (master-limiter.md REQ-an-older-song-moves-to-minus-one-dbtp)', () => {
   beforeEach(() => installLocalStorageMock());
 
-  it('Song.parse and Song.fromJSON hand back a v13 file at -1', async () => {
+  it('Song.parse and Song.fromJSON hand back a file at -1', async () => {
     const text = JSON.stringify(v12({ [CEILING]: 0 }));
     const res = await Song.parse(text);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect(res.file.version).toBe(SONG_VERSION);
+    expect(res.file.version).toBe(TRUE_PEAK_VERSION);
     expect(res.file.params[CEILING]).toBe(-1);
     expect((await Song.fromJSON(text))?.params[CEILING]).toBe(-1);
   });

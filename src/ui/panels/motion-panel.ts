@@ -88,7 +88,7 @@ export function buildMotionPanel(
   xyHeader.appendChild(new Segmented(bus, 'motion.slide', ['STEP', 'SLIDE']).el);
   xyHeader.appendChild(laneMuteSwitch(bus, MOTION_XY_LANE));
 
-  const readouts = createMotionReadouts(bus);
+  const readouts = createMotionReadouts(bus, engine.patterns);
 
   const bankBar = bankBarFor(engine, 'motion');
   header.appendChild(bankBar.el);

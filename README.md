@@ -182,7 +182,7 @@ click through it area by area.
 
 - **Transport**: clock, arpeggiator, **4-track** 16-step note sequencer (tracks 2–4 need poly voicing and have their own **PAN**), 8-track drum machine and 8-slot sampler. **Step Input** fills a bank by playing
 - **Time signatures & polyrhythm**: **METER** beside BPM sets 3/4, 5/4, 2/4, 7/4, 5/8, 6/8, 7/8, 9/8 or 12/8, and the grids, accents, ruler and exports follow (5/4 and 7/4 at eighth-note resolution). Each machine has its own **LEN** and **RATE**: 12 steps against a 16-step bar, or triplets inside it. Swing goes both ways (right lays the off-beats back, left pushes them early) and follows each lane's own grid
-- **Key, scale & chord tools**: a **KEY** tab snaps everything you play to a key, live (your notes stay as written; *chromatic* undoes it). An **Extra note** lets one outside note through: a blue note, a bebop passing tone. **Chord memory** turns one key into a diatonic chord (triad to 9th, sus, power), which the arp follows; **Chord ▾** writes a chord with any inversion across the four tracks; **Snap** makes the key permanent
+- **Key, scale & chord tools**: a **KEY** tab snaps everything you play to a key, live (your notes stay as written; *chromatic* undoes it). An **Extra note** lets one outside note through: a blue note, a bebop passing tone. **Chord memory** turns one key into a diatonic chord (triad to 9th, sus, power), which the arp follows; **Chord ▾** writes a chord with any inversion across the four tracks; **Snap** makes the key permanent. When no built-in scale fits, build up to four **user scales** (UA–UD) of 2 to 11 notes, name them, and let Motion switch between them; they are saved with the song
 - **Per-step settings**, drawn on the step buttons: velocity, gate, probability, ratchet (1–4), tie (sequencer: the note slides on without a new attack, with a song-wide RE-STRIKE option for older songs), **micro-timing** (±12 notches of 1/24 of a step) and, on sequencer steps, a **bend** of up to an octave as a scoop or a fall
 - **Grid editing**: tap to toggle, **drag to paint** a run, **press-and-hold** (or right-click) to select a step without switching it off. **Clear ▾** wipes a bank or one row, or **shifts** it a step, with one-press Undo. A step switched off keeps its settings
 - **Pattern banks**: 4 per machine (A–D), growing to 16 (A–P), each copyable and chainable
@@ -353,15 +353,17 @@ so it has no schema of its own; its layout is in
 [workspace](specs/features/workspace.md).
 
 Song versioning is **additive** — a bump adds optional fields or widens a
-range (v8 and v9 raised the bank count, v10 added the sampler's step locks), so every version from v1 up still loads (see
-[ADR-007](specs/decisions/adr-007-songfile-additive-versioning.md)). Three
+range (v8 and v9 raised the bank count, v10 added the sampler's step locks, v14 the user scales), so every version from v1 up still loads (see
+[ADR-007](specs/decisions/adr-007-songfile-additive-versioning.md)). Four
 versions also rewrite a value once, when an older file loads. v11 moved each lane's
 volume after its effects, so older lane volumes go into the new LEVEL before them
 ([ADR-033](specs/decisions/adr-033-a-lane-fader-sits-after-its-effects.md)). v12 made
 swing go both ways, so older swing motion is rescaled
 ([ADR-035](specs/decisions/adr-035-swing-is-bipolar.md)). Both sound as they did. v13 made the limiter
 true-peak, so a stored 0 dB ceiling becomes −1 dBTP, slightly quieter at the peaks
-([ADR-036](specs/decisions/adr-036-the-master-limiter-holds-true-peak.md)).
+([ADR-036](specs/decisions/adr-036-the-master-limiter-holds-true-peak.md)). v14 made the scale list
+longer, so motion on the scale is rescaled and picks the scales it did
+([ADR-042](specs/decisions/adr-042-a-longer-scale-list-rescales-its-motion.md)).
 
 The **parameter list** is deliberately not written into any of those schemas —
 it grows with the synth, so a hand-copied list would go stale. It is generated

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   NOTE_LABELS, SCALE_LABELS, CHORD_LABELS, EXTRA_LABELS, isScaleActive, scaleSize, scaleTones,
   buildQuantizeTable, chordDegrees, diatonicChord, degreeLabel, degreeOf, extraTone, invertChord, noteName,
+  FIRST_USER_SCALE,
 } from '../../src/utils/music';
 
 // specs/features/scale-quantization.md, specs/features/chord-tools.md
@@ -27,7 +28,34 @@ describe('scale tables', () => {
 
   it('has twelve note names and a step row per scale label', () => {
     expect(NOTE_LABELS).toHaveLength(12);
-    for (let i = 1; i < SCALE_LABELS.length; i++) expect(scaleSize(i)).toBeGreaterThan(0);
+    for (let i = 1; i < FIRST_USER_SCALE; i++) expect(scaleSize(i)).toBeGreaterThan(0);
+  });
+
+  // user-scales.md REQ-user-scales-are-always-listed: a song stores the index, so the
+  // built-ins never move, and the player's four end the list.
+  it('keeps the built-in scales where a v13 song indexes them, then UA..UD', () => {
+    expect(SCALE_LABELS.slice(0, FIRST_USER_SCALE)).toEqual([
+      'chromatic', 'major', 'minor', 'dorian', 'mixolydian', 'phrygian',
+      'lydian', 'harm minor', 'pent maj', 'pent min', 'blues',
+    ]);
+    expect(SCALE_LABELS.slice(FIRST_USER_SCALE)).toEqual(['UA', 'UB', 'UC', 'UD']);
+    // Without its notes a user scale is inactive, never a crash.
+    expect(isScaleActive(FIRST_USER_SCALE)).toBe(false);
+    expect(buildQuantizeTable(0, FIRST_USER_SCALE)).toBeNull();
+  });
+
+  it('takes a list of steps wherever it takes an index', () => {
+    const steps = [0, 2, 4, 5, 7, 9, 11];
+    expect([...buildQuantizeTable(D, steps)!]).toEqual([...buildQuantizeTable(D, MAJOR)!]);
+    expect(diatonicChord(62, D, steps, [0, 2, 4])).toEqual(diatonicChord(62, D, MAJOR, [0, 2, 4]));
+    expect(degreeLabel(C, steps, 1)).toBe(degreeLabel(C, MAJOR, 1));
+  });
+
+  // chord-tools.md: a scale of up to eleven notes has as many numerals.
+  it('gives every degree of an eleven-note scale its own numeral', () => {
+    const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const numerals = steps.map((_, i) => degreeLabel(C, steps, i).toUpperCase());
+    expect(new Set(numerals).size).toBe(11);
   });
 
   it('names a MIDI note with its octave, C-1 = 0 — the one namer step labels and the MIDI reader share', () => {
@@ -73,7 +101,7 @@ describe('buildQuantizeTable', () => {
    * first one to trip.
    */
   const eachTable = (fn: (t: Uint8Array, scale: number, root: number) => void): void => {
-    for (let scale = 1; scale < SCALE_LABELS.length; scale++) {
+    for (let scale = 1; scale < FIRST_USER_SCALE; scale++) {
       for (let root = 0; root < 12; root++) fn(buildQuantizeTable(root, scale)!, scale, root);
     }
   };
@@ -180,7 +208,7 @@ describe('the extra note', () => {
 
   it('keeps none at index 0 as the no-op', () => {
     expect(EXTRA_LABELS[0]).toBe('none');
-    for (let scale = 0; scale < SCALE_LABELS.length; scale++) {
+    for (let scale = 0; scale < FIRST_USER_SCALE; scale++) {
       for (let root = 0; root < 12; root++) {
         expect(buildQuantizeTable(root, scale, 0)).toEqual(buildQuantizeTable(root, scale));
       }
@@ -238,7 +266,7 @@ describe('the extra note', () => {
 
   it('stays idempotent and bounded for every scale, root and extra (stability)', () => {
     const bad: string[] = [];
-    for (let scale = 1; scale < SCALE_LABELS.length; scale++) {
+    for (let scale = 1; scale < FIRST_USER_SCALE; scale++) {
       for (let root = 0; root < 12; root++) {
         for (let x = 1; x < EXTRA_LABELS.length; x++) {
           const t = buildQuantizeTable(root, scale, x)!;

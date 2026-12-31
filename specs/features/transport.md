@@ -28,6 +28,7 @@ source:
   - src/audio/transport/tick-source.ts
   - src/state/params.ts
   - src/state/swing-motion.ts
+  - src/state/motion-rescale.ts      # the motion walk, shared with the v14 upgrade
   - src/audio/engine.ts
 ```
 

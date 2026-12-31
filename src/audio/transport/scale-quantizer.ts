@@ -1,6 +1,7 @@
 import {
-  buildQuantizeTable, chordDegrees, degreeOf, diatonicChord,
+  USER_SCALE_COUNT, buildQuantizeTable, chordDegrees, degreeOf, diatonicChord, type ScaleRef,
 } from '../../utils/music';
+import { scaleRef, userBankOf } from '../../state/user-scale';
 
 /**
  * The live key: holds the quantize lookup and the chord-memory voicing, and hands both
@@ -14,7 +15,10 @@ import {
  */
 export class ScaleQuantizer {
   private root = 0;
-  private scale = 0;
+  /** `scale.type`, and what it stands for: a user bank's steps, or an index. */
+  private type = 0;
+  private scale: ScaleRef = 0;
+  private readonly masks: number[] = Array(USER_SCALE_COUNT).fill(0);
   /** `scale.extra` — admitted by the table, never a degree, so `chord()` ignores it. */
   private extra = 0;
   /** `null` while chromatic — the no-op default, and the early-return path. */
@@ -31,7 +35,13 @@ export class ScaleQuantizer {
   }
 
   setRoot(root: number): void { this.root = root; this.rebuild(); }
-  setScale(scale: number): void { this.scale = scale; this.rebuild(); }
+  setScale(type: number): void { this.type = type; this.rebuild(); }
+  /** A user scale's notes; only the one playing costs a rebuild
+   *  (user-scales.md REQ-an-edited-scale-is-heard-at-once). */
+  setUserScale(bank: number, mask: number): void {
+    this.masks[bank] = mask;
+    if (userBankOf(this.type) === bank) this.rebuild();
+  }
   setExtra(extra: number): void { this.extra = extra; this.rebuild(); }
   setChord(voicing: number): void { this.degrees = chordDegrees(voicing); }
 
@@ -39,6 +49,7 @@ export class ScaleQuantizer {
   setPoly(poly: boolean): void { this.poly = poly; }
 
   private rebuild(): void {
+    this.scale = scaleRef(this.type, (bank) => this.masks[bank]!);
     this.table = buildQuantizeTable(this.root, this.scale, this.extra);
   }
 

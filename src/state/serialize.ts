@@ -16,7 +16,8 @@
  *      collapses to `{ on: false }`. The asymmetry below is dictated by how
  *      `PatternStore.restore` re-expands each machine.
  *   3. Leave out an oscillator's drawing when every point is 0
- *      (custom-waves.md REQ-an-empty-drawing-is-not-saved).
+ *      (custom-waves.md REQ-an-empty-drawing-is-not-saved), and a user scale
+ *      without notes (user-scales.md REQ-an-empty-user-scale-is-not-saved).
  *
  * The output is the *canonical compact* form: `fromJSON(toJSON(x))` deep-equals
  * `compactSongForExport(x)` (not raw `x`); full fidelity is restored by
@@ -29,6 +30,7 @@ import {
   TRIGGER_CELL_DEFAULTS, SAMPLER_STEP_DEFAULTS, SEQ_EXTRA_DEFAULTS, motionTrackDepth, motionTrackIsEmpty,
 } from './patterns';
 import { DRAW_OSCS, SHAPE_POINTS, drawPointId } from './osc-waves';
+import { USER_SCALE_IDS } from './user-scale';
 
 /** Significant figures kept for every exported number. */
 export const EXPORT_SIG_FIGS = 4;
@@ -49,6 +51,7 @@ export function roundParams(params: Record<string, number>): Record<string, numb
  * A song's or preset's params as they are written: rounded, without the 32 points
  * of an oscillator nobody drew on. Any point off 0 keeps that whole drawing,
  * whichever wave is selected (custom-waves.md REQ-an-empty-drawing-is-not-saved).
+ * An empty user scale goes the same way.
  */
 export function compactParams(params: Record<string, number>): Record<string, number> {
   const out = roundParams(params);
@@ -57,6 +60,7 @@ export function compactParams(params: Record<string, number>): Record<string, nu
     if (ids.some((id) => (out[id] ?? 0) !== 0)) continue;
     for (const id of ids) delete out[id];
   }
+  for (const id of USER_SCALE_IDS) if (out[id] === 0) delete out[id];
   return out;
 }
 
@@ -173,6 +177,8 @@ export function compactSongForExport(file: SongFile): Record<string, unknown> {
   }
   if (file.samplerChain !== undefined) out.samplerChain = cloneChain(file.samplerChain);
   if (file.sampleNames !== undefined) out.sampleNames = [...file.sampleNames];
+  // v14, and only when a user scale has a name (user-scales.md REQ-scale-names-belong-to-the-song).
+  if (file.scaleNames?.some((n) => n)) out.scaleNames = [...file.scaleNames];
   if (file.xy !== undefined) out.xy = { x: file.xy.x, y: file.xy.y };
   if (file.motionBanks !== undefined) {
     out.motionBanks = file.motionBanks.map((bank) => bank.map(compactMotionStep));

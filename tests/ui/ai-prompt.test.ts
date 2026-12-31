@@ -4,6 +4,8 @@ import { buildSongPrompt, buildPresetPrompt, buildKitPrompt, buildAuthoringGuide
 import { ParamBus, registerDefaults } from '../../src/state/params';
 import { Song, DEMO_SONGS } from '../../src/state/song';
 import { expandAuthorSong } from '../../src/state/song-author';
+import { SCALE_LABELS } from '../../src/utils/music';
+import { stepsOfMask } from '../../src/state/user-scale';
 import modalStyles from '../../src/ui/styles/modal.module.css';
 import { anyModalOpen, pushModal, removeModal } from '../../src/ui/modal-stack';
 
@@ -77,7 +79,7 @@ describe('buildSongPrompt', () => {
     expect(res.ok).toBe(true);
   });
 
-  it('the KEY block names the four key params and what they act on (REQ-the-guide-teaches-the-key)', () => {
+  it('the KEY block names the key params and what they act on (REQ-the-guide-teaches-the-key)', () => {
     const prompt = buildSongPrompt(bus());
     const key = prompt.slice(prompt.indexOf('KEY — '), prompt.indexOf('\nNOTES\n'));
     for (const id of ['scale.root', 'scale.type', 'scale.extra', 'chord.voicing']) expect(key).toContain(`"${id}"`);
@@ -86,6 +88,12 @@ describe('buildSongPrompt', () => {
     expect(key).toContain('It never touches the sequencer');
     // The worked example is read from the label tables: E = 4, dorian = 3, blue b5 = 1.
     expect(key).toContain('{ "scale.root": 4, "scale.type": 3, "scale.extra": 1 }');
+    // The user scale example says "0 2 3 7 8, on A", and Major is the catalogue's number.
+    expect(key).toContain('Major is 2741');
+    const params = JSON.parse(/"params": (\{[^}]*\}), "scaleNames"/.exec(key)![1]!) as Record<string, number>;
+    expect(params['scale.root']).toBe(9);
+    expect(params['scale.type']).toBe(SCALE_LABELS.indexOf('UA'));
+    expect(stepsOfMask(params['scale.user.a']!)).toEqual([0, 2, 3, 7, 8]);
   });
 
   it('injects a creative brief into the SONG REQUEST section', () => {

@@ -7,6 +7,7 @@
 // truth table is unit-testable without a bus.
 
 import type { ParamBus } from '../state/params';
+import { SCALE_PARAMS, onParams, scaleIsOn } from '../state/user-scale';
 import { audibleLanes, type LaneFlags } from '../audio/transport/lane-mix';
 
 /** The four step machines. Note these are the *param* prefixes (`drum`, not `drums`). */
@@ -97,14 +98,15 @@ export function subscribeArpStatus(bus: ParamBus, fn: () => void): () => void {
  */
 export const KEY_TAB = 'key';
 
-/** Lit whenever a real scale is chosen; `chromatic` (0) is the inert default. */
+/** Lit whenever a real scale is chosen; `chromatic` (0) is the inert default, and a user
+ *  scale without notes is as inert (user-scales.md REQ-an-empty-user-scale-is-chromatic). */
 export function readKeyStatus(bus: ParamBus): MachineState {
-  return bus.get('scale.type') >= 0.5 ? 'on' : 'off';
+  return scaleIsOn(bus) ? 'on' : 'off';
 }
 
-/** Mirrors `subscribeArpStatus`, over the one param the key lamp reads. */
+/** Mirrors `subscribeArpStatus`, over the params the key lamp reads. */
 export function subscribeKeyStatus(bus: ParamBus, fn: () => void): () => void {
-  return bus.subscribe('scale.type', fn);
+  return onParams(bus, SCALE_PARAMS, fn);
 }
 
 /**

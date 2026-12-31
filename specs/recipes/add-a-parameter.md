@@ -42,7 +42,8 @@ Add a `ParamDef` inside `registerDefaults()`'s `bus.registerMany([...])`:
 - Growing a `labels` list later: set `autoMax` to the old last index with the **first**
   entry you add, and leave it there for every later one, or every song that automates it
   plays other entries ([custom-waves](../features/custom-waves.md)
-  REQ-automation-keeps-its-range).
+  REQ-automation-keeps-its-range). When motion must reach the new entries, the other
+  way is a format rung that rescales older motion ([ADR-042](../decisions/adr-042-a-longer-scale-list-rescales-its-motion.md)).
 - Use `taper: 'discrete'` + `labels: [...]` for switch/segmented params,
   `taper: 'exp'` for wide-range time/frequency knobs (needs `min > 0`),
   `taper: 'power'` + `curve` for a 0-based knob that needs finer resolution at

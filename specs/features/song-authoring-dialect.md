@@ -129,16 +129,16 @@ exported — see ADR-013.
 
 - **REQ-the-emitted-version-is-the-lowest-that-fits** — **The emitted canonical
   version is the LOWEST that can hold what was authored**, never a bare
-  `SONG_VERSION`. The ladder, top rung first: **13** when `params` names
+  `SONG_VERSION`. The ladder, top rung first: **14** when `scale.type` is a
+  [user scale](user-scales.md), one has notes or a name, or any motion drives
+  `scale.type`, so the motion is read across the whole list (song-file.md
+  REQ-song-file-v14-adds-user-scales). Else **13** when `params` names
   `fx.master.limit.ceiling`, so the value is read in dBTP and an authored 0 is not
   moved to −1 on load (song-file.md REQ-song-file-v13-lowers-the-limiter-ceiling).
   Else **12** when `transport.swing` is
   negative or any motion (a track's `param`, an XY axis) drives it, so the value
   is read on the bipolar range and is not rescaled on load (song-file.md
-  REQ-song-file-v12-makes-swing-bipolar). Under either stamp the dialect speaks the
-  current meaning of both, so a 13 is not rescaled either. A file that would sit below 11 is moved
-  onto the channel strip first (`upgradeChannelStrips`), as its load would have
-  done, so neither stamp changes what a `<lane>.master` means. Else **11** when `params` names a LEVEL
+  REQ-song-file-v12-makes-swing-bipolar). Else **11** when `params` names a LEVEL
   key (`mixer.level`, `drum.level`, `sampler.level`); a file that names only a
   `<lane>.master` stays below and is upgraded on load, so one authored before the
   split keeps its meaning ([channel-strip](channel-strip.md)
@@ -159,6 +159,12 @@ exported — see ADR-013.
   grows. Every rung is the version that **introduced** its field, per ADR-007's
   additive contract; a new format version therefore adds a rung rather than
   moving the existing ones.
+
+- **REQ-a-top-rung-speaks-every-current-meaning** — Under a **12**, **13** or
+  **14** stamp the dialect speaks the current meaning of every value an upgrade
+  rewrites, so none is rewritten on load. A file that would sit below 11 is moved
+  onto the channel strip first (`upgradeChannelStrips`), as its load would have
+  done, so no stamp changes what a `<lane>.master` means.
 
 - **REQ-a-seq-bank-may-carry-four-tracks** — **A `seq` bank may carry up to
   `SEQ_TRACK_COUNT` (4) simultaneous tracks** as `{tracks: [entryList,
@@ -289,6 +295,7 @@ AuthorSong:
   samplerChain: 'same'
   motionChain: 'same'
   sampleNames: '(string|null)[] ≤8'   # optional, padded to 8
+  scaleNames: '(string|null)[] ≤4'    # optional; the user scales' names, padded to 4 (user-scales.md)
   xy: '{x: paramId, y: paramId}'      # optional passthrough
 AuthorSeqBank: 'entry[] (≤16, rest-padded) | {notes: entry[], velocity?, gate?, prob?, ratchet?, tie?, micro?} | {tracks: AuthorSeqBank[] (≤4)}'
 entry: 'null | midi 0..127 | "A2"-style name | {note, velocity?, gate?, prob?, ratchet?, tie?, micro?, bend?, bendShape?}'

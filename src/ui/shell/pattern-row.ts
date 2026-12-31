@@ -67,7 +67,7 @@ export function buildPatternRow(
   }));
   const tabs = new TabContainer([
     { id: 'arp', label: 'Arpeggiator', content: buildArpPanel(bus), indicator: true },
-    { id: 'key', label: 'Key', content: buildKeyPanel(bus), indicator: true },
+    { id: 'key', label: 'Key', content: buildKeyPanel(bus, engine.patterns), indicator: true },
     { id: 'seq', label: 'Sequencer', content: seq.el, indicator: true },
     { id: 'drums', label: 'Drum Machine', content: drums.el, indicator: true },
     { id: 'sampler', label: 'Sampler', content: sampler.el, indicator: true },

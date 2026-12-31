@@ -338,6 +338,7 @@ specs/
     sequencer.md       ·  the 4-track, variable-length synth sequencer; legato / re-strike ties
     lane-fold.md       ·  the per-lane fold caret shared by the sequencer and motion
     scale-quantization.md ·  key/scale (+ one extra note) as a live pitch filter over every note source
+    user-scales.md     ·  four scales the player makes and names (KEY tab editor, saved with the song)
     chord-tools.md     ·  diatonic chord writer (4 tracks) + live chord memory, ≤4-note voicings
     drum-machine.md    ·  8-track synth drums
     drum-kits.md       ·  factory kits, the player's saved kits and kit files, randomize, per-track reset
@@ -530,6 +531,7 @@ specs/
     adr-039-a-workspace-is-a-raw-snapshot-that-replaces.md  ·  a workspace copies the stores as they are, and importing one replaces instead of merging
     adr-040-one-owner-per-automated-param.md  ·  the bus keeps one return value per automated param and one order of who is heard
     adr-041-a-reverb-size-keeps-its-number-not-its-tail.md  ·  17 tail lengths instead of 5 shift saved songs a little, with no upgrade rung; the default is 0.94 s
+    adr-042-a-longer-scale-list-rescales-its-motion.md  ·  v14 rescales older motion on scale.type, exactly, so motion can reach the user scales
 ```
 
 > Coverage note: the feature set above documents the current system. New features

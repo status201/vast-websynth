@@ -83,7 +83,9 @@ resolver all derive from it (ADR-022's rule, one level in).
   that switches another therefore leaves that one where it was. A mute param is
   baselined like any target, so **Stop** returns every switch to what the user set.
 - **REQ-a-lane-cannot-target-the-machine-or-itself** —
-  `motionTargetAllowed(lane, id)` is false for `motion.on`, `motion.mute` and the
+  `motionTargetAllowed(lane, id)` is false for a drawn wave's points, a user scale's
+  notes ([user-scales](user-scales.md)
+  REQ-motion-selects-a-user-scale-not-its-notes), `motion.on`, `motion.mute` and the
   lane's **own** mute. A lane writing the machine switches deactivates the machine,
   whose restore puts the switch back and reactivates it: an oscillation at frame
   rate. A lane writing its own mute could never write again to undo it. The pickers that choose a lane's target leave these ids out: the track

@@ -1,5 +1,6 @@
 import { assertIndex } from '../utils/array';
-import { MAX_SAMPLE_NAME_CHARS } from './limits';
+import { MAX_SAMPLE_NAME_CHARS, MAX_SCALE_NAME_CHARS } from './limits';
+import { USER_SCALE_COUNT } from '../utils/music';
 import { ListenerSet } from '../utils/listeners';
 import { cleanName } from './names';
 import {
@@ -43,6 +44,8 @@ export interface PatternSnapshot {
   samplerBanks?: SamplerStep[][][];
   samplerEditBank?: number;
   sampleNames?: (string | null)[];
+  /** The user scales' names (user-scales.md REQ-scale-names-belong-to-the-song). */
+  scaleNames?: (string | null)[];
   /** Optional so v1-v3 song files (no motion fields) still restore cleanly. */
   motionBanks?: MotionStep[][];
   motionAssigns?: (MotionAssign | null)[];
@@ -52,13 +55,13 @@ export interface PatternSnapshot {
 }
 
 /**
- * A slot name made safe to show: a payload chooses it (a song's `sampleNames`, a
- * picked file's name), so it is cleaned and capped like any name
+ * A slot's or a user scale's name made safe to show: a payload chooses it (a song's
+ * `sampleNames`, a picked file's name), so it is cleaned and capped like any name
  * (untrusted-input.md REQ-names-are-capped). Blank or not a string reads as no name.
  */
-function cleanSampleName(name: unknown): string | null {
+function cleanOptionalName(name: unknown, max: number): string | null {
   if (typeof name !== 'string') return null;
-  return cleanName(name, MAX_SAMPLE_NAME_CHARS) || null;
+  return cleanName(name, max) || null;
 }
 
 /**
@@ -123,6 +126,10 @@ export class PatternStore {
    *  audio layer (SamplerMachine), not here — only the name persists. */
   readonly sampleNames: (string | null)[] = Array(SAMPLER_SLOT_COUNT).fill(null);
 
+  /** Name per user scale, UA..UD (null = none). Here, not on the bus, because a param is
+   *  a number (user-scales.md REQ-scale-names-belong-to-the-song). */
+  readonly scaleNames: (string | null)[] = Array(USER_SCALE_COUNT).fill(null);
+
   private _seqEdit = 0;
   private _drumEdit = 0;
   private _samplerEdit = 0;
@@ -138,6 +145,7 @@ export class PatternStore {
   private readonly motionBankListeners = new ListenerSet<[bank: readonly MotionStep[]]>();
   private readonly motionTrackListeners = new ListenerSet<[track: number, index: number]>();
   private readonly sampleMetaListeners = new ListenerSet<[slot: number, name: string | null]>();
+  private readonly scaleNameListeners = new ListenerSet();
   private readonly editBankListeners = new ListenerSet();
   private readonly bankCountListeners = new ListenerSet();
   private readonly bankDropListeners = new ListenerSet<[m: Machine, bank: number]>();
@@ -550,9 +558,18 @@ export class PatternStore {
 
   setSampleName(slot: number, name: string | null): void {
     if (slot < 0 || slot >= SAMPLER_SLOT_COUNT) return;
-    const clean = cleanSampleName(name);
+    const clean = cleanOptionalName(name, MAX_SAMPLE_NAME_CHARS);
     this.sampleNames[slot] = clean;
     this.sampleMetaListeners.emit(slot, clean);
+  }
+
+  /** Name a user scale, or clear its name with `null` or a blank (user-scales.md). */
+  setScaleName(bank: number, name: string | null): void {
+    if (bank < 0 || bank >= USER_SCALE_COUNT) return;
+    const clean = cleanOptionalName(name, MAX_SCALE_NAME_CHARS);
+    if (clean === this.scaleNames[bank]) return;
+    this.scaleNames[bank] = clean;
+    this.scaleNameListeners.emit();
   }
 
   // ---- Bulk clears (step-grid-editing.md REQ-clear-menu-clears-in-bulk/REQ-one-bulk-action-one-undo-entry) ----
@@ -801,6 +818,11 @@ export class PatternStore {
     return this.sampleMetaListeners.add(fn);
   }
 
+  /** Fires when any user scale is renamed, a song load included. */
+  onScaleNameChange(fn: () => void): () => void {
+    return this.scaleNameListeners.add(fn);
+  }
+
   /**
    * Fires when any machine's bank count changes — an add, a remove, or a song
    * load that resized one. Deliberately **separate** from `onEditBankChange`:
@@ -909,6 +931,7 @@ export class PatternStore {
       samplerBanks: this.samplerBanks.map((bk) => bk.map((row) => row.map((c) => ({ ...c })))),
       samplerEditBank: this._samplerEdit,
       sampleNames: [...this.sampleNames],
+      scaleNames: [...this.scaleNames],
       motionBanks: this.motionBanks.map((b) => b.map((s) => ({ ...s }))),
       motionAssigns: this.motionAssigns.map((a) => (a ? { ...a } : null)),
       motionEditBank: this._motionEdit,
@@ -1036,7 +1059,12 @@ export class PatternStore {
     }
     if (snap.sampleNames) {
       for (let i = 0; i < SAMPLER_SLOT_COUNT; i++) {
-        this.sampleNames[i] = cleanSampleName(snap.sampleNames[i]);
+        this.sampleNames[i] = cleanOptionalName(snap.sampleNames[i], MAX_SAMPLE_NAME_CHARS);
+      }
+    }
+    if (snap.scaleNames) {
+      for (let i = 0; i < USER_SCALE_COUNT; i++) {
+        this.scaleNames[i] = cleanOptionalName(snap.scaleNames[i], MAX_SCALE_NAME_CHARS);
       }
     }
     // Unconditional, and AFTER the resize. The conditional form this replaces
@@ -1058,6 +1086,7 @@ export class PatternStore {
     for (let i = 0; i < SAMPLER_SLOT_COUNT; i++) {
       this.sampleMetaListeners.emit(i, this.sampleNames[i] ?? null);
     }
+    this.scaleNameListeners.emit();
     this.editBankListeners.emit();
   }
 }
