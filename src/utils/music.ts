@@ -8,6 +8,26 @@ import { MIDI_NOTE_MIN, MIDI_NOTE_MAX } from '../state/limits';
 /** Pitch-class names, index 0 = C. Display only; the stored value is the index. */
 export const NOTE_LABELS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
+/** Scale degrees by semitone above the root, as chords are spelled: a minor triad is
+ *  `1 b3 5`. Display only; flats are an ASCII `b`, as in `EXTRA_LABELS`. */
+export const DEGREE_LABELS = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', 'b6', '6', 'b7', '7'];
+
+const LETTERS = 'CDEFGAB';
+
+/**
+ * The flat that the note `step` semitones above `root` really is, where `NOTE_LABELS`
+ * shows a sharp; `null` where the sharp is right, or the note is a white key. The degree
+ * decides the letter: the b3 of C is some kind of E, so `D#` is `Eb`, while the 3 of A
+ * is some kind of C, so `C#` stands (user-scales.md REQ-each-toggle-says-its-degree-and-note).
+ */
+export function flatName(root: number, step: number): string | null {
+  const shown = NOTE_LABELS[(root + step) % 12]!;
+  if (!shown.endsWith('#')) return null;
+  const degree = Number(DEGREE_LABELS[step]!.slice(-1));
+  const letter = LETTERS[(LETTERS.indexOf(NOTE_LABELS[root]![0]!) + degree - 1) % 7]!;
+  return letter === shown[0] ? null : `${letter}b`;
+}
+
 /** A MIDI note's name with its octave — `60` → `C4` (scientific pitch, so `0` is C-1). Display only. */
 export function noteName(midi: number): string {
   return `${NOTE_LABELS[((midi % 12) + 12) % 12]!}${Math.floor(midi / 12) - 1}`;

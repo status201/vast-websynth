@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   NOTE_LABELS, SCALE_LABELS, CHORD_LABELS, EXTRA_LABELS, isScaleActive, scaleSize, scaleTones,
   buildQuantizeTable, chordDegrees, diatonicChord, degreeLabel, degreeOf, extraTone, invertChord, noteName,
-  FIRST_USER_SCALE,
+  FIRST_USER_SCALE, flatName,
 } from '../../src/utils/music';
 
 // specs/features/scale-quantization.md, specs/features/chord-tools.md
@@ -68,6 +68,28 @@ describe('scale tables', () => {
   it('transposes its tones with the root', () => {
     expect(scaleTones(C, MAJOR)).toEqual([0, 2, 4, 5, 7, 9, 11]);
     expect(scaleTones(D, MAJOR)).toEqual([2, 4, 6, 7, 9, 11, 1]);
+  });
+});
+
+// user-scales.md REQ-each-toggle-says-its-degree-and-note
+describe('flatName', () => {
+  it('names the flat wherever the degree falls on the next letter, and nowhere else', () => {
+    const table = Object.fromEntries(NOTE_LABELS.map((name, root) => [
+      name, NOTE_LABELS.map((_, step) => flatName(root, step)).filter((f) => f !== null).join(' '),
+    ]));
+    expect(table).toEqual({
+      C: 'Db Eb Gb Ab Bb', D: 'Eb Ab Bb', E: 'Bb', F: 'Gb Ab Bb Db Eb', G: 'Ab Bb Db Eb', A: 'Bb Eb',
+      B: '', 'C#': '', 'D#': '', 'F#': '', 'G#': '', 'A#': '',
+    });
+  });
+
+  it('names the same key as the sharp it stands for', () => {
+    for (let root = 0; root < 12; root++) {
+      for (let step = 0; step < 12; step++) {
+        const flat = flatName(root, step);
+        if (flat) expect(NOTE_LABELS.indexOf(flat[0]!)).toBe((root + step + 1) % 12);
+      }
+    }
   });
 });
 

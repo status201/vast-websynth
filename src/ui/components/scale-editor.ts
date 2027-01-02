@@ -3,7 +3,9 @@ import type { PatternStore } from '../../state/patterns';
 import {
   USER_SCALE_IDS, USER_SCALE_MAX_NOTES, isUserScaleId, maskOfSteps, onParams, stepsOfMask, userBankOf,
 } from '../../state/user-scale';
-import { FIRST_USER_SCALE, NOTE_LABELS, SCALE_LABELS, scaleTones } from '../../utils/music';
+import {
+  DEGREE_LABELS, FIRST_USER_SCALE, NOTE_LABELS, SCALE_LABELS, flatName, scaleTones,
+} from '../../utils/music';
 import { MAX_SCALE_NAME_CHARS } from '../../state/limits';
 import { createButton } from './button';
 import { Dropdown } from './dropdown';
@@ -24,8 +26,9 @@ const FROM = 'Choose…';
 
 /**
  * The KEY tab's editor for the user scale the player has chosen (user-scales.md
- * REQ-the-scale-editor-edits-the-chosen-bank): twelve interval toggles, a name, a
- * scale to start from, and Clear. Hidden while a built-in scale is chosen.
+ * REQ-the-scale-editor-edits-the-chosen-bank): twelve interval toggles, each over its
+ * degree and note, a name, a scale to start from, and Clear. Hidden while a built-in
+ * scale is chosen.
  *
  * It reads `scale.type` through `bus.home`: a motion lane stepping through scales
  * moves the live value, and the bank must not change under the player's finger.
@@ -50,15 +53,30 @@ export function buildScaleEditor(bus: ParamBus, patterns: PatternStore): HTMLEle
   const row = document.createElement('div');
   row.className = styles.steps!;
   row.setAttribute('role', 'group');
-  const buttons = INTERVALS.map((_, step) => {
+  /** One column per interval, so a wrapped row keeps each label under its own toggle
+   *  (REQ-each-toggle-says-its-degree-and-note). */
+  const columns = INTERVALS.map((_, step) => {
+    const col = document.createElement('div');
+    col.className = styles.stepColumn!;
     const b = createButton({
       label: step === 0 ? 'R' : String(step),
       className: `${switchStyles.root!} ${styles.step!}`,
       testId: `scale-editor-${step}`,
       onClick: () => toggle(step),
     });
-    row.appendChild(b);
-    return b;
+    const label = (kind: 'degree' | 'note'): HTMLElement => {
+      const l = document.createElement('span');
+      l.className = styles.stepLabel!;
+      l.setAttribute('aria-hidden', 'true'); // the toggle's title has the note and the interval
+      l.dataset.testid = `scale-editor-${kind}-${step}`;
+      return l;
+    };
+    const degree = label('degree');
+    degree.textContent = DEGREE_LABELS[step]!;
+    const note = label('note');
+    col.append(b, degree, note);
+    row.appendChild(col);
+    return { col, b, note };
   });
   const notes = controlGroup('Semitones above the root', row);
   el.appendChild(notes);
@@ -124,8 +142,6 @@ export function buildScaleEditor(bus: ParamBus, patterns: PatternStore): HTMLEle
     replace(bank, maskOfSteps(scaleTones(0, type)), patterns.scaleNames[bank] ?? null,
       `${SCALE_LABELS[FIRST_USER_SCALE + bank]} now holds ${label}`);
   });
-  el.appendChild(controlGroup('Start from', from.el));
-
   const clear = createButton({
     label: 'Clear',
     testId: 'scale-editor-clear',
@@ -135,7 +151,11 @@ export function buildScaleEditor(bus: ParamBus, patterns: PatternStore): HTMLEle
       if (bank >= 0) replace(bank, 0, null, `${SCALE_LABELS[FIRST_USER_SCALE + bank]} cleared`);
     },
   });
-  el.appendChild(clear);
+  // Beside the list, not a group of its own: it has no label to line up under.
+  const startOver = document.createElement('div');
+  startOver.className = styles.startOver!;
+  startOver.append(from.el, clear);
+  el.appendChild(controlGroup('Start from', startOver));
 
   /** What is painted: a motion lane stepping `scale.type` lands here on every step,
    *  and nearly always changes nothing the editor shows. */
@@ -159,13 +179,19 @@ export function buildScaleEditor(bus: ParamBus, patterns: PatternStore): HTMLEle
     const full = steps.length >= USER_SCALE_MAX_NOTES;
     const root = Math.round(bus.get('scale.root'));
     row.setAttribute('aria-label', `Notes in ${SCALE_LABELS[FIRST_USER_SCALE + bank]}`);
-    buttons.forEach((b, step) => {
+    columns.forEach(({ col, b, note: noteLabel }, step) => {
       const on = step === 0 || steps.includes(step);
       const blocked = full && !on;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
       b.disabled = step === 0 || blocked;
-      const note = `${NOTE_LABELS[(root + step) % 12]} — ${INTERVALS[step]}`;
+      const noteName = NOTE_LABELS[(root + step) % 12]!;
+      col.classList.toggle('on', on);
+      noteLabel.textContent = noteName;
+      const flat = flatName(root, step);
+      if (flat) noteLabel.title = `Also written ${flat}: the ${DEGREE_LABELS[step]} of ${NOTE_LABELS[root]}`;
+      else noteLabel.removeAttribute('title');
+      const note = `${noteName} — ${INTERVALS[step]}`;
       b.title = step === 0 ? `${note}, always in the scale`
         : blocked ? `${note}. All twelve notes would be chromatic` : note;
     });

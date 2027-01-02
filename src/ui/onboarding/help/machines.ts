@@ -110,8 +110,10 @@ export const MACHINE_TOPICS = {
       'nothing changes until you choose a real scale.</li>' +
       '<li><strong>UA to UD</strong> — four scales of your own, at the end of the list. Choose one ' +
       'and an editor appears: switch on the notes you want, counted in semitones above the root, ' +
-      'or <strong>Start from</strong> a scale in the list. Give it a <strong>name</strong> if you ' +
-      'like. They are saved with the song, and a Motion lane on the scale can switch between them. ' +
+      'or <strong>Start from</strong> a scale in the list. Under each button stand its scale ' +
+      'degree and its note in your key; hover a sharp that is really a flat to see its flat name. ' +
+      'Give the scale a <strong>name</strong> if you like. All four are saved with the song, and a ' +
+      'Motion lane on the scale can switch between them. ' +
       'An empty one leaves your notes alone.</li>' +
       '<li><strong>Extra note</strong> — one note outside the scale that is still allowed: a ' +
       '<em>blue note</em> (the flat 5th or flat 3rd), a 7th, or the <em>bebop</em> passing tone ' +

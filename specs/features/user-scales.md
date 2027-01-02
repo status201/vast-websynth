@@ -88,6 +88,18 @@ scale: the three trigger sites, chord memory, the chord writer, SNAP and both pi
   - `R` is always on and cannot be pressed off.
   - At eleven notes the one toggle left is disabled and says why: twelve is chromatic.
   - The map and the playable keyboard show each edit as it lands.
+- **REQ-each-toggle-says-its-degree-and-note** — Under each toggle stand two labels: its
+  scale degree, `1 b2 2 b3 3 4 b5 5 b6 6 b7 7`, and the note it is in this key. Semitones
+  are a count; the degree is how players spell a chord, and the note is where to put a
+  finger. A tooltip says it too, but a phone never shows one.
+  - They are lit exactly while their toggle is on, `R` included.
+  - Toggle and labels are one column, so they stay together when a phone wraps the
+    twelve into two rows.
+  - Notes are spelled with sharps, as in the Root list, the map and the hint. Where the
+    degree makes that sharp really a flat (the b3 of C is a kind of E, so `D#` is Eb) the
+    note's `title` gives the flat. A sharp that is right has no `title`.
+  - They are text: no gesture, and hidden from assistive technology, which has the note
+    and the interval from the toggle's `title`. The flat is a spelling aid on hover only.
 - **REQ-a-user-scale-can-start-from-a-built-in** — **Start from** copies a built-in
   scale's notes into the bank and keeps the name. **Clear** empties the notes and the
   name. Each can replace ten toggles' work with one press, so each offers Undo in its
@@ -114,6 +126,8 @@ src/utils/music.ts:
   # isScaleActive, scaleSize, scaleTones, extraTone, buildQuantizeTable, degreeOf,
   # diatonicChord and degreeLabel take a ScaleRef. A user index on its own has no steps,
   # so it reads as inactive.
+  DEGREE_LABELS: string[12]               # semitones above the root -> '1', 'b2', … '7'
+  flatName(root, step): string | null     # the flat a note shown as a sharp really is, or null
 src/state/user-scale.ts:
   USER_SCALE_IDS: readonly ParamId[]      # scale.user.a .. d
   isUserScaleId(id): boolean
@@ -148,6 +162,8 @@ SongFile.scaleNames?: (string | null)[4]     # v14
 | Gesture | Outcome | Why |
 | --- | --- | --- |
 | tap an interval | toggles that note | one press, one note; pressing again undoes it |
+| tap a degree or note label | — nothing | it explains the toggle above it; two targets for one note would look like two settings |
+| hover a note that is really a flat | its `title` gives the flat | spelling matters to a reader, and not to the sound |
 | tap `R` | — nothing; disabled, and says the root is always in the scale | a scale without its root has no degree 1 |
 | `Tab`, then `Space` / `Enter` | moves to and presses a toggle | native buttons |
 | drag across the row | — nothing | a swipe on a phone scrolls the panel |
@@ -251,6 +267,26 @@ Scenario: Twelve notes cannot be reached (REQ-the-scale-editor-edits-the-chosen-
   Then the last toggle is disabled and its title says twelve notes is chromatic
   And R is on and disabled throughout
 # pinned by: tests/ui/scale-editor.test.ts
+
+Scenario: The labels follow their toggle (REQ-each-toggle-says-its-degree-and-note)
+  Given UA is chosen and empty
+  Then the degrees read 1 b2 2 b3 3 4 b5 5 b6 6 b7 7, and only the root's column is lit
+  When notes are added, by a toggle or Start from, and then cleared
+  Then each column is lit exactly when its toggle is on
+  And pressing a label changes nothing
+# pinned by: tests/ui/scale-editor.test.ts, e2e/key.spec.ts
+
+Scenario: The note labels follow the root (REQ-each-toggle-says-its-degree-and-note)
+  Given the root is C and the notes read C to B
+  When the root becomes A
+  Then they read A to G#, and the degrees are unchanged
+# pinned by: tests/ui/scale-editor.test.ts
+
+Scenario: A sharp that is really a flat says so (REQ-each-toggle-says-its-degree-and-note)
+  Given each of the twelve roots
+  Then a note has a flat name only where its degree falls on the next letter
+  And on C the D# label's title says Eb, and on A the C# label has none
+# pinned by: tests/utils/music.test.ts, tests/ui/scale-editor.test.ts
 
 Scenario: Start from and Clear can be undone (REQ-a-user-scale-can-start-from-a-built-in)
   Given UA is named and holds notes
