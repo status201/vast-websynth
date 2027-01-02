@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.28.0] - 2027-01-02
+
 ### Added
 
 - **Four scales of your own.** The Scale list in the **Key** tab now ends with **UA** to
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its flat name. A user scale does what the others do: it shows on both keyboards, and the
   sequencer, the arpeggiator, the chord tools and **Snap** follow it. All four are saved
   with the song, and a Motion lane on the scale can switch between them (#310).
+- **New demo: Express Yourself.** 80 bars for the sequencer, the drum machine and Motion.
 
 ### Changed
 
@@ -4380,7 +4383,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   in-app sample recorder/editor. See the git history prior to this changelog
   for the detailed evolution.
 
-[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.27.1...HEAD
+[Unreleased]: https://github.com/status201/vast-websynth/compare/v2.28.0...HEAD
+[2.28.0]: https://github.com/status201/vast-websynth/compare/v2.27.1...v2.28.0
 [2.27.1]: https://github.com/status201/vast-websynth/compare/v2.27.0...v2.27.1
 [2.27.0]: https://github.com/status201/vast-websynth/compare/v2.26.1...v2.27.0
 [2.26.1]: https://github.com/status201/vast-websynth/compare/v2.26.0...v2.26.1
