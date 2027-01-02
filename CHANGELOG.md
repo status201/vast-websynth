@@ -20,10 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Four scales of your own.** The Scale list in the **Key** tab now ends with **UA** to
   **UD**. Choose one and switch on the notes you want, from 2 to 11, or start from a scale
-  in the list, and give it a name, such as *UA Hirajoshi*. A user scale does what the
-  others do: it shows on both keyboards, and the sequencer, the arpeggiator, the chord
-  tools and **Snap** follow it. All four are saved with the song, and a Motion lane on the
-  scale can switch between them (#310).
+  in the list, and give it a name, such as *UA Hirajoshi*. Under each button stand its
+  scale degree and its note in the current key; hover a sharp that is really a flat to see
+  its flat name. A user scale does what the others do: it shows on both keyboards, and the
+  sequencer, the arpeggiator, the chord tools and **Snap** follow it. All four are saved
+  with the song, and a Motion lane on the scale can switch between them (#310).
 
 ### Changed
 

@@ -119,6 +119,9 @@ test.describe('key & chord tools', () => {
     await expect(page.getByTestId('tab-key')).toHaveAttribute('aria-label', 'Key — off');
 
     for (const step of [3, 7]) await page.getByTestId(`scale-editor-${step}`).click();
+    const weight = (step: number) => page.getByTestId(`scale-editor-note-${step}`)
+      .evaluate((l) => getComputedStyle(l).fontWeight);
+    expect([await weight(3), await weight(4)]).toEqual(['700', '400']); // D# is lit, E is not
     await expect(page.getByTestId('tab-key')).toHaveAttribute('aria-label', 'Key — on');
     const inScale = page.getByTestId('keyboard').locator('[data-role="scale"]');
     await expect(inScale).toHaveCount(6); // D# and G, in three octaves

@@ -232,6 +232,7 @@ key tab:                     # features/scale-quantization.md, features/chord-to
   key-root · key-scale · key-extra · key-chord · key-hint
   scale-editor · scale-editor-<0..11>      # features/user-scales.md — shown while a user scale is
                                            #   chosen; the id is the interval, so 0 is the root
+  scale-editor-degree-<0..11> · scale-editor-note-<0..11>   # the labels under each toggle
   scale-editor-name · scale-editor-from · scale-editor-clear · scale-editor-toast
   key-map · key-map-<0..23> · key-legend   # the two-octave map; the per-key id is
                                            #   the SEMITONE, so 0..11 is octave 1

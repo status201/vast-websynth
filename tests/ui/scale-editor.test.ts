@@ -108,6 +108,59 @@ describe('the toggles (REQ-the-scale-editor-edits-the-chosen-bank)', () => {
   });
 });
 
+describe('the labels under the toggles (REQ-each-toggle-says-its-degree-and-note)', () => {
+  const STEPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const label = (el: HTMLElement, kind: 'degree' | 'note', n: number) =>
+    el.querySelector<HTMLElement>(`[data-testid="scale-editor-${kind}-${n}"]`)!;
+  const read = (el: HTMLElement, kind: 'degree' | 'note') =>
+    STEPS.map((n) => label(el, kind, n).textContent).join(' ');
+  const DEGREES = '1 b2 2 b3 3 4 b5 5 b6 6 b7 7';
+
+  it('give the degree, and the note in the current key', () => {
+    const { bus, el } = build();
+    expect(read(el, 'degree')).toBe(DEGREES);
+    expect(read(el, 'note')).toBe('C C# D D# E F F# G G# A A# B');
+    bus.set('scale.root', 9);
+    expect(read(el, 'degree')).toBe(DEGREES);
+    expect(read(el, 'note')).toBe('A A# B C C# D D# E F F# G G#');
+  });
+
+  it('are lit exactly while their toggle is on', () => {
+    const { el, step, startFrom, clear } = build();
+    const lit = (kind: 'degree' | 'note') => STEPS.filter((n) => label(el, kind, n).closest('.on'));
+    const check = (expected: number[]) => {
+      expect(STEPS.filter((n) => step(n).classList.contains('on'))).toEqual(expected);
+      expect(lit('degree')).toEqual(expected);
+      expect(lit('note')).toEqual(expected);
+    };
+    check([0]);
+    step(3).click();
+    check([0, 3]);
+    startFrom('minor');
+    check([0, 2, 3, 5, 7, 8, 10]);
+    clear.click();
+    check([0]);
+  });
+
+  it('are not pressable', () => {
+    const { bus, el } = build();
+    label(el, 'degree', 3).click();
+    label(el, 'note', 3).click();
+    expect(bus.get('scale.user.a')).toBe(0);
+  });
+
+  it('say the flat where the sharp is not the right spelling', () => {
+    const { bus, el } = build();
+    expect(label(el, 'note', 3).title).toBe('Also written Eb: the b3 of C');
+    expect(label(el, 'note', 4).hasAttribute('title')).toBe(false); // E, a white key
+    bus.set('scale.root', 9);
+    expect(label(el, 'note', 3).hasAttribute('title')).toBe(false); // C now
+    expect(label(el, 'note', 4).textContent).toBe('C#');
+    expect(label(el, 'note', 4).hasAttribute('title')).toBe(false); // the 3 of A is C#
+    expect(label(el, 'note', 1).title).toBe('Also written Bb: the b2 of A');
+  });
+});
+
 describe('Start from and Clear (REQ-a-user-scale-can-start-from-a-built-in)', () => {
   it('copies a scale and keeps the name; Clear takes both, and Undo returns both', () => {
     const { bus, patterns, startFrom, clear, undo } = build();

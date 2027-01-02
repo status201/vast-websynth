@@ -163,7 +163,8 @@ which belongs to the melody, not the harmony. It plays as written but is not a s
 ```yaml
 src/utils/music.ts:            # pure — imports only the MIDI bounds from state/limits.ts
   NOTE_LABELS: string[12]                          # 'C' .. 'B'
-  noteName(midi): string                           # 60 → 'C4' (C-1 = 0); the one note namer
+  noteName(midi): string                           # 60 → 'C4' (C-1 = 0); the one note namer,
+                                                   # in sharps (the flats: user-scales.md)
   SCALE_LABELS: string[]                           # APPEND-ONLY; index 0 === 'chromatic'. An added
                                                    # entry owes older motion an answer (ADR-042)
   # `scale` below is a ScaleRef: an index, or a user scale's steps (user-scales.md)

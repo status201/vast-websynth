@@ -52,7 +52,7 @@
     display: flex;
     flex: 1 1 100%;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;   /* level with the toggles, not with the labels under them */
     gap: 10px 18px;
     min-width: 0;
   }
@@ -73,7 +73,47 @@
   @container viewport (max-width: 560px) {
     .steps {
       grid-template-columns: repeat(6, auto);
+      row-gap: 10px;
     }
+  }
+
+  .stepColumn {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  /* The degree and the note under a toggle: text that lights with it
+     (user-scales.md REQ-each-toggle-says-its-degree-and-note). */
+  .stepLabel {
+    font-family: var(--sans);
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--text-dim);
+    cursor: default;
+    user-select: none;
+  }
+
+  .stepColumn > .step {
+    margin-bottom: 2px;
+  }
+
+  .stepColumn:global(.on) > .stepLabel {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* A sharp that is really a flat in this key says so on hover. */
+  .stepLabel[title] {
+    cursor: help;
+  }
+
+  .startOver {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
   .step {

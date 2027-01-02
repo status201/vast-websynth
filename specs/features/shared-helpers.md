@@ -80,7 +80,7 @@ utils/format.ts:     plural(n, noun) · formatBytes(bytes) · megabytes(bytes) �
                      # and every signed readout (REQ-a-signed-readout-is-signed-after-rounding)
 utils/offline-copy.ts: OfflineCopy state machine + the page/worker cache contract
                      # features/play-offline.md — platform code like wake-lock.ts, no UI
-utils/music.ts:      scale tables · buildQuantizeTable · diatonicChord · degreeLabel
+utils/music.ts:      scale tables · buildQuantizeTable · diatonicChord · degreeLabel · flatName
                      # features/scale-quantization.md, features/chord-tools.md.
                      # SCALE_LABELS is APPEND-ONLY — a song stores the index — and an
                      # entry added to it moves scale motion (ADR-042).
